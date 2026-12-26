@@ -125,7 +125,7 @@ The merge gate then proves that every test in the list ran on this exact version
 ## 7. Live now, UAT later (LFR-008 to LFR-010, LFR-018)
 **L-20. Development phase.** The line adds no environment. A merge starts the deploy workflow each repository already has. After it, a script opens every main page of the live product. If the deploy or a page fails, the app reverts the merge, the same deploy workflow brings the previous version back, and one try is counted. L-11, L-14 and L-15 below are the design for later, before the first official release; nothing of them is built now.
 
-**L-21. The three repositories, in the order of the owner** (26 Dec 2026: zohelo-data first, "a foundation for all other two"; the facts were read on their main branches, 26 Dec 2026):
+**L-21. The three repositories, in the order of the owner** (26 Dec 2026: zohelo-data first, "a foundation for all other two", and a standalone product, not specified from their needs; the facts were read on their main branches, 26 Dec 2026):
 
 | | 2. zohelo-bi | 1. zohelo-data | 3. zohelo |
 | :--- | :--- | :--- | :--- |
