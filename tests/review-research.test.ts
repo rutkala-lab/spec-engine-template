@@ -18,7 +18,7 @@ test('a missing topic, a finding without a link or a quote, an unknown module an
   assert.match(said(readResearch(line('R-1', 'product'), ['home']).faults), /home has no layout research/);
   assert.match(said(readResearch('- R-1 | home | layout | "words" | no link | 2026-12-26', ['home']).faults), /bad finding/);
   assert.match(said(readResearch('- R-1 | home | layout | words | https://example.com | 2026-12-26', ['home']).faults), /bad finding/);
-  assert.match(said(readResearch(line('R-1', 'product'), ['shop']).faults), /module is not in the design/);
+  assert.match(said(readResearch(line('R-1', 'product'), ['shop']).faults), /module is not in the initial specification/);
   assert.match(said(readResearch(`${full}\n${line('R-1', 'layout')}`, ['home']).faults), /used twice: R-1/);
 });
 

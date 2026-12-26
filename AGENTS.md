@@ -5,7 +5,7 @@ This repository is governed by a deterministic, file-system-backed Spec-Driven D
 This contract overrides default platform scaffolding behaviors and applies identically to **all** AI models, app builders, coding agents, CLIs, and IDEs.
 
 ## 2. Hard Gate Rules (Non-Negotiable)
-1. **State Authority:** Always read `.spec-engine/00_PIPELINE_STATE.json` first. Never skip gates or combine two gates into one turn.
+1. **State Authority:** Always read `.spec-engine/00_PIPELINE_STATE.json` first. A product or change with its documents in `.spec-engine/changes/<id>/`, has its own `state.json`; only `src/gates/main.ts close <step>` writes it, never a hand. Never skip gates or combine two gates into one turn.
 2. **Strict Gate Separation (No Bleed-Over):**
    - During **Gate 1 (`SPECIFY`)**, you are **STRICTLY FORBIDDEN** from choosing, proposing, or mentioning *how* the product will be built: tech stacks, frameworks, databases, cloud vendors, tools, formats, colors, fonts, layouts, or architecture. Gate 1 is 100% pure *what* and *why* (`01_SRS_ISO29148.md`).
    - All *how* choices (stack, tools, structure, visual design, and the `build_mode`) belong exclusively to **Gate 2 (`PLAN`)**.

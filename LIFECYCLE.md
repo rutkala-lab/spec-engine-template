@@ -36,7 +36,7 @@ Every new idea starts in the ideation tool and ends in a brief with seven parts 
 
 ## 2. Prototyping: design only
 
-Everything made here is a document or a throwaway trial, never the product. Always in this order:
+Everything made here is a document or a throwaway trial, never the product. Always in this order. A script holds the architect to points 1 to 7 (`src/gates/`): each step leaves its file, a later file is refused while an earlier step is open, a change to an earlier step opens every later one, and one pull request closes one step. What the script cannot see is under "Not proven or not decided".
 
 1. **Input.** A new product: the confirmed brief. An existing product: a review of its whole repository and all its issues (below).
 2. **Initial specification**, from the input alone. It names every module of the product and what each one does. Nobody approves it; it shows what to research.
@@ -110,6 +110,7 @@ The line itself cannot build itself. The architect builds it and the owner appro
 
 ## Not proven or not decided
 
+- The check on the order of the design steps sees files, not thinking. It cannot tell whether the architect had research or another product in mind while writing, whether a source really supports what cites it, whether a line of the review was written after reading the file, or whether the owner's quoted words are real: the link has to be opened. It binds only where it is a required check of the repository.
 - Whether strict rules make a lower model good enough. The pass mark measures it: 20 issues, at least 14 without the owner. An issue is finished when it is live (after the first official release: on UAT) with all tests passed.
 - How often each level of coder succeeds on real issues, and how level 3 starts without a person. So far one small issue was measured (`trials/coder/RESULT.md`).
 - How testers sign in to UAT and report. It is tried before the line depends on it.

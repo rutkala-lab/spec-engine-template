@@ -593,6 +593,108 @@
    ]
   },
   {
+   "ticket_id": "GAT-001",
+   "release": "1 Reviews and rules",
+   "title": "Hold the architect to the order of the design steps",
+   "status": "DONE",
+   "done_by": "architect",
+   "depends_on": [
+    "REV-106"
+   ],
+   "requirements": [
+    "LFR-017"
+   ],
+   "replaces": [],
+   "objective": "A later design step is refused while an earlier one is open or was changed.",
+   "target_files": [
+    "src/gates/steps.ts",
+    "src/gates/content.ts",
+    "src/gates/main.ts",
+    "tests/gates.test.ts",
+    "templates/state.json"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-GAT-001-1",
+     "given": "research and no initial specification",
+     "when": "the check runs",
+     "then": "it fails and names the open step"
+    },
+    {
+     "id": "S-GAT-001-2",
+     "given": "a specification without the owner's words and link",
+     "when": "the step is closed",
+     "then": "it is refused"
+    },
+    {
+     "id": "S-GAT-001-3",
+     "given": "a closed step whose file, or an earlier file, was changed",
+     "when": "the check runs",
+     "then": "it fails until the steps are closed again"
+    },
+    {
+     "id": "S-GAT-001-4",
+     "given": "a module whose source is another product",
+     "when": "the initial specification is closed",
+     "then": "it is refused"
+    },
+    {
+     "id": "S-GAT-001-5",
+     "given": "a tracked file or an open issue the review does not name",
+     "when": "the input is closed",
+     "then": "it is refused and what is missing is named"
+    },
+    {
+     "id": "S-GAT-001-6",
+     "given": "a pull request that closes two steps",
+     "when": "the check runs against main",
+     "then": "it fails"
+    }
+   ]
+  },
+  {
+   "ticket_id": "GAT-002",
+   "release": "1 Reviews and rules",
+   "title": "Make the check of the design steps required in zohelo-data",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "GAT-001"
+   ],
+   "requirements": [
+    "LFR-017"
+   ],
+   "replaces": [],
+   "objective": "Nobody, the architect included, can merge a design step out of order.",
+   "target_files": [
+    "zohelo-data/.github/workflows/dev.yml"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-GAT-002-1",
+     "given": "a pull request with a design step out of order",
+     "when": "the required check runs",
+     "then": "the merge is blocked"
+    },
+    {
+     "id": "S-GAT-002-2",
+     "given": "a fixed version of the line",
+     "when": "the check runs",
+     "then": "it uses that version, not the latest one"
+    }
+   ]
+  },
+  {
    "ticket_id": "RUL-003",
    "release": "1 Reviews and rules",
    "title": "Code rules for data products",
