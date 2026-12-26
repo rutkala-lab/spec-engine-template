@@ -17,7 +17,7 @@ Every new idea starts with a product card like this one.
 | :--- | :--- | :--- |
 | 1. Personal guide | The owner's digital twin: holds their personal information, supports daily and operational work, sits beside them during ideation. Research, ideas, design and coding are not its role. Answers only with sources; when unsure it checks or asks, never guesses. | Muse (under review) |
 | 2. Ideation | Where every idea starts: brainstorming, research, critical thinking. Ends with a brief. | Google AI Mode |
-| 3. Architect | Market research, product card, full specification, design and backlog, critique. Decides the technical side and reports it. | Claude |
+| 3. Architect | Initial specification, research on every module, product card, full specification, design and backlog, critique. Decides the technical side and reports it. | Claude |
 | 4. Assembly | Takes one issue at a time through scripted reviews, coding at three levels, cheapest first, scripted tests, merge and deploy to UAT. | GitHub Actions + API models |
 | 5. Testers | Black-box testing of the product in UAT as business users: no code, no backend. Each tester gets its own brief. | Scheduled browser agents |
 
@@ -42,4 +42,4 @@ One workflow for every product and topic: idea → prototyping (design only) →
 - `.spec-engine/01_SRS_ISO29148.md`: requirements (what and why).
 - `.spec-engine/02_ARCH_ARC42_C4.md`: plan (how).
 - `.spec-engine/03_BACKLOG.json`: tickets; a script turns them into GitHub Issues in `ASSEMBLY_LINE` mode.
-- `templates/backlog.json`, `templates/design.json`: the format of a product's backlog and design file. `node dist/src/review/backlog.js --backlog <json> --spec <target.md> --baseline <as-is.md> --design <json> --repo <folder> --notes <notes.md>` reviews a whole backlog before the owner sees it. `--spec` ids must all be covered by a ticket, `--baseline` ids (what exists already) may only be named. `--ticket <id>` instead of `--notes` reviews one later ticket.
+- `templates/backlog.json`, `templates/design.json`: the format of a product's backlog and design file. `node dist/src/review/backlog.js --backlog <json> --spec <target.md> --baseline <as-is.md> --design <json> --repo <folder> --research <research.md> --notes <notes.md>` reviews a whole backlog before the owner sees it. `--spec` ids must all be covered by a ticket, `--baseline` ids (what exists already) may only be named. It lists the tickets that touch stored data. Every `--spec` requirement needs a source, and every module needs research (`templates/research.md`). `--ticket <id>` instead of `--research` and `--notes` reviews one later ticket. `node dist/src/review/quotes.js --design <json> <research.md>` opens every link of the research and looks for the quoted words; what does not open is listed as not checked.

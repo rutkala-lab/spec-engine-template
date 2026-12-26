@@ -547,27 +547,24 @@
    ]
   },
   {
-   "ticket_id": "RUL-001",
+   "ticket_id": "REV-106",
    "release": "1 Reviews and rules",
-   "title": "Code rules for web products",
-   "status": "PENDING",
+   "title": "Trace every requirement to its source",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
-    "FMT-003"
+    "REV-104"
    ],
    "requirements": [
-    "LFR-007"
+    "LFR-017"
    ],
    "replaces": [],
-   "objective": "A web product, new or existing, has every code rule switched on for new and changed files.",
+   "objective": "No issue reaches the owner without a source: research, an earlier issue, the owner, the existing product or a marked proposal.",
    "target_files": [
-    "templates/web/eslint.config.js",
-    "templates/web/tsconfig.json",
-    "templates/web/dependency-cruiser.js",
-    "templates/web/knip.json",
-    "templates/web/not-checked.md",
-    "templates/web/context.md",
-    "tests/rules-web.test.ts"
+    "src/review/research.ts",
+    "src/review/backlog.ts",
+    "templates/research.md",
+    "tests/review-research.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -576,28 +573,76 @@
    ],
    "acceptance_criteria_gherkin": [
     {
-     "id": "S-RUL-001-1",
+     "id": "S-REV-106-1",
+     "given": "a requirement without a source, or with a finding that does not exist",
+     "when": "the backlog is reviewed",
+     "then": "it fails and names the requirement"
+    },
+    {
+     "id": "S-REV-106-2",
+     "given": "a module without product, practice, standard or layout research and without a reason",
+     "when": "the backlog is reviewed",
+     "then": "it fails and names module and topic"
+    },
+    {
+     "id": "S-REV-106-3",
+     "given": "a requirement that is the architect's own proposal",
+     "when": "the backlog is reviewed",
+     "then": "it passes and is counted and listed"
+    }
+   ]
+  },
+  {
+   "ticket_id": "RUL-003",
+   "release": "1 Reviews and rules",
+   "title": "Code rules for data products",
+   "status": "DONE",
+   "done_by": "architect",
+   "depends_on": [
+    "FMT-003"
+   ],
+   "requirements": [
+    "LFR-007"
+   ],
+   "replaces": [],
+   "objective": "A data product, new or existing, has every code rule switched on for new and changed files: Python, SQL models and source declarations.",
+   "target_files": [
+    "src/rules/boundaries.ts",
+    "src/rules/check.ts",
+    "templates/data/ruff.toml",
+    "templates/data/not-checked.md",
+    "templates/data/context.md",
+    "tests/rules.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-RUL-003-1",
      "given": "one sample per rule that breaks it",
      "when": "the rules run",
      "then": "each sample fails on its own rule"
     },
     {
-     "id": "S-RUL-001-2",
+     "id": "S-RUL-003-2",
      "given": "a clean sample",
      "when": "the rules run",
      "then": "it passes"
     },
     {
-     "id": "S-RUL-001-3",
-     "given": "an import the design forbids",
+     "id": "S-RUL-003-3",
+     "given": "a model that reads a table of a layer the design forbids",
      "when": "the rules run",
-     "then": "it fails and names both modules"
+     "then": "it fails and names both"
     },
     {
-     "id": "S-RUL-001-4",
-     "given": "an old file that breaks a limit and is not changed",
-     "when": "the rules run",
-     "then": "it does not fail the ticket"
+     "id": "S-RUL-003-4",
+     "given": "an old file with faults",
+     "when": "a change leaves them and adds none",
+     "then": "it passes; one more fault of the same rule fails and is named"
     }
    ]
   },
@@ -609,7 +654,7 @@
    "done_by": "architect",
    "depends_on": [
     "FMT-003",
-    "RUL-001"
+    "RUL-003"
    ],
    "requirements": [
     "LFR-001",
@@ -703,24 +748,23 @@
    ]
   },
   {
-   "ticket_id": "PIL-101",
+   "ticket_id": "DAT-007",
    "release": "2 From issue to live",
-   "title": "Trial of the review on zohelo-bi, and its design file",
+   "title": "Design file of zohelo-data and trial of the review",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
     "REV-104"
    ],
    "requirements": [
-    "LFR-001"
+    "LFR-009",
+    "LFR-017"
    ],
-   "replaces": [
-    "PIL-001"
-   ],
-   "objective": "The full zohelo-bi backlog, written from the difference between what exists and the target, passes the review. The old drafts are only input.",
+   "replaces": [],
+   "objective": "The full zohelo-data backlog, written from the difference between what exists and the target, passes the review. The old drafts are only input.",
    "target_files": [
-    "zohelo-bi/.spec-engine/backlog/tickets/",
-    "zohelo-bi/.assembly/design.json"
+    "zohelo-data/.spec-engine/backlog/tickets/",
+    "zohelo-data/.assembly/design.json"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -729,47 +773,51 @@
    ],
    "acceptance_criteria_gherkin": [
     {
-     "id": "S-PIL-101-1",
-     "given": "the full backlog of zohelo-bi",
+     "id": "S-DAT-007-1",
+     "given": "the full backlog of zohelo-data",
      "when": "the backlog review runs",
      "then": "no script fails and every note is answered"
     },
     {
-     "id": "S-PIL-101-2",
-     "given": "a draft that waits for an answer of the owner",
-     "when": "the backlog is sent to the owner",
-     "then": "the question is asked beside it and the ticket is not in the first release"
+     "id": "S-DAT-007-2",
+     "given": "a ticket that changes a file the design lists as stored data",
+     "when": "the backlog review runs",
+     "then": "it is listed as touching stored data"
     },
     {
-     "id": "S-PIL-101-3",
-     "given": "the product's design file",
-     "when": "it is loaded",
-     "then": "it passes, and every source file belongs to one module or none"
+     "id": "S-DAT-007-3",
+     "given": "work with no code, or a task of the owner",
+     "when": "the backlog is written",
+     "then": "it is outside the line and listed for the owner"
+    },
+    {
+     "id": "S-DAT-007-4",
+     "given": "a file too large for the coder",
+     "when": "a ticket has to change it",
+     "then": "an earlier ticket splits the file, or the ticket goes to the architect"
     }
    ]
   },
   {
-   "ticket_id": "PIL-102",
+   "ticket_id": "DAT-006",
    "release": "2 From issue to live",
-   "title": "Set up zohelo-bi by hand",
+   "title": "Set up zohelo-data by hand",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
-    "PIL-101",
-    "RUL-001"
+    "DAT-007",
+    "RUL-003"
    ],
    "requirements": [
-    "LFR-001",
-    "LFR-008"
+    "LFR-009",
+    "LFR-018"
    ],
    "replaces": [
-    "PIL-002"
+    "DPL-008"
    ],
-   "objective": "zohelo-bi has its design file, context page, code rules and scenario checks, and tests a ticket without secrets.",
+   "objective": "zohelo-data has its design file, context page, code rules and scenario checks. Tickets that touch stored data wait for the test storage and the loss comparison.",
    "target_files": [
-    "zohelo-bi/.assembly/",
-    "zohelo-bi/checks/",
-    "zohelo-bi/.github/workflows/check.yml"
+    "docs/runbook.md"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -778,28 +826,22 @@
    ],
    "acceptance_criteria_gherkin": [
     {
-     "id": "S-PIL-102-1",
-     "given": "the repository",
-     "when": "it is compared with the design file and the code rules",
-     "then": "nothing is missing"
+     "id": "S-DAT-006-1",
+     "given": "the merged setup",
+     "when": "the test job runs on zohelo-data",
+     "then": "it passes on main"
     },
     {
-     "id": "S-PIL-102-2",
-     "given": "every scenario of the first release",
-     "when": "the checks run on the main branch",
-     "then": "each has a check that fails on its assertion"
+     "id": "S-DAT-006-2",
+     "given": "a ticket that touches stored data and no DAT-002 or DAT-003",
+     "when": "the line reaches it",
+     "then": "it waits"
     },
     {
-     "id": "S-PIL-102-3",
-     "given": "a pull request with code of a model",
-     "when": "its tests run",
-     "then": "the job that runs the code holds no secret"
-    },
-    {
-     "id": "S-PIL-102-4",
-     "given": "a change that does no harm, live",
-     "when": "the undo is tried",
-     "then": "the version before is live again"
+     "id": "S-DAT-006-3",
+     "given": "a merged data change",
+     "when": "the next scheduled run ends",
+     "then": "its result is read and a failed run becomes an urgent finding"
     }
    ]
   },
@@ -810,7 +852,7 @@
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
-    "PIL-102",
+    "DAT-006",
     "TRY-001"
    ],
    "requirements": [
@@ -829,7 +871,7 @@
    "acceptance_criteria_gherkin": [
     {
      "id": "S-TRY-003-1",
-     "given": "one real zohelo-bi ticket",
+     "given": "one real zohelo-data ticket that touches no stored data",
      "when": "each station is run by hand",
      "then": "it is live and the result records time, tokens and faults per station"
     },
@@ -915,7 +957,7 @@
    "depends_on": [
     "COD-001",
     "FMT-001",
-    "RUL-001",
+    "RUL-003",
     "TRY-003"
    ],
    "requirements": [
@@ -1146,7 +1188,7 @@
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
-    "RUL-001",
+    "RUL-003",
     "RUL-002",
     "TRY-003"
    ],
@@ -1202,52 +1244,6 @@
    ]
   },
   {
-   "ticket_id": "TST-002",
-   "release": "2 From issue to live",
-   "title": "Browser and accessibility tests",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "TST-001"
-   ],
-   "requirements": [
-    "LFR-006"
-   ],
-   "replaces": [],
-   "objective": "Pages are opened, used and checked for accessibility before the merge.",
-   "target_files": [
-    "src/check/pages.ts",
-    "templates/web/playwright.config.ts",
-    "templates/web/a11y.ts",
-    "tests/pages.test.ts"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-TST-002-1",
-     "given": "a page whose button has no name",
-     "when": "accessibility runs",
-     "then": "the pull request fails and names the element"
-    },
-    {
-     "id": "S-TST-002-2",
-     "given": "a scenario with a page",
-     "when": "Playwright runs",
-     "then": "it uses a copy started inside the job"
-    },
-    {
-     "id": "S-TST-002-3",
-     "given": "a page the ticket touches that does not open",
-     "when": "the tests run",
-     "then": "the pull request fails"
-    }
-   ]
-  },
-  {
    "ticket_id": "TST-003",
    "release": "2 From issue to live",
    "title": "Keys, licences and personal data",
@@ -1296,6 +1292,47 @@
      "given": "a new package with install scripts",
      "when": "packages are installed",
      "then": "the scripts do not run"
+    }
+   ]
+  },
+  {
+   "ticket_id": "DAT-002",
+   "release": "2 From issue to live",
+   "title": "Test job with the throwaway storage",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "TST-001"
+   ],
+   "requirements": [
+    "LFR-006",
+    "LFR-009"
+   ],
+   "replaces": [
+    "DPL-004"
+   ],
+   "objective": "Data changes run against samples before the merge.",
+   "target_files": [
+    "src/check-data.ts",
+    "tests/check-data.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-DAT-002-1",
+     "given": "a change that breaks a data test on the samples",
+     "when": "the job runs",
+     "then": "it fails and names the test"
+    },
+    {
+     "id": "S-DAT-002-2",
+     "given": "the job",
+     "when": "its environment is inspected",
+     "then": "it holds no secret"
     }
    ]
   },
@@ -1416,7 +1453,6 @@
    "done_by": "architect",
    "depends_on": [
     "TST-001",
-    "TST-002",
     "TST-003",
     "COD-004",
     "MRG-101"
@@ -1469,6 +1505,48 @@
      "given": "main moved since the tests",
      "when": "the gate runs",
      "then": "the tests run again before the merge"
+    }
+   ]
+  },
+  {
+   "ticket_id": "DAT-003",
+   "release": "2 From issue to live",
+   "title": "Ask the owner when data would be lost",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "DAT-002",
+    "MRG-102"
+   ],
+   "requirements": [
+    "LFR-008",
+    "LFR-009"
+   ],
+   "replaces": [
+    "DPL-005"
+   ],
+   "objective": "A change that drops or rewrites stored data waits for the owner.",
+   "target_files": [
+    "src/merge/compare.ts",
+    "tests/compare.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-DAT-003-1",
+     "given": "a change that drops a column",
+     "when": "main and the change are compared",
+     "then": "the merge waits for the owner"
+    },
+    {
+     "id": "S-DAT-003-2",
+     "given": "a comparison that cannot run",
+     "when": "the change is classified",
+     "then": "the merge waits for the owner"
     }
    ]
   },
@@ -1745,6 +1823,46 @@
      "given": "two starts for the same ticket",
      "when": "they overlap",
      "then": "only one runs at a time"
+    }
+   ]
+  },
+  {
+   "ticket_id": "DAT-005",
+   "release": "2 From issue to live",
+   "title": "Tickets without code",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "RUN-101"
+   ],
+   "requirements": [
+    "LFR-008"
+   ],
+   "replaces": [
+    "DPL-007"
+   ],
+   "objective": "An allowed workflow starts only after the owner approves the ticket.",
+   "target_files": [
+    "src/no-code.ts",
+    "tests/no-code.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-DAT-005-1",
+     "given": "a ticket without the owner's approval",
+     "when": "the line reaches it",
+     "then": "nothing starts and the owner is asked"
+    },
+    {
+     "id": "S-DAT-005-2",
+     "given": "a workflow outside the allowed list",
+     "when": "the ticket is reviewed",
+     "then": "it stays a task of the owner"
     }
    ]
   },
@@ -2097,7 +2215,7 @@
    "done_by": "architect",
    "depends_on": [
     "DOO-002",
-    "PIL-102"
+    "DAT-006"
    ],
    "requirements": [
     "LFR-010"
@@ -2179,8 +2297,8 @@
    "done_by": "architect",
    "depends_on": [
     "RUN-101",
-    "TST-002",
-    "TST-003"
+    "TST-003",
+    "DAT-003"
    ],
    "requirements": [
     "LFR-015"
@@ -2399,25 +2517,125 @@
    ]
   },
   {
-   "ticket_id": "DAT-002",
-   "release": "6 zohelo-data and zohelo",
-   "title": "Test job with the throwaway storage",
+   "ticket_id": "RUL-001",
+   "release": "6 zohelo-bi and zohelo",
+   "title": "Code rules for web products",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "FMT-003"
+   ],
+   "requirements": [
+    "LFR-007"
+   ],
+   "replaces": [],
+   "objective": "A web product, new or existing, has every code rule switched on for new and changed files.",
+   "target_files": [
+    "templates/web/eslint.config.js",
+    "templates/web/tsconfig.json",
+    "templates/web/dependency-cruiser.js",
+    "templates/web/knip.json",
+    "templates/web/not-checked.md",
+    "templates/web/context.md",
+    "tests/rules-web.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-RUL-001-1",
+     "given": "one sample per rule that breaks it",
+     "when": "the rules run",
+     "then": "each sample fails on its own rule"
+    },
+    {
+     "id": "S-RUL-001-2",
+     "given": "a clean sample",
+     "when": "the rules run",
+     "then": "it passes"
+    },
+    {
+     "id": "S-RUL-001-3",
+     "given": "an import the design forbids",
+     "when": "the rules run",
+     "then": "it fails and names both modules"
+    },
+    {
+     "id": "S-RUL-001-4",
+     "given": "an old file that breaks a limit and is not changed",
+     "when": "the rules run",
+     "then": "it does not fail the ticket"
+    }
+   ]
+  },
+  {
+   "ticket_id": "PIL-101",
+   "release": "6 zohelo-bi and zohelo",
+   "title": "Design file of zohelo-bi and trial of the review",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "REV-104"
+   ],
+   "requirements": [
+    "LFR-001"
+   ],
+   "replaces": [
+    "PIL-001"
+   ],
+   "objective": "The full zohelo-bi backlog, written from the difference between what exists and the target, passes the review. The old drafts are only input.",
+   "target_files": [
+    "zohelo-bi/.spec-engine/backlog/tickets/",
+    "zohelo-bi/.assembly/design.json"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-PIL-101-1",
+     "given": "the full backlog of zohelo-bi",
+     "when": "the backlog review runs",
+     "then": "no script fails and every note is answered"
+    },
+    {
+     "id": "S-PIL-101-2",
+     "given": "a draft that waits for an answer of the owner",
+     "when": "the backlog is sent to the owner",
+     "then": "the question is asked beside it and the ticket is not in the first release"
+    },
+    {
+     "id": "S-PIL-101-3",
+     "given": "the product's design file",
+     "when": "it is loaded",
+     "then": "it passes, and every source file belongs to one module or none"
+    }
+   ]
+  },
+  {
+   "ticket_id": "TST-002",
+   "release": "6 zohelo-bi and zohelo",
+   "title": "Browser and accessibility tests",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
     "TST-001"
    ],
    "requirements": [
-    "LFR-006",
-    "LFR-009"
+    "LFR-006"
    ],
-   "replaces": [
-    "DPL-004"
-   ],
-   "objective": "Data changes run against samples before the merge.",
+   "replaces": [],
+   "objective": "Pages are opened, used and checked for accessibility before the merge.",
    "target_files": [
-    "src/check-data.ts",
-    "tests/check-data.test.ts"
+    "src/check/pages.ts",
+    "templates/web/playwright.config.ts",
+    "templates/web/a11y.ts",
+    "tests/pages.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -2426,167 +2644,49 @@
    ],
    "acceptance_criteria_gherkin": [
     {
-     "id": "S-DAT-002-1",
-     "given": "a change that breaks a data test on the samples",
-     "when": "the job runs",
-     "then": "it fails and names the test"
+     "id": "S-TST-002-1",
+     "given": "a page whose button has no name",
+     "when": "accessibility runs",
+     "then": "the pull request fails and names the element"
     },
     {
-     "id": "S-DAT-002-2",
-     "given": "the job",
-     "when": "its environment is inspected",
-     "then": "it holds no secret"
+     "id": "S-TST-002-2",
+     "given": "a scenario with a page",
+     "when": "Playwright runs",
+     "then": "it uses a copy started inside the job"
+    },
+    {
+     "id": "S-TST-002-3",
+     "given": "a page the ticket touches that does not open",
+     "when": "the tests run",
+     "then": "the pull request fails"
     }
    ]
   },
   {
-   "ticket_id": "DAT-003",
-   "release": "6 zohelo-data and zohelo",
-   "title": "Ask the owner when data would be lost",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "DAT-002",
-    "MRG-102"
-   ],
-   "requirements": [
-    "LFR-008",
-    "LFR-009"
-   ],
-   "replaces": [
-    "DPL-005"
-   ],
-   "objective": "A change that drops or rewrites stored data waits for the owner.",
-   "target_files": [
-    "src/merge/compare.ts",
-    "tests/compare.test.ts"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-DAT-003-1",
-     "given": "a change that drops a column",
-     "when": "main and the change are compared",
-     "then": "the merge waits for the owner"
-    },
-    {
-     "id": "S-DAT-003-2",
-     "given": "a comparison that cannot run",
-     "when": "the change is classified",
-     "then": "the merge waits for the owner"
-    }
-   ]
-  },
-  {
-   "ticket_id": "DAT-005",
-   "release": "6 zohelo-data and zohelo",
-   "title": "Tickets without code",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "RUN-101"
-   ],
-   "requirements": [
-    "LFR-008"
-   ],
-   "replaces": [
-    "DPL-007"
-   ],
-   "objective": "An allowed workflow starts only after the owner approves the ticket.",
-   "target_files": [
-    "src/no-code.ts",
-    "tests/no-code.test.ts"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-DAT-005-1",
-     "given": "a ticket without the owner's approval",
-     "when": "the line reaches it",
-     "then": "nothing starts and the owner is asked"
-    },
-    {
-     "id": "S-DAT-005-2",
-     "given": "a workflow outside the allowed list",
-     "when": "the ticket is reviewed",
-     "then": "it stays a task of the owner"
-    }
-   ]
-  },
-  {
-   "ticket_id": "DAT-007",
-   "release": "6 zohelo-data and zohelo",
-   "title": "Convert and review the zohelo-data tickets",
+   "ticket_id": "PIL-102",
+   "release": "6 zohelo-bi and zohelo",
+   "title": "Set up zohelo-bi by hand",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
     "PIL-101",
-    "TRY-003"
+    "RUL-001",
+    "TRY-003",
+    "TST-002"
    ],
    "requirements": [
-    "LFR-009",
-    "LFR-017"
-   ],
-   "replaces": [],
-   "objective": "The draft tickets are in the new format and marked: touches stored data or not.",
-   "target_files": [
-    "zohelo-data/.spec-engine/backlog/tickets/",
-    "zohelo-data/.assembly/design.json"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-DAT-007-1",
-     "given": "the converted tickets",
-     "when": "the backlog review runs",
-     "then": "no script fails and every note is answered"
-    },
-    {
-     "id": "S-DAT-007-2",
-     "given": "a ticket that touches stored data",
-     "when": "it is reviewed",
-     "then": "it carries the mark"
-    },
-    {
-     "id": "S-DAT-007-3",
-     "given": "a draft that is a task of the owner or has no code",
-     "when": "it is converted",
-     "then": "it leaves the line and is listed for the owner"
-    }
-   ]
-  },
-  {
-   "ticket_id": "DAT-006",
-   "release": "6 zohelo-data and zohelo",
-   "title": "Set up zohelo-data for the line",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "DAT-007",
-    "RUN-101"
-   ],
-   "requirements": [
-    "LFR-009",
-    "LFR-018"
+    "LFR-001",
+    "LFR-008"
    ],
    "replaces": [
-    "DPL-008"
+    "PIL-002"
    ],
-   "objective": "zohelo-data runs its tickets on the line; those that touch stored data only with the line's test storage and the loss comparison.",
+   "objective": "zohelo-bi has its design file, context page, code rules and scenario checks, and tests a ticket without secrets.",
    "target_files": [
-    "docs/runbook.md"
+    "zohelo-bi/.assembly/",
+    "zohelo-bi/checks/",
+    "zohelo-bi/.github/workflows/check.yml"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -2595,34 +2695,39 @@
    ],
    "acceptance_criteria_gherkin": [
     {
-     "id": "S-DAT-006-1",
-     "given": "the merged setup",
-     "when": "the test job runs on zohelo-data",
-     "then": "it passes on main"
+     "id": "S-PIL-102-1",
+     "given": "the repository",
+     "when": "it is compared with the design file and the code rules",
+     "then": "nothing is missing"
     },
     {
-     "id": "S-DAT-006-2",
-     "given": "a ticket that touches stored data and no DAT-002 or DAT-003",
-     "when": "the line reaches it",
-     "then": "it waits"
+     "id": "S-PIL-102-2",
+     "given": "every scenario of the first release",
+     "when": "the checks run on the main branch",
+     "then": "each has a check that fails on its assertion"
     },
     {
-     "id": "S-DAT-006-3",
-     "given": "a merged data change",
-     "when": "the next scheduled run ends",
-     "then": "its result is read and a failed run becomes an urgent finding"
+     "id": "S-PIL-102-3",
+     "given": "a pull request with code of a model",
+     "when": "its tests run",
+     "then": "the job that runs the code holds no secret"
+    },
+    {
+     "id": "S-PIL-102-4",
+     "given": "a change that does no harm, live",
+     "when": "the undo is tried",
+     "then": "the version before is live again"
     }
    ]
   },
   {
    "ticket_id": "WEB-001",
-   "release": "6 zohelo-data and zohelo",
+   "release": "6 zohelo-bi and zohelo",
    "title": "Convert, review and set up zohelo.com",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
-    "PIL-102",
-    "TRY-003"
+    "PIL-102"
    ],
    "requirements": [
     "LFR-017",

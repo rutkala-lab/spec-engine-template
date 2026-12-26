@@ -12,7 +12,7 @@ This contract overrides default platform scaffolding behaviors and applies ident
    - **Product-agnostic:** the gates apply to any product type (software, data platform, report, paper, content series, plan). For non-software products, read "code" as "the deliverable itself" and adapt section names; never skip a gate.
 3. **Zero Assumptions & Question Protocol:**
    - **Never assume defaults** and never leave any functional rule, edge case, boundary, validation rule, or state transition implicit.
-   - **Who answers:** the brief and the market research first. What they do not answer about what the product must do is a question to the user. Technical and infrastructure choices are the architect's: decide, write the choice and its reason into the gate file, and report it. The full split is in `LIFECYCLE.md`, "Who decides what".
+   - **Who answers:** the brief or the review of the existing product first, then the research. What they do not answer about what the product must do is a question to the user. Technical and infrastructure choices are the architect's: decide, write the choice and its reason into the gate file, and report it. The full split is in `LIFECYCLE.md`, "Who decides what".
    - **Decompose exhaustively:** never bundle multiple decisions into one question. Resolve every `[UNRESOLVED]` detail across every section and every `FR-XXX` (including inputs, business logic, limits, permissions, notifications, offline/sync behavior, and error/empty edge cases).
    - **Mandatory Option Generation:** For every question to the user, research/reason through standard product patterns and present **3–4 concrete, distinct options (`A`, `B`, `C`, `D`)** plus **`E) Custom (specify)`**. Briefly state the practical trade-off of each option so the user can answer rapidly (e.g., `1A, 2C, 3B`). Never answer a question about what the product must do on the user's behalf.
    - **Direct Output & File Sync:** Write all confirmed facts and remaining `[UNRESOLVED]` markers directly into the active gate's markdown file (`.spec-engine/01_SRS_ISO29148.md` in Gate 1; `.spec-engine/02_ARCH_ARC42_C4.md` in Gate 2) on every turn, and output the numbered multiple-choice questions directly in the main response body.
@@ -38,13 +38,13 @@ Derived, not stored: it applies whenever a module has no baseline spec yet. Outp
 2. **Reuse, never duplicate:** the baseline links to existing issues by number and does not copy them. They are merged with the new backlog at Gate 3 (`LIFECYCLE.md`, step 2).
 3. **Baseline draft (AI):** requirements as Gherkin scenarios (3-5 steps) plus architecture notes. Gate 1's "no how" rule is relaxed here for facts only: a "how" statement is allowed if it is `observed`.
 4. **Tags on every statement:** `observed` (a file and line, test, or closed issue with evidence supports it), `inferred` (AI reading), `confirmed` (the owner answered it). Only the owner can set `confirmed`. A statement that records a bug as behaviour must say so.
-5. **Interview on the gaps:** every `inferred` item, doc/code conflict, and code with no issue becomes one atomic question (rule 3 above). Nothing is rewritten before the answer.
+5. **Interview on the gaps:** every `inferred` item, doc/code conflict, and code with no issue is first looked up in the other inputs and in the research. What they do not answer about what the product must do becomes one atomic question (rule 3 above). Nothing is rewritten before the answer.
 6. **Characterization tests** for observed behaviour without a test; a script checks that every `observed` requirement id maps to a test id.
 7. **ANALYZE gate:** spec vs inventory vs tests vs issues. Output is a gap list, not fixes. It is input for the full specification and backlog of the product (`LIFECYCLE.md`, step 2, existing product), not a backlog by itself.
 Open questions stay open. The audit never shrinks a module to a "slice".
 
 ## 3c. Prototyping (Gates 1 to 3)
-Prototyping is design only and always starts with market research. The order, the evidence rules and the limits on throwaway trials are in `LIFECYCLE.md`, step 2. A trial is the one exception to rule 4: its code answers one design question, is thrown away, never becomes a deliverable and is listed in no ticket. During Gate 1 a trial shows *what* only (sample rows, a profile of real inputs).
+Prototyping is design only. An initial specification from the brief, or from the review of an existing product, names the modules; research on every module comes next, then the full specification. The order, the evidence rules and the limits on throwaway trials are in `LIFECYCLE.md`, step 2. A trial is the one exception to rule 4: its code answers one design question, is thrown away, never becomes a deliverable and is listed in no ticket. During Gate 1 a trial shows *what* only (sample rows, a profile of real inputs).
 
 ## 4. Required Response Header
 Begin every response with:

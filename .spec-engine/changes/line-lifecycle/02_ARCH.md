@@ -102,11 +102,12 @@ With the network off, the Antigravity agent cannot install packages, so it may o
 | Types, strict | TypeScript |
 | Style | Prettier, ESLint |
 | Function size, nesting and complexity | ESLint |
-| Which module may import which | dependency-cruiser, generated from `design.json` |
+| Which module may import which | `src/rules/`: one own script for Python, TypeScript and dbt `ref()`, read from `design.json` |
+| Python: complexity, size, types, blind exceptions, timeouts, passwords | ruff with `templates/data/ruff.toml`, next to the product's own rules |
 | No unused code or packages | Knip |
 | No new package outside `design.json` | the line |
 
-Limits apply to new and changed files. The numbers live in the template, are changed only with the owner, and start from the tools' recommended settings. A rule no tool checks goes into `.assembly/not-checked.md`, and is shown in each pull request.
+Limits apply to new and changed files, and compare with the state before: a changed file may keep its old faults, but no rule may have more of them. Otherwise the first ticket in an old file would have to clean it first. The numbers live in the template, are changed only with the owner, and start from the tools' recommended settings. A rule no tool checks goes into `.assembly/not-checked.md`, and is shown in each pull request.
 
 ## 6. Tests of a pull request (LFR-004, LFR-006)
 In this order; the first failure stops the run. Code written by a model runs only in jobs without secrets.
@@ -124,18 +125,18 @@ The merge gate then proves that every test in the list ran on this exact version
 ## 7. Live now, UAT later (LFR-008 to LFR-010, LFR-018)
 **L-20. Development phase.** The line adds no environment. A merge starts the deploy workflow each repository already has. After it, a script opens every main page of the live product. If the deploy or a page fails, the app reverts the merge, the same deploy workflow brings the previous version back, and one try is counted. L-11, L-14 and L-15 below are the design for later, before the first official release; nothing of them is built now.
 
-**L-21. The three repositories, in this order** (read on their main branches, 26 Dec 2026):
+**L-21. The three repositories, in the order of the owner** (26 Dec 2026: zohelo-data first, "a foundation for all other two", and a standalone product, not specified from their needs; the facts were read on their main branches, 26 Dec 2026):
 
-| | 1. zohelo-bi | 2. zohelo-data | 3. zohelo |
+| | 2. zohelo-bi | 1. zohelo-data | 3. zohelo |
 | :--- | :--- | :--- | :--- |
 | Goes live today | every merge | portal: a merge that touches it. Data: nothing runs on the merge, the next scheduled run uses it | every merge, and a rebuild four times a day |
 | Tests on a pull request | lint, format, types, unit, browser, accessibility | one `check` job in `dev.yml`, started by the label `merge:check`; no data tests before the merge | types, unit, accessibility |
 | Draft tickets | 11, one waits for an answer | 29 | 21, all on hold |
 | Needed before the first ticket | tests without secrets: today the pull request job runs the branch's code with read keys of the storage | tests before the merge with throwaway storage (DAT-002), the data loss comparison (DAT-003) | the owner ends the stop of its development (decision O39 of 12 Nov 2026) |
 
-- *Why zohelo-bi first:* it has the most tests, nothing holds it back, and it stores no data, so an undo restores everything.
-- *Why zohelo-data second:* it no longer waits for separate storage. Tickets that touch no stored data may start before DAT-002 and DAT-003; the others wait for them.
-- *Why zohelo last:* only because of O39. Its technical needs are the smallest, so it moves to second as soon as the owner ends the stop.
+- *What zohelo-data first costs:* an undo of the code does not bring back stored data. So the first ticket by hand touches none, and DAT-002 and DAT-003 are built right after it, before any ticket that does. The design file lists the files whose change can lose data; a script marks the tickets.
+- *Large files:* two of its code files (`ops/repo_check.py`, `warehouse/observations.py`) are larger than the 60 KB a coder may read. A ticket that splits them comes before tickets that change them.
+- *Why zohelo last:* only because of O39. Its technical needs are the smallest.
 - All three require that a pull request closes an open Task or Bug. So the line's issues must be of that type, and the daily backlog run of zohelo-data must leave them alone.
 
 **L-11. UAT for web products** is a named Cloudflare environment: a separate Worker with its own storage and keys, which Cloudflare requires to be set per environment ([docs](https://developers.cloudflare.com/workers/wrangler/environments/)). It holds invented data and test users only, reset by a script. The deploy job opens every main page. If the deploy or a page fails, the app reverts the merge and redeploys the previous version; this is one fix try.
@@ -169,13 +170,13 @@ The architect closes a finding with a reason, sends it back to design, or writes
 ## 10. What is tried first
 In this order, each by hand and thrown away. Nothing that depends on a trial is built before the trial passes.
 
-**L-19. Only what the first product issue needs is built before trial 3:** ticket format, design file, the reviews that need no merged code, the code rules template, and the converted tickets and settings of zohelo-bi. Everything else (App, states, keys of the line, merge gate, workflow) waits until the trial has shown how each station works. By hand the architect starts the coder script, runs the tests, merges and deploys. The tests, the merge gate and the planted faults are built in any case: one ticket that went well without them proves nothing.
+**L-19. Only what the first product issue needs is built before trial 3:** ticket format, design file, the reviews that need no merged code, the code rules template, and the design file and settings of zohelo-data. Everything else (App, states, keys of the line, merge gate, workflow) waits until the trial has shown how each station works. By hand the architect starts the coder script, runs the tests, merges and deploys. The tests, the merge gate and the planted faults are built in any case: one ticket that went well without them proves nothing.
 
 | Trial | Passes when | If it fails | Needs from the owner |
 | :--- | :--- | :--- | :--- |
 | 1. Coder (done 26 Dec) | One small ticket comes back as working files from each coder, within the free quota | Antigravity fails: own script. Both fail: the owner is asked about money | A Gemini API key |
 | 2. Door and tester, on a live product | A scheduled tester enters with its computer off, does a task and sends the form | The scripted browser tests stay, a person tests UAT, and the design returns to the owner | One scheduled agent in his Google account |
-| 3. One real zohelo-bi ticket through every station by hand | It is live | The failing station is redesigned | Approval of the converted zohelo-bi tickets |
+| 3. One real zohelo-data ticket that touches no stored data, through every station by hand | It is live | The failing station is redesigned | Approval of the zohelo-data backlog, or of this one ticket |
 
 ## 11. What happens to the approved line tickets
 - **Dropped:** RDY-002 (AI check), REV-001 (AI review), REL-002's automatic release, IN-003 (a finding becomes a ticket by model).

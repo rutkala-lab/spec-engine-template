@@ -24,7 +24,7 @@ The architect decides technical and infrastructure choices, writes each one down
 
 To the owner:
 - The idea, and the confirmed brief.
-- What the product must do, when neither the brief nor the market research answers it. Few questions, in plain words.
+- What the product must do, when neither the input nor the research answers it. Few questions, in plain words.
 - Approval of three summaries per product: specification, design, backlog. One screen each, with the full file linked. Each opens with the weak points: the architect's own proposals, facts not checked, rules no script checks, places where the brief and the market disagree. The design summary shows pictures of the main screens.
 - Money, accounts and keys, and anything in production that cannot be undone.
 - Changes to rules, workflows, secrets, existing tests, test settings, stored data formats and release settings; a licence that is not on the allowed list; issues with no code; data that would be deleted or rewritten.
@@ -32,28 +32,32 @@ To the owner:
 
 ## 1. Idea and brief
 
-Every new idea starts in the ideation tool and ends in a brief with seven parts (`templates/brief.md`). The brief is pasted once into the project chat. It is scanned for personal details before it is filed as `ideas/<topic>.md`; if any are found, nothing is filed until the owner answers. The architect restates the brief in a few lines. Market research starts only after the owner says yes or corrects it. The architect writes the product card from the confirmed brief.
+Every new idea starts in the ideation tool and ends in a brief with seven parts (`templates/brief.md`). The brief is pasted once into the project chat. It is scanned for personal details before it is filed as `ideas/<topic>.md`; if any are found, nothing is filed until the owner answers. The architect restates the brief in a few lines. The initial specification starts only after the owner says yes or corrects it. The architect writes the product card from the confirmed brief.
 
 ## 2. Prototyping: design only
 
 Everything made here is a document or a throwaway trial, never the product. Always in this order:
 
-1. **Market research**, before Gate 1. Which products solve this, with which modules, features and screens. Every fact carries a link, a date and the quoted words. A script opens every link and looks for the quote; what it cannot open is marked "not checked". Facts in the brief go through the same check. A second AI session, which did not write the research, tries to disprove each finding.
-2. **Specification** (Gate 1). A modern, complex product with many modules and features, even when the idea is a simple tool. Every feature names its source: the brief or the market. Two exceptions, each marked and counted: a question to the owner, and a proposal of the architect when the market shows nothing.
-3. **Design** (Gate 2). Architecture, tools, data and UX/UI: every screen, with its empty, loading and error states.
-4. **Full backlog** (Gate 3). Every feature as issues in the strict format, each with scenarios, ordered in releases. Release 1 is usable on its own. Nothing is left out.
-5. **Which line.** The architect decides whether the product runs on the existing line with its own settings or needs a dedicated one.
-6. **Review of all issues**, before the owner approves the backlog (owner, 26 Dec 2026).
+1. **Input.** A new product: the confirmed brief. An existing product: a review of its whole repository and all its issues (below).
+2. **Initial specification**, from the input alone. It names every module of the product and what each one does. Nobody approves it; it shows what to research.
+3. **Research on every module** of the initial specification (owner, 26 Dec 2026). Four topics each: the products that solve it, with their features; proven practices and known mistakes; the standards that apply; layouts and UX/UI, down to screens, charts and states. A topic that does not apply to a module says why. Every fact carries a link, a date and the quoted words. A script opens every link and looks for the quote; what it cannot open is marked "not checked". Facts in the brief go through the same check. A second AI session, which did not write the research, tries to disprove each finding.
+4. **Questions to the owner**, only about what the product must do and only where neither the input nor the research gives the answer.
+5. **Full specification** (Gate 1). A modern, complex product with many modules and features, even when the idea is a simple tool. Research may add modules; an added module is researched too. Every requirement names its source, so every issue leads back to a finding, an earlier issue, the owner's words, the existing product or a marked proposal of the architect. A script refuses the backlog when a source or a topic is missing, and counts the proposals.
+6. **Design** (Gate 2). Architecture, tools, data and UX/UI: every screen, with its empty, loading and error states.
+7. **Full backlog** (Gate 3). Every feature as issues in the strict format, each with scenarios, ordered in releases. Release 1 is usable on its own. Nothing is left out.
+8. **Which line.** The architect decides whether the product runs on the existing line with its own settings or needs a dedicated one.
+9. **Review of all issues**, before the owner approves the backlog (owner, 26 Dec 2026).
    - By script, over the whole backlog: the formal and architectural reviews, and every part of the technical review that needs no merged code. A script also traces every feature to its source.
    - Then (architect's proposal) one AI session that did not write the issues reads the backlog and the specification once. It looks for what a script cannot see: an issue that asks for the wrong thing, contradicts another one or can be read in two ways. It only writes notes; the architect answers each one.
    - The architect corrects the issues here. The backlog goes to the owner only when no script fails and no note is unanswered.
    - Issues written or corrected later (a UAT finding, a production bug, an issue back from "to architect") pass the same scripts before they enter the line, without the AI reading. The owner approves them only when they change the approved specification or design, or are on the list of changes that wait for the owner (architect's proposal).
 
-**An existing product starts here, at step 2** (owner, 26 Dec 2026, for the three zohelo repositories and all similar cases). The input is not a brief but all the work already done in its repository: code, tests, documents, issues and decisions. Then from the beginning, in the same order:
+**An existing product starts here, at step 2** (owner, 26 Dec 2026, for the three zohelo repositories and all similar cases). It has no brief. The review of the whole repository and all issues takes its place, and has to give everything a brief would give and more: what the product is for, its modules, rules, decisions, known faults and wishes. The rules of the review are in `AGENTS.md`, 3b. An earlier description is input and is checked against the code. Then points 2 to 9 above, with two additions:
 
-1. What exists is described first, by the rules of Brownfield Mode (`AGENTS.md`, 3b). An earlier description is input and is checked against the code.
-2. Full specification of the product as it should be, then design, then full backlog. Market research stays part of it (architect's reading: the owner replaced the brief, not the research). Every feature names its source: the existing product, an existing issue, the owner or the market. Every requirement says whether it is built, to change or new.
-3. The full backlog is merged with the current one. Every open issue ends in one of three ways: covered by a new issue, rewritten in the strict format, or proposed for closing with the reason. A script checks that no open issue is left out (architect's proposal).
+- Every requirement says whether it is built, to change or new.
+- After the full backlog, it is merged with the current one. Every open issue ends in one of three ways: covered by a new issue, rewritten in the strict format, or proposed for closing with the reason. A script checks that no open issue is left out (architect's proposal).
+
+Each product is specified on its own. What another product needs from it is no input (owner, 26 Dec 2026, about zohelo-data).
 
 A trial answers one design question. Its code is thrown away, no issue lists a trial file, and it never touches production storage.
 
