@@ -8,7 +8,8 @@ All decisions are the architect's (**L-n**), with the reason beside them. **[try
 - The coder levels rest on one small ticket. Real tickets are larger, and the numbers will move.
 - The size limits for a ticket (L-5) are starting values, not measurements.
 - The reviews compare a ticket with files the architect writes. A mistake in those files passes every review.
-- UAT for data needs a second Cloudflare account and possibly money. Data tickets wait for the owner on that.
+- Until the first official release a merge goes straight to production (L-20). The tests before the merge and the undo after it are the only protection.
+- Undoing code does not bring stored data back.
 
 ## 2. The line in one picture
 ```mermaid
@@ -27,7 +28,7 @@ flowchart TB
   CL -->|issue is hard, coded| P
   CL -->|fails too| O
   K --> G{Waits for the owner?}
-  G -->|no| M[Merge] --> U[Deploy to UAT]
+  G -->|no| M[Merge] --> U[Live, main pages checked]
   G -->|yes| O[Owner] -->|approves| M
   O -->|declines twice| X
   U -->|deploy fails| V[Undo the merge] --> C
@@ -42,7 +43,7 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 | :--- | :--- | :--- | :--- |
 | A. Reviews and coding | `tick` starts the ticket; also each rework and fix try | formal, technical, architectural, rework or coder, publisher | model key only in rework and coder; app only in publisher and state |
 | B. Tests and merge | the line's pull request | the tests of section 6, AI reading, merge gate | none in the tests; model key in the AI reading; app in the merge gate |
-| C. UAT | the merge | build, deploy to UAT, open every main page, undo if it fails | none in the build; Cloudflare UAT key in the deploy; app in the undo |
+| C. Live | the merge | the product's own deploy workflow, then open every main page, undo if it fails | the deploy keeps its own keys; none in the page check; app in the undo |
 
 - **Why more than one start:** GitHub counts tests toward a merge only when a pull request or a push started them ([docs](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)), and jobs cannot loop.
 - Every start writes its link into the ticket's one status comment, so the issue shows the whole story.
@@ -120,7 +121,23 @@ The merge gate then proves that every test in the list ran on this exact version
 
 **L-10. AI reading for the first twenty tickets** (owner, 26 Dec 2026). One request to a free Gemini model with the diff and the ticket, after the tests. It writes one comment. The merge does not wait for it, the coder never sees it, and the architect uses it to find missing script checks.
 
-## 7. UAT (LFR-008 to LFR-010)
+## 7. Live now, UAT later (LFR-008 to LFR-010, LFR-018)
+**L-20. Development phase.** The line adds no environment. A merge starts the deploy workflow each repository already has. After it, a script opens every main page of the live product. If the deploy or a page fails, the app reverts the merge, the same deploy workflow brings the previous version back, and one try is counted. L-11, L-14 and L-15 below are the design for later, before the first official release; nothing of them is built now.
+
+**L-21. The three repositories, in this order** (read on their main branches, 26 Dec 2026):
+
+| | 1. zohelo-bi | 2. zohelo-data | 3. zohelo |
+| :--- | :--- | :--- | :--- |
+| Goes live today | every merge | portal: a merge that touches it. Data: nothing runs on the merge, the next scheduled run uses it | every merge, and a rebuild four times a day |
+| Tests on a pull request | lint, format, types, unit, browser, accessibility | one `check` job in `dev.yml`, started by the label `merge:check`; no data tests before the merge | types, unit, accessibility |
+| Draft tickets | 11, one waits for an answer | 29 | 21, all on hold |
+| Needed before the first ticket | tests without secrets: today the pull request job runs the branch's code with read keys of the storage | tests before the merge with throwaway storage (DAT-002), the data loss comparison (DAT-003) | the owner ends the stop of its development (decision O39 of 12 Nov 2026) |
+
+- *Why zohelo-bi first:* it has the most tests, nothing holds it back, and it stores no data, so an undo restores everything.
+- *Why zohelo-data second:* it no longer waits for separate storage. Tickets that touch no stored data may start before DAT-002 and DAT-003; the others wait for them.
+- *Why zohelo last:* only because of O39. Its technical needs are the smallest, so it moves to second as soon as the owner ends the stop.
+- All three require that a pull request closes an open Task or Bug. So the line's issues must be of that type, and the daily backlog run of zohelo-data must leave them alone.
+
 **L-11. UAT for web products** is a named Cloudflare environment: a separate Worker with its own storage and keys, which Cloudflare requires to be set per environment ([docs](https://developers.cloudflare.com/workers/wrangler/environments/)). It holds invented data and test users only, reset by a script. The deploy job opens every main page. If the deploy or a page fails, the app reverts the merge and redeploys the previous version; this is one fix try.
 
 **L-12. Two ways in, both closed to the public.**
@@ -143,7 +160,7 @@ The architect closes a finding with a reason, sends it back to design, or writes
 **L-17. Watch:** an hourly run opens the main pages of production and files a finding after two failures in a row. The owner is notified and decides on the undo.
 
 ## 9. State, scoreboard and honesty (LFR-014, LFR-015)
-- **States:** `inbox` (in review) > `ready` > `working` > `merged` > `uat` (closed, counts as finished). Side states: `waiting-owner`, `waiting-quota`, `for-architect`, `ignored`. `hold-architect` joins `for-architect`; `released` becomes a label of the release, not of the ticket.
+- **States:** `inbox` (in review) > `ready` > `working` > `merged` > `live` (closed, counts as finished). Side states: `waiting-owner`, `waiting-quota`, `for-architect`, `ignored`. `hold-architect` joins `for-architect`; `released` becomes a label of the release, not of the ticket.
 - **Counters** gain `reworks`, `level`, `tries at this level` and `tokens`; `rejections` now counts only the owner's declines.
 - **Scoreboard:** one issue in the template, rewritten by script after each ticket, with the numbers of LFR-014 per product, model and rule version.
 - **Planted faults,** kept in `trials/`: a change outside the named files; a weakened test; a feature that ignores one scenario; a package with a forbidden licence together with a planted fake key. Each must be stopped by the test that is meant to stop it.
@@ -152,11 +169,13 @@ The architect closes a finding with a reason, sends it back to design, or writes
 ## 10. What is tried first
 In this order, each by hand and thrown away. Nothing that depends on a trial is built before the trial passes.
 
+**L-19. Only what the first product issue needs is built before trial 3:** ticket format, design file, the reviews that need no merged code, the code rules template, and the converted tickets and settings of zohelo-bi. Everything else (App, states, keys of the line, merge gate, workflow) waits until the trial has shown how each station works. By hand the architect starts the coder script, runs the tests, merges and deploys. The tests, the merge gate and the planted faults are built in any case: one ticket that went well without them proves nothing.
+
 | Trial | Passes when | If it fails | Needs from the owner |
 | :--- | :--- | :--- | :--- |
 | 1. Coder (done 26 Dec) | One small ticket comes back as working files from each coder, within the free quota | Antigravity fails: own script. Both fail: the owner is asked about money | A Gemini API key |
-| 2. Door and tester | A scheduled tester enters UAT with its computer off, does a task and sends the form | The scripted browser tests stay, a person tests UAT, and the design returns to the owner | One scheduled agent in his Google account |
-| 3. One ticket through every station by hand | It reaches UAT | The failing station is redesigned | GitHub App, Cloudflare keys |
+| 2. Door and tester, on a live product | A scheduled tester enters with its computer off, does a task and sends the form | The scripted browser tests stay, a person tests UAT, and the design returns to the owner | One scheduled agent in his Google account |
+| 3. One real zohelo-bi ticket through every station by hand | It is live | The failing station is redesigned | Approval of the converted zohelo-bi tickets |
 
 ## 11. What happens to the approved line tickets
 - **Dropped:** RDY-002 (AI check), REV-001 (AI review), REL-002's automatic release, IN-003 (a finding becomes a ticket by model).
@@ -173,6 +192,7 @@ In this order, each by hand and thrown away. Nothing that depends on a trial is 
 | LFR-005 | L-7, section 9 |
 | LFR-016 | L-7, L-8, section 9 |
 | LFR-017 | L-18 |
+| LFR-018 | L-20, L-21 |
 | LFR-007 | L-7, L-9 |
 | LFR-008 | L-11, section 3 |
 | LFR-009 | L-14 |
