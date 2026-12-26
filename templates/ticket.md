@@ -1,6 +1,9 @@
 ## Goal
 One sentence with the outcome.
 
+## Module
+basket
+
 ## Requirements
 - FR-001
 
@@ -10,8 +13,14 @@ One sentence with the outcome.
 ## New files
 - none
 
+## Read
+- src/file-the-coder-must-see.ts
+
+## Uses
+- package: zod
+
 ## Scenarios
-- S-X-1 | Given a starting state | When one action | Then an observable result
+- S-X-1 | Given a starting state | When one action | Then an observable result | Example exact input => exact result
 
 ## Severity
 none

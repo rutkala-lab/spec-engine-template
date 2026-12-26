@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { loadConfig } from './config.js';
 import { switchesFrom } from './control/pause.js';
 import { restGitHub } from './github.js';
@@ -40,7 +40,7 @@ export async function main([command, arg]: string[]) {
     output(`ticket=${next ?? ''}`);
   } else if (command === 'import' && arg) {
     const backlog = JSON.parse(readFileSync(arg, 'utf8')) as { tickets: BacklogTicket[] };
-    const result = await importBacklog(gh, backlog.tickets, existsSync, app);
+    const result = await importBacklog(gh, backlog.tickets, app);
     output(`created=${result.created.length}`);
     output(`remaining=${result.remaining.length}`);
   } else {

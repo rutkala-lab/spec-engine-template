@@ -16,6 +16,8 @@ Gates and locks are in `AGENTS.md`. The tools of each layer are in `README.md`. 
 | 4. UAT | Tester agents acting as business users | Findings |
 | 5. Production | The owner says yes, a script releases | A release |
 
+**Development phase (owner, 26 Dec 2026): production is also UAT.** Until the owner names the first official release of a product there is no separate UAT and no release step. A merge goes live as the product deploys today, a script opens its main pages, and a failure is undone. Testers use the live product. Steps 4 and 5 below describe the time after that; what waits for the owner does not change.
+
 ## Who decides what
 
 The architect decides technical and infrastructure choices, writes each one down with its reason, and reports it. The owner can overrule any of them.
@@ -30,7 +32,7 @@ To the owner:
 
 ## 1. Idea and brief
 
-Every idea starts in the ideation tool and ends in a brief with seven parts (`templates/brief.md`). The brief is pasted once into the project chat. It is scanned for personal details before it is filed as `ideas/<topic>.md`; if any are found, nothing is filed until the owner answers. The architect restates the brief in a few lines. Market research starts only after the owner says yes or corrects it. The architect writes the product card from the confirmed brief.
+Every new idea starts in the ideation tool and ends in a brief with seven parts (`templates/brief.md`). The brief is pasted once into the project chat. It is scanned for personal details before it is filed as `ideas/<topic>.md`; if any are found, nothing is filed until the owner answers. The architect restates the brief in a few lines. Market research starts only after the owner says yes or corrects it. The architect writes the product card from the confirmed brief.
 
 ## 2. Prototyping: design only
 
@@ -46,6 +48,12 @@ Everything made here is a document or a throwaway trial, never the product. Alwa
    - Then (architect's proposal) one AI session that did not write the issues reads the backlog and the specification once. It looks for what a script cannot see: an issue that asks for the wrong thing, contradicts another one or can be read in two ways. It only writes notes; the architect answers each one.
    - The architect corrects the issues here. The backlog goes to the owner only when no script fails and no note is unanswered.
    - Issues written or corrected later (a UAT finding, a production bug, an issue back from "to architect") pass the same scripts before they enter the line, without the AI reading. The owner approves them only when they change the approved specification or design, or are on the list of changes that wait for the owner (architect's proposal).
+
+**An existing product starts here, at step 2** (owner, 26 Dec 2026, for the three zohelo repositories and all similar cases). The input is not a brief but all the work already done in its repository: code, tests, documents, issues and decisions. Then from the beginning, in the same order:
+
+1. What exists is described first, by the rules of Brownfield Mode (`AGENTS.md`, 3b). An earlier description is input and is checked against the code.
+2. Full specification of the product as it should be, then design, then full backlog. Market research stays part of it (architect's reading: the owner replaced the brief, not the research). Every feature names its source: the existing product, an existing issue, the owner or the market. Every requirement says whether it is built, to change or new.
+3. The full backlog is merged with the current one. Every open issue ends in one of three ways: covered by a new issue, rewritten in the strict format, or proposed for closing with the reason. A script checks that no open issue is left out (architect's proposal).
 
 A trial answers one design question. Its code is thrown away, no issue lists a trial file, and it never touches production storage.
 
@@ -90,7 +98,7 @@ A permanent copy of the product at its own address, updated after every merge, s
 
 ## 5. Production
 
-For the first product the owner says yes to each release after opening UAT; a script releases. The undo is one scripted command, tried on UAT before the first release. Once a release exists, a script watches production and files a finding. A bug found after a release becomes an urgent issue.
+From the first official release on, the owner says yes to each release after opening UAT; a script releases. The undo is one scripted command, tried on UAT before the first release. Once a release exists, a script watches production and files a finding. A bug found after a release becomes an urgent issue.
 
 ## Exception
 
@@ -98,7 +106,7 @@ The line itself cannot build itself. The architect builds it and the owner appro
 
 ## Not proven or not decided
 
-- Whether strict rules make a lower model good enough. The pass mark measures it: 20 issues, at least 14 without the owner. An issue is finished when it is on UAT with all tests passed.
+- Whether strict rules make a lower model good enough. The pass mark measures it: 20 issues, at least 14 without the owner. An issue is finished when it is live (after the first official release: on UAT) with all tests passed.
 - How often each level of coder succeeds on real issues, and how level 3 starts without a person. So far one small issue was measured (`trials/coder/RESULT.md`).
 - How testers sign in to UAT and report. It is tried before the line depends on it.
 - For the owner, before the first release: whether a script may later release alone; whether the line builds what the personal guide asks for without the owner's approval.

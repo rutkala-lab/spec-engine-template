@@ -35,12 +35,12 @@ The gates sit inside the workflow in `LIFECYCLE.md`. The user approves Gates 1, 
 ## 3b. Brownfield Mode (an existing product with code, tests or issues but no spec)
 Derived, not stored: it applies whenever a module has no baseline spec yet. Output goes to `.spec-engine/brownfield/<module>/`. Application code is read-only.
 1. **Inventory by script, no AI** (`scripts/audit/`): issues by hierarchy, code files, tests, and which issue cites which path. Facts only, every line backed by a path or issue number.
-2. **Reuse, never duplicate:** existing issues stay the owner of their tickets. The baseline links to them by number and does not copy them.
+2. **Reuse, never duplicate:** the baseline links to existing issues by number and does not copy them. They are merged with the new backlog at Gate 3 (`LIFECYCLE.md`, step 2).
 3. **Baseline draft (AI):** requirements as Gherkin scenarios (3-5 steps) plus architecture notes. Gate 1's "no how" rule is relaxed here for facts only: a "how" statement is allowed if it is `observed`.
 4. **Tags on every statement:** `observed` (a file and line, test, or closed issue with evidence supports it), `inferred` (AI reading), `confirmed` (the owner answered it). Only the owner can set `confirmed`. A statement that records a bug as behaviour must say so.
 5. **Interview on the gaps:** every `inferred` item, doc/code conflict, and code with no issue becomes one atomic question (rule 3 above). Nothing is rewritten before the answer.
 6. **Characterization tests** for observed behaviour without a test; a script checks that every `observed` requirement id maps to a test id.
-7. **ANALYZE gate:** spec vs inventory vs tests vs issues. Output is a gap list, not fixes. Fixes become normal changes.
+7. **ANALYZE gate:** spec vs inventory vs tests vs issues. Output is a gap list, not fixes. It is input for the full specification and backlog of the product (`LIFECYCLE.md`, step 2, existing product), not a backlog by itself.
 Open questions stay open. The audit never shrinks a module to a "slice".
 
 ## 3c. Prototyping (Gates 1 to 3)
