@@ -1,18 +1,18 @@
-import { parseTicket, TicketError, type Ticket } from '../ticket/format.js';
+import { readTicket, type Ticket } from '../ticket/format.js';
 
 export interface RepoFacts {
   fileExists(path: string): boolean;
   specIds: Set<string>;
-  isReleased(issue: number): boolean;
+  isMerged(issue: number): boolean;
   /** true when `.assembly/samples/<source>/` holds a test sample */
   hasSample?(source: string): boolean;
 }
 
-export interface Readiness {
+export interface FormalReview {
   ticket?: Ticket;
-  /** problems one repair may fix */
+  /** every fault a rework may correct */
   failures: string[];
-  /** open blockers: not ready, and nothing to repair */
+  /** tickets not merged yet: this one waits, and there is nothing to rework */
   blockedBy: number[];
   ready: boolean;
   /** touched sources with no test sample: the change cannot be proven, so the owner merges it (DFR-005) */
@@ -32,24 +32,23 @@ function sourcesOf(files: string[], patterns: string[]): string[] {
   return [...new Set(found)].sort();
 }
 
-export function checkReady(body: string, facts: RepoFacts, sourcePaths: string[] = []): Readiness {
-  let ticket: Ticket;
-  try {
-    ticket = parseTicket(body);
-  } catch (e) {
-    if (!(e instanceof TicketError)) throw e;
-    return { failures: [e.message], blockedBy: [], ready: false, noSample: [] };
-  }
-  const failures: string[] = [];
+export function formalReview(body: string, facts: RepoFacts, sourcePaths: string[] = []): FormalReview {
+  const { ticket, faults } = readTicket(body);
+  const failures = [...faults];
   for (const f of ticket.change) if (!facts.fileExists(f)) failures.push(`file to change does not exist: ${f}`);
   for (const f of ticket.create) if (facts.fileExists(f)) failures.push(`new file already exists: ${f}`);
+  for (const f of ticket.read) if (!facts.fileExists(f)) failures.push(`file to read does not exist: ${f}`);
+  const twice = [...ticket.change, ...ticket.create, ...ticket.read].filter((f, i, all) => all.indexOf(f) !== i);
+  for (const f of new Set(twice)) failures.push(`file is named twice: ${f}`);
+  const ids = ticket.scenarios.map((s) => s.id);
+  for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) failures.push(`scenario id is used twice: ${id}`);
   if (!ticket.change.length && !ticket.create.length) failures.push('no files named');
-  for (const f of [...ticket.change, ...ticket.create]) {
+  for (const f of [...ticket.change, ...ticket.create, ...ticket.read]) {
     if (f.startsWith('/') || f.split('/').includes('..')) failures.push(`path leaves the repo: ${f}`);
   }
   if (!ticket.requirements.length) failures.push('no requirement named');
   for (const r of ticket.requirements) if (!facts.specIds.has(r)) failures.push(`requirement is not in the spec: ${r}`);
-  const blockedBy = ticket.blockedBy.filter((n) => !facts.isReleased(n));
+  const blockedBy = ticket.blockedBy.filter((n) => !facts.isMerged(n));
   const noSample = sourcesOf([...ticket.change, ...ticket.create], sourcePaths).filter((s) => !facts.hasSample?.(s));
   return { ticket, failures, blockedBy, ready: !failures.length && !blockedBy.length, noSample };
 }

@@ -79,14 +79,25 @@ export function renderTicket(t: Ticket): string {
   return SECTIONS.map((name) => `## ${name}\n${body[name]}\n`).join('\n');
 }
 
-export function parseTicket(text: string): Ticket {
+/** What can be read of the ticket, and every fault in its text. The ticket may be used only when there is no fault. */
+export function readTicket(text: string): { ticket: Ticket; faults: string[] } {
+  const faults: string[] = [];
+  const attempt = <T>(read: () => T): T | undefined => {
+    try {
+      return read();
+    } catch (e) {
+      if (!(e instanceof TicketError)) throw e;
+      faults.push(e.message);
+      return undefined;
+    }
+  };
   const found = new Map<string, string[]>();
   let current: string[] | undefined;
   for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
     const heading = /^## (.+?)\s*$/.exec(line);
     if (heading) {
       const name = heading[1]!;
-      if (found.has(name)) throw new TicketError(`section appears twice: ${name}`);
+      if (found.has(name)) faults.push(`section appears twice: ${name}`);
       current = [];
       found.set(name, current);
     } else if (line.trim()) {
@@ -101,27 +112,40 @@ export function parseTicket(text: string): Ticket {
   const items = (name: (typeof SECTIONS)[number]) =>
     section(name).map((l) => l.replace(/^- /, '')).filter((l) => l !== 'none');
 
-  const module = section('Module');
-  if (module.length > 1) throw new TicketError('a ticket belongs to one module');
-  const scenarios = items('Scenarios').map(parseScenario);
-  if (!scenarios.length) throw new TicketError('missing section: Scenarios');
-  const severity = section('Severity')[0] as Severity;
-  if (!SEVERITIES.includes(severity)) throw new TicketError(`unknown severity: ${severity}`);
-  const blockedBy = items('Blocked by').map((ref) => {
-    const m = /^#(\d+)$/.exec(ref);
-    if (!m) throw new TicketError(`bad blocker: ${ref}`);
-    return Number(m[1]);
+  const each = <T>(name: (typeof SECTIONS)[number], read: (line: string) => T): T[] =>
+    (attempt(() => items(name)) ?? []).map((line) => attempt(() => read(line))).filter((x) => x !== undefined);
+  const same = (line: string) => line;
+
+  const goal = attempt(() => section('Goal').join(' '));
+  const module = attempt(() => {
+    const lines = section('Module');
+    if (lines.length > 1) throw new TicketError('a ticket belongs to one module');
+    return lines[0]!;
   });
-  return {
-    goal: section('Goal').join(' '),
-    module: module[0]!,
-    requirements: items('Requirements'),
-    change: items('Files to change'),
-    create: items('New files'),
-    read: items('Read'),
-    uses: items('Uses').map(parseUse),
-    scenarios,
-    severity,
-    blockedBy,
+  const severity = attempt(() => {
+    const name = section('Severity')[0] as Severity;
+    if (!SEVERITIES.includes(name)) throw new TicketError(`unknown severity: ${name}`);
+    return name;
+  });
+  const scenarios = each('Scenarios', parseScenario);
+  if (!scenarios.length && !faults.some((f) => /scenario|example/i.test(f))) faults.push('missing section: Scenarios');
+  const lists = {
+    requirements: each('Requirements', same),
+    change: each('Files to change', same),
+    create: each('New files', same),
+    read: each('Read', same),
+    uses: each('Uses', parseUse),
+    blockedBy: each('Blocked by', (ref) => {
+      const m = /^#(\d+)$/.exec(ref);
+      if (!m) throw new TicketError(`bad blocker: ${ref}`);
+      return Number(m[1]);
+    }),
   };
+  return { ticket: { goal: goal ?? '', module: module ?? '', severity: severity ?? 'none', scenarios, ...lists }, faults };
+}
+
+export function parseTicket(text: string): Ticket {
+  const { ticket, faults } = readTicket(text);
+  if (faults.length) throw new TicketError(faults.join('; '));
+  return ticket;
 }

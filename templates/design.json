@@ -1,0 +1,29 @@
+{
+  "modules": [
+    {
+      "name": "basket",
+      "paths": [
+        "src/basket"
+      ],
+      "mayImport": [
+        "shared"
+      ]
+    },
+    {
+      "name": "shared",
+      "paths": [
+        "src/shared"
+      ],
+      "mayImport": []
+    }
+  ],
+  "uses": {
+    "table": [],
+    "tool": [],
+    "package": [
+      "zod"
+    ],
+    "key": [],
+    "format": []
+  }
+}

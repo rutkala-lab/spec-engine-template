@@ -67,7 +67,7 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 
 | Review | Existing code | New |
 | :--- | :--- | :--- |
-| Formal | `checkReady` in `src/ready/script.ts` | blockers count when merged; the new sections |
+| Formal | `formalReview` in `src/review/formal.ts` | blockers count when merged; the new sections |
 | Technical | none | L-4, L-5, `Uses` exists or is declared |
 | Architectural | `matches` in `src/merge/classify.ts` | files inside the module; `Uses` inside `design.json` |
 

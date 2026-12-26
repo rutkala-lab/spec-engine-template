@@ -246,7 +246,7 @@
    "ticket_id": "FMT-003",
    "release": "1 Reviews and rules",
    "title": "Machine-readable design file",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [],
    "requirements": [
@@ -257,7 +257,6 @@
    "objective": "Every product carries its modules, allowed tools, key names and data formats in one checked file.",
    "target_files": [
     "src/design.ts",
-    "schema/design.schema.json",
     "tests/design.test.ts"
    ],
    "forbidden_files": [
@@ -290,7 +289,7 @@
    "ticket_id": "REV-101",
    "release": "1 Reviews and rules",
    "title": "Formal review",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "FMT-001"
@@ -343,8 +342,8 @@
   {
    "ticket_id": "REV-105",
    "release": "1 Reviews and rules",
-   "title": "Technical review before the line: size and uses",
-   "status": "PENDING",
+   "title": "Technical review before the line: size",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "REV-101",
@@ -355,10 +354,10 @@
     "LFR-017"
    ],
    "replaces": [],
-   "objective": "The ticket is small enough and what it uses exists or is declared.",
+   "objective": "The ticket is small enough for a cheap model. What it uses is compared with the design by the architectural review.",
    "target_files": [
     "src/review/technical.ts",
-    "tests/review-technical.test.ts"
+    "tests/review-backlog.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -371,12 +370,6 @@
      "given": "a ticket with six files, seven scenarios or more than 60 KB to read",
      "when": "it is reviewed",
      "then": "it fails and names the limit"
-    },
-    {
-     "id": "S-REV-105-2",
-     "given": "a package that is neither installed nor declared",
-     "when": "it is reviewed",
-     "then": "it fails and names it"
     }
    ]
   },
@@ -440,7 +433,7 @@
    "ticket_id": "REV-103",
    "release": "1 Reviews and rules",
    "title": "Architectural review",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "REV-101",
@@ -453,7 +446,7 @@
    "objective": "The ticket stays inside the module and the approved design.",
    "target_files": [
     "src/review/architectural.ts",
-    "tests/review-architectural.test.ts"
+    "tests/review-backlog.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -485,7 +478,7 @@
    "ticket_id": "REV-104",
    "release": "1 Reviews and rules",
    "title": "Review of the whole backlog",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "REV-101",
@@ -544,6 +537,12 @@
      "given": "one ticket added after the backlog was approved",
      "when": "the command runs for it",
      "then": "the same scripts review it against the whole backlog"
+    },
+    {
+     "id": "S-REV-104-7",
+     "given": "a requirement that describes what exists already",
+     "when": "no ticket names it",
+     "then": "it is no fault, and a ticket may still name it"
     }
    ]
   },
@@ -706,7 +705,7 @@
   {
    "ticket_id": "PIL-101",
    "release": "2 From issue to live",
-   "title": "Convert and review the zohelo-bi tickets",
+   "title": "Trial of the review on zohelo-bi, and its design file",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
@@ -718,7 +717,7 @@
    "replaces": [
     "PIL-001"
    ],
-   "objective": "The draft tickets of the audit are in the new format, checked against the code and ready for the owner.",
+   "objective": "The full zohelo-bi backlog, written from the difference between what exists and the target, passes the review. The old drafts are only input.",
    "target_files": [
     "zohelo-bi/.spec-engine/backlog/tickets/",
     "zohelo-bi/.assembly/design.json"
@@ -731,7 +730,7 @@
    "acceptance_criteria_gherkin": [
     {
      "id": "S-PIL-101-1",
-     "given": "the converted tickets",
+     "given": "the full backlog of zohelo-bi",
      "when": "the backlog review runs",
      "then": "no script fails and every note is answered"
     },

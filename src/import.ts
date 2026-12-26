@@ -11,7 +11,10 @@ export interface BacklogTicket {
   read: string[];
   requirements: string[];
   depends_on: string[];
+  /** every file the ticket may touch */
   target_files: string[];
+  /** those of them that do not exist yet when the ticket starts */
+  new_files: string[];
   acceptance_criteria_gherkin: Scenario[];
 }
 
@@ -26,9 +29,9 @@ export interface ImportResult {
 }
 
 /** The issue text, read back once so that a faulty ticket never becomes an issue. */
-function toBody(b: BacklogTicket, fileExists: (path: string) => boolean, blockedBy: number[]): string {
+export function toBody(b: BacklogTicket, blockedBy: number[]): string {
   try {
-    const text = renderTicket(toTicket(b, fileExists, blockedBy));
+    const text = renderTicket(toTicket(b, blockedBy));
     parseTicket(text);
     return `<!-- task-id: ${b.ticket_id} -->\n${text}`;
   } catch (e) {
@@ -36,15 +39,18 @@ function toBody(b: BacklogTicket, fileExists: (path: string) => boolean, blocked
   }
 }
 
-export function toTicket(b: BacklogTicket, fileExists: (path: string) => boolean, blockedBy: number[]): Ticket {
+export function toTicket(b: BacklogTicket, blockedBy: number[]): Ticket {
   // A backlog is JSON, so a part can be absent whatever the type says. "none" has to be said.
-  for (const part of ['module', 'uses', 'read'] as const) if (b[part] === undefined) throw new TicketError(`missing part: ${part}`);
+  const missing = (['module', 'uses', 'read', 'new_files'] as const).filter((part) => b[part] === undefined);
+  if (missing.length) throw new TicketError(`missing parts: ${missing.join(', ')}`);
+  const stray = b.new_files.filter((f) => !b.target_files.includes(f));
+  if (stray.length) throw new TicketError(`new files not among the target files: ${stray.join(', ')}`);
   return {
     goal: b.objective,
     module: b.module,
     requirements: b.requirements,
-    change: b.target_files.filter(fileExists),
-    create: b.target_files.filter((f) => !fileExists(f)),
+    change: b.target_files.filter((f) => !b.new_files.includes(f)),
+    create: b.new_files,
     read: b.read,
     uses: b.uses.map(parseUse),
     scenarios: b.acceptance_criteria_gherkin.map((s) => ({ ...s, examples: s.examples ?? [] })),
@@ -57,7 +63,6 @@ export function toTicket(b: BacklogTicket, fileExists: (path: string) => boolean
 export async function importBacklog(
   gh: GitHub,
   tickets: BacklogTicket[],
-  fileExists: (path: string) => boolean,
   appLogin: string,
   wait: (seconds: number) => Promise<void> = (s) => new Promise((r) => setTimeout(r, s * 1000)),
 ): Promise<ImportResult> {
@@ -66,7 +71,7 @@ export async function importBacklog(
     const id = issue.author === appLogin ? MARKER.exec(issue.body)?.[1] : undefined;
     if (id) map[id] = issue.number;
   }
-  for (const b of tickets) toBody(b, fileExists, []);
+  for (const b of tickets) toBody(b, []);
   const created: string[] = [];
   for (const b of tickets) {
     if (map[b.ticket_id] !== undefined) continue;
@@ -76,7 +81,7 @@ export async function importBacklog(
       if (n === undefined) throw new Error(`${b.ticket_id} comes before its blocker ${d}`);
       return n;
     });
-    const body = toBody(b, fileExists, blockedBy);
+    const body = toBody(b, blockedBy);
     for (let attempt = 1; ; attempt++) {
       try {
         map[b.ticket_id] = await gh.createIssue(`${b.ticket_id}: ${b.title}`, body, ['line:inbox']);

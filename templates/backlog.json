@@ -1,0 +1,42 @@
+{
+  "tickets": [
+    {
+      "ticket_id": "BASKET-001",
+      "title": "Add a product to the basket",
+      "objective": "A customer puts a product in the basket and sees the new total.",
+      "module": "basket",
+      "requirements": [
+        "FR-001"
+      ],
+      "depends_on": [],
+      "target_files": [
+        "src/basket/add.ts",
+        "src/basket/add.test.ts"
+      ],
+      "new_files": [
+        "src/basket/add.ts",
+        "src/basket/add.test.ts"
+      ],
+      "read": [
+        "src/basket/types.ts"
+      ],
+      "uses": [
+        "package: zod"
+      ],
+      "acceptance_criteria_gherkin": [
+        {
+          "id": "S-BASKET-001-1",
+          "given": "a basket with one product",
+          "when": "a second product is added",
+          "then": "the total is the sum of both",
+          "examples": [
+            {
+              "input": "basket [{price: 10}], add {price: 5}",
+              "result": "total 15"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
