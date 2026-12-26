@@ -13,7 +13,7 @@ const text = JSON.stringify({
     { name: 'fetch', paths: ['app/fetch'], mayImport: ['common'] }, { name: 'common', paths: ['app/common'], mayImport: [] },
     { name: 'silver', paths: ['models/silver'], mayImport: [] }, { name: 'gold', paths: ['models/gold'], mayImport: ['silver'] },
   ],
-  uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: [],
+  uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: [], generated: [],
 });
 const design = loadDesign(text);
 const files = new Set(['app/fetch/nbp.py', 'app/fetch/__init__.py', 'app/common/http.py', 'app/common/__init__.py', 'models/silver/rates.sql', 'models/gold/fact.sql', 'src/a/x.ts', 'src/b/index.ts']);

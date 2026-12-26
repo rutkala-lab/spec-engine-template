@@ -19,6 +19,10 @@ export interface BacklogTicket {
   target_files: string[];
   /** those of them that do not exist yet when the ticket starts */
   new_files: string[];
+  /** files or folders that go away; not among the target files */
+  remove: string[];
+  /** at most one target file, too large for the limit, that this ticket splits up */
+  divide: string[];
   acceptance_criteria_gherkin: Scenario[];
 }
 
@@ -45,7 +49,7 @@ export function toBody(b: BacklogTicket, blockedBy: number[]): string {
 
 export function toTicket(b: BacklogTicket, blockedBy: number[]): Ticket {
   // A backlog is JSON, so a part can be absent whatever the type says. "none" has to be said.
-  const missing = (['release', 'module', 'feature', 'uses', 'read', 'new_files'] as const).filter((part) => b[part] === undefined);
+  const missing = (['release', 'module', 'feature', 'uses', 'read', 'new_files', 'remove', 'divide'] as const).filter((part) => b[part] === undefined);
   if (missing.length) throw new TicketError(`missing parts: ${missing.join(', ')}`);
   const stray = b.new_files.filter((f) => !b.target_files.includes(f));
   if (stray.length) throw new TicketError(`new files not among the target files: ${stray.join(', ')}`);
@@ -56,6 +60,8 @@ export function toTicket(b: BacklogTicket, blockedBy: number[]): Ticket {
     requirements: b.requirements,
     change: b.target_files.filter((f) => !b.new_files.includes(f)),
     create: b.new_files,
+    remove: b.remove,
+    divide: b.divide,
     read: b.read,
     uses: b.uses.map(parseUse),
     scenarios: b.acceptance_criteria_gherkin.map((s) => ({ ...s, examples: s.examples ?? [] })),

@@ -7,7 +7,7 @@ export function architecturalReview(ticket: Ticket, design: Design): string[] {
   // a missing module is a fault of the formal review
   if (ticket.module && !design.modules.some((m) => m.name === ticket.module)) failures.push(`module is not in the design: ${ticket.module}`);
   else if (ticket.module) {
-    for (const f of [...ticket.change, ...ticket.create]) {
+    for (const f of [...ticket.change, ...ticket.create, ...ticket.remove]) {
       const owner = moduleOf(design, f);
       if (owner !== ticket.module) failures.push(`file is outside module ${ticket.module}: ${f} (${owner ? `belongs to ${owner}` : 'belongs to no module'})`);
     }
