@@ -6,6 +6,7 @@ import { toTicket, type BacklogTicket } from '../import.js';
 import { renderTicket, readTicket, TicketError } from '../ticket/format.js';
 import { architecturalReview } from './architectural.js';
 import { formalReview } from './formal.js';
+import { readResearch, reviewSources } from './research.js';
 import { sizeReview } from './technical.js';
 
 export interface Backlog {
@@ -114,25 +115,32 @@ export function main(args: string[]): number {
     args,
     options: {
       backlog: { type: 'string' }, spec: { type: 'string', multiple: true }, baseline: { type: 'string', multiple: true }, design: { type: 'string' },
-      repo: { type: 'string', default: '.' }, notes: { type: 'string' }, ticket: { type: 'string' },
+      repo: { type: 'string', default: '.' }, notes: { type: 'string' }, research: { type: 'string' }, ticket: { type: 'string' },
     },
   });
-  if (!values.backlog || !values.spec?.length || !values.design || (!values.notes && !values.ticket)) {
-    console.error('usage: --backlog <json> --spec <md>... [--baseline <md>...] --design <json> [--repo <folder>] (--notes <md> | --ticket <id>)');
+  if (!values.backlog || !values.spec?.length || !values.design || (!values.ticket && !(values.notes && values.research))) {
+    console.error('usage: --backlog <json> --spec <md>... [--baseline <md>...] --design <json> [--repo <folder>] (--research <md> --notes <md> | --ticket <id>)');
     return 2;
   }
   const { tickets } = JSON.parse(readFileSync(values.backlog, 'utf8')) as { tickets: BacklogTicket[] };
   const at = (path: string) => join(values.repo, path);
   const ids = (files: string[] = []) => new Set(files.flatMap((f) => requirementIds(readFileSync(f, 'utf8'))));
+  const design = loadDesign(readFileSync(values.design, 'utf8'));
   const faults = reviewBacklog({
     tickets,
-    design: loadDesign(readFileSync(values.design, 'utf8')),
+    design,
     requirements: ids(values.spec),
     baseline: ids(values.baseline),
     fileExists: (p) => existsSync(at(p)),
     size: (p) => (existsSync(at(p)) ? statSync(at(p)).size : 0),
   }, values.ticket);
   if (values.notes) faults.push(...reviewNotes(readFileSync(values.notes, 'utf8'), tickets));
+  if (values.research) {
+    const research = readResearch(readFileSync(values.research, 'utf8'), design.modules.map((m) => m.name));
+    const sources = reviewSources(values.spec.map((f) => readFileSync(f, 'utf8')).join('\n'), research.findings);
+    faults.push(...research.faults, ...sources.faults);
+    console.log(`${sources.proposals.length} requirements are the architect's own proposal${sources.proposals.length ? `: ${sources.proposals.join(', ')}` : ''}`);
+  }
   for (const f of faults) console.log(`${f.ticket}: ${f.fault}`);
   console.log(`${tickets.length} tickets, ${faults.length} faults`);
   return faults.length ? 1 : 0;

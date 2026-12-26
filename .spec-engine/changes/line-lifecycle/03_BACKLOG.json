@@ -547,6 +547,52 @@
    ]
   },
   {
+   "ticket_id": "REV-106",
+   "release": "1 Reviews and rules",
+   "title": "Trace every requirement to its source",
+   "status": "DONE",
+   "done_by": "architect",
+   "depends_on": [
+    "REV-104"
+   ],
+   "requirements": [
+    "LFR-017"
+   ],
+   "replaces": [],
+   "objective": "No issue reaches the owner without a source: research, an earlier issue, the owner, the existing product or a marked proposal.",
+   "target_files": [
+    "src/review/research.ts",
+    "src/review/backlog.ts",
+    "templates/research.md",
+    "tests/review-research.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-REV-106-1",
+     "given": "a requirement without a source, or with a finding that does not exist",
+     "when": "the backlog is reviewed",
+     "then": "it fails and names the requirement"
+    },
+    {
+     "id": "S-REV-106-2",
+     "given": "a module without product, practice, standard or layout research and without a reason",
+     "when": "the backlog is reviewed",
+     "then": "it fails and names module and topic"
+    },
+    {
+     "id": "S-REV-106-3",
+     "given": "a requirement that is the architect's own proposal",
+     "when": "the backlog is reviewed",
+     "then": "it passes and is counted and listed"
+    }
+   ]
+  },
+  {
    "ticket_id": "RUL-001",
    "release": "1 Reviews and rules",
    "title": "Code rules for web products",
