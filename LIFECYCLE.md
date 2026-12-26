@@ -42,9 +42,9 @@ Everything made here is a document or a throwaway trial, never the product. Alwa
 2. **Initial specification**, from the input alone. It names every module of the product and what each one does. Nobody approves it; it shows what to research.
 3. **Research on every module** of the initial specification (owner, 26 Dec 2026). Four topics each: the products that solve it, with their features; proven practices and known mistakes; the standards that apply; layouts and UX/UI, down to screens, charts and states. A topic that does not apply to a module says why. Every fact carries a link, a date and the quoted words. A script opens every link and looks for the quote; what it cannot open is marked "not checked". Facts in the brief go through the same check. A second AI session, which did not write the research, tries to disprove each finding.
 4. **Questions to the owner**, only about what the product must do and only where neither the input nor the research gives the answer.
-5. **Full specification** (Gate 1). A modern, complex product with many modules and features, even when the idea is a simple tool. Research may add modules; an added module is researched too. Every requirement names its source, so every issue leads back to a finding, an earlier issue, the owner's words, the existing product or a marked proposal of the architect. A script refuses the backlog when a source or a topic is missing, and counts the proposals.
+5. **Full specification** (Gate 1). A modern, complex product with many modules and features, even when the idea is a simple tool. Research may add modules; an added module is researched too. Its sections follow ISO/IEC/IEEE 29148:2018 (`.spec-engine/STANDARDS.md`); a script refuses it when one is missing or empty. Its functions are one tree: core, modules, features, requirements. Every requirement names its source, so every issue leads back to a finding, an earlier issue, the owner's words, the existing product or a marked proposal of the architect. A script refuses the backlog when a source or a topic is missing, and counts the proposals.
 6. **Design** (Gate 2). Architecture, tools, data and UX/UI: every screen, with its empty, loading and error states.
-7. **Full backlog** (Gate 3). Every feature as issues in the strict format, each with scenarios, ordered in releases. Release 1 is usable on its own. Nothing is left out.
+7. **Full backlog** (Gate 3). Every feature as issues in the strict format, each with scenarios, ordered in releases. Release 1 is usable on its own. Nothing is left out. **Every issue keeps the structure of the product** (owner, 26 Dec 2026: critical): it names one module and one feature, and builds only requirements of that feature, or requirements on the whole product such as speed and security. Inside a release the core comes before the modules, and the core never waits for a module or depends on one. A script refuses anything else, and prints the backlog as a tree (core, module, feature, requirement, issue) for the owner's approval.
 8. **Which line.** The architect decides whether the product runs on the existing line with its own settings or needs a dedicated one.
 9. **Review of all issues**, before the owner approves the backlog (owner, 26 Dec 2026).
    - By script, over the whole backlog: the formal and architectural reviews, and every part of the technical review that needs no merged code. A script also traces every feature to its source.
@@ -54,7 +54,7 @@ Everything made here is a document or a throwaway trial, never the product. Alwa
 
 **An existing product starts here, at step 2** (owner, 26 Dec 2026, for the three zohelo repositories and all similar cases). It has no brief. The review of the whole repository and all issues takes its place, and has to give everything a brief would give and more: what the product is for, its modules, rules, decisions, known faults and wishes. The rules of the review are in `AGENTS.md`, 3b. An earlier description is input and is checked against the code. Then points 2 to 9 above, with two additions:
 
-- Every requirement says whether it is built, to change or new.
+- Every requirement says whether it is built, to change or new. A built one names what exists, needs no issue, and stays in the tree.
 - After the full backlog, it is merged with the current one. Every open issue ends in one of three ways: covered by a new issue, rewritten in the strict format, or proposed for closing with the reason. A script checks that no open issue is left out (architect's proposal).
 
 Each product is specified on its own. What another product needs from it is no input (owner, 26 Dec 2026, about zohelo-data).
@@ -110,6 +110,7 @@ The line itself cannot build itself. The architect builds it and the owner appro
 
 ## Not proven or not decided
 
+- The specification follows the names and order of the standard's sections. The full text of the standards is paid and was not read (`.spec-engine/STANDARDS.md`).
 - The check on the order of the design steps sees files, not thinking. It cannot tell whether the architect had research or another product in mind while writing, whether a source really supports what cites it, whether a line of the review was written after reading the file, or whether the owner's quoted words are real: the link has to be opened. It binds only where it is a required check of the repository.
 - Whether strict rules make a lower model good enough. The pass mark measures it: 20 issues, at least 14 without the owner. An issue is finished when it is live (after the first official release: on UAT) with all tests passed.
 - How often each level of coder succeeds on real issues, and how level 3 starts without a person. So far one small issue was measured (`trials/coder/RESULT.md`).

@@ -5,7 +5,11 @@ export interface BacklogTicket {
   ticket_id: string;
   title: string;
   objective: string;
+  /** 1 is the first; the backlog is ordered by it */
+  release: number;
   module: string;
+  /** one feature of that module, as the specification names it */
+  feature: string;
   /** `kind: name`, as in the issue */
   uses: string[];
   read: string[];
@@ -41,13 +45,14 @@ export function toBody(b: BacklogTicket, blockedBy: number[]): string {
 
 export function toTicket(b: BacklogTicket, blockedBy: number[]): Ticket {
   // A backlog is JSON, so a part can be absent whatever the type says. "none" has to be said.
-  const missing = (['module', 'uses', 'read', 'new_files'] as const).filter((part) => b[part] === undefined);
+  const missing = (['release', 'module', 'feature', 'uses', 'read', 'new_files'] as const).filter((part) => b[part] === undefined);
   if (missing.length) throw new TicketError(`missing parts: ${missing.join(', ')}`);
   const stray = b.new_files.filter((f) => !b.target_files.includes(f));
   if (stray.length) throw new TicketError(`new files not among the target files: ${stray.join(', ')}`);
   return {
     goal: b.objective,
     module: b.module,
+    feature: b.feature,
     requirements: b.requirements,
     change: b.target_files.filter((f) => !b.new_files.includes(f)),
     create: b.new_files,

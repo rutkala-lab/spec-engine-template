@@ -1,6 +1,8 @@
-import { modulesOf, type State, type StepName } from './steps.js';
-import { requirementIds } from '../review/backlog.js';
+import { looseFunctions, reviewSections } from './sections.js';
+import { allModules, modulesOf, type State, type StepName } from './steps.js';
+import { DesignError, loadDesign } from '../design.js';
 import { readResearch, reviewSources } from '../review/research.js';
+import { compareDesign, readTree, requirementIds } from '../review/tree.js';
 
 export interface Facts {
   kind: State['kind'];
@@ -59,13 +61,13 @@ function questions(f: Facts): string[] {
   const lines = (f.read('questions.md') ?? '').replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((l) => l.trim());
   const asked = lines.flatMap((l, i) => (l.startsWith('- ') ? [i] : []));
   if (!asked.length) return ['questions.md is empty; it says "- none" when nothing is open'];
-  const modules = modulesOf(f.read('initial-spec.md') ?? '');
+  const modules = allModules(f.read('initial-spec.md') ?? '', f.read('research.md') ?? '');
   return asked.flatMap((i) => {
     const line = lines[i]!;
     if (line.trim() === '- none') return [];
     const m = /^- (Q-\d+) \| ([^|]+) \| [^|]+ \| not in: input, research\s*$/.exec(line);
     if (!m) return [`bad question (it says that input and research do not answer it): ${line}`];
-    const faults = modules.includes(m[2]!) ? [] : [`${m[1]}: module is not in the initial specification: ${m[2]}`];
+    const faults = modules.includes(m[2]!) ? [] : [`${m[1]}: module is not in the initial specification or the research: ${m[2]}`];
     if (!/^\s+Answer: .+ \| https?:\/\/\S+\s*$/.test(lines[i + 1] ?? '')) faults.push(`${m[1]} has no answer of the owner with its link`);
     return faults;
   });
@@ -74,13 +76,23 @@ function questions(f: Facts): string[] {
 function specification(f: Facts): string[] {
   const text = f.read('01_SRS.md') ?? '';
   const faults = requirementIds(text).length ? [] : ['the specification has no requirement'];
-  if (text.includes('[UNRESOLVED')) faults.push('the specification still holds [UNRESOLVED]');
-  const { findings } = readResearch(f.read('research.md') ?? '', modulesOf(f.read('initial-spec.md') ?? ''));
-  return [...faults, ...reviewSources(text, findings).faults.map((x) => `${x.ticket}: ${x.fault}`)];
+  if (text.replace(/<!--[\s\S]*?-->/g, '').includes('[UNRESOLVED')) faults.push('the specification still holds [UNRESOLVED]');
+  const [initial, research] = [f.read('initial-spec.md') ?? '', f.read('research.md') ?? ''];
+  const { findings } = readResearch(research, modulesOf(initial));
+  return [...faults, ...reviewSections(text, allModules(initial, research), f.kind), ...looseFunctions(text), ...reviewSources(text, findings).faults.map((x) => `${x.ticket}: ${x.fault}`)];
 }
 
-/** Design and backlog are compared with each other by `src/review/backlog.ts`. */
+function design(f: Facts): string[] {
+  try {
+    return compareDesign(readTree(f.read('01_SRS.md') ?? ''), loadDesign(f.read('design.json') ?? ''));
+  } catch (e) {
+    if (e instanceof DesignError) return [e.message];
+    throw e;
+  }
+}
+
+/** The backlog is compared with specification and design by `src/review/backlog.ts`. */
 export function checkContent(step: StepName, f: Facts): string[] {
-  const checks: Partial<Record<StepName, (f: Facts) => string[]>> = { input, initial, research, questions, specification };
+  const checks: Partial<Record<StepName, (f: Facts) => string[]>> = { input, initial, research, questions, specification, design };
   return checks[step]?.(f) ?? [];
 }

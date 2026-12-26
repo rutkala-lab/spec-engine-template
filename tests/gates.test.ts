@@ -9,12 +9,16 @@ import { main } from '../src/gates/main.js';
 import { checkOrder, type State } from '../src/gates/steps.js';
 
 const RESEARCH = ['product', 'practice', 'standard', 'layout'].map((t, i) => `- R-${i + 1} | loading | ${t} | "words" | https://example.com | 2026-12-26`).join('\n');
+const SKELETON = readFileSync('.spec-engine/01_SRS_ISO29148.md', 'utf8');
+/** The skeleton with every place filled in. */
+const spec = (functions: string) => SKELETON.replace(/<!--[\s\S]*?-->/g, '').replace(/(### 3\.2 Functions\s+)\[UNRESOLVED\]/, (_, h: string) => h + functions).replaceAll('[UNRESOLVED]', 'text');
+const ONCE = '#### Core: loading\n##### Feature: load\n- WS-1 Load once\n  Status: change\n  Source: issue #7, R-2\n';
 const DOCS: Record<string, string> = {
   'input.md': '- src | the loader\n- README.md | says what it is for\n- #7 | loads twice\n',
   'initial-spec.md': '## Module: loading\nLoads files.\nSource: existing src, issue #7\n',
   'research.md': RESEARCH,
   'questions.md': '- none\n',
-  '01_SRS.md': '## WS-1 Load once\nSource: issue #7, R-2\n',
+  '01_SRS.md': spec(ONCE),
 };
 
 function product(): { run(...args: string[]): number; write(file: string, text: string): void; state(): State; git(...args: string[]): void } {
@@ -110,9 +114,52 @@ test('a question says that nothing answers it, and waits for the answer', () => 
 
 test('the specification has requirements with sources and nothing open', () => {
   assert.deepEqual(checkContent('specification', facts()), []);
-  assert.match(checkContent('specification', facts({ '01_SRS.md': '## WS-1 a\n[UNRESOLVED]\n' })).join(), /UNRESOLVED.*WS-1: names no source/);
+  assert.match(checkContent('specification', facts({ '01_SRS.md': `${spec(ONCE.replace(/ {2}Source.*\n/, ''))}\n[UNRESOLVED]\n` })).join(), /UNRESOLVED.*WS-1: names no source/);
 });
 
 test('a closed step without its file is refused', () => {
   assert.match(checkOrder({ change_id: 'x', kind: 'existing', steps: { input: { seal: 'made up' } } }, () => undefined).join(), /without input.md.*changed after/);
+});
+
+const said = (text: string, more: Partial<Facts> = {}) => checkContent('specification', facts({ '01_SRS.md': text }, more)).join('\n');
+
+test('the empty skeleton is refused, and a missing, empty, moved or reasonless section is named', () => {
+  assert.match(said(SKELETON), /UNRESOLVED/);
+  assert.match(said(spec(ONCE).replace(/### 1\.6 Limitations\s+text/, '')), /section is missing: Limitations/);
+  assert.match(said(spec(ONCE).replace(/(#### Security\s+)text/, '$1')), /section is empty: Security/);
+  assert.match(said(spec(ONCE).replace(/(#### Security\s+)text/, '$1Not applicable')), /gives no reason: Security/);
+  assert.equal(said(spec(ONCE).replace(/(#### Safety\s+)text/, '$1Not applicable: nobody can be hurt by a table')), '');
+  assert.match(said(spec(ONCE).replace(/(## 4\. Verification\s+text)([\s\S]*)/, '$2').replace('## 2. References', '## 4. Verification\ntext\n\n## 2. References')), /not in the order of the skeleton/);
+});
+
+test('core, modules, features and requirements are one tree', () => {
+  assert.match(said(spec('- WS-1 Load once\n  Status: change\n  Source: issue #7\n')), /module has no functions: loading\nWS-1 is in no feature/);
+  assert.match(said(spec('#### Core: loading\n- WS-1 a\n  Status: new\n  Source: proposal\n')), /module has no feature: loading\nWS-1 is in no feature/);
+  assert.match(said(spec(`${ONCE}##### Feature: empty\nwords\n`)), /feature has no requirement: loading, empty/);
+  assert.match(said(spec(`${ONCE}#### Module: gold\n##### Feature: x\n- WS-2 a\n  Status: new\n  Source: proposal\n`)), /not in the initial specification or the research: gold/);
+  assert.match(said(spec(`#### Module: gold\n##### Feature: x\n- WS-1 a\n  Status: new\n  Source: proposal\n${ONCE}`)), /core comes before the modules\nrequirement is there twice: WS-1/);
+});
+
+test('in an existing product every requirement says whether it is built, and what is built exists', () => {
+  assert.match(said(spec(ONCE.replace(/ {2}Status.*\n/, ''))), /WS-1 does not say whether it is built/);
+  assert.equal(said(spec(ONCE.replace(/ {2}Status.*\n/, '')), { kind: 'new' }), '');
+  assert.match(said(spec(ONCE.replace('change', 'built'))), /WS-1 is called built, but names nothing that exists/);
+});
+
+test('a phrase nobody can test is refused in a requirement', () => {
+  assert.match(said(spec(ONCE.replace('Load once', 'Be user-friendly'))), /WS-1: nobody can test "user-friendly"/);
+});
+
+test('a module the research adds names its finding and is researched too', () => {
+  const add = (source: string) => RESEARCH.replaceAll('| loading |', '| gold |').replace(/R-(\d)/g, 'R-1$1') + `\n## Module: gold\n${source}\n`;
+  assert.deepEqual(checkContent('research', facts({ 'research.md': `${RESEARCH}\n${add('Source: R-1')}` })), []);
+  assert.match(checkContent('research', facts({ 'research.md': `${RESEARCH}\n${add('nothing')}` })).join(), /names no finding it comes from: gold/);
+  assert.match(checkContent('research', facts({ 'research.md': `${RESEARCH}\n## Module: gold\nSource: R-1\n` })).join(), /module gold has no product research/);
+});
+
+test('the design is compared with the specification when its step closes', () => {
+  const d = (name: string) => JSON.stringify({ modules: [{ name, paths: ['src'], mayImport: [] }], uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: [] });
+  assert.deepEqual(checkContent('design', facts({ 'design.json': d('loading') })), []);
+  assert.match(checkContent('design', facts({ 'design.json': d('other') })).join(), /not in the design: loading.*not in the specification: other/);
+  assert.match(checkContent('design', facts({ 'design.json': '{' })).join(), /not valid JSON/);
 });

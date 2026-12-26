@@ -3,8 +3,10 @@
     {
       "ticket_id": "BASKET-001",
       "title": "Add a product to the basket",
+      "release": 1,
       "objective": "A customer puts a product in the basket and sees the new total.",
       "module": "basket",
+      "feature": "add a product",
       "requirements": [
         "FR-001"
       ],

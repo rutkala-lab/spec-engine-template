@@ -13,6 +13,8 @@ export interface Ticket {
   goal: string;
   /** one module name from the product's design file */
   module: string;
+  /** one feature of that module, as the specification names it */
+  feature: string;
   requirements: string[];
   change: string[];
   create: string[];
@@ -26,7 +28,7 @@ export interface Ticket {
 
 export class TicketError extends Error {}
 
-const SECTIONS = ['Goal', 'Module', 'Requirements', 'Files to change', 'New files', 'Read', 'Uses', 'Scenarios', 'Severity', 'Blocked by'] as const;
+const SECTIONS = ['Goal', 'Module', 'Feature', 'Requirements', 'Files to change', 'New files', 'Read', 'Uses', 'Scenarios', 'Severity', 'Blocked by'] as const;
 
 const list = (items: string[]) => (items.length ? items.map((i) => `- ${i}`).join('\n') : '- none');
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -67,6 +69,7 @@ export function renderTicket(t: Ticket): string {
   const body: Record<(typeof SECTIONS)[number], string> = {
     Goal: oneLine(t.goal),
     Module: oneLine(t.module),
+    Feature: oneLine(t.feature),
     Requirements: list(t.requirements),
     'Files to change': list(t.change),
     'New files': list(t.create),
@@ -117,11 +120,13 @@ export function readTicket(text: string): { ticket: Ticket; faults: string[] } {
   const same = (line: string) => line;
 
   const goal = attempt(() => section('Goal').join(' '));
-  const module = attempt(() => {
-    const lines = section('Module');
-    if (lines.length > 1) throw new TicketError('a ticket belongs to one module');
+  const one = (name: 'Module' | 'Feature') => attempt(() => {
+    const lines = section(name);
+    if (lines.length > 1) throw new TicketError(`a ticket belongs to one ${name.toLowerCase()}`);
     return lines[0]!;
   });
+  const module = one('Module');
+  const feature = one('Feature');
   const severity = attempt(() => {
     const name = section('Severity')[0] as Severity;
     if (!SEVERITIES.includes(name)) throw new TicketError(`unknown severity: ${name}`);
@@ -141,7 +146,7 @@ export function readTicket(text: string): { ticket: Ticket; faults: string[] } {
       return Number(m[1]);
     }),
   };
-  return { ticket: { goal: goal ?? '', module: module ?? '', severity: severity ?? 'none', scenarios, ...lists }, faults };
+  return { ticket: { goal: goal ?? '', module: module ?? '', feature: feature ?? '', severity: severity ?? 'none', scenarios, ...lists }, faults };
 }
 
 export function parseTicket(text: string): Ticket {

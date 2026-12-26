@@ -62,6 +62,9 @@ export function checkOrder(state: State, read: Read, base?: State): string[] {
   return faults;
 }
 
+/** Modules of the initial specification, and those the research added. */
+export const allModules = (initial: string, research: string) => [...new Set([...modulesOf(initial), ...modulesOf(research)])];
+
 export function modulesOf(initialSpec: string): string[] {
   return [...initialSpec.matchAll(/^## Module: (.+?)\s*$/gm)].map((m) => m[1]!);
 }

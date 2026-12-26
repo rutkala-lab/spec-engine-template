@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadDesign, touchesStoredData, type Design } from '../design.js';
@@ -9,11 +9,14 @@ import { formalReview } from './formal.js';
 import { modulesOf } from '../gates/steps.js';
 import { readResearch, reviewSources } from './research.js';
 import { sizeReview } from './technical.js';
+import { compareDesign, orderFaults, placeFaults, readTree, renderTree, requirementIds, type Tree } from './tree.js';
 
 export interface Backlog {
   tickets: BacklogTicket[];
   design: Design;
-  /** requirement ids the backlog must build: the target, or the difference to what exists */
+  /** the product's structure, from the specification */
+  tree: Tree;
+  /** requirement ids of the specification; those that are built need no ticket */
   requirements: Set<string>;
   /** ids of what exists already: a ticket may name them, none has to */
   baseline: Set<string>;
@@ -56,6 +59,7 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
       if (other && other !== id) add(`scenario id ${s.id} is also in ${other}`);
       else scenarios.set(s.id, id);
     }
+    placeFaults(t, b.tree).forEach(add);
     const before = waitsFor(id, byId);
     const exists = (f: string) => b.fileExists(f) || (creators.get(f) ?? []).some((c) => c !== id && before.has(c));
     for (const f of [...t.target_files.filter((x) => !t.new_files?.includes(x)), ...(t.read ?? [])]) {
@@ -78,9 +82,11 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
     const { ticket } = readTicket(body);
     [...architecturalReview(ticket, b.design), ...sizeReview(ticket, b.size)].forEach(add);
   }
+  faults.push(...orderFaults(b.tickets, b.tree).filter((f) => !only || f.ticket === only));
   if (!only) {
+    for (const fault of compareDesign(b.tree, b.design)) faults.push({ ticket: 'design', fault });
     const covered = new Set(b.tickets.flatMap((t) => t.requirements));
-    for (const r of b.requirements) if (!covered.has(r)) faults.push({ ticket: 'backlog', fault: `no ticket covers requirement ${r}` });
+    for (const r of b.requirements) if (!covered.has(r) && b.tree.requirements.get(r)?.status !== 'built') faults.push({ ticket: 'backlog', fault: `no ticket covers requirement ${r}` });
   }
   return faults;
 }
@@ -106,29 +112,27 @@ export function reviewNotes(text: string, tickets: BacklogTicket[]): Fault[] {
   return faults;
 }
 
-/** Ids at the start of a requirement: `**BI-64 ...`, `- \`FR-001\`: ...`, `### WS-92 ...` or `| BI-64 | ...`. */
-export function requirementIds(spec: string): string[] {
-  return [...spec.matchAll(/^(?:[-*]\s+|#+\s+|\|\s*)?[*`]*([A-Z]{1,6}-\d{1,4})\b/gm)].map((m) => m[1]!);
-}
-
 export function main(args: string[]): number {
   const { values } = parseArgs({
     args,
     options: {
       backlog: { type: 'string' }, spec: { type: 'string', multiple: true }, baseline: { type: 'string', multiple: true }, design: { type: 'string' },
-      repo: { type: 'string', default: '.' }, notes: { type: 'string' }, research: { type: 'string' }, initial: { type: 'string' }, ticket: { type: 'string' },
+      repo: { type: 'string', default: '.' }, notes: { type: 'string' }, research: { type: 'string' }, initial: { type: 'string' }, ticket: { type: 'string' }, tree: { type: 'string' },
     },
   });
   if (!values.backlog || !values.spec?.length || !values.design || (!values.ticket && !(values.notes && values.research && values.initial))) {
-    console.error('usage: --backlog <json> --spec <md>... [--baseline <md>...] --design <json> [--repo <folder>] (--initial <md> --research <md> --notes <md> | --ticket <id>)');
+    console.error('usage: --backlog <json> --spec <md>... [--baseline <md>...] --design <json> [--repo <folder>] (--initial <md> --research <md> --notes <md> | --ticket <id>) [--tree <file to write>]');
     return 2;
   }
   const { tickets } = JSON.parse(readFileSync(values.backlog, 'utf8')) as { tickets: BacklogTicket[] };
   const at = (path: string) => join(values.repo, path);
   const ids = (files: string[] = []) => new Set(files.flatMap((f) => requirementIds(readFileSync(f, 'utf8'))));
   const design = loadDesign(readFileSync(values.design, 'utf8'));
+  const tree = readTree(values.spec.map((f) => readFileSync(f, 'utf8')).join('\n'));
+  if (values.tree) writeFileSync(values.tree, renderTree(tree, tickets));
   const faults = reviewBacklog({
     tickets,
+    tree,
     design,
     requirements: ids(values.spec),
     baseline: ids(values.baseline),
