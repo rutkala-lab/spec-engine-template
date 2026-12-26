@@ -25,6 +25,14 @@ test('imports of Python, dbt and TypeScript are found, packages are not', () => 
   assert.deepEqual(importsOf('src/a/y.ts', "import z from 'zod';\nimport b from '../b';\nimport { x } from './x.js';", files), ['src/b/index.ts', 'src/a/x.ts']);
 });
 
+test('ref() finds only what dbt finds: files in the model, seed and snapshot folders of its project', () => {
+  const all = new Set(['wh/dbt_project.yml', 'wh/models/gold/kpi.sql', 'wh/kpi.py', 'wh/seed_rows/kpi.csv', 'wh/seeds/kpi.csv', 'wh/own/kpi.csv', 'other/models/kpi.sql']);
+  const found = (yml: string) => importsOf('wh/models/a.sql', "{{ ref('kpi') }}", all, () => yml);
+  assert.deepEqual(found('model-paths: ["models"]\nseed-paths: ["seeds"]\n'), ['wh/models/gold/kpi.sql', 'wh/seeds/kpi.csv']);
+  assert.deepEqual(found('name: x\n'), ['wh/models/gold/kpi.sql', 'wh/seeds/kpi.csv'], 'the defaults of dbt');
+  assert.deepEqual(found('seed-paths:\n  - own # ours\nmodel-paths:\n  - "models"\n'), ['wh/models/gold/kpi.sql', 'wh/own/kpi.csv']);
+});
+
 test('S-RUL-003-3 an import or a table the design forbids names both modules', () => {
   assert.deepEqual(boundaryFindings(design, 'app/common/http.py', 'from app.fetch import nbp', files).map((f) => f.message), ['common may not import fetch: app/fetch/nbp.py']);
   assert.deepEqual(boundaryFindings(design, 'models/silver/s.sql', "from {{ ref('fact') }}", files).map((f) => f.message), ['silver may not import gold: models/gold/fact.sql']);

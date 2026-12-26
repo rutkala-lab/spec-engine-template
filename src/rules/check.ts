@@ -36,8 +36,9 @@ function ruff(repo: string, files: string[], config: string): Finding[] {
 function findings(repo: string, changed: string[], design: Design, ruffConfig?: string): Finding[] {
   const files = new Set(execFileSync('git', ['-C', repo, 'ls-files', '-co', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean));
   const here = changed.filter((f) => existsSync(join(repo, f)));
+  const read = (f: string) => (existsSync(join(repo, f)) ? readFileSync(join(repo, f), 'utf8') : undefined);
   return [
-    ...here.flatMap((f) => boundaryFindings(design, f, readFileSync(join(repo, f), 'utf8'), files)),
+    ...here.flatMap((f) => boundaryFindings(design, f, read(f)!, files, read)),
     ...(ruffConfig ? ruff(repo, here, resolve(ruffConfig)) : []),
   ];
 }

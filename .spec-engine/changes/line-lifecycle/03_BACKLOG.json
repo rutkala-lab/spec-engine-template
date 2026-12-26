@@ -760,7 +760,7 @@
    "ticket_id": "GAT-004",
    "release": "1 Reviews and rules",
    "title": "zohelo-data uses the version of the check with the tree",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "GAT-002",
