@@ -92,49 +92,6 @@
    ]
   },
   {
-   "ticket_id": "TRY-002",
-   "release": "0 Trials",
-   "title": "Try a scheduled tester through the door",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [],
-   "requirements": [
-    "LFR-010"
-   ],
-   "replaces": [],
-   "objective": "Measure whether a scheduled Google agent can enter a closed page by a link, do a task and send the form.",
-   "target_files": [
-    "trials/door/worker.ts",
-    "trials/door/brief.md",
-    "trials/door/RESULT.md"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-TRY-002-1",
-     "given": "a visitor without a link",
-     "when": "they open the trial page",
-     "then": "they are refused"
-    },
-    {
-     "id": "S-TRY-002-2",
-     "given": "a scheduled tester with a link and the owner's computer off",
-     "when": "its time comes",
-     "then": "it does the task and its report arrives"
-    },
-    {
-     "id": "S-TRY-002-3",
-     "given": "a report",
-     "when": "it is compared with the page",
-     "then": "the result says whether what it claims is true"
-    }
-   ]
-  },
-  {
    "ticket_id": "LSET-002",
    "release": "1 Reviews and rules",
    "title": "Owner: install the GitHub App and the board token",
@@ -189,7 +146,8 @@
     "templates/ticket.md",
     "src/import.ts",
     "tests/ticket.test.ts",
-    "tests/import.test.ts"
+    "tests/import.test.ts",
+    "tests/ready-script.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -237,7 +195,7 @@
     "LFR-016"
    ],
    "replaces": [],
-   "objective": "States end at uat; reworks, coder level, tries at that level and tokens are counted; rejections count only the owner's declines.",
+   "objective": "States end at live; reworks, coder level, tries at that level and tokens are counted; rejections count only the owner's declines.",
    "target_files": [
     "src/state.ts",
     "src/scheduler.ts",
@@ -255,8 +213,8 @@
     {
      "id": "S-FMT-002-1",
      "given": "a merged ticket",
-     "when": "UAT is deployed",
-     "then": "it moves to uat and is closed"
+     "when": "it is deployed and its main pages open",
+     "then": "it moves to live and is closed"
     },
     {
      "id": "S-FMT-002-2",
@@ -335,8 +293,7 @@
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
-    "FMT-001",
-    "FMT-002"
+    "FMT-001"
    ],
    "requirements": [
     "LFR-002"
@@ -384,9 +341,9 @@
    ]
   },
   {
-   "ticket_id": "REV-102",
+   "ticket_id": "REV-105",
    "release": "1 Reviews and rules",
-   "title": "Technical review",
+   "title": "Technical review before the line: size and uses",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
@@ -394,10 +351,49 @@
     "FMT-003"
    ],
    "requirements": [
+    "LFR-002",
+    "LFR-017"
+   ],
+   "replaces": [],
+   "objective": "The ticket is small enough and what it uses exists or is declared.",
+   "target_files": [
+    "src/review/technical.ts",
+    "tests/review-technical.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-REV-105-1",
+     "given": "a ticket with six files, seven scenarios or more than 60 KB to read",
+     "when": "it is reviewed",
+     "then": "it fails and names the limit"
+    },
+    {
+     "id": "S-REV-105-2",
+     "given": "a package that is neither installed nor declared",
+     "when": "it is reviewed",
+     "then": "it fails and names it"
+    }
+   ]
+  },
+  {
+   "ticket_id": "REV-102",
+   "release": "1 Reviews and rules",
+   "title": "Technical review on the line: scenario checks",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "REV-105"
+   ],
+   "requirements": [
     "LFR-002"
    ],
    "replaces": [],
-   "objective": "Scenario checks run and fail for the right reason; the ticket is small enough; what it uses exists.",
+   "objective": "Scenario checks run and fail for the right reason.",
    "target_files": [
     "src/review/technical.ts",
     "tests/review-technical.test.ts"
@@ -425,18 +421,6 @@
      "given": "a scenario without a check",
      "when": "it is reviewed",
      "then": "it fails and names the scenario"
-    },
-    {
-     "id": "S-REV-102-4",
-     "given": "a ticket with six files, seven scenarios or more than 60 KB to read",
-     "when": "it is reviewed",
-     "then": "it fails and names the limit"
-    },
-    {
-     "id": "S-REV-102-5",
-     "given": "a package that is neither installed nor declared",
-     "when": "it is reviewed",
-     "then": "it fails and names it"
     },
     {
      "id": "S-REV-102-6",
@@ -505,8 +489,8 @@
    "done_by": "architect",
    "depends_on": [
     "REV-101",
-    "REV-102",
-    "REV-103"
+    "REV-103",
+    "REV-105"
    ],
    "requirements": [
     "LFR-017"
@@ -566,7 +550,7 @@
   {
    "ticket_id": "RUL-001",
    "release": "1 Reviews and rules",
-   "title": "Code rules template for web products",
+   "title": "Code rules for web products",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
@@ -576,7 +560,7 @@
     "LFR-007"
    ],
    "replaces": [],
-   "objective": "A new web product starts with every code rule switched on.",
+   "objective": "A web product, new or existing, has every code rule switched on for new and changed files.",
    "target_files": [
     "templates/web/eslint.config.js",
     "templates/web/tsconfig.json",
@@ -636,7 +620,7 @@
    "replaces": [
     "REP-001"
    ],
-   "objective": "A repository joins the line only with its tests, UAT, design file and rules.",
+   "objective": "A repository joins the line only with its tests, undo, design file and rules.",
    "target_files": [
     "src/config.ts",
     "schema/config.schema.json",
@@ -658,7 +642,7 @@
     },
     {
      "id": "S-RUL-002-2",
-     "given": "a repository without a UAT, a test command or a design file",
+     "given": "a repository without a test command, a design file or an undo that was tried once",
      "when": "setup runs",
      "then": "it is refused and every missing part is named"
     },
@@ -720,40 +704,9 @@
    ]
   },
   {
-   "ticket_id": "LSET-003",
-   "release": "2 From issue to UAT",
-   "title": "Owner: create the Cloudflare UAT key",
-   "status": "PENDING",
-   "done_by": "owner",
-   "depends_on": [],
-   "requirements": [
-    "LFR-008"
-   ],
-   "replaces": [
-    "SET-003"
-   ],
-   "objective": "The line can deploy to UAT and cannot touch production.",
-   "target_files": [
-    "docs/runbook.md"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-LSET-003-1",
-     "given": "the UAT key",
-     "when": "its permissions are compared with the design",
-     "then": "the difference is reported to the owner before it is used"
-    }
-   ]
-  },
-  {
    "ticket_id": "PIL-101",
-   "release": "2 From issue to UAT",
-   "title": "Specify the first web product",
+   "release": "2 From issue to live",
+   "title": "Convert and review the zohelo-bi tickets",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
@@ -765,9 +718,10 @@
    "replaces": [
     "PIL-001"
    ],
-   "objective": "The owner's idea has an approved specification, design and full backlog.",
+   "objective": "The draft tickets of the audit are in the new format, checked against the code and ready for the owner.",
    "target_files": [
-    "ideas/"
+    "zohelo-bi/.spec-engine/backlog/tickets/",
+    "zohelo-bi/.assembly/design.json"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -777,35 +731,33 @@
    "acceptance_criteria_gherkin": [
     {
      "id": "S-PIL-101-1",
-     "given": "the approved backlog",
-     "when": "it is counted",
-     "then": "it has at least twenty tickets"
+     "given": "the converted tickets",
+     "when": "the backlog review runs",
+     "then": "no script fails and every note is answered"
     },
     {
      "id": "S-PIL-101-2",
-     "given": "the product's design",
-     "when": "it is checked",
-     "then": "design.json exists and passes its schema"
+     "given": "a draft that waits for an answer of the owner",
+     "when": "the backlog is sent to the owner",
+     "then": "the question is asked beside it and the ticket is not in the first release"
     },
     {
      "id": "S-PIL-101-3",
-     "given": "the backlog sent to the owner",
-     "when": "the backlog review runs",
-     "then": "no script fails and every note is answered"
+     "given": "the product's design file",
+     "when": "it is loaded",
+     "then": "it passes, and every source file belongs to one module or none"
     }
    ]
   },
   {
    "ticket_id": "PIL-102",
-   "release": "2 From issue to UAT",
-   "title": "Set up the product repository by hand",
+   "release": "2 From issue to live",
+   "title": "Set up zohelo-bi by hand",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
     "PIL-101",
-    "RUL-002",
-    "LSET-002",
-    "LSET-003"
+    "RUL-001"
    ],
    "requirements": [
     "LFR-001",
@@ -814,9 +766,11 @@
    "replaces": [
     "PIL-002"
    ],
-   "objective": "The product has its rules, tests, scenario checks for release 1 and an empty UAT.",
+   "objective": "zohelo-bi has its design file, context page, code rules and scenario checks, and tests a ticket without secrets.",
    "target_files": [
-    "docs/runbook.md"
+    "zohelo-bi/.assembly/",
+    "zohelo-bi/checks/",
+    "zohelo-bi/.github/workflows/check.yml"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -827,29 +781,38 @@
     {
      "id": "S-PIL-102-1",
      "given": "the repository",
-     "when": "setup runs",
+     "when": "it is compared with the design file and the code rules",
      "then": "nothing is missing"
     },
     {
      "id": "S-PIL-102-2",
      "given": "every scenario of the first release",
-     "when": "the technical review runs",
+     "when": "the checks run on the main branch",
      "then": "each has a check that fails on its assertion"
+    },
+    {
+     "id": "S-PIL-102-3",
+     "given": "a pull request with code of a model",
+     "when": "its tests run",
+     "then": "the job that runs the code holds no secret"
+    },
+    {
+     "id": "S-PIL-102-4",
+     "given": "a change that does no harm, live",
+     "when": "the undo is tried",
+     "then": "the version before is live again"
     }
    ]
   },
   {
    "ticket_id": "TRY-003",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Take one ticket through every station by hand",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
     "PIL-102",
-    "TRY-001",
-    "REV-102",
-    "REV-103",
-    "MRG-101"
+    "TRY-001"
    ],
    "requirements": [
     "LFR-015"
@@ -867,9 +830,9 @@
    "acceptance_criteria_gherkin": [
     {
      "id": "S-TRY-003-1",
-     "given": "one real ticket",
+     "given": "one real zohelo-bi ticket",
      "when": "each station is run by hand",
-     "then": "it reaches UAT and the result records time and faults per station"
+     "then": "it is live and the result records time, tokens and faults per station"
     },
     {
      "id": "S-TRY-003-2",
@@ -881,7 +844,7 @@
   },
   {
    "ticket_id": "COD-001",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Model client with quota handling",
    "status": "PENDING",
    "done_by": "architect",
@@ -946,7 +909,7 @@
   },
   {
    "ticket_id": "COD-002",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Coder level 1: our script",
    "status": "PENDING",
    "done_by": "architect",
@@ -1022,7 +985,7 @@
   },
   {
    "ticket_id": "COD-005",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Coder level 2: Antigravity agent",
    "status": "PENDING",
    "done_by": "architect",
@@ -1073,7 +1036,7 @@
   },
   {
    "ticket_id": "COD-003",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Rework of a ticket",
    "status": "PENDING",
    "done_by": "architect",
@@ -1125,7 +1088,7 @@
   },
   {
    "ticket_id": "COD-004",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Publish the change as a pull request",
    "status": "PENDING",
    "done_by": "architect",
@@ -1179,7 +1142,7 @@
   },
   {
    "ticket_id": "TST-001",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Tests of a pull request",
    "status": "PENDING",
    "done_by": "architect",
@@ -1241,7 +1204,7 @@
   },
   {
    "ticket_id": "TST-002",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Browser and accessibility tests",
    "status": "PENDING",
    "done_by": "architect",
@@ -1287,7 +1250,7 @@
   },
   {
    "ticket_id": "TST-003",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Keys, licences and personal data",
    "status": "PENDING",
    "done_by": "architect",
@@ -1339,7 +1302,7 @@
   },
   {
    "ticket_id": "TST-004",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Tries and levels of the coder",
    "status": "PENDING",
    "done_by": "architect",
@@ -1394,7 +1357,7 @@
   },
   {
    "ticket_id": "COD-006",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Coder level 3: Claude",
    "status": "PENDING",
    "done_by": "architect",
@@ -1448,7 +1411,7 @@
   },
   {
    "ticket_id": "MRG-102",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Merge gate",
    "status": "PENDING",
    "done_by": "architect",
@@ -1511,14 +1474,13 @@
    ]
   },
   {
-   "ticket_id": "UAT-001",
-   "release": "2 From issue to UAT",
-   "title": "Deploy to UAT",
+   "ticket_id": "LIV-001",
+   "release": "2 From issue to live",
+   "title": "Check the live product after a merge",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
-    "MRG-102",
-    "LSET-003"
+    "MRG-102"
    ],
    "requirements": [
     "LFR-008"
@@ -1527,10 +1489,10 @@
     "REL-001",
     "REL-002"
    ],
-   "objective": "A merged change is built without secrets, deployed to UAT and its main pages are opened.",
+   "objective": "After the product's own deploy a script opens every main page.",
    "target_files": [
-    "src/uat/deploy.ts",
-    "tests/uat-deploy.test.ts"
+    "src/live/check.ts",
+    "tests/live-check.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1539,39 +1501,39 @@
    ],
    "acceptance_criteria_gherkin": [
     {
-     "id": "S-UAT-001-1",
+     "id": "S-LIV-001-1",
      "given": "a merged change",
-     "when": "the deploy ends",
-     "then": "UAT shows it and the ticket is uat"
+     "when": "its deploy ends and every main page opens",
+     "then": "the ticket is live"
     },
     {
-     "id": "S-UAT-001-2",
-     "given": "the build job",
-     "when": "its environment is inspected",
-     "then": "it has no Cloudflare key"
+     "id": "S-LIV-001-2",
+     "given": "a deploy workflow that fails",
+     "when": "it ends",
+     "then": "the check reports it and the undo starts"
     },
     {
-     "id": "S-UAT-001-3",
-     "given": "the deploy job",
-     "when": "its key is used on production",
-     "then": "it is not present in this job or is refused"
+     "id": "S-LIV-001-3",
+     "given": "a main page that does not open or lacks its text",
+     "when": "the check runs",
+     "then": "it fails and names the page"
     },
     {
-     "id": "S-UAT-001-4",
-     "given": "a stop before the deploy",
-     "when": "the merge is done",
-     "then": "nothing is deployed until the owner restarts"
+     "id": "S-LIV-001-4",
+     "given": "a stop before the merge",
+     "when": "the tests have passed",
+     "then": "nothing merges until the owner restarts"
     }
    ]
   },
   {
-   "ticket_id": "UAT-002",
-   "release": "2 From issue to UAT",
-   "title": "Undo a failed deploy",
+   "ticket_id": "LIV-002",
+   "release": "2 From issue to live",
+   "title": "Undo a change that broke the live product",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
-    "UAT-001",
+    "LIV-001",
     "TST-004"
    ],
    "requirements": [
@@ -1580,10 +1542,10 @@
    "replaces": [
     "REL-003"
    ],
-   "objective": "The merge is undone, UAT gets the previous version and the coder gets one more try.",
+   "objective": "The merge is reverted, the previous version is live again and the coder gets one more try.",
    "target_files": [
-    "src/uat/undo.ts",
-    "tests/uat-undo.test.ts"
+    "src/live/undo.ts",
+    "tests/live-undo.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1592,184 +1554,28 @@
    ],
    "acceptance_criteria_gherkin": [
     {
-     "id": "S-UAT-002-1",
+     "id": "S-LIV-002-1",
      "given": "a page that does not open after the deploy",
      "when": "the undo runs",
-     "then": "the merge is reverted, UAT shows the previous version and one fix try is counted"
+     "then": "the merge is reverted, the previous version is live and one try is counted"
     },
     {
-     "id": "S-UAT-002-2",
+     "id": "S-LIV-002-2",
      "given": "a revert that conflicts",
      "when": "the undo runs",
      "then": "the owner is notified and no further ticket starts"
     },
     {
-     "id": "S-UAT-002-3",
-     "given": "no fix try left",
+     "id": "S-LIV-002-3",
+     "given": "no try left",
      "when": "the deploy fails",
      "then": "the merge is reverted and the ticket goes to the architect"
     }
    ]
   },
   {
-   "ticket_id": "RUN-101",
-   "release": "2 From issue to UAT",
-   "title": "One workflow with several starts",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "REV-102",
-    "REV-103",
-    "COD-003",
-    "COD-004",
-    "TST-004",
-    "MRG-102",
-    "UAT-002",
-    "COD-005"
-   ],
-   "requirements": [
-    "LFR-002",
-    "LFR-003",
-    "LFR-008"
-   ],
-   "replaces": [],
-   "objective": "line.yml joins the stations; every start is linked on the issue.",
-   "target_files": [
-    ".github/workflows/line.yml",
-    "templates/web/line.yml",
-    "src/index.ts",
-    "tests/workflow.test.ts"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-RUN-101-1",
-     "given": "a ticket in the backlog",
-     "when": "the line runs",
-     "then": "it reaches UAT without a click"
-    },
-    {
-     "id": "S-RUN-101-2",
-     "given": "a ticket with one rework and one fix try",
-     "when": "it is finished",
-     "then": "its issue links every start"
-    },
-    {
-     "id": "S-RUN-101-3",
-     "given": "the workflow file",
-     "when": "it is checked",
-     "then": "no job that runs product code holds a secret"
-    },
-    {
-     "id": "S-RUN-101-4",
-     "given": "two starts for the same ticket",
-     "when": "they overlap",
-     "then": "only one runs at a time"
-    }
-   ]
-  },
-  {
-   "ticket_id": "CTL-101",
-   "release": "2 From issue to UAT",
-   "title": "Resume after quota",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "COD-001",
-    "RUN-101"
-   ],
-   "requirements": [
-    "LFR-008"
-   ],
-   "replaces": [
-    "CTL-003"
-   ],
-   "objective": "Waiting tickets continue on their own.",
-   "target_files": [
-    "src/control/resume.ts",
-    ".github/workflows/tick.yml",
-    "tests/resume.test.ts"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-CTL-101-1",
-     "given": "a waiting ticket and free quota",
-     "when": "the hourly run starts",
-     "then": "the same step continues"
-    },
-    {
-     "id": "S-CTL-101-2",
-     "given": "no quota",
-     "when": "the hourly run starts",
-     "then": "it waits again without a notification"
-    },
-    {
-     "id": "S-CTL-101-3",
-     "given": "a stopped repository",
-     "when": "the hourly run starts",
-     "then": "nothing continues"
-    }
-   ]
-  },
-  {
-   "ticket_id": "CTL-102",
-   "release": "2 From issue to UAT",
-   "title": "Stop everything",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "RUN-101"
-   ],
-   "requirements": [
-    "LFR-008"
-   ],
-   "replaces": [
-    "CTL-002"
-   ],
-   "objective": "One button halts every repository at once.",
-   "target_files": [
-    "src/control/stop.ts",
-    ".github/workflows/stop.yml",
-    "tests/stop.test.ts"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-CTL-102-1",
-     "given": "a ticket at work",
-     "when": "stop is pressed",
-     "then": "its run is cancelled and nothing more is written"
-    },
-    {
-     "id": "S-CTL-102-2",
-     "given": "a merged change not yet deployed",
-     "when": "stop is pressed",
-     "then": "it is held until the owner restarts"
-    },
-    {
-     "id": "S-CTL-102-3",
-     "given": "one repository that cannot be reached",
-     "when": "stop is pressed",
-     "then": "the others stop and the owner is told which failed"
-    }
-   ]
-  },
-  {
    "ticket_id": "OBS-101",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Board and scoreboard",
    "status": "PENDING",
    "done_by": "architect",
@@ -1830,8 +1636,217 @@
    ]
   },
   {
+   "ticket_id": "REL-102",
+   "release": "2 From issue to live",
+   "title": "Undo button",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "LIV-002"
+   ],
+   "requirements": [
+    "LFR-012",
+    "LFR-018"
+   ],
+   "replaces": [],
+   "objective": "One command brings the version before back on the live product.",
+   "target_files": [
+    "src/undo.ts",
+    ".github/workflows/undo.yml",
+    "tests/undo.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-REL-102-1",
+     "given": "a change that is live",
+     "when": "the owner presses undo",
+     "then": "the version before is live and the commit is reverted"
+    },
+    {
+     "id": "S-REL-102-2",
+     "given": "a repository where the undo was never tried",
+     "when": "the line is switched on",
+     "then": "it is refused"
+    },
+    {
+     "id": "S-REL-102-3",
+     "given": "an undo that cannot run",
+     "when": "it ends",
+     "then": "the owner sees the reason"
+    },
+    {
+     "id": "S-REL-102-4",
+     "given": "a change to stored data",
+     "when": "the undo is started",
+     "then": "it says that the data stays as it is"
+    }
+   ]
+  },
+  {
+   "ticket_id": "RUN-101",
+   "release": "2 From issue to live",
+   "title": "One workflow with several starts",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "REV-102",
+    "REV-103",
+    "COD-003",
+    "COD-004",
+    "TST-004",
+    "MRG-102",
+    "LIV-002",
+    "COD-005",
+    "REL-102"
+   ],
+   "requirements": [
+    "LFR-002",
+    "LFR-003",
+    "LFR-008"
+   ],
+   "replaces": [],
+   "objective": "line.yml joins the stations; every start is linked on the issue.",
+   "target_files": [
+    ".github/workflows/line.yml",
+    "templates/web/line.yml",
+    "src/index.ts",
+    "tests/workflow.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-RUN-101-1",
+     "given": "a ticket in the backlog",
+     "when": "the line runs",
+     "then": "it is live without a click"
+    },
+    {
+     "id": "S-RUN-101-2",
+     "given": "a ticket with one rework and one fix try",
+     "when": "it is finished",
+     "then": "its issue links every start"
+    },
+    {
+     "id": "S-RUN-101-3",
+     "given": "the workflow file",
+     "when": "it is checked",
+     "then": "no job that runs product code holds a secret"
+    },
+    {
+     "id": "S-RUN-101-4",
+     "given": "two starts for the same ticket",
+     "when": "they overlap",
+     "then": "only one runs at a time"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CTL-101",
+   "release": "2 From issue to live",
+   "title": "Resume after quota",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "COD-001",
+    "RUN-101"
+   ],
+   "requirements": [
+    "LFR-008"
+   ],
+   "replaces": [
+    "CTL-003"
+   ],
+   "objective": "Waiting tickets continue on their own.",
+   "target_files": [
+    "src/control/resume.ts",
+    ".github/workflows/tick.yml",
+    "tests/resume.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CTL-101-1",
+     "given": "a waiting ticket and free quota",
+     "when": "the hourly run starts",
+     "then": "the same step continues"
+    },
+    {
+     "id": "S-CTL-101-2",
+     "given": "no quota",
+     "when": "the hourly run starts",
+     "then": "it waits again without a notification"
+    },
+    {
+     "id": "S-CTL-101-3",
+     "given": "a stopped repository",
+     "when": "the hourly run starts",
+     "then": "nothing continues"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CTL-102",
+   "release": "2 From issue to live",
+   "title": "Stop everything",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "RUN-101"
+   ],
+   "requirements": [
+    "LFR-008"
+   ],
+   "replaces": [
+    "CTL-002"
+   ],
+   "objective": "One button halts every repository at once.",
+   "target_files": [
+    "src/control/stop.ts",
+    ".github/workflows/stop.yml",
+    "tests/stop.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CTL-102-1",
+     "given": "a ticket at work",
+     "when": "stop is pressed",
+     "then": "its run is cancelled and nothing more is written"
+    },
+    {
+     "id": "S-CTL-102-2",
+     "given": "a merged change not yet deployed",
+     "when": "stop is pressed",
+     "then": "it is held until the owner restarts"
+    },
+    {
+     "id": "S-CTL-102-3",
+     "given": "one repository that cannot be reached",
+     "when": "stop is pressed",
+     "then": "the others stop and the owner is told which failed"
+    }
+   ]
+  },
+  {
    "ticket_id": "OBS-102",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "AI reading of the first twenty tickets",
    "status": "PENDING",
    "done_by": "architect",
@@ -1885,7 +1900,7 @@
   },
   {
    "ticket_id": "REP-102",
-   "release": "2 From issue to UAT",
+   "release": "2 From issue to live",
    "title": "Fixed versions of the line",
    "status": "PENDING",
    "done_by": "architect",
@@ -1918,20 +1933,65 @@
    ]
   },
   {
-   "ticket_id": "DOO-001",
-   "release": "3 Testers on UAT",
-   "title": "The door",
+   "ticket_id": "TRY-002",
+   "release": "3 Testers",
+   "title": "Try a scheduled tester on a live product",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
-    "TRY-002",
-    "UAT-001"
+    "TRY-003"
    ],
    "requirements": [
     "LFR-010"
    ],
    "replaces": [],
-   "objective": "Testers enter UAT by a personal link; nobody else does.",
+   "objective": "Measure whether a scheduled Google agent can enter a product behind sign-in by a link, do a task and send the form.",
+   "target_files": [
+    "trials/door/worker.ts",
+    "trials/door/brief.md",
+    "trials/door/RESULT.md"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-TRY-002-1",
+     "given": "a visitor without a link",
+     "when": "they open the door",
+     "then": "they are refused"
+    },
+    {
+     "id": "S-TRY-002-2",
+     "given": "a scheduled tester with a link and the owner's computer off",
+     "when": "its time comes",
+     "then": "it does the task and its report arrives"
+    },
+    {
+     "id": "S-TRY-002-3",
+     "given": "a report",
+     "when": "it is compared with the page",
+     "then": "the result says whether what it claims is true"
+    }
+   ]
+  },
+  {
+   "ticket_id": "DOO-001",
+   "release": "3 Testers",
+   "title": "The door",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "TRY-002",
+    "LIV-001"
+   ],
+   "requirements": [
+    "LFR-010"
+   ],
+   "replaces": [],
+   "objective": "Testers enter a product behind sign-in by a personal link; nobody else does.",
    "target_files": [
     "door/worker.ts",
     "door/wrangler.jsonc",
@@ -1946,7 +2006,7 @@
     {
      "id": "S-DOO-001-1",
      "given": "no link",
-     "when": "UAT is opened",
+     "when": "the door is opened",
      "then": "access is refused"
     },
     {
@@ -1959,11 +2019,11 @@
      "id": "S-DOO-001-3",
      "given": "a valid link",
      "when": "it is opened",
-     "then": "UAT works and the link's key is not in later addresses"
+     "then": "the product works and the link's key is not in later addresses"
     },
     {
      "id": "S-DOO-001-4",
-     "given": "the UAT address itself without sign-in",
+     "given": "the address of the product without sign-in",
      "when": "it is opened",
      "then": "Cloudflare asks for the e-mail code"
     }
@@ -1971,7 +2031,7 @@
   },
   {
    "ticket_id": "DOO-002",
-   "release": "3 Testers on UAT",
+   "release": "3 Testers",
    "title": "The findings form",
    "status": "PENDING",
    "done_by": "architect",
@@ -2032,8 +2092,8 @@
   },
   {
    "ticket_id": "DOO-003",
-   "release": "3 Testers on UAT",
-   "title": "Tester briefs and invented data",
+   "release": "3 Testers",
+   "title": "Tester briefs",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
@@ -2046,10 +2106,9 @@
    "replaces": [
     "PIL-004"
    ],
-   "objective": "Each tester has a role, tasks and a report format; UAT has users and data to work with.",
+   "objective": "Each tester has a role, tasks and a report format.",
    "target_files": [
-    "templates/tester-brief.md",
-    "templates/web/seed.ts"
+    "templates/tester-brief.md"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -2062,153 +2121,21 @@
      "given": "a brief",
      "when": "it is read",
      "then": "it names role, tasks, address and report format, and gives no code"
-    },
-    {
-     "id": "S-DOO-003-2",
-     "given": "used UAT data",
-     "when": "the reset runs",
-     "then": "the same starting data is back"
-    }
-   ]
-  },
-  {
-   "ticket_id": "LSET-004",
-   "release": "4 Production",
-   "title": "Owner: create the production key and approval",
-   "status": "PENDING",
-   "done_by": "owner",
-   "depends_on": [],
-   "requirements": [
-    "LFR-011"
-   ],
-   "replaces": [],
-   "objective": "Only a release the owner approved can reach production.",
-   "target_files": [
-    "docs/runbook.md"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-LSET-004-1",
-     "given": "the production environment",
-     "when": "its settings are read",
-     "then": "the owner is the required approver and only main may use it"
-    }
-   ]
-  },
-  {
-   "ticket_id": "REL-101",
-   "release": "4 Production",
-   "title": "Release button",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "UAT-001",
-    "LSET-004",
-    "TRY-003"
-   ],
-   "requirements": [
-    "LFR-011"
-   ],
-   "replaces": [],
-   "objective": "The owner releases the commit that is on UAT.",
-   "target_files": [
-    "src/release.ts",
-    ".github/workflows/release.yml",
-    "tests/release.test.ts"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-REL-101-1",
-     "given": "a commit on UAT",
-     "when": "the owner approves the release",
-     "then": "production shows that commit"
-    },
-    {
-     "id": "S-REL-101-2",
-     "given": "a commit that is not on UAT",
-     "when": "a release is started",
-     "then": "it is refused"
-    },
-    {
-     "id": "S-REL-101-3",
-     "given": "no approval",
-     "when": "a release is started",
-     "then": "nothing is deployed"
-    },
-    {
-     "id": "S-REL-101-4",
-     "given": "a deploy that fails",
-     "when": "the release ends",
-     "then": "the owner is notified and production shows the previous version"
-    }
-   ]
-  },
-  {
-   "ticket_id": "REL-102",
-   "release": "4 Production",
-   "title": "Undo button",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "REL-101"
-   ],
-   "requirements": [
-    "LFR-012"
-   ],
-   "replaces": [],
-   "objective": "One command returns production to the version before.",
-   "target_files": [
-    "src/undo.ts",
-    ".github/workflows/undo.yml",
-    "tests/undo.test.ts"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-REL-102-1",
-     "given": "a release on UAT",
-     "when": "the undo is tried there",
-     "then": "the version before is back"
-    },
-    {
-     "id": "S-REL-102-2",
-     "given": "no successful trial of the undo on UAT",
-     "when": "the first release is started",
-     "then": "it is refused"
-    },
-    {
-     "id": "S-REL-102-3",
-     "given": "an undo Cloudflare refuses",
-     "when": "it runs",
-     "then": "the owner sees the reason"
     }
    ]
   },
   {
    "ticket_id": "REL-103",
-   "release": "4 Production",
+   "release": "4 Watch",
    "title": "Watch production",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
-    "REL-101"
+    "LIV-001"
    ],
    "requirements": [
-    "LFR-013"
+    "LFR-013",
+    "LFR-018"
    ],
    "replaces": [
     "REL-004"
@@ -2239,7 +2166,7 @@
     },
     {
      "id": "S-REL-103-3",
-     "given": "a bug confirmed after a release",
+     "given": "a bug confirmed on the live product",
      "when": "its ticket is written",
      "then": "it is taken next"
     }
@@ -2433,7 +2360,8 @@
     "HON-002",
     "DOO-003",
     "DOC-101",
-    "COD-006"
+    "COD-006",
+    "REL-103"
    ],
    "requirements": [
     "LFR-015"
@@ -2455,11 +2383,11 @@
      "id": "S-PIL-104-1",
      "given": "twenty tickets that ended",
      "when": "they are counted",
-     "then": "at least 14 are on UAT with all tests passed and without the owner"
+     "then": "at least 14 are live with all tests passed and without the owner"
     },
     {
      "id": "S-PIL-104-2",
-     "given": "the findings on UAT",
+     "given": "the findings on the live products",
      "when": "they are checked",
      "then": "none that a script can repeat is open"
     },
@@ -2472,51 +2400,13 @@
    ]
   },
   {
-   "ticket_id": "DAT-001",
-   "release": "6 Data products",
-   "title": "Owner: decide about the second Cloudflare account",
-   "status": "PENDING",
-   "done_by": "owner",
-   "depends_on": [
-    "PIL-104"
-   ],
-   "requirements": [
-    "LFR-009"
-   ],
-   "replaces": [],
-   "objective": "UAT for data has a place that cannot reach production, or stays closed.",
-   "target_files": [
-    "docs/runbook.md"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-DAT-001-1",
-     "given": "the measured storage and requests of one source",
-     "when": "the cost is worked out",
-     "then": "the owner sees it before deciding"
-    },
-    {
-     "id": "S-DAT-001-2",
-     "given": "no yes from the owner",
-     "when": "a data ticket reaches the line",
-     "then": "it waits"
-    }
-   ]
-  },
-  {
    "ticket_id": "DAT-002",
-   "release": "6 Data products",
+   "release": "6 zohelo-data and zohelo",
    "title": "Test job with the throwaway storage",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
-    "TST-001",
-    "PIL-104"
+    "TST-001"
    ],
    "requirements": [
     "LFR-006",
@@ -2552,7 +2442,7 @@
   },
   {
    "ticket_id": "DAT-003",
-   "release": "6 Data products",
+   "release": "6 zohelo-data and zohelo",
    "title": "Ask the owner when data would be lost",
    "status": "PENDING",
    "done_by": "architect",
@@ -2593,16 +2483,381 @@
    ]
   },
   {
+   "ticket_id": "DAT-005",
+   "release": "6 zohelo-data and zohelo",
+   "title": "Tickets without code",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "RUN-101"
+   ],
+   "requirements": [
+    "LFR-008"
+   ],
+   "replaces": [
+    "DPL-007"
+   ],
+   "objective": "An allowed workflow starts only after the owner approves the ticket.",
+   "target_files": [
+    "src/no-code.ts",
+    "tests/no-code.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-DAT-005-1",
+     "given": "a ticket without the owner's approval",
+     "when": "the line reaches it",
+     "then": "nothing starts and the owner is asked"
+    },
+    {
+     "id": "S-DAT-005-2",
+     "given": "a workflow outside the allowed list",
+     "when": "the ticket is reviewed",
+     "then": "it stays a task of the owner"
+    }
+   ]
+  },
+  {
+   "ticket_id": "DAT-007",
+   "release": "6 zohelo-data and zohelo",
+   "title": "Convert and review the zohelo-data tickets",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "PIL-101",
+    "TRY-003"
+   ],
+   "requirements": [
+    "LFR-009",
+    "LFR-017"
+   ],
+   "replaces": [],
+   "objective": "The draft tickets are in the new format and marked: touches stored data or not.",
+   "target_files": [
+    "zohelo-data/.spec-engine/backlog/tickets/",
+    "zohelo-data/.assembly/design.json"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-DAT-007-1",
+     "given": "the converted tickets",
+     "when": "the backlog review runs",
+     "then": "no script fails and every note is answered"
+    },
+    {
+     "id": "S-DAT-007-2",
+     "given": "a ticket that touches stored data",
+     "when": "it is reviewed",
+     "then": "it carries the mark"
+    },
+    {
+     "id": "S-DAT-007-3",
+     "given": "a draft that is a task of the owner or has no code",
+     "when": "it is converted",
+     "then": "it leaves the line and is listed for the owner"
+    }
+   ]
+  },
+  {
+   "ticket_id": "DAT-006",
+   "release": "6 zohelo-data and zohelo",
+   "title": "Set up zohelo-data for the line",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "DAT-007",
+    "RUN-101"
+   ],
+   "requirements": [
+    "LFR-009",
+    "LFR-018"
+   ],
+   "replaces": [
+    "DPL-008"
+   ],
+   "objective": "zohelo-data runs its tickets on the line; those that touch stored data only with the line's test storage and the loss comparison.",
+   "target_files": [
+    "docs/runbook.md"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-DAT-006-1",
+     "given": "the merged setup",
+     "when": "the test job runs on zohelo-data",
+     "then": "it passes on main"
+    },
+    {
+     "id": "S-DAT-006-2",
+     "given": "a ticket that touches stored data and no DAT-002 or DAT-003",
+     "when": "the line reaches it",
+     "then": "it waits"
+    },
+    {
+     "id": "S-DAT-006-3",
+     "given": "a merged data change",
+     "when": "the next scheduled run ends",
+     "then": "its result is read and a failed run becomes an urgent finding"
+    }
+   ]
+  },
+  {
+   "ticket_id": "WEB-001",
+   "release": "6 zohelo-data and zohelo",
+   "title": "Convert, review and set up zohelo.com",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "PIL-102",
+    "TRY-003"
+   ],
+   "requirements": [
+    "LFR-017",
+    "LFR-018"
+   ],
+   "replaces": [],
+   "objective": "zohelo.com runs its tickets on the line.",
+   "target_files": [
+    "zohelo/.spec-engine/backlog/tickets/",
+    "zohelo/.assembly/"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-WEB-001-1",
+     "given": "no word of the owner that ends the stop of 12 Nov 2026",
+     "when": "the ticket is started",
+     "then": "it waits"
+    },
+    {
+     "id": "S-WEB-001-2",
+     "given": "the converted tickets",
+     "when": "the backlog review runs",
+     "then": "no script fails and every note is answered"
+    },
+    {
+     "id": "S-WEB-001-3",
+     "given": "the scheduled rebuild",
+     "when": "a ticket is undone",
+     "then": "the next rebuild uses the version before"
+    }
+   ]
+  },
+  {
+   "ticket_id": "LSET-003",
+   "release": "7 Before the first official release",
+   "title": "Owner: create the Cloudflare UAT key",
+   "status": "PENDING",
+   "done_by": "owner",
+   "depends_on": [],
+   "requirements": [
+    "LFR-008"
+   ],
+   "replaces": [
+    "SET-003"
+   ],
+   "objective": "The line can deploy to UAT and cannot touch production.",
+   "target_files": [
+    "docs/runbook.md"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-LSET-003-1",
+     "given": "the UAT key",
+     "when": "its permissions are compared with the design",
+     "then": "the difference is reported to the owner before it is used"
+    }
+   ]
+  },
+  {
+   "ticket_id": "LSET-004",
+   "release": "7 Before the first official release",
+   "title": "Owner: create the production key and approval",
+   "status": "PENDING",
+   "done_by": "owner",
+   "depends_on": [],
+   "requirements": [
+    "LFR-011"
+   ],
+   "replaces": [],
+   "objective": "Only a release the owner approved can reach production.",
+   "target_files": [
+    "docs/runbook.md"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-LSET-004-1",
+     "given": "the production environment",
+     "when": "its settings are read",
+     "then": "the owner is the required approver and only main may use it"
+    }
+   ]
+  },
+  {
+   "ticket_id": "DAT-001",
+   "release": "7 Before the first official release",
+   "title": "Owner: decide about the second Cloudflare account",
+   "status": "PENDING",
+   "done_by": "owner",
+   "depends_on": [],
+   "requirements": [
+    "LFR-009"
+   ],
+   "replaces": [],
+   "objective": "UAT for data has a place that cannot reach production, or stays closed.",
+   "target_files": [
+    "docs/runbook.md"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-DAT-001-1",
+     "given": "the measured storage and requests of one source",
+     "when": "the cost is worked out",
+     "then": "the owner sees it before deciding"
+    },
+    {
+     "id": "S-DAT-001-2",
+     "given": "no yes from the owner",
+     "when": "a data ticket reaches the line",
+     "then": "it waits"
+    }
+   ]
+  },
+  {
+   "ticket_id": "UAT-101",
+   "release": "7 Before the first official release",
+   "title": "Separate UAT for each product",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "LSET-003",
+    "LIV-001"
+   ],
+   "requirements": [
+    "LFR-008",
+    "LFR-018"
+   ],
+   "replaces": [],
+   "objective": "A merge goes to UAT; production changes only by a release.",
+   "target_files": [
+    "src/uat/deploy.ts",
+    "tests/uat-deploy.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-UAT-101-1",
+     "given": "a merged change",
+     "when": "the deploy ends",
+     "then": "UAT shows it and production does not change"
+    },
+    {
+     "id": "S-UAT-101-2",
+     "given": "the deploy job",
+     "when": "its environment is inspected",
+     "then": "it holds no production key"
+    }
+   ]
+  },
+  {
+   "ticket_id": "REL-101",
+   "release": "7 Before the first official release",
+   "title": "Release button",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "UAT-101",
+    "LSET-004"
+   ],
+   "requirements": [
+    "LFR-011"
+   ],
+   "replaces": [],
+   "objective": "The owner releases the commit that is on UAT.",
+   "target_files": [
+    "src/release.ts",
+    ".github/workflows/release.yml",
+    "tests/release.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-REL-101-1",
+     "given": "a commit on UAT",
+     "when": "the owner approves the release",
+     "then": "production shows that commit"
+    },
+    {
+     "id": "S-REL-101-2",
+     "given": "a commit that is not on UAT",
+     "when": "a release is started",
+     "then": "it is refused"
+    },
+    {
+     "id": "S-REL-101-3",
+     "given": "no approval",
+     "when": "a release is started",
+     "then": "nothing is deployed"
+    },
+    {
+     "id": "S-REL-101-4",
+     "given": "a deploy that fails",
+     "when": "the release ends",
+     "then": "the owner is notified and production shows the previous version"
+    }
+   ]
+  },
+  {
    "ticket_id": "DAT-004",
-   "release": "6 Data products",
+   "release": "7 Before the first official release",
    "title": "UAT for data and release to production",
    "status": "PENDING",
    "done_by": "architect",
    "depends_on": [
     "DAT-001",
     "DAT-003",
-    "REL-101",
-    "UAT-002"
+    "REL-101"
    ],
    "requirements": [
     "LFR-009",
@@ -2639,81 +2894,6 @@
      "given": "a release the owner approved",
      "when": "the source runs",
      "then": "it writes to production and its result is read"
-    }
-   ]
-  },
-  {
-   "ticket_id": "DAT-005",
-   "release": "6 Data products",
-   "title": "Tickets without code",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "RUN-101",
-    "PIL-104"
-   ],
-   "requirements": [
-    "LFR-008"
-   ],
-   "replaces": [
-    "DPL-007"
-   ],
-   "objective": "An allowed workflow starts only after the owner approves the ticket.",
-   "target_files": [
-    "src/no-code.ts",
-    "tests/no-code.test.ts"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-DAT-005-1",
-     "given": "a ticket without the owner's approval",
-     "when": "the line reaches it",
-     "then": "nothing starts and the owner is asked"
-    },
-    {
-     "id": "S-DAT-005-2",
-     "given": "a workflow outside the allowed list",
-     "when": "the ticket is reviewed",
-     "then": "it stays a task of the owner"
-    }
-   ]
-  },
-  {
-   "ticket_id": "DAT-006",
-   "release": "6 Data products",
-   "title": "Set up zohelo-data for the line",
-   "status": "PENDING",
-   "done_by": "architect",
-   "depends_on": [
-    "DAT-002",
-    "DAT-004"
-   ],
-   "requirements": [
-    "LFR-009"
-   ],
-   "replaces": [
-    "DPL-008"
-   ],
-   "objective": "The product accepts the line's test storage and checks.",
-   "target_files": [
-    "docs/runbook.md"
-   ],
-   "forbidden_files": [
-    ".spec-engine/**",
-    "AGENTS.md",
-    "LIFECYCLE.md"
-   ],
-   "acceptance_criteria_gherkin": [
-    {
-     "id": "S-DAT-006-1",
-     "given": "the merged setup",
-     "when": "the test job runs on zohelo-data",
-     "then": "it passes on main"
     }
    ]
   }

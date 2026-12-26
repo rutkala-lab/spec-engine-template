@@ -9,8 +9,7 @@ The approved line reviews with AI and releases straight to live. The owner's wor
 ## 2. Weak points of this document
 - The reviews are scripts only. They cannot tell whether a well-formed ticket asks for the right thing (LFR-002).
 - With no AI review, the scan for personal data is the only automatic check for it, and it matches patterns only (LFR-006).
-- A UAT for data products has requirements here but no design yet, so data tickets wait (LFR-009).
-- The pass mark now counts tickets that reach UAT, not live (section 5).
+- Nothing stands between a merge and the live product until the first official release (LFR-018). A fault no script finds is seen by users first.
 
 ## 3. Definitions that change
 | Term | Definition |
@@ -75,10 +74,18 @@ On the line the three reviews stay, as a recheck by the same scripts. LFR-004 is
 
 Unchanged: one ticket per repo at a time, free quota only, pause and stop.
 
+**LFR-018 Development phase: production is also UAT** (Owner, 26 Dec 2026: "prod is also uat"). It holds for every product until the owner names its first official release. Until then:
+- LFR-008: a change that passes all tests merges and goes live the way the product deploys today. Where a requirement says UAT, read the live product. There is no second environment and no release approval per change.
+- LFR-009: a merged data change runs on production. Changes that delete or rewrite stored data still wait for the owner, because undoing code does not bring data back (P).
+- LFR-010: testers use the live product and get no code.
+- LFR-011 is asleep. It wakes, together with a separate UAT, before the first official release.
+- LFR-012: the undo is one command and is tried once on each repository before the line runs there on its own (P).
+- LFR-013: the watch runs from the first automatic merge, not from the first release (P).
+
 ## 5. Verification and acceptance (changes section 4)
 - Twenty tickets on one repo, at least 14 without the owner (U-17, U-36), stay.
-- **Finished** means deployed to UAT with all tests passed (P). "Nothing broken is left live" also covers UAT: no finding that a script can repeat is left open there (P).
-- U-35 named a new small web app as the first product. The first product is a new web product from an idea of the owner (owner, 26 Dec 2026). "Small" no longer applies.
+- **Finished** means live with all tests passed and its main pages open (P). No finding that a script can repeat is left open (P).
+- U-35 named a new small web app as the first product. Replaced: the line serves the three existing repositories `zohelo-bi`, `zohelo-data` and `zohelo` (owner, 26 Dec 2026). Their audit specifications and draft tickets are the start.
 - Order of building: one real ticket goes through every station by hand first, then the stations are automated one by one.
 
 ## 6. Open items
