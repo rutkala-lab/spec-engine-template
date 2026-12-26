@@ -32,7 +32,7 @@ To the owner:
 
 ## 1. Idea and brief
 
-Every idea starts in the ideation tool and ends in a brief with seven parts (`templates/brief.md`). The brief is pasted once into the project chat. It is scanned for personal details before it is filed as `ideas/<topic>.md`; if any are found, nothing is filed until the owner answers. The architect restates the brief in a few lines. Market research starts only after the owner says yes or corrects it. The architect writes the product card from the confirmed brief.
+Every new idea starts in the ideation tool and ends in a brief with seven parts (`templates/brief.md`). The brief is pasted once into the project chat. It is scanned for personal details before it is filed as `ideas/<topic>.md`; if any are found, nothing is filed until the owner answers. The architect restates the brief in a few lines. Market research starts only after the owner says yes or corrects it. The architect writes the product card from the confirmed brief.
 
 ## 2. Prototyping: design only
 
@@ -48,6 +48,12 @@ Everything made here is a document or a throwaway trial, never the product. Alwa
    - Then (architect's proposal) one AI session that did not write the issues reads the backlog and the specification once. It looks for what a script cannot see: an issue that asks for the wrong thing, contradicts another one or can be read in two ways. It only writes notes; the architect answers each one.
    - The architect corrects the issues here. The backlog goes to the owner only when no script fails and no note is unanswered.
    - Issues written or corrected later (a UAT finding, a production bug, an issue back from "to architect") pass the same scripts before they enter the line, without the AI reading. The owner approves them only when they change the approved specification or design, or are on the list of changes that wait for the owner (architect's proposal).
+
+**An existing product starts here, at step 2** (owner, 26 Dec 2026, for the three zohelo repositories and all similar cases). The input is not a brief but all the work already done in its repository: code, tests, documents, issues and decisions. Then from the beginning, in the same order:
+
+1. What exists is described first, by the rules of Brownfield Mode (`AGENTS.md`, 3b). An earlier description is input and is checked against the code.
+2. Full specification of the product as it should be, then design, then full backlog. Market research stays part of it (architect's reading: the owner replaced the brief, not the research). Every feature names its source: the existing product, an existing issue, the owner or the market. Every requirement says whether it is built, to change or new.
+3. The full backlog is merged with the current one. Every open issue ends in one of three ways: covered by a new issue, rewritten in the strict format, or proposed for closing with the reason. A script checks that no open issue is left out (architect's proposal).
 
 A trial answers one design question. Its code is thrown away, no issue lists a trial file, and it never touches production storage.
 
