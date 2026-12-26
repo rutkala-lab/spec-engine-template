@@ -62,7 +62,7 @@ export function importsOf(file: string, text: string, files: Set<string>, read: 
   else if (file.endsWith('.sql')) {
     const names = new Set([...text.matchAll(/\bref\(\s*(?:["'][^"']+["']\s*,\s*)?["']([^"']+)["']/g)].map((m) => m[1]!));
     const folders = refFolders(file, files, read);
-    candidates = [...files].filter((f) => (!folders || folders.some((d) => f.startsWith(`${d}/`))) && /\.(sql|py|csv)$/.test(f) && names.has(posix.basename(f).replace(/\.\w+$/, ''))).map((f) => [f]);
+    candidates = [...files].filter((f) => (!folders || folders.some((d) => d === '.' || f.startsWith(`${d}/`))) && /\.(sql|py|csv)$/.test(f) && names.has(posix.basename(f).replace(/\.\w+$/, ''))).map((f) => [f]);
   }
   return [...new Set(candidates.map((c) => c.find((f) => files.has(f))).filter((f) => f !== undefined))];
 }

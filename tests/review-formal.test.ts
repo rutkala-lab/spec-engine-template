@@ -5,15 +5,15 @@ import { renderTicket, type Ticket } from '../src/ticket/format.js';
 
 const facts: RepoFacts = { fileExists: (p) => p === 'src/a.ts', specIds: new Set(['FR-001']), isMerged: (n) => n !== 9 };
 const body = (over: Partial<Ticket>) => renderTicket({
-  goal: 'g', module: 'm', feature: 'f', uses: [], read: [], requirements: ['FR-001'], change: ['src/a.ts'], create: [], remove: [], divide: [], scenarios: [{ id: 'S', given: 'g', when: 'w', then: 't', examples: [{ input: 'i', result: 'r' }] }], severity: 'none', blockedBy: [], ...over,
+  goal: 'g', module: 'm', feature: 'f', uses: [], read: [], requirements: ['FR-001'], change: ['src/a.ts'], create: [], startedBy: [], remove: [], divide: [], scenarios: [{ id: 'S', given: 'g', when: 'w', then: 't', examples: [{ input: 'i', result: 'r' }] }], severity: 'none', blockedBy: [], ...over,
 });
 
 test('S-RDY-001-1 a missing file to change fails and is named', () => {
-  assert.deepEqual(formalReview(body({ change: ['src/gone.ts'] }), facts).failures, ['file to change does not exist: src/gone.ts']);
+  assert.deepEqual(formalReview(body({ change: ['src/gone.ts'] }), facts).failures, ['F-05 file to change does not exist: src/gone.ts']);
 });
 
 test('S-RDY-001-2 a declared new file passes', () => {
-  assert.equal(formalReview(body({ create: ['src/new.ts'] }), facts).ready, true);
+  assert.equal(formalReview(body({ create: ['src/new.ts'], startedBy: ['src/a.ts'] }), facts).ready, true);
 });
 
 test('S-RDY-001-3 an open blocker means not ready and nothing to repair', () => {
@@ -29,7 +29,7 @@ test('paths outside the repo are refused', () => {
 
 const sourcePaths = ['src/sources/<source>.yaml', 'src/load/<source>/**'];
 const sampled: RepoFacts = { ...facts, fileExists: () => false, hasSample: (s) => s === 'has_one' };
-const check = (create: string[]) => formalReview(body({ change: [], create }), sampled, sourcePaths);
+const check = (create: string[]) => formalReview(body({ change: [], create, startedBy: create.some((f) => f.endsWith('.py')) ? ['by hand: x'] : [] }), sampled, sourcePaths);
 
 test('S-DPL-003-1 a ticket for a source with no sample is ready and marked for the owner to merge', () => {
   const r = check(['src/sources/no_sample.yaml', 'src/load/no_sample/load.py']);

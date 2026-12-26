@@ -59,7 +59,9 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 
 **L-18. The reviews run twice, with the same scripts (LFR-017).** First over the whole backlog at the end of design, by one command; then on each ticket when it enters the line. Reason for the first: a fault found there is corrected once by the architect who still knows the design, and costs no rework and no coder tries. Reason for the second: merged tickets change the code. The second costs no tokens.
 - **Scenario checks are written per release, not for the whole backlog before approval.** The owner may still change the backlog, and early checks would be written twice. So the backlog review looks at the examples and the line looks at the checks.
-- **The AI reading** gets the specification, the backlog and the design, not the conversation that made them. Every note names the ticket and quotes the words. Reason: the trial ticket passed every rule we had and could still be read in two ways (`trials/coder/RESULT.md`). Not tried yet; the first product shows whether its notes are worth their tokens.
+- **The rules** are written once, in `src/review/rules.ts`; `ISSUE_RULES.md` is printed from it and a test compares the two. A test breaks every scripted rule once. Reason: a list next to the code would drift from it.
+- **`Started by`**, a new part of the ticket, says what starts a new program (F-14). Reason: in the first full backlog (zohelo-data, 286 tickets) two AI readings found programs that pass their own test and that nothing ever starts.
+- **The AI reading** gets the specification, the backlog, the design and, for an existing product, its repository, not the conversation that made them. Every note names the ticket and quotes the words. Reason: the trial ticket passed every rule we had and could still be read in two ways (`trials/coder/RESULT.md`). On the first product it wrote 65 notes on 286 tickets in two readings, and every one led to a change or an answer.
 
 **L-5. Size limit:** at most 5 changed or new files, 6 scenarios, and 60 KB of files for the coder to read. Starting values; the scoreboard shows whether to move them.
 

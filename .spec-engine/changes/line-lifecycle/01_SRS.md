@@ -30,6 +30,7 @@ The approved line reviews with AI and releases straight to live. The owner's wor
 The architect writes every ticket, and before a release starts checks its tickets against the code already merged.
 
 **LFR-017 Review of the whole backlog** (Owner, 26 Dec 2026: review the issues before the line starts). Before the owner approves a product's backlog:
+- Every ticket passes one written list of mandatory rules, each with a number (Owner, 26 Dec 2026: "the script which validates each backlog issue against the clearly defined rules", spelling corrected). The script and the list come from one source, and a refusal names the rule. Rules no script can check are on the list and marked so.
 - The scripts of LFR-002 run over every ticket. Two parts wait for the line, because they need merged code: that the tickets it waits for are merged, and that its checks fail on the current code. A file that does not exist yet passes when a ticket it waits for creates it.
 - One AI session that did not write the tickets reads backlog and specification once and writes notes on tickets that ask for the wrong thing, contradict each other or can be read in two ways. It accepts and rejects nothing (P).
 - The backlog goes to the owner only when no script fails and the architect answered every note.

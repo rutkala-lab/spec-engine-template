@@ -19,6 +19,7 @@
         "src/basket/add.ts",
         "src/basket/add.test.ts"
       ],
+      "started_by": ["by hand: npm start"],
       "remove": [],
       "divide": [],
       "read": [
