@@ -1,4 +1,5 @@
 import { RateLimited, type GitHub } from './github.js';
+import { fault } from './review/rules.js';
 import { parseTicket, parseUse, renderTicket, TicketError, type Scenario, type Ticket } from './ticket/format.js';
 
 export interface BacklogTicket {
@@ -19,6 +20,8 @@ export interface BacklogTicket {
   target_files: string[];
   /** those of them that do not exist yet when the ticket starts */
   new_files: string[];
+  /** what starts the new programs: a file of this ticket, a file it reads, a later ticket id, or `by hand: <command>` */
+  started_by: string[];
   /** files or folders that go away; not among the target files */
   remove: string[];
   /** at most one target file, too large for the limit, that this ticket splits up */
@@ -49,10 +52,10 @@ export function toBody(b: BacklogTicket, blockedBy: number[]): string {
 
 export function toTicket(b: BacklogTicket, blockedBy: number[]): Ticket {
   // A backlog is JSON, so a part can be absent whatever the type says. "none" has to be said.
-  const missing = (['release', 'module', 'feature', 'uses', 'read', 'new_files', 'remove', 'divide'] as const).filter((part) => b[part] === undefined);
-  if (missing.length) throw new TicketError(`missing parts: ${missing.join(', ')}`);
+  const missing = (['title', 'release', 'module', 'feature', 'uses', 'read', 'new_files', 'started_by', 'remove', 'divide'] as const).filter((part) => b[part] === undefined || (part === 'title' && !b.title.trim()));
+  if (missing.length) throw new TicketError(fault('F-01', `missing parts: ${missing.join(', ')}`));
   const stray = b.new_files.filter((f) => !b.target_files.includes(f));
-  if (stray.length) throw new TicketError(`new files not among the target files: ${stray.join(', ')}`);
+  if (stray.length) throw new TicketError(fault('F-01', `new files not among the target files: ${stray.join(', ')}`));
   return {
     goal: b.objective,
     module: b.module,
@@ -60,6 +63,7 @@ export function toTicket(b: BacklogTicket, blockedBy: number[]): Ticket {
     requirements: b.requirements,
     change: b.target_files.filter((f) => !b.new_files.includes(f)),
     create: b.new_files,
+    startedBy: b.started_by,
     remove: b.remove,
     divide: b.divide,
     read: b.read,

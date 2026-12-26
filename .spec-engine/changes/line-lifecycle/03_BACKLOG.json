@@ -789,6 +789,94 @@
    ]
   },
   {
+   "ticket_id": "GAT-005",
+   "release": "1 Reviews and rules",
+   "title": "One written list of mandatory rules for a ticket",
+   "status": "DONE",
+   "done_by": "architect",
+   "depends_on": [
+    "GAT-003"
+   ],
+   "requirements": [
+    "LFR-017"
+   ],
+   "replaces": [],
+   "objective": "Every ticket is checked against one numbered list, and a refusal names the rule.",
+   "target_files": [
+    "ISSUE_RULES.md",
+    "src/review/rules.ts",
+    "src/review/readers.ts",
+    "src/review/formal.ts",
+    "src/review/backlog.ts",
+    "src/ticket/format.ts",
+    "src/import.ts",
+    "tests/issue-rules.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-GAT-005-1",
+     "given": "a ticket that breaks one scripted rule",
+     "when": "the review runs",
+     "then": "the fault starts with the number of that rule"
+    },
+    {
+     "id": "S-GAT-005-2",
+     "given": "a rule changed in the script",
+     "when": "the tests run",
+     "then": "they fail until the written list is printed again"
+    },
+    {
+     "id": "S-GAT-005-3",
+     "given": "a ticket that creates a program and names nothing that starts it",
+     "when": "the review runs",
+     "then": "it is refused with F-14"
+    },
+    {
+     "id": "S-GAT-005-4",
+     "given": "a ticket that removes a file which another file still names",
+     "when": "the review runs",
+     "then": "it is refused with B-08 and the other file is named"
+    }
+   ]
+  },
+  {
+   "ticket_id": "GAT-006",
+   "release": "1 Reviews and rules",
+   "title": "zohelo-data uses the version of the check with the rule list",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "GAT-004",
+    "GAT-005"
+   ],
+   "requirements": [
+    "LFR-017"
+   ],
+   "replaces": [],
+   "objective": "The required check of zohelo-data applies the rules of GAT-005.",
+   "target_files": [
+    "zohelo-data/.github/workflows/dev.yml"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-GAT-006-1",
+     "given": "a backlog with a ticket that breaks a rule",
+     "when": "the required check runs",
+     "then": "the merge is blocked and the rule is named"
+    }
+   ]
+  },
+  {
    "ticket_id": "RUL-003",
    "release": "1 Reviews and rules",
    "title": "Code rules for data products",

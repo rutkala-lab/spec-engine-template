@@ -1,8 +1,6 @@
 import { inside } from '../design.js';
+import { fault, LIMITS, type RuleId } from './rules.js';
 import type { Ticket } from '../ticket/format.js';
-
-/** Starting values (design L-5). The scoreboard shows whether to move them. */
-export const LIMITS = { files: 5, scenarios: 6, readBytes: 60_000 };
 
 /**
  * The part that needs no merged code: is the ticket small enough for a cheap model? `size` is 0 for a file that does not exist yet.
@@ -11,11 +9,11 @@ export const LIMITS = { files: 5, scenarios: 6, readBytes: 60_000 };
 export function sizeReview(ticket: Ticket, size: (path: string) => number, generated: string[] = []): string[] {
   const failures: string[] = [];
   const written = (f: string) => !generated.some((g) => inside(f, g));
-  const over = (what: string, value: number, limit: number) => {
-    if (value > limit) failures.push(`${what}: ${value}, the limit is ${limit}`);
+  const over = (rule: RuleId, what: string, value: number, limit: number) => {
+    if (value > limit) failures.push(fault(rule, `${what}: ${value}, the limit is ${limit}`));
   };
-  over('changed and new files', [...ticket.change, ...ticket.create].filter(written).length, LIMITS.files);
-  over('scenarios', ticket.scenarios.length, LIMITS.scenarios);
-  over('bytes for the coder to read', [...ticket.change, ...ticket.read].filter((f) => written(f) && !ticket.divide.includes(f)).reduce((sum, f) => sum + size(f), 0), LIMITS.readBytes);
+  over('T-01', 'changed and new files', [...ticket.change, ...ticket.create].filter(written).length, LIMITS.files);
+  over('T-02', 'scenarios', ticket.scenarios.length, LIMITS.scenarios);
+  over('T-03', 'bytes for the coder to read', [...ticket.change, ...ticket.read].filter((f) => written(f) && !ticket.divide.includes(f)).reduce((sum, f) => sum + size(f), 0), LIMITS.readBytes);
   return failures;
 }

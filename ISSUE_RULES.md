@@ -1,0 +1,84 @@
+# Mandatory rules for an issue
+
+<!-- Printed from src/review/rules.ts by `npm run rules`. Do not edit here. -->
+
+Every issue passes every rule. There are no exceptions and no warnings: one broken rule refuses the issue, and the script names the rule and the place. The order of the reviews and what happens after a refusal are in `LIFECYCLE.md`.
+
+## Formal review
+
+By script. Before the owner approves the backlog, and again when the issue enters the line.
+
+| Rule | Mandatory |
+| :--- | :--- |
+| F-01 | Every part is there, once. A part with nothing in it says so. |
+| F-02 | It names exactly one module and one feature. |
+| F-03 | It names at least one requirement, and each one is in the specification. |
+| F-04 | It names at least one file. Every path lies inside the repository and is named once. |
+| F-05 | A file to change, read or remove exists when the issue starts: now, or made by an issue it waits for. |
+| F-06 | A new file does not exist yet, and no other issue creates the same one. |
+| F-07 | A removed file is not also changed or read by the same issue. |
+| F-08 | It divides at most one file, and that issue creates at least one new file. |
+| F-09 | It has at least one scenario, each with given, when and then. |
+| F-10 | Every scenario has an example with the exact input and the exact result. |
+| F-11 | A scenario number is used once in the whole backlog. |
+| F-12 | What it uses, its severity and the issues it waits for are written in the fixed form. |
+| F-13 | It leaves nothing open. Refused words: if needed, as needed, if necessary, if possible, where possible, if appropriate, as appropriate, where appropriate, and so on, etc, to be decided, TBD, TODO, user-friendly, easy to use. |
+| F-14 | A new program says what starts it: a file of this issue, a file it reads, a later issue, or a command run by hand. A document or the new program itself is no answer. |
+| F-15 | Every issue it waits for is merged. Until then it waits; this is not a rework. |
+
+## Technical review
+
+By script. Is the issue small enough for a cheap model?
+
+| Rule | Mandatory |
+| :--- | :--- |
+| T-01 | It changes and creates at most 5 files. Removed files, and files only a tool writes, do not count. |
+| T-02 | It has at most 6 scenarios. |
+| T-03 | The coder reads at most 60,000 bytes. The one file to divide, and files only a tool writes, do not count. |
+
+## Architectural review
+
+By script. Does the issue stay inside the approved design?
+
+| Rule | Mandatory |
+| :--- | :--- |
+| A-01 | Its module is in the approved design. |
+| A-02 | Every file it changes, creates or removes lies inside its module. |
+| A-03 | Every table, tool, package, key and data format it uses is in the approved design. |
+
+## Review of the whole backlog
+
+By script. One issue against all others, the specification and the repository.
+
+| Rule | Mandatory |
+| :--- | :--- |
+| B-01 | An issue number is used once. |
+| B-02 | It waits only for issues that exist and stand before it. |
+| B-03 | Its module and feature are in the specification, and its requirements belong to that feature or to the whole product. |
+| B-04 | It belongs to a release, and the releases stand in order. |
+| B-05 | Inside a release the core comes before the modules, and the core never waits for a module or depends on one. |
+| B-06 | Every requirement that is not built yet has an issue. |
+| B-07 | When one issue creates or removes a file and another uses it, one of them waits for the other. |
+| B-08 | After a file is removed, no file that stays still names it. Specifications and designs may, because they tell the history. |
+| B-09 | A file named in its text and made by another issue exists by then: it waits for that issue. |
+| B-10 | When its text speaks of another issue, it gives the number of that issue. |
+| B-11 | The design has exactly the modules of the specification. |
+| B-12 | Every requirement leads to its source, and the research behind it is complete. |
+| B-13 | One AI reading of the whole backlog was done, it quotes the issue word for word, and every note has an answer. |
+
+## What no script can see
+
+By one AI session that did not write the issues, once, before the owner approves the backlog. It only writes notes. The architect corrects the issue or answers the note; an open note stops the backlog (B-13).
+
+| Rule | Mandatory |
+| :--- | :--- |
+| R-01 | It can be read in one way only. |
+| R-02 | It asks for what its requirement says, no more and no less. |
+| R-03 | It does not contradict another issue. |
+| R-04 | The result in each example follows from its scenario. |
+| R-05 | What it says about the product as it is today is true. |
+| R-06 | When it is done, the change takes effect in a normal run, not only in its own test. |
+
+## Not checked yet
+
+Every scenario has its own check, which runs and fails before the coding (`LIFECYCLE.md`, section 3, technical review). It comes with the coding station of the line.

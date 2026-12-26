@@ -9,7 +9,7 @@ import { fakeGitHub } from './helpers.js';
 const many = (n: number): BacklogTicket[] =>
   Array.from({ length: n }, (_, i) => ({
     ticket_id: `T-${i}`, title: 't', objective: 'o', release: 1, module: 'm', feature: 'f', uses: ['package: zod'], read: ['b.ts'], requirements: ['FR-001'], depends_on: i ? [`T-${i - 1}`] : [],
-    target_files: ['a.ts', 'new.ts'], new_files: ['new.ts'], remove: [], divide: [], acceptance_criteria_gherkin: [{ id: 'S', given: 'g', when: 'w', then: 't', examples: [{ input: 'i', result: 'r' }] }],
+    target_files: ['a.ts', 'new.ts'], new_files: ['new.ts'], started_by: ['a.ts'], remove: [], divide: [], acceptance_criteria_gherkin: [{ id: 'S', given: 'g', when: 'w', then: 't', examples: [{ input: 'i', result: 'r' }] }],
   }));
 
 test('S-IN-004-1 a second import creates nothing', async () => {
@@ -55,7 +55,7 @@ test('S-FMT-001-3 the issue of a backlog ticket holds its module, uses, read and
 });
 
 test('one bad ticket stops the import before any issue exists', async () => {
-  for (const missing of ['release', 'module', 'feature', 'uses', 'read', 'new_files', 'remove', 'divide']) {
+  for (const missing of ['title', 'release', 'module', 'feature', 'uses', 'read', 'new_files', 'started_by', 'remove', 'divide']) {
     const { gh, issues } = fakeGitHub();
     const tickets = many(3);
     delete (tickets[2] as unknown as Record<string, unknown>)[missing];
@@ -69,7 +69,7 @@ test("the line's own backlog is in dependency order and imports", async () => {
   const { tickets } = JSON.parse(readFileSync('.spec-engine/changes/assembly-line/03_BACKLOG.json', 'utf8')) as { tickets: BacklogTicket[] };
   const { gh } = fakeGitHub();
   const filled = tickets.map((t) => ({
-    ...t, release: 1, module: 'line', feature: 'f', uses: [], read: [], new_files: [], remove: [], divide: [],
+    ...t, release: 1, module: 'line', feature: 'f', uses: [], read: [], new_files: [], started_by: [], remove: [], divide: [],
     acceptance_criteria_gherkin: t.acceptance_criteria_gherkin.map((s) => ({ ...s, examples: [{ input: 'i', result: 'r' }] })),
   }));
   const result = await importBacklog(gh, filled, 'line[bot]');

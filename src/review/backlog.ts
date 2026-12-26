@@ -5,7 +5,9 @@ import { inside, loadDesign, touchesStoredData, type Design } from '../design.js
 import { toTicket, type BacklogTicket } from '../import.js';
 import { renderTicket, readTicket, TicketError } from '../ticket/format.js';
 import { architecturalReview } from './architectural.js';
-import { formalReview } from './formal.js';
+import { formalReview, isProgram, isTicketId } from './formal.js';
+import { readersOf } from './readers.js';
+import { fault } from './rules.js';
 import { modulesOf } from '../gates/steps.js';
 import { readResearch, reviewSources } from './research.js';
 import { sizeReview } from './technical.js';
@@ -23,6 +25,8 @@ export interface Backlog {
   /** files of the repository as it is now */
   fileExists(path: string): boolean;
   size(path: string): number;
+  /** files of the repository that name this file or folder, or a file in it */
+  readers(path: string): string[];
 }
 
 export interface Fault { ticket: string; fault: string }
@@ -31,6 +35,22 @@ export interface Fault { ticket: string; fault: string }
 function waitsFor(id: string, byId: Map<string, BacklogTicket>, seen = new Set<string>()): Set<string> {
   for (const d of byId.get(id)?.depends_on ?? []) if (!seen.has(d)) waitsFor(d, byId, seen.add(d));
   return seen;
+}
+
+/** What the text of a ticket says about files and other tickets. */
+function textFaults(t: BacklogTicket, before: Set<string>, creators: Map<string, string[]>, byId: Map<string, BacklogTicket>): string[] {
+  const texts = [t.objective, ...t.acceptance_criteria_gherkin.flatMap((s) => [s.given, s.when, s.then, ...(s.examples ?? []).flatMap((e) => [e.input, e.result])])].map((x) => x ?? '');
+  const faults: string[] = [];
+  for (const path of new Set(texts.flatMap((x) => x.match(/(?<![\w/.])(?:[\w.-]+\/)+[\w-]+\.[a-z]{2,5}\b/g) ?? []))) {
+    const others = (creators.get(path) ?? []).filter((c) => c !== t.ticket_id);
+    // A ticket may name a file of one that waits for it, as an example of what comes later.
+    if (others.length && !others.some((c) => before.has(c) || waitsFor(c, byId).has(t.ticket_id))) faults.push(fault('B-09', `names ${path}, which ${others.join(', ')} creates, and does not wait for it`));
+  }
+  for (const text of texts) {
+    const said = /\b(?:another|other|later|next|separate|following|earlier|previous) (?:issues?|tickets?)\b|\bpart \d\b/i.exec(text.replace(/"[^"]*"/g, ''))?.[0];
+    if (said && ![...byId.keys()].some((id) => id !== t.ticket_id && new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(text))) faults.push(fault('B-10', `says "${said}" without its number`));
+  }
+  return faults;
 }
 
 /**
@@ -44,19 +64,19 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
   const creators = new Map<string, string[]>();
   for (const t of b.tickets) for (const f of t.new_files ?? []) creators.set(f, [...(creators.get(f) ?? []), t.ticket_id]);
   const scenarios = new Map<string, string>();
-  if (only && !byId.has(only)) faults.push({ ticket: only, fault: 'is not in the backlog' });
+  if (only && !byId.has(only)) faults.push({ ticket: only, fault: fault('B-02', 'is not in the backlog') });
 
   for (const [i, t] of b.tickets.entries()) {
     const id = t.ticket_id;
-    const add = (fault: string) => { if (!only || only === id) faults.push({ ticket: id, fault }); };
-    if (position.get(id) !== i) add('ticket id is used twice');
+    const add = (text: string) => { if (!only || only === id) faults.push({ ticket: id, fault: text }); };
+    if (position.get(id) !== i) add(fault('B-01', 'ticket id is used twice'));
     for (const d of t.depends_on) {
-      if (!byId.has(d)) add(`waits for an unknown ticket: ${d}`);
-      else if (position.get(d)! >= i) add(`stands before the ticket it waits for: ${d}`);
+      if (!byId.has(d)) add(fault('B-02', `waits for an unknown ticket: ${d}`));
+      else if (position.get(d)! >= i) add(fault('B-02', `stands before the ticket it waits for: ${d}`));
     }
     for (const s of t.acceptance_criteria_gherkin) {
       const other = scenarios.get(s.id);
-      if (other && other !== id) add(`scenario id ${s.id} is also in ${other}`);
+      if (other && other !== id) add(fault('F-11', `scenario id ${s.id} is also in ${other}`));
       else scenarios.set(s.id, id);
     }
     placeFaults(t, b.tree).forEach(add);
@@ -65,15 +85,32 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
     const exists = (f: string) => (b.fileExists(f) && !gone(f).some((x) => before.has(x))) || (creators.get(f) ?? []).some((c) => c !== id && before.has(c));
     for (const f of [...t.target_files.filter((x) => !t.new_files?.includes(x)), ...(t.read ?? [])]) {
       const later = creators.get(f)?.filter((c) => c !== id);
-      if (!exists(f) && later?.length) add(`${f} is created by ${later.join(', ')}, which this ticket does not wait for`);
+      if (!exists(f) && later?.length) add(fault('B-07', `${f} is created by ${later.join(', ')}, which this ticket does not wait for`));
     }
     for (const f of [...t.target_files, ...(t.read ?? [])]) {
       const unclear = gone(f).filter((x) => !before.has(x) && !waitsFor(x, byId).has(id));
-      if (unclear.length) add(`${f} is removed by ${unclear.join(', ')}, and neither waits for the other`);
+      if (unclear.length) add(fault('B-07', `${f} is removed by ${unclear.join(', ')}, and neither waits for the other`));
     }
     for (const f of t.new_files ?? []) {
       const others = creators.get(f)!.filter((c) => c !== id && !before.has(c) && !waitsFor(c, byId).has(id));
-      if (others.length) add(`${f} is also created by ${others.join(', ')}`);
+      if (others.length) add(fault('F-06', `${f} is also created by ${others.join(', ')}`));
+    }
+    const done = [t, ...[...before].map((x) => byId.get(x)).filter((x) => x !== undefined)];
+    for (const r of t.remove ?? []) {
+      for (const f of b.readers(r)) {
+        if (done.some((x) => x.target_files.includes(f) || x.remove?.some((d) => inside(f, d)))) continue;
+        // A document may keep a dead name until an issue removes the document; a program may not.
+        if (f.endsWith('.md') && gone(f).length) continue;
+        add(fault('B-08', `${f} still names ${r}, which is removed here`));
+      }
+    }
+    textFaults(t, before, creators, byId).forEach(add);
+    for (const s of (t.started_by ?? []).filter(isTicketId)) {
+      const later = byId.get(s);
+      const uses = later && [...later.target_files, ...(later.read ?? [])].some((f) => t.new_files.filter(isProgram).includes(f));
+      if (!later) add(fault('F-14', `the starter is an unknown ticket: ${s}`));
+      else if (!waitsFor(s, byId).has(id)) add(fault('F-14', `the starter ${s} does not wait for this ticket`));
+      else if (!uses) add(fault('F-14', `the starter ${s} neither reads nor changes the new program`));
     }
     let body: string;
     try {
@@ -89,9 +126,9 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
   }
   faults.push(...orderFaults(b.tickets, b.tree).filter((f) => !only || f.ticket === only));
   if (!only) {
-    for (const fault of compareDesign(b.tree, b.design)) faults.push({ ticket: 'design', fault });
+    for (const text of compareDesign(b.tree, b.design)) faults.push({ ticket: 'design', fault: text });
     const covered = new Set(b.tickets.flatMap((t) => t.requirements));
-    for (const r of b.requirements) if (!covered.has(r) && b.tree.requirements.get(r)?.status !== 'built') faults.push({ ticket: 'backlog', fault: `no ticket covers requirement ${r}` });
+    for (const r of b.requirements) if (!covered.has(r) && b.tree.requirements.get(r)?.status !== 'built') faults.push({ ticket: 'backlog', fault: fault('B-06', `no ticket covers requirement ${r}`) });
   }
   return faults;
 }
@@ -106,14 +143,14 @@ export function reviewNotes(text: string, tickets: BacklogTicket[]): Fault[] {
     notes++;
     if (line.trim() === '- none') return;
     const m = /^- (\S+) \| "(.+)" \| (.+)$/.exec(line);
-    if (!m) return void faults.push({ ticket: 'notes', fault: `bad note: ${line}` });
+    if (!m) return void faults.push({ ticket: 'notes', fault: fault('B-13', `bad note: ${line}`) });
     const [, id, quote, note] = m as unknown as [string, string, string, string];
     if (/^\s+Answer: \S/.test(lines[i + 1] ?? '')) return;
     const ticket = tickets.find((t) => t.ticket_id === id);
     const why = !ticket ? ' (no such ticket)' : JSON.stringify(ticket).includes(JSON.stringify(quote).slice(1, -1)) ? '' : ' (the quoted words are not in the ticket)';
-    faults.push({ ticket: id, fault: `note without an answer${why}: ${note}` });
+    faults.push({ ticket: id, fault: fault('B-13', `note without an answer${why}: ${note}`) });
   });
-  if (!notes) faults.push({ ticket: 'notes', fault: 'the AI reading is missing; it writes "- none" when it finds nothing' });
+  if (!notes) faults.push({ ticket: 'notes', fault: fault('B-13', 'the AI reading is missing; it writes "- none" when it finds nothing') });
   return faults;
 }
 
@@ -143,12 +180,13 @@ export function main(args: string[]): number {
     baseline: ids(values.baseline),
     fileExists: (p) => existsSync(at(p)),
     size: (p) => (existsSync(at(p)) ? statSync(at(p)).size : 0),
+    readers: readersOf(values.repo),
   }, values.ticket);
   if (values.notes) faults.push(...reviewNotes(readFileSync(values.notes, 'utf8'), tickets));
   if (values.research && values.initial) {
     const research = readResearch(readFileSync(values.research, 'utf8'), modulesOf(readFileSync(values.initial!, 'utf8')));
     const sources = reviewSources(values.spec.map((f) => readFileSync(f, 'utf8')).join('\n'), research.findings);
-    faults.push(...research.faults, ...sources.faults);
+    faults.push(...[...research.faults, ...sources.faults].map((f) => ({ ...f, fault: fault('B-12', f.fault) })));
     console.log(`${sources.proposals.length} requirements are the architect's own proposal${sources.proposals.length ? `: ${sources.proposals.join(', ')}` : ''}`);
   }
   const stored = tickets.filter((t) => touchesStoredData(design, [...t.target_files, ...(t.remove ?? [])])).map((t) => t.ticket_id);

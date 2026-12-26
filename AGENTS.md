@@ -24,7 +24,7 @@ The gates sit inside the workflow in `LIFECYCLE.md`. The user approves Gates 1, 
 - **Gate 0 — `CONSTITUTION`:** Non-negotiable governance rules in `.spec-engine/00_PIPELINE_STATE.json`.
 - **Gate 1 — `SPECIFY`:** Populate `.spec-engine/01_SRS_ISO29148.md` completely (business & functional requirements only; zero tech stack or UI styling). Gate 1 unlocks Gate 2 **only** when `unresolved_items_count == 0` AND the user explicitly approves.
 - **Gate 2 — `PLAN`:** Populate `.spec-engine/02_ARCH_ARC42_C4.md` completely (all 12 Arc42 sections + C4 Levels 1–3 + tech stack + UI visual/state contract). Gate 2 unlocks Gate 3 **only** when `unresolved_items_count == 0` AND the user explicitly approves.
-- **Gate 3 — `TASKS`:** Compile `.spec-engine/03_BACKLOG.json` in the format of `templates/backlog.json`: atomic tickets in the order they wait for each other, by release, and in each release `CORE` first, then `MODULES`. Every ticket names one module and one feature of the specification. Gate 3 unlocks Gate 4 **only** when the user explicitly approves.
+- **Gate 3 — `TASKS`:** Compile `.spec-engine/03_BACKLOG.json` in the format of `templates/backlog.json`: atomic tickets in the order they wait for each other, by release, and in each release `CORE` first, then `MODULES`. Every ticket names one module and one feature of the specification, and passes every rule in `ISSUE_RULES.md`. Gate 3 unlocks Gate 4 **only** when the user explicitly approves.
 - **Exception:** the assembly line's own documents (`LIFECYCLE.md`, section Exception).
 - **Gate 4 — `IMPLEMENT`:** Execute one atomic ticket per clean session, verify every Gherkin scenario, and mark the ticket complete.
 

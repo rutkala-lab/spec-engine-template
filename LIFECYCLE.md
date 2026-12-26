@@ -46,9 +46,9 @@ Everything made here is a document or a throwaway trial, never the product. Alwa
 6. **Design** (Gate 2). Architecture, tools, data and UX/UI: every screen, with its empty, loading and error states.
 7. **Full backlog** (Gate 3). Every feature as issues in the strict format, each with scenarios, ordered in releases. Release 1 is usable on its own. Nothing is left out. **Every issue keeps the structure of the product** (owner, 26 Dec 2026: critical): it names one module and one feature, and builds only requirements of that feature, or requirements on the whole product such as speed and security. Inside a release the core comes before the modules, and the core never waits for a module or depends on one. A script refuses anything else, and prints the backlog as a tree (core, module, feature, requirement, issue) for the owner's approval.
 8. **Which line.** The architect decides whether the product runs on the existing line with its own settings or needs a dedicated one.
-9. **Review of all issues**, before the owner approves the backlog (owner, 26 Dec 2026).
-   - By script, over the whole backlog: the formal and architectural reviews, and every part of the technical review that needs no merged code. A script also traces every feature to its source.
-   - Then (architect's proposal) one AI session that did not write the issues reads the backlog and the specification once. It looks for what a script cannot see: an issue that asks for the wrong thing, contradicts another one or can be read in two ways. It only writes notes; the architect answers each one.
+9. **Review of all issues**, before the owner approves the backlog (owner, 26 Dec 2026), against one written list of mandatory rules: `ISSUE_RULES.md`. Every rule has a number, there are no exceptions, and a refusal names the rule.
+   - By script, over the whole backlog: every rule of the list whose number does not start with R. The one thing that has to wait for the line is whether the issues it waits for are merged (F-15).
+   - Then (architect's proposal) one AI session that did not write the issues reads the backlog and the specification once. It looks for what a script cannot see, rules R-01 to R-06. For an existing product it also reads the repository. It only writes notes; the architect answers each one.
    - The architect corrects the issues here. The backlog goes to the owner only when no script fails and no note is unanswered.
    - Issues written or corrected later (a UAT finding, a production bug, an issue back from "to architect") pass the same scripts before they enter the line, without the AI reading. The owner approves them only when they change the approved specification or design, or are on the list of changes that wait for the owner (architect's proposal).
 
@@ -66,10 +66,10 @@ A trial answers one design question. Its code is thrown away, no issue lists a t
 One GitHub Actions workflow, started several times for one issue. All starts are linked on the issue. Stations 2 and 3 repeat the reviews of step 2 above with the same scripts, because issues merged earlier change the code. No AI reads the issue again.
 
 1. **One issue** from the backlog. The architect writes every issue. Before a release starts on the line, the architect writes its scenario checks and checks its issues against the code already merged.
-2. **Formal review**, by script. All parts filled; scenarios as given, when, then, each with an example of exact input and result; names a requirement; the files it changes exist, new files declared as new; the issues it waits for are merged.
+2. **Formal review**, by script: rules F of `ISSUE_RULES.md`.
 3. **Technical review, then architectural review**, by script.
-   - Technical: every scenario has its check, which runs and fails before the coding. The tables, tools and packages it names exist or are declared. It is under the size limit for a lower model. Removed files and files only a tool writes (listed in the design) do not count. One file above the limit may be named as the file to divide; nothing else gets round the limit.
-   - Architectural: it changes only files inside the module the design names, and adds no tool, key or data format the design does not name.
+   - Technical: every scenario has its check, which runs and fails before the coding. It is small enough for a lower model (rules T).
+   - Architectural: it stays inside the approved design (rules A).
 4. **Coding, then the pull request tests.** The cheapest coder starts (levels below). Every code rule is checked by a script, built into a template, or decided in the issue; any other rule goes on a visible "not checked" list. Each product has one short page of context for the coder. Scripts, not AI, accept or reject the pull request (on the first 20 issues an AI also reads it and only writes findings), in this order: only the named files changed, tests and rules untouched; style and types; unit tests; scenario checks, with Playwright for pages; accessibility; keys, licences and personal data.
 5. **Merge and deploy to UAT**, without the owner, except for the changes that wait for the owner. A failed deploy to UAT is undone automatically and costs one try.
 
@@ -93,7 +93,7 @@ When level 3 fails too, the issue stops and the owner is told.
 - **By hand first.** One real issue goes through every station by hand before the workflow is automated, station by station.
 - **Planted faults.** Before the first real issue, the line must reject four faulty changes.
 - **Fixed test set.** The first 20 issues and the planted faults are run again whenever a rule, the coder setting or the model changes.
-- **Repeated faults.** When the same kind of fault fails two issues, the architect proposes one new check.
+- **Repeated faults.** When the same kind of fault fails two issues, the architect proposes one new check. For an issue it becomes a rule in `ISSUE_RULES.md`.
 - **Scoreboard**, by script: issues merged at the first try, reworks and fix tries per issue, issues sent to the architect, findings a script could repeat, faults found in UAT and after a release.
 
 ## 4. UAT

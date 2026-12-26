@@ -1,5 +1,6 @@
 import type { Design } from '../design.js';
 import type { BacklogTicket } from '../import.js';
+import { fault } from './rules.js';
 
 export interface Heading { level: number; title: string; body: string }
 export interface Feature { name: string; requirements: string[] }
@@ -61,10 +62,10 @@ export const placeOf = (tree: Tree, id: string): { module: string; feature: stri
 export function compareDesign(tree: Tree, design: Design): string[] {
   const faults: string[] = [];
   const core = new Set(tree.modules.filter((m) => m.core).map((m) => m.name));
-  for (const m of tree.modules) if (!design.modules.some((d) => d.name === m.name)) faults.push(`module of the specification is not in the design: ${m.name}`);
+  for (const m of tree.modules) if (!design.modules.some((d) => d.name === m.name)) faults.push(fault('B-11', `module of the specification is not in the design: ${m.name}`));
   for (const d of design.modules) {
-    if (!tree.modules.some((m) => m.name === d.name)) faults.push(`module of the design is not in the specification: ${d.name}`);
-    if (core.has(d.name)) for (const other of d.mayImport) if (!core.has(other)) faults.push(`core ${d.name} may not depend on module ${other}`);
+    if (!tree.modules.some((m) => m.name === d.name)) faults.push(fault('B-11', `module of the design is not in the specification: ${d.name}`));
+    if (core.has(d.name)) for (const other of d.mayImport) if (!core.has(other)) faults.push(fault('B-05', `core ${d.name} may not depend on module ${other}`));
   }
   return faults;
 }
@@ -72,11 +73,11 @@ export function compareDesign(tree: Tree, design: Design): string[] {
 /** Where a ticket hangs in the tree. A requirement outside the functions (speed, security) has no feature of its own. */
 export function placeFaults(t: BacklogTicket, tree: Tree): string[] {
   const module = tree.modules.find((m) => m.name === t.module);
-  if (!module) return [`module is not in the specification: ${t.module}`];
-  const faults = module.features.some((f) => f.name === t.feature) ? [] : [`module ${t.module} has no feature "${t.feature}"`];
+  if (!module) return [fault('B-03', `module is not in the specification: ${t.module}`)];
+  const faults = module.features.some((f) => f.name === t.feature) ? [] : [fault('B-03', `module ${t.module} has no feature "${t.feature}"`)];
   for (const r of t.requirements) {
     const place = placeOf(tree, r);
-    if (place && (place.module !== t.module || place.feature !== t.feature)) faults.push(`${r} belongs to ${place.module}, ${place.feature}`);
+    if (place && (place.module !== t.module || place.feature !== t.feature)) faults.push(fault('B-03', `${r} belongs to ${place.module}, ${place.feature}`));
   }
   return faults;
 }
@@ -88,17 +89,17 @@ export function orderFaults(tickets: BacklogTicket[], tree: Tree): { ticket: str
   return tickets.flatMap((t, i) => {
     const add: string[] = [];
     const before = tickets[i - 1];
-    if (!Number.isInteger(t.release) || t.release < 1) add.push('release is not a number from 1');
-    else if (before && before.release > t.release) add.push(`release ${t.release} stands after release ${before.release}`);
+    if (!Number.isInteger(t.release) || t.release < 1) add.push(fault('B-04', 'release is not a number from 1'));
+    else if (before && before.release > t.release) add.push(fault('B-04', `release ${t.release} stands after release ${before.release}`));
     if (isCore(t)) {
       const module = tickets.slice(0, i).find((x) => x.release === t.release && !isCore(x));
-      if (module) add.push(`core stands after module ticket ${module.ticket_id} of the same release`);
+      if (module) add.push(fault('B-05', `core stands after module ticket ${module.ticket_id} of the same release`));
       for (const d of t.depends_on) {
         const other = tickets.find((x) => x.ticket_id === d);
-        if (other && !isCore(other)) add.push(`core waits for module ticket ${d}`);
+        if (other && !isCore(other)) add.push(fault('B-05', `core waits for module ticket ${d}`));
       }
     }
-    return add.map((fault) => ({ ticket: t.ticket_id, fault }));
+    return add.map((text) => ({ ticket: t.ticket_id, fault: text }));
   });
 }
 
