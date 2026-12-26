@@ -8,12 +8,12 @@ import { readTree, renderTree, requirementIds } from '../src/review/tree.js';
 
 const design = loadDesign(JSON.stringify({
   modules: [{ name: 'home', paths: ['src/home'], mayImport: [] }, { name: 'api', paths: ['src/api'], mayImport: [] }],
-  uses: { table: ['orders'], tool: [], package: ['zod'], key: [], format: [] }, storedData: [],
+  uses: { table: ['orders'], tool: [], package: ['zod'], key: [], format: [] }, storedData: [], generated: [],
 }));
 const tree = readTree('## Functions\n### Core: home\n#### Feature: list\n- WS-1 show it\n### Module: api\n#### Feature: read\n- WS-3 read it\n  Status: built\n#### Feature: write\n- WS-4 write it\n## Security\n- WS-5 keep it safe\n');
 const ticket = (id: string, over: Partial<BacklogTicket> = {}): BacklogTicket => ({
   ticket_id: id, title: 't', objective: 'o', release: 1, module: 'home', feature: 'list', uses: [], read: [], requirements: ['WS-1'], depends_on: [],
-  target_files: ['src/home/a.ts'], new_files: [],
+  target_files: ['src/home/a.ts'], new_files: [], remove: [], divide: [],
   acceptance_criteria_gherkin: [{ id: `S-${id}-1`, given: 'g', when: 'w', then: 't', examples: [{ input: 'i', result: 'r' }] }], ...over,
 });
 const files = new Map([['src/home/a.ts', 100], ['src/api/a.ts', 100], ['src/home/big.ts', 70_000]]);
@@ -143,7 +143,7 @@ test('core before modules inside a release, and it never waits for a module', ()
 });
 
 test('the design has the modules of the specification, and its core depends on no module', () => {
-  const other = loadDesign(JSON.stringify({ modules: [{ name: 'home', paths: ['src/home'], mayImport: ['shop'] }, { name: 'shop', paths: ['src/api'], mayImport: [] }], uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: [] }));
+  const other = loadDesign(JSON.stringify({ modules: [{ name: 'home', paths: ['src/home'], mayImport: ['shop'] }, { name: 'shop', paths: ['src/api'], mayImport: [] }], uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: [], generated: [] }));
   assert.deepEqual(faults({ ...backlog(ticket('A')), design: other }), [
     'design: module of the specification is not in the design: api', 'design: core home may not depend on module shop', 'design: module of the design is not in the specification: shop',
   ]);
@@ -155,4 +155,29 @@ test('the tree for the owner shows every requirement with its issues, and what h
   assert.match(text, /WS-3 read it \[built\]\n {4}- no issue, it is built/);
   assert.match(text, /WS-4 write it\n {4}- NO ISSUE/);
   assert.match(text, /Requirements on the whole product\n.*\n {2}- WS-5/);
+});
+
+test('a file too large for the limit can be divided, and nothing else gets round the limit', () => {
+  const big = { target_files: ['src/home/big.ts', 'src/home/part.ts'], new_files: ['src/home/part.ts'] };
+  assert.deepEqual(faults(backlog(ticket('A', { ...big, divide: ['src/home/big.ts'] }))), []);
+  assert.deepEqual(faults(backlog(ticket('A', big))), ['A: bytes for the coder to read: 70000, the limit is 60000']);
+  assert.match(faults(backlog(ticket('A', { target_files: ['src/home/big.ts'], divide: ['src/home/big.ts'] }))).join(), /creates at least one new file/);
+  assert.match(faults(backlog(ticket('A', { ...big, divide: ['src/home/a.ts'] }))).join(), /file to divide is not among the files to change: src\/home\/a.ts/);
+  assert.match(faults(backlog(ticket('A', { ...big, read: ['src/home/big2.ts'], divide: ['src/home/big.ts', 'src/home/a.ts'] }))).join(), /a ticket divides one file/);
+});
+
+test('files only a tool writes count against no limit', () => {
+  const b = backlog(ticket('A', { target_files: ['src/home/a.ts', 'src/home/big.ts'] }));
+  assert.deepEqual(faults({ ...b, design: { ...design, generated: ['src/home/big.ts'] } }), []);
+});
+
+test('a ticket may remove files and folders of its module, and they count against no limit', () => {
+  const there = (b: Backlog): Backlog => ({ ...b, fileExists: (p) => files.has(p) || p === 'src/home/old' || p.startsWith('src/home/old/') || p === 'src/api' });
+  const removes = (over: Partial<BacklogTicket>) => ticket('A', { target_files: [], remove: ['src/home/old'], ...over });
+  assert.deepEqual(faults(there(backlog(removes({})))), []);
+  assert.match(faults(there(backlog(removes({ remove: ['src/home/gone'] })))).join(), /file to remove does not exist: src\/home\/gone/);
+  assert.match(faults(there(backlog(removes({ remove: ['src/api'] })))).join(), /outside module home: src\/api/);
+  assert.match(faults(there(backlog(removes({ read: ['src/home/old/x.ts'] })))).join(), /src\/home\/old\/x.ts is removed with src\/home\/old and also used/);
+  assert.match(faults(there(backlog(removes({}), ticket('B', { read: ['src/home/old/x.ts'] })))).join(), /B: src\/home\/old\/x.ts is removed by A, and neither waits/);
+  assert.match(faults(there(backlog(removes({}), ticket('B', { read: ['src/home/old/x.ts'], depends_on: ['A'] })))).join(), /B: file to read does not exist/);
 });

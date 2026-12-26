@@ -28,5 +28,8 @@
   },
   "storedData": [
     "src/shared/migrations"
+  ],
+  "generated": [
+    "package-lock.json"
   ]
 }

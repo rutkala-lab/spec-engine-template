@@ -14,6 +14,8 @@ export interface Design {
   uses: Record<UseKind, string[]>;
   /** folders or files whose change can drop or rewrite stored data; empty when the product stores none */
   storedData: string[];
+  /** files or folders only a tool writes and nobody reads; they count against no size limit */
+  generated: string[];
 }
 
 export class DesignError extends Error {}
@@ -33,7 +35,7 @@ function strings(value: unknown, where: string): string[] {
   return value as string[];
 }
 
-const inside = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
+export const inside = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
 
 /** Fails closed: anything unexpected refuses the repository. */
 export function loadDesign(json: string): Design {
@@ -43,7 +45,7 @@ export function loadDesign(json: string): Design {
   } catch (e) {
     throw new DesignError(`design is not valid JSON: ${(e as Error).message}`);
   }
-  const root = fields(parsed, 'design', ['modules', 'uses', 'storedData']);
+  const root = fields(parsed, 'design', ['modules', 'uses', 'storedData', 'generated']);
   if (!Array.isArray(root['modules']) || !root['modules'].length) throw new DesignError('design.modules must name at least one module');
   const modules = root['modules'].map((value, i): Module => {
     const m = fields(value, `modules[${i}]`, ['name', 'paths', 'mayImport']);
@@ -64,8 +66,8 @@ export function loadDesign(json: string): Design {
     }
   }
   const uses = fields(root['uses'], 'uses', KINDS);
-  const storedData = strings(root['storedData'], 'storedData').map((p) => p.replace(/\/+$/, ''));
-  return { modules, storedData, uses: Object.fromEntries(KINDS.map((k) => [k, strings(uses[k], `uses.${k}`)])) as Design['uses'] };
+  const paths = (key: 'storedData' | 'generated') => strings(root[key], key).map((p) => p.replace(/\/+$/, ''));
+  return { modules, storedData: paths('storedData'), generated: paths('generated'), uses: Object.fromEntries(KINDS.map((k) => [k, strings(uses[k], `uses.${k}`)])) as Design['uses'] };
 }
 
 export function moduleOf(design: Design, path: string): string | undefined {
@@ -76,6 +78,7 @@ export function mayUse(design: Design, kind: UseKind, name: string): boolean {
   return design.uses[kind].some((u) => (u.endsWith('*') ? name.startsWith(u.slice(0, -1)) : u === name));
 }
 
+/** `files` may hold folders: removing a folder touches what lies in it. */
 export function touchesStoredData(design: Design, files: string[]): boolean {
-  return files.some((f) => design.storedData.some((p) => inside(f, p)));
+  return files.some((f) => design.storedData.some((p) => inside(f, p) || inside(p, f)));
 }

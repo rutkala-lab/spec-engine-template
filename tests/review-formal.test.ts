@@ -5,7 +5,7 @@ import { renderTicket, type Ticket } from '../src/ticket/format.js';
 
 const facts: RepoFacts = { fileExists: (p) => p === 'src/a.ts', specIds: new Set(['FR-001']), isMerged: (n) => n !== 9 };
 const body = (over: Partial<Ticket>) => renderTicket({
-  goal: 'g', module: 'm', feature: 'f', uses: [], read: [], requirements: ['FR-001'], change: ['src/a.ts'], create: [], scenarios: [{ id: 'S', given: 'g', when: 'w', then: 't', examples: [{ input: 'i', result: 'r' }] }], severity: 'none', blockedBy: [], ...over,
+  goal: 'g', module: 'm', feature: 'f', uses: [], read: [], requirements: ['FR-001'], change: ['src/a.ts'], create: [], remove: [], divide: [], scenarios: [{ id: 'S', given: 'g', when: 'w', then: 't', examples: [{ input: 'i', result: 'r' }] }], severity: 'none', blockedBy: [], ...over,
 });
 
 test('S-RDY-001-1 a missing file to change fails and is named', () => {

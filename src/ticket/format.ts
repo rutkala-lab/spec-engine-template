@@ -18,6 +18,10 @@ export interface Ticket {
   requirements: string[];
   change: string[];
   create: string[];
+  /** files or whole folders that go away */
+  remove: string[];
+  /** at most one file of `change` that is too large to send to a coder and is split up here */
+  divide: string[];
   /** existing files the coder needs to see and may not change */
   read: string[];
   uses: Use[];
@@ -28,7 +32,7 @@ export interface Ticket {
 
 export class TicketError extends Error {}
 
-const SECTIONS = ['Goal', 'Module', 'Feature', 'Requirements', 'Files to change', 'New files', 'Read', 'Uses', 'Scenarios', 'Severity', 'Blocked by'] as const;
+const SECTIONS = ['Goal', 'Module', 'Feature', 'Requirements', 'Files to change', 'New files', 'Files to remove', 'Divide', 'Read', 'Uses', 'Scenarios', 'Severity', 'Blocked by'] as const;
 
 const list = (items: string[]) => (items.length ? items.map((i) => `- ${i}`).join('\n') : '- none');
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -73,6 +77,8 @@ export function renderTicket(t: Ticket): string {
     Requirements: list(t.requirements),
     'Files to change': list(t.change),
     'New files': list(t.create),
+    'Files to remove': list(t.remove),
+    Divide: list(t.divide),
     Read: list(t.read),
     Uses: list(t.uses.map((u) => `${u.kind}: ${u.name}`)),
     Scenarios: list(t.scenarios.map(renderScenario)),
@@ -138,6 +144,8 @@ export function readTicket(text: string): { ticket: Ticket; faults: string[] } {
     requirements: each('Requirements', same),
     change: each('Files to change', same),
     create: each('New files', same),
+    remove: each('Files to remove', same),
+    divide: each('Divide', same),
     read: each('Read', same),
     uses: each('Uses', parseUse),
     blockedBy: each('Blocked by', (ref) => {

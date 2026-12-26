@@ -5,7 +5,7 @@ import { parseTicket, renderTicket, type Ticket } from '../src/ticket/format.js'
 
 const ticket: Ticket = {
   goal: 'Show totals', module: 'basket', feature: 'totals', uses: [{ kind: 'package', name: '@scope/money' }, { kind: 'table', name: 'orders' }], read: ['src/b.ts'],
-  requirements: ['FR-001'], change: ['src/a.ts'], create: [],
+  requirements: ['FR-001'], change: ['src/a.ts'], create: ['src/c.ts'], remove: ['old'], divide: ['src/a.ts'],
   scenarios: [{ id: 'S-1', given: 'a list', when: 'opened', then: 'a total shows', examples: [{ input: '[{"price":5}, {"price":2}]', result: 'total: 7.00' }, { input: '[]', result: 'total: 0.00' }] }], severity: 'annoyance', blockedBy: [3],
 };
 

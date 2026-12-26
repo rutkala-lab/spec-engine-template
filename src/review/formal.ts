@@ -1,3 +1,4 @@
+import { inside } from '../design.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
 
 export interface RepoFacts {
@@ -38,12 +39,20 @@ export function formalReview(body: string, facts: RepoFacts, sourcePaths: string
   for (const f of ticket.change) if (!facts.fileExists(f)) failures.push(`file to change does not exist: ${f}`);
   for (const f of ticket.create) if (facts.fileExists(f)) failures.push(`new file already exists: ${f}`);
   for (const f of ticket.read) if (!facts.fileExists(f)) failures.push(`file to read does not exist: ${f}`);
-  const twice = [...ticket.change, ...ticket.create, ...ticket.read].filter((f, i, all) => all.indexOf(f) !== i);
+  const listed = [...ticket.change, ...ticket.create, ...ticket.read];
+  for (const f of ticket.remove) {
+    if (!facts.fileExists(f)) failures.push(`file to remove does not exist: ${f}`);
+    for (const other of listed) if (inside(other, f)) failures.push(`${other} is removed with ${f} and also used`);
+  }
+  if (ticket.divide.length > 1) failures.push('a ticket divides one file');
+  for (const f of ticket.divide) if (!ticket.change.includes(f)) failures.push(`file to divide is not among the files to change: ${f}`);
+  if (ticket.divide.length && !ticket.create.length) failures.push('a ticket that divides a file creates at least one new file');
+  const twice = [...listed, ...ticket.remove].filter((f, i, all) => all.indexOf(f) !== i);
   for (const f of new Set(twice)) failures.push(`file is named twice: ${f}`);
   const ids = ticket.scenarios.map((s) => s.id);
   for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) failures.push(`scenario id is used twice: ${id}`);
-  if (!ticket.change.length && !ticket.create.length) failures.push('no files named');
-  for (const f of [...ticket.change, ...ticket.create, ...ticket.read]) {
+  if (!ticket.change.length && !ticket.create.length && !ticket.remove.length) failures.push('no files named');
+  for (const f of [...listed, ...ticket.remove]) {
     if (f.startsWith('/') || f.split('/').includes('..')) failures.push(`path leaves the repo: ${f}`);
   }
   if (!ticket.requirements.length) failures.push('no requirement named');

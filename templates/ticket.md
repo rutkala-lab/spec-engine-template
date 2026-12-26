@@ -16,6 +16,12 @@ add a product
 ## New files
 - none
 
+## Files to remove
+- none
+
+## Divide
+- none
+
 ## Read
 - src/file-the-coder-must-see.ts
 

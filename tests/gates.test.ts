@@ -163,7 +163,7 @@ test('a module the research adds names its finding and is researched too', () =>
 });
 
 test('the design is compared with the specification when its step closes', () => {
-  const d = (name: string) => JSON.stringify({ modules: [{ name, paths: ['src'], mayImport: [] }], uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: [] });
+  const d = (name: string) => JSON.stringify({ modules: [{ name, paths: ['src'], mayImport: [] }], uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: [], generated: [] });
   assert.deepEqual(checkContent('design', facts({ 'design.json': d('loading') })), []);
   assert.match(checkContent('design', facts({ 'design.json': d('other') })).join(), /not in the design: loading.*not in the specification: other/);
   assert.match(checkContent('design', facts({ 'design.json': '{' })).join(), /not valid JSON/);

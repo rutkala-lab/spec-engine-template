@@ -19,6 +19,8 @@
         "src/basket/add.ts",
         "src/basket/add.test.ts"
       ],
+      "remove": [],
+      "divide": [],
       "read": [
         "src/basket/types.ts"
       ],

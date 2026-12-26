@@ -43,7 +43,7 @@ On the line the three reviews stay, as a recheck by the same scripts. LFR-004 is
 
 **LFR-005 Escalation** (changes FR-008). Reasons for "to architect": two failed reworks, all tries of coder levels 1 and 2 used (LFR-016), two declines by the owner (U-24), or the coder's answer "cannot be done", which uses no fix try (P).
 
-**LFR-016 Three levels of coder, fewest tokens first** (replaces the three fix tries of FR-006; Owner, 26 Dec 2026: script, then Antigravity after 2 to 3 failures, then Claude). Every ticket starts at level 1.
+**LFR-016 Three levels of coder, fewest tokens first** (replaces the three fix tries of FR-006; Owner, 26 Dec 2026: script, then Antigravity after 2 to 3 failures, then Claude). Every ticket starts at level 1, except one that divides a file above the size limit: it starts at level 2 (P).
 - *Level 1:* the line's own script, three tries. *Level 2:* the Antigravity agent, two tries. *Level 3:* Claude, one session. The numbers for level 2 and 3 are the architect's (P).
 - Every level gets the same ticket, may change the same files, and passes the same pull request tests. No level changes tests or rules.
 - Level 3 first decides whether the ticket is wrong. A wrong ticket is corrected and starts again at the formal review; only a clear, hard ticket is coded (P). A ticket comes back this way once; the second time the owner is told.

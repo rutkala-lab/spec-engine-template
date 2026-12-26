@@ -68,14 +68,14 @@ One GitHub Actions workflow, started several times for one issue. All starts are
 1. **One issue** from the backlog. The architect writes every issue. Before a release starts on the line, the architect writes its scenario checks and checks its issues against the code already merged.
 2. **Formal review**, by script. All parts filled; scenarios as given, when, then, each with an example of exact input and result; names a requirement; the files it changes exist, new files declared as new; the issues it waits for are merged.
 3. **Technical review, then architectural review**, by script.
-   - Technical: every scenario has its check, which runs and fails before the coding. The tables, tools and packages it names exist or are declared. It is under the size limit for a lower model.
+   - Technical: every scenario has its check, which runs and fails before the coding. The tables, tools and packages it names exist or are declared. It is under the size limit for a lower model. Removed files and files only a tool writes (listed in the design) do not count. One file above the limit may be named as the file to divide; nothing else gets round the limit.
    - Architectural: it changes only files inside the module the design names, and adds no tool, key or data format the design does not name.
 4. **Coding, then the pull request tests.** The cheapest coder starts (levels below). Every code rule is checked by a script, built into a template, or decided in the issue; any other rule goes on a visible "not checked" list. Each product has one short page of context for the coder. Scripts, not AI, accept or reject the pull request (on the first 20 issues an AI also reads it and only writes findings), in this order: only the named files changed, tests and rules untouched; style and types; unit tests; scenario checks, with Playwright for pages; accessibility; keys, licences and personal data.
 5. **Merge and deploy to UAT**, without the owner, except for the changes that wait for the owner. A failed deploy to UAT is undone automatically and costs one try.
 
 **Rework.** A failed review sends the issue to rework. After two reworks, counted across all reviews, it is marked "to architect". A reworked issue starts again at the formal review. A rework may correct the format and names, never the requirement, the scenarios or their checks.
 
-**Three levels of coder** (owner, 26 Dec 2026). Every issue starts at level 1 and moves up only when the level below has used its tries. All levels work from the same issue, may change the same files and pass the same tests.
+**Three levels of coder** (owner, 26 Dec 2026). Every issue starts at level 1 and moves up only when the level below has used its tries. One exception (architect's proposal): an issue that divides a file above the size limit starts at level 2, because level 1 would have to send the whole file and get it back. Such an issue changes no behaviour; the existing tests, untouched, are the proof. All levels work from the same issue, may change the same files and pass the same tests.
 
 | Level | Coder | Tries | What it does |
 | :--- | :--- | :--- | :--- |

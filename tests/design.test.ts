@@ -3,7 +3,7 @@ import test from 'node:test';
 import { loadDesign, mayUse, moduleOf, touchesStoredData } from '../src/design.js';
 
 const uses = { table: [], tool: [], package: ['zod'], key: [], format: [] };
-const design = (modules: unknown, extra = {}) => JSON.stringify({ modules, uses, storedData: ['db/models/'], ...extra });
+const design = (modules: unknown, extra = {}) => JSON.stringify({ modules, uses, storedData: ['db/models/'], generated: ['lock.json'], ...extra });
 const home = { name: 'home', paths: ['src/home/', 'src/home.ts'], mayImport: ['shared'] };
 const shared = { name: 'shared', paths: ['src/shared'], mayImport: [] };
 
@@ -37,5 +37,6 @@ test('a data product: names by prefix, and files whose change can lose stored da
   assert.deepEqual(['silver.nbp_rates', 'silver.gus', 'gold.calendar', 'gold.calendar2'].map((t) => mayUse(d, 'table', t)), [true, false, true, false]);
   assert.equal(touchesStoredData(d, ['docs/a.md', 'db/models/a.sql']), true);
   assert.equal(touchesStoredData(d, ['db/models_old/a.sql']), false);
+  assert.equal(touchesStoredData(d, ['db']), true, 'a removed folder');
   assert.throws(() => loadDesign(JSON.stringify({ modules: [shared], uses })), /missing field: design.storedData/);
 });

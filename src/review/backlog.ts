@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { loadDesign, touchesStoredData, type Design } from '../design.js';
+import { inside, loadDesign, touchesStoredData, type Design } from '../design.js';
 import { toTicket, type BacklogTicket } from '../import.js';
 import { renderTicket, readTicket, TicketError } from '../ticket/format.js';
 import { architecturalReview } from './architectural.js';
@@ -61,10 +61,15 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
     }
     placeFaults(t, b.tree).forEach(add);
     const before = waitsFor(id, byId);
-    const exists = (f: string) => b.fileExists(f) || (creators.get(f) ?? []).some((c) => c !== id && before.has(c));
+    const gone = (f: string) => b.tickets.filter((x) => x.ticket_id !== id && x.remove?.some((r) => inside(f, r))).map((x) => x.ticket_id);
+    const exists = (f: string) => (b.fileExists(f) && !gone(f).some((x) => before.has(x))) || (creators.get(f) ?? []).some((c) => c !== id && before.has(c));
     for (const f of [...t.target_files.filter((x) => !t.new_files?.includes(x)), ...(t.read ?? [])]) {
       const later = creators.get(f)?.filter((c) => c !== id);
       if (!exists(f) && later?.length) add(`${f} is created by ${later.join(', ')}, which this ticket does not wait for`);
+    }
+    for (const f of [...t.target_files, ...(t.read ?? [])]) {
+      const unclear = gone(f).filter((x) => !before.has(x) && !waitsFor(x, byId).has(id));
+      if (unclear.length) add(`${f} is removed by ${unclear.join(', ')}, and neither waits for the other`);
     }
     for (const f of t.new_files ?? []) {
       const others = creators.get(f)!.filter((c) => c !== id && !before.has(c) && !waitsFor(c, byId).has(id));
@@ -80,7 +85,7 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
     }
     formalReview(body, { fileExists: exists, specIds: new Set([...b.requirements, ...b.baseline]), isMerged: () => true }).failures.forEach(add);
     const { ticket } = readTicket(body);
-    [...architecturalReview(ticket, b.design), ...sizeReview(ticket, b.size)].forEach(add);
+    [...architecturalReview(ticket, b.design), ...sizeReview(ticket, b.size, b.design.generated)].forEach(add);
   }
   faults.push(...orderFaults(b.tickets, b.tree).filter((f) => !only || f.ticket === only));
   if (!only) {
@@ -146,7 +151,7 @@ export function main(args: string[]): number {
     faults.push(...research.faults, ...sources.faults);
     console.log(`${sources.proposals.length} requirements are the architect's own proposal${sources.proposals.length ? `: ${sources.proposals.join(', ')}` : ''}`);
   }
-  const stored = tickets.filter((t) => touchesStoredData(design, t.target_files)).map((t) => t.ticket_id);
+  const stored = tickets.filter((t) => touchesStoredData(design, [...t.target_files, ...(t.remove ?? [])])).map((t) => t.ticket_id);
   console.log(`${stored.length} tickets touch stored data${stored.length ? `: ${stored.join(', ')}` : ''}`);
   for (const f of faults) console.log(`${f.ticket}: ${f.fault}`);
   console.log(`${tickets.length} tickets, ${faults.length} faults`);
