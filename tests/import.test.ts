@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { RateLimited } from '../src/github.js';
 import { importBacklog, type BacklogTicket } from '../src/import.js';
+import { parseTicket } from '../src/ticket/format.js';
 import { fakeGitHub } from './helpers.js';
 
 const many = (n: number): BacklogTicket[] =>
   Array.from({ length: n }, (_, i) => ({
-    ticket_id: `T-${i}`, title: 't', objective: 'o', requirements: ['FR-001'], depends_on: i ? [`T-${i - 1}`] : [],
-    target_files: ['a.ts'], acceptance_criteria_gherkin: [{ id: 'S', given: 'g', when: 'w', then: 't' }],
+    ticket_id: `T-${i}`, title: 't', objective: 'o', module: 'm', uses: ['package: zod'], read: ['b.ts'], requirements: ['FR-001'], depends_on: i ? [`T-${i - 1}`] : [],
+    target_files: ['a.ts'], acceptance_criteria_gherkin: [{ id: 'S', given: 'g', when: 'w', then: 't', examples: [{ input: 'i', result: 'r' }] }],
   }));
 
 test('S-IN-004-1 a second import creates nothing', async () => {
@@ -42,9 +43,34 @@ test('import waits the time GitHub asks for', async () => {
   assert.deepEqual(waited, [7]);
 });
 
+test('S-FMT-001-3 the issue of a backlog ticket holds its module, uses, read and examples', async () => {
+  const { gh, issues } = fakeGitHub();
+  await importBacklog(gh, many(1), () => true, 'line[bot]');
+  const t = parseTicket(issues[0]!.body);
+  assert.equal(t.module, 'm');
+  assert.deepEqual(t.uses, [{ kind: 'package', name: 'zod' }]);
+  assert.deepEqual(t.read, ['b.ts']);
+  assert.deepEqual(t.scenarios[0]!.examples, [{ input: 'i', result: 'r' }]);
+});
+
+test('one bad ticket stops the import before any issue exists', async () => {
+  for (const missing of ['module', 'uses', 'read']) {
+    const { gh, issues } = fakeGitHub();
+    const tickets = many(3);
+    delete (tickets[2] as unknown as Record<string, unknown>)[missing];
+    await assert.rejects(importBacklog(gh, tickets, () => true, 'line[bot]'), new RegExp(`T-2.*${missing}`, 'i'));
+    assert.equal(issues.length, 0);
+  }
+});
+
+// Written before tickets had a module and examples, and built by hand, so those parts are filled in here.
 test("the line's own backlog is in dependency order and imports", async () => {
   const { tickets } = JSON.parse(readFileSync('.spec-engine/changes/assembly-line/03_BACKLOG.json', 'utf8')) as { tickets: BacklogTicket[] };
   const { gh } = fakeGitHub();
-  const result = await importBacklog(gh, tickets, () => false, 'line[bot]');
+  const filled = tickets.map((t) => ({
+    ...t, module: 'line', uses: [], read: [],
+    acceptance_criteria_gherkin: t.acceptance_criteria_gherkin.map((s) => ({ ...s, examples: [{ input: 'i', result: 'r' }] })),
+  }));
+  const result = await importBacklog(gh, filled, () => false, 'line[bot]');
   assert.equal(result.created.length, Math.min(tickets.length, 60));
 });

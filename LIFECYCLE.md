@@ -16,6 +16,8 @@ Gates and locks are in `AGENTS.md`. The tools of each layer are in `README.md`. 
 | 4. UAT | Tester agents acting as business users | Findings |
 | 5. Production | The owner says yes, a script releases | A release |
 
+**Development phase (owner, 26 Dec 2026): production is also UAT.** Until the owner names the first official release of a product there is no separate UAT and no release step. A merge goes live as the product deploys today, a script opens its main pages, and a failure is undone. Testers use the live product. Steps 4 and 5 below describe the time after that; what waits for the owner does not change.
+
 ## Who decides what
 
 The architect decides technical and infrastructure choices, writes each one down with its reason, and reports it. The owner can overrule any of them.
@@ -90,7 +92,7 @@ A permanent copy of the product at its own address, updated after every merge, s
 
 ## 5. Production
 
-For the first product the owner says yes to each release after opening UAT; a script releases. The undo is one scripted command, tried on UAT before the first release. Once a release exists, a script watches production and files a finding. A bug found after a release becomes an urgent issue.
+From the first official release on, the owner says yes to each release after opening UAT; a script releases. The undo is one scripted command, tried on UAT before the first release. Once a release exists, a script watches production and files a finding. A bug found after a release becomes an urgent issue.
 
 ## Exception
 
@@ -98,7 +100,7 @@ The line itself cannot build itself. The architect builds it and the owner appro
 
 ## Not proven or not decided
 
-- Whether strict rules make a lower model good enough. The pass mark measures it: 20 issues, at least 14 without the owner. An issue is finished when it is on UAT with all tests passed.
+- Whether strict rules make a lower model good enough. The pass mark measures it: 20 issues, at least 14 without the owner. An issue is finished when it is live (after the first official release: on UAT) with all tests passed.
 - How often each level of coder succeeds on real issues, and how level 3 starts without a person. So far one small issue was measured (`trials/coder/RESULT.md`).
 - How testers sign in to UAT and report. It is tried before the line depends on it.
 - For the owner, before the first release: whether a script may later release alone; whether the line builds what the personal guide asks for without the owner's approval.

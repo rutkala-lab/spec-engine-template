@@ -133,7 +133,7 @@
    "ticket_id": "FMT-001",
    "release": "1 Reviews and rules",
    "title": "Ticket format: module, uses, read, example",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [],
    "requirements": [
