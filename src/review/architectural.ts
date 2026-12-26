@@ -1,4 +1,4 @@
-import { moduleOf, type Design } from '../design.js';
+import { mayUse, moduleOf, type Design } from '../design.js';
 import type { Ticket } from '../ticket/format.js';
 
 /** The ticket stays inside its module and uses only what the approved design names. */
@@ -12,6 +12,6 @@ export function architecturalReview(ticket: Ticket, design: Design): string[] {
       if (owner !== ticket.module) failures.push(`file is outside module ${ticket.module}: ${f} (${owner ? `belongs to ${owner}` : 'belongs to no module'})`);
     }
   }
-  for (const u of ticket.uses) if (!design.uses[u.kind].includes(u.name)) failures.push(`${u.kind} is not in the design: ${u.name}`);
+  for (const u of ticket.uses) if (!mayUse(design, u.kind, u.name)) failures.push(`${u.kind} is not in the design: ${u.name}`);
   return failures;
 }

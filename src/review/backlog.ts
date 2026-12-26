@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { loadDesign, type Design } from '../design.js';
+import { loadDesign, touchesStoredData, type Design } from '../design.js';
 import { toTicket, type BacklogTicket } from '../import.js';
 import { renderTicket, readTicket, TicketError } from '../ticket/format.js';
 import { architecturalReview } from './architectural.js';
@@ -141,6 +141,8 @@ export function main(args: string[]): number {
     faults.push(...research.faults, ...sources.faults);
     console.log(`${sources.proposals.length} requirements are the architect's own proposal${sources.proposals.length ? `: ${sources.proposals.join(', ')}` : ''}`);
   }
+  const stored = tickets.filter((t) => touchesStoredData(design, t.target_files)).map((t) => t.ticket_id);
+  console.log(`${stored.length} tickets touch stored data${stored.length ? `: ${stored.join(', ')}` : ''}`);
   for (const f of faults) console.log(`${f.ticket}: ${f.fault}`);
   console.log(`${tickets.length} tickets, ${faults.length} faults`);
   return faults.length ? 1 : 0;

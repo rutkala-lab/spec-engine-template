@@ -10,8 +10,10 @@ export interface Module {
 /** `.assembly/design.json`: the part of an approved design a script can compare a ticket with. */
 export interface Design {
   modules: Module[];
-  /** what a ticket may use, by kind */
+  /** what a ticket may use, by kind; `silver.nbp_*` allows every name that starts so */
   uses: Record<UseKind, string[]>;
+  /** folders or files whose change can drop or rewrite stored data; empty when the product stores none */
+  storedData: string[];
 }
 
 export class DesignError extends Error {}
@@ -41,7 +43,7 @@ export function loadDesign(json: string): Design {
   } catch (e) {
     throw new DesignError(`design is not valid JSON: ${(e as Error).message}`);
   }
-  const root = fields(parsed, 'design', ['modules', 'uses']);
+  const root = fields(parsed, 'design', ['modules', 'uses', 'storedData']);
   if (!Array.isArray(root['modules']) || !root['modules'].length) throw new DesignError('design.modules must name at least one module');
   const modules = root['modules'].map((value, i): Module => {
     const m = fields(value, `modules[${i}]`, ['name', 'paths', 'mayImport']);
@@ -62,9 +64,18 @@ export function loadDesign(json: string): Design {
     }
   }
   const uses = fields(root['uses'], 'uses', KINDS);
-  return { modules, uses: Object.fromEntries(KINDS.map((k) => [k, strings(uses[k], `uses.${k}`)])) as Design['uses'] };
+  const storedData = strings(root['storedData'], 'storedData').map((p) => p.replace(/\/+$/, ''));
+  return { modules, storedData, uses: Object.fromEntries(KINDS.map((k) => [k, strings(uses[k], `uses.${k}`)])) as Design['uses'] };
 }
 
 export function moduleOf(design: Design, path: string): string | undefined {
   return design.modules.find((m) => m.paths.some((p) => inside(path, p)))?.name;
+}
+
+export function mayUse(design: Design, kind: UseKind, name: string): boolean {
+  return design.uses[kind].some((u) => (u.endsWith('*') ? name.startsWith(u.slice(0, -1)) : u === name));
+}
+
+export function touchesStoredData(design: Design, files: string[]): boolean {
+  return files.some((f) => design.storedData.some((p) => inside(f, p)));
 }

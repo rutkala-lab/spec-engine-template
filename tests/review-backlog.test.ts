@@ -7,7 +7,7 @@ import { requirementIds, reviewBacklog, reviewNotes, type Backlog } from '../src
 
 const design = loadDesign(JSON.stringify({
   modules: [{ name: 'home', paths: ['src/home'], mayImport: [] }, { name: 'api', paths: ['src/api'], mayImport: [] }],
-  uses: { table: ['orders'], tool: [], package: ['zod'], key: [], format: [] },
+  uses: { table: ['orders'], tool: [], package: ['zod'], key: [], format: [] }, storedData: [],
 }));
 const ticket = (id: string, over: Partial<BacklogTicket> = {}): BacklogTicket => ({
   ticket_id: id, title: 't', objective: 'o', module: 'home', uses: [], read: [], requirements: ['WS-1'], depends_on: [],

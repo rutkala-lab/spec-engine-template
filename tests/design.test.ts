@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadDesign, moduleOf } from '../src/design.js';
+import { loadDesign, mayUse, moduleOf, touchesStoredData } from '../src/design.js';
 
 const uses = { table: [], tool: [], package: ['zod'], key: [], format: [] };
-const design = (modules: unknown, extra = {}) => JSON.stringify({ modules, uses, ...extra });
+const design = (modules: unknown, extra = {}) => JSON.stringify({ modules, uses, storedData: ['db/models/'], ...extra });
 const home = { name: 'home', paths: ['src/home/', 'src/home.ts'], mayImport: ['shared'] };
 const shared = { name: 'shared', paths: ['src/shared'], mayImport: [] };
 
@@ -30,4 +30,12 @@ test('an import of an unknown module, a double name and a path outside the repos
   assert.throws(() => loadDesign(design([home])), /unknown module: shared/);
   assert.throws(() => loadDesign(design([shared, { ...shared, paths: ['x'] }])), /named twice: shared/);
   assert.throws(() => loadDesign(design([{ ...shared, paths: ['../x'] }])), /inside the repository/);
+});
+
+test('a data product: names by prefix, and files whose change can lose stored data', () => {
+  const d = loadDesign(design([shared], { uses: { ...uses, table: ['silver.nbp_*', 'gold.calendar'] } }));
+  assert.deepEqual(['silver.nbp_rates', 'silver.gus', 'gold.calendar', 'gold.calendar2'].map((t) => mayUse(d, 'table', t)), [true, false, true, false]);
+  assert.equal(touchesStoredData(d, ['docs/a.md', 'db/models/a.sql']), true);
+  assert.equal(touchesStoredData(d, ['db/models_old/a.sql']), false);
+  assert.throws(() => loadDesign(JSON.stringify({ modules: [shared], uses })), /missing field: design.storedData/);
 });
