@@ -848,7 +848,7 @@
    "ticket_id": "GAT-006",
    "release": "1 Reviews and rules",
    "title": "zohelo-data uses the version of the check with the rule list",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "GAT-004",

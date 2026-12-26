@@ -21,11 +21,13 @@ export function findReaders(removed: string, files: Map<string, string | undefin
   const gone = [...all].filter((f) => inside(f, removed));
   const modules = gone.filter((f) => f.endsWith('.py')).map((f) => f.replace(/(\/__init__)?\.py$/, '').replaceAll('/', '.')).filter((m) => m.includes('.'));
   const paths = [...new Set([removed, ...gone])].filter((p) => p.includes('/') || p.includes('.'));
-  const named = new RegExp(`(?<![\\w./-])(?:\\./)?(?:${[...paths, ...modules].map(escape).join('|')})(?![\\w-]|\\.\\w)`);
+  const names = [...paths, ...modules].map(escape);
+  // A name without a slash or a dot, such as Makefile, is an ordinary word: only links and imports count for it.
+  const named = names.length ? new RegExp(`(?<![\\w./-])(?:\\./)?(?:${names.join('|')})(?![\\w-]|\\.\\w)`) : undefined;
   const read = (f: string) => files.get(f);
   return [...files].filter(([f, text]) => {
     if (!text || inside(f, removed) || f.startsWith('.spec-engine/')) return false;
-    if (named.test(text) || links(f, text).some((l) => inside(l, removed))) return true;
+    if (named?.test(text) || links(f, text).some((l) => inside(l, removed))) return true;
     // Resolving imports is slow, so only where the bare name stands in the text.
     return gone.some((g) => text.includes(posix.basename(g).replace(/\.\w+$/, ''))) && importsOf(f, text, all, read).some((t) => inside(t, removed));
   }).map(([f]) => f).sort();
