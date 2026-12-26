@@ -21,7 +21,7 @@ export function readResearch(text: string, modules: string[]): { findings: Findi
     const none = /^- none \| ([^|]+) \| (\w+) \| \S.*$/.exec(line);
     const [module, topic] = found ? [found[2]!, found[3]!] : none ? [none[1]!, none[2]!] : [];
     if (!module || !topic) add(`bad finding (it needs id, module, topic, quoted words, link and date): ${line}`);
-    else if (!modules.includes(module)) add(`module is not in the design: ${line}`);
+    else if (!modules.includes(module)) add(`module is not in the initial specification: ${line}`);
     else if (!TOPICS.includes(topic as Topic)) add(`unknown topic ${topic} (use ${TOPICS.join(', ')}): ${line}`);
     else {
       covered.add(`${module}|${topic}`);

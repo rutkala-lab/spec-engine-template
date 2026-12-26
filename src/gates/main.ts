@@ -1,0 +1,76 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { main as reviewBacklog } from '../review/backlog.js';
+import { checkContent, type Facts } from './content.js';
+import { checkOrder, seal, STEPS, type State, type StepName } from './steps.js';
+
+const USAGE = `usage: close <step> | check   --repo <folder> --change <folder in the repo> --issues <file with open issue numbers>
+  close: [--words <the owner's words> --link <message> --date <yyyy-mm-dd>]   check: [--base <git ref of main>]`;
+
+export function main(args: string[]): number {
+  const { values: v, positionals } = parseArgs({
+    args, allowPositionals: true,
+    options: { repo: { type: 'string', default: '.' }, change: { type: 'string' }, issues: { type: 'string' }, base: { type: 'string' }, words: { type: 'string' }, link: { type: 'string' }, date: { type: 'string' } },
+  });
+  const [command, step] = positionals;
+  const change = v.change?.replace(/\/+$/, '');
+  if (!change || !v.issues || !(command === 'check' || (command === 'close' && STEPS.some((s) => s.name === step)))) {
+    console.error(USAGE);
+    return 2;
+  }
+  const folder = join(v.repo, change);
+  const read = (f: string) => (existsSync(join(folder, f)) ? readFileSync(join(folder, f), 'utf8') : undefined);
+  const git = (...a: string[]) => execFileSync('git', ['-C', v.repo, ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+  const state = JSON.parse(readFileSync(join(folder, 'state.json'), 'utf8')) as State;
+  if (state.kind !== 'new' && state.kind !== 'existing') throw new Error('state.json: kind is new or existing');
+  const facts: Facts = {
+    kind: state.kind, read,
+    files: git('ls-files').split('\n').filter((f) => f && !f.startsWith(`${change}/`)),
+    openIssues: readFileSync(v.issues, 'utf8').split(/\s+/).filter(Boolean).map(Number),
+  };
+  const content = (name: StepName) => {
+    const faults = checkContent(name, facts).map((f) => `${name}: ${f}`);
+    if (name !== 'backlog') return faults;
+    const at = (f: string) => join(folder, f);
+    const built = existsSync(at('baseline.md')) ? ['--baseline', at('baseline.md')] : [];
+    const failed = reviewBacklog(['--backlog', at('03_BACKLOG.json'), '--spec', at('01_SRS.md'), ...built, '--design', at('design.json'), '--repo', v.repo, '--initial', at('initial-spec.md'), '--research', at('research.md'), '--notes', at('backlog-notes.md')]);
+    return failed ? [...faults, 'backlog: the review of the whole backlog fails, see above'] : faults;
+  };
+
+  let faults: string[];
+  if (command === 'close') {
+    const name = step as StepName;
+    const i = STEPS.findIndex((s) => s.name === name);
+    // Closing a step again opens every step after it.
+    for (const later of STEPS.slice(i)) delete state.steps[later.name];
+    const earlier = STEPS.slice(0, i).filter((s) => !state.steps[s.name]).map((s) => `${name} cannot be closed before ${s.name}`);
+    faults = earlier.length ? earlier : content(name);
+    if (!faults.length) {
+      state.steps[name] = {
+        seal: seal(name, i ? state.steps[STEPS[i - 1]!.name]!.seal : '', read),
+        ...(v.words && v.link && v.date ? { approval: { words: v.words, link: v.link, date: v.date } } : {}),
+      };
+      faults = checkOrder(state, read);
+    }
+    if (!faults.length) writeFileSync(join(folder, 'state.json'), `${JSON.stringify(state, null, 2)}\n`);
+  } else {
+    let base: State | undefined;
+    if (v.base) {
+      try {
+        base = JSON.parse(git('show', `${v.base}:${change}/state.json`)) as State;
+      } catch {
+        base = { change_id: state.change_id, kind: state.kind, steps: {} };
+      }
+    }
+    // The input is compared with the repository only when it is closed: the product changes afterwards.
+    const closed = STEPS.filter((s) => state.steps[s.name] && (s.name !== 'input' || !base?.steps.input));
+    faults = [...checkOrder(state, read, base), ...closed.flatMap((s) => content(s.name))];
+  }
+  for (const f of faults) console.log(f);
+  console.log(faults.length ? `${faults.length} faults` : `closed: ${STEPS.filter((s) => state.steps[s.name]).map((s) => s.name).join(', ') || 'nothing'}`);
+  return faults.length ? 1 : 0;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) process.exitCode = main(process.argv.slice(2));

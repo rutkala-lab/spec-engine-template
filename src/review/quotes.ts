@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { loadDesign } from '../design.js';
+import { modulesOf } from '../gates/steps.js';
 import type { Fault } from './backlog.js';
 import { readResearch, type Finding } from './research.js';
 
@@ -44,9 +44,9 @@ export async function checkQuotes(findings: Finding[], open: (url: string) => Pr
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { design: { type: 'string' } } });
-  if (!values.design || positionals.length !== 1) throw new Error('usage: --design <json> <research.md>');
-  const { findings } = readResearch(readFileSync(positionals[0]!, 'utf8'), loadDesign(readFileSync(values.design, 'utf8')).modules.map((m) => m.name));
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { initial: { type: 'string' } } });
+  if (!values.initial || positionals.length !== 1) throw new Error('usage: --initial <initial-spec.md> <research.md>');
+  const { findings } = readResearch(readFileSync(positionals[0]!, 'utf8'), modulesOf(readFileSync(values.initial, 'utf8')));
   const { faults, notChecked } = await checkQuotes(findings);
   for (const n of notChecked) console.log(`not checked: ${n}`);
   for (const f of faults) console.log(f.fault);

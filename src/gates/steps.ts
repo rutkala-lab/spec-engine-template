@@ -1,0 +1,67 @@
+import { createHash } from 'node:crypto';
+
+/** Step 2 of LIFECYCLE.md in order. A step can be closed only when every step before it is closed. */
+export const STEPS = [
+  { name: 'input', files: ['input.md'], approval: 'new' },
+  { name: 'initial', files: ['initial-spec.md'], approval: 'never' },
+  { name: 'research', files: ['research.md'], approval: 'never' },
+  { name: 'questions', files: ['questions.md'], approval: 'never' },
+  { name: 'specification', files: ['01_SRS.md'], approval: 'always' },
+  { name: 'design', files: ['02_ARCH.md', 'design.json'], approval: 'always' },
+  { name: 'backlog', files: ['03_BACKLOG.json', 'backlog-notes.md'], approval: 'always' },
+] as const;
+export type StepName = (typeof STEPS)[number]['name'];
+
+/** The owner's own words, with the link to the message. */
+export interface Approval { words: string; link: string; date: string }
+export interface Closed { seal: string; approval?: Approval }
+/** `state.json` of a product's change folder. */
+export interface State { change_id: string; kind: 'new' | 'existing'; steps: Partial<Record<StepName, Closed>> }
+
+type Read = (file: string) => string | undefined;
+
+/** The seal of a step covers its files and the seal before it, so a change to an earlier step opens every later one. */
+export function seal(step: StepName, before: string, read: Read): string {
+  const hash = createHash('sha256').update(before);
+  for (const f of STEPS.find((s) => s.name === step)!.files) hash.update(`\0${f}\0`).update(read(f) ?? '');
+  return hash.digest('hex');
+}
+
+const approvalNeeded = (step: (typeof STEPS)[number], kind: State['kind']) => step.approval === 'always' || (step.approval === 'new' && kind === 'new');
+
+/** `base` is the state on the main branch: one pull request may close one step. */
+export function checkOrder(state: State, read: Read, base?: State): string[] {
+  const faults: string[] = [];
+  let before = '';
+  let open: StepName | undefined;
+  for (const step of STEPS) {
+    const closed = state.steps[step.name];
+    if (open) {
+      if (closed) faults.push(`${step.name} is closed before ${open}`);
+      for (const f of step.files) if (read(f) !== undefined) faults.push(`${f} exists before the step ${open} is closed`);
+      continue;
+    }
+    if (!closed) {
+      open = step.name;
+      continue;
+    }
+    for (const f of step.files) if (!read(f)?.trim()) faults.push(`${step.name} is closed without ${f}`);
+    const now = seal(step.name, before, read);
+    if (closed.seal !== now) {
+      faults.push(`${step.name} was changed after it was closed, or a step before it was: close it again`);
+      open = step.name;
+      continue;
+    }
+    if (approvalNeeded(step, state.kind) && !(closed.approval?.words && /^https?:\/\/\S+$/.test(closed.approval.link) && closed.approval.date)) {
+      faults.push(`${step.name} is closed without the owner's words and their link`);
+    }
+    before = now;
+  }
+  const moved = STEPS.filter((s) => state.steps[s.name] && state.steps[s.name]?.seal !== base?.steps[s.name]?.seal).map((s) => s.name);
+  if (base && moved.length > 1) faults.push(`one pull request closes one step, this one closes ${moved.join(', ')}`);
+  return faults;
+}
+
+export function modulesOf(initialSpec: string): string[] {
+  return [...initialSpec.matchAll(/^## Module: (.+?)\s*$/gm)].map((m) => m[1]!);
+}
