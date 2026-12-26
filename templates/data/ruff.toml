@@ -1,0 +1,17 @@
+# Extra Python rules for files a ticket changes or creates. The product's own rules run as well.
+# Numbers are ruff's defaults; they change only with the owner.
+target-version = "py312"
+line-length = 120
+
+[lint]
+select = [
+  "C901",    # function too complex
+  "PLR0912", # too many branches
+  "PLR0913", # too many arguments
+  "PLR0915", # too many statements
+  "BLE001",  # catches every exception
+  "S105", "S106", "S107", # password written in the code
+  "S113",    # request without a timeout
+  "ANN001", "ANN201", # public function without types
+  "ERA001",  # code left in a comment
+]

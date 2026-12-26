@@ -596,7 +596,7 @@
    "ticket_id": "RUL-003",
    "release": "1 Reviews and rules",
    "title": "Code rules for data products",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "FMT-003"
@@ -607,12 +607,12 @@
    "replaces": [],
    "objective": "A data product, new or existing, has every code rule switched on for new and changed files: Python, SQL models and source declarations.",
    "target_files": [
+    "src/rules/boundaries.ts",
+    "src/rules/check.ts",
     "templates/data/ruff.toml",
-    "templates/data/sqlfluff.cfg",
-    "templates/data/importlinter.ini",
     "templates/data/not-checked.md",
     "templates/data/context.md",
-    "tests/rules-data.test.ts"
+    "tests/rules.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -640,9 +640,9 @@
     },
     {
      "id": "S-RUL-003-4",
-     "given": "a rule the product already checks in its own script",
-     "when": "the template is applied",
-     "then": "the rule is not checked twice"
+     "given": "an old file with faults",
+     "when": "a change leaves them and adds none",
+     "then": "it passes; one more fault of the same rule fails and is named"
     }
    ]
   },

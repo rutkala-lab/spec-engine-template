@@ -102,11 +102,12 @@ With the network off, the Antigravity agent cannot install packages, so it may o
 | Types, strict | TypeScript |
 | Style | Prettier, ESLint |
 | Function size, nesting and complexity | ESLint |
-| Which module may import which | dependency-cruiser, generated from `design.json` |
+| Which module may import which | `src/rules/`: one own script for Python, TypeScript and dbt `ref()`, read from `design.json` |
+| Python: complexity, size, types, blind exceptions, timeouts, passwords | ruff with `templates/data/ruff.toml`, next to the product's own rules |
 | No unused code or packages | Knip |
 | No new package outside `design.json` | the line |
 
-Limits apply to new and changed files. The numbers live in the template, are changed only with the owner, and start from the tools' recommended settings. A rule no tool checks goes into `.assembly/not-checked.md`, and is shown in each pull request.
+Limits apply to new and changed files, and compare with the state before: a changed file may keep its old faults, but no rule may have more of them. Otherwise the first ticket in an old file would have to clean it first. The numbers live in the template, are changed only with the owner, and start from the tools' recommended settings. A rule no tool checks goes into `.assembly/not-checked.md`, and is shown in each pull request.
 
 ## 6. Tests of a pull request (LFR-004, LFR-006)
 In this order; the first failure stops the run. Code written by a model runs only in jobs without secrets.

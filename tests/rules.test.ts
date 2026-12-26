@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { loadDesign } from '../src/design.js';
+import { boundaryFindings, importsOf } from '../src/rules/boundaries.js';
+import { main, newFindings } from '../src/rules/check.js';
+
+const text = JSON.stringify({
+  modules: [
+    { name: 'fetch', paths: ['app/fetch'], mayImport: ['common'] }, { name: 'common', paths: ['app/common'], mayImport: [] },
+    { name: 'silver', paths: ['models/silver'], mayImport: [] }, { name: 'gold', paths: ['models/gold'], mayImport: ['silver'] },
+  ],
+  uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: [],
+});
+const design = loadDesign(text);
+const files = new Set(['app/fetch/nbp.py', 'app/fetch/__init__.py', 'app/common/http.py', 'app/common/__init__.py', 'models/silver/rates.sql', 'models/gold/fact.sql', 'src/a/x.ts', 'src/b/index.ts']);
+
+test('imports of Python, dbt and TypeScript are found, packages are not', () => {
+  const py = 'import requests\nfrom app.common import (\n    http,  # shared\n)\nfrom . import nbp\nimport app.common.http as h\n';
+  assert.deepEqual(importsOf('app/fetch/x.py', py, files), ['app/common/http.py', 'app/fetch/nbp.py']);
+  assert.deepEqual(importsOf('models/gold/f.sql', "select * from {{ ref('rates') }}", files), ['models/silver/rates.sql']);
+  assert.deepEqual(importsOf('src/a/y.ts', "import z from 'zod';\nimport b from '../b';\nimport { x } from './x.js';", files), ['src/b/index.ts', 'src/a/x.ts']);
+});
+
+test('S-RUL-003-3 an import or a table the design forbids names both modules', () => {
+  assert.deepEqual(boundaryFindings(design, 'app/common/http.py', 'from app.fetch import nbp', files).map((f) => f.message), ['common may not import fetch: app/fetch/nbp.py']);
+  assert.deepEqual(boundaryFindings(design, 'models/silver/s.sql', "from {{ ref('fact') }}", files).map((f) => f.message), ['silver may not import gold: models/gold/fact.sql']);
+  assert.deepEqual(boundaryFindings(design, 'app/fetch/nbp.py', 'from app.common import http', files), []);
+});
+
+test('an old fault may stay, one more of the same rule may not', () => {
+  const f = (message: string, file = 'a.py') => ({ file, rule: 'C901', message });
+  assert.deepEqual(newFindings([f('old')], [f('old')]), []);
+  assert.deepEqual(newFindings([f('old')], [f('old'), f('new')]), [f('new')]);
+  assert.deepEqual(newFindings([f('old')], []), []);
+  assert.deepEqual(newFindings([], [f('new', 'b.py')]), [f('new', 'b.py')]);
+});
+
+function repo(content: Record<string, string>): string {
+  const folder = mkdtempSync(join(tmpdir(), 'rules-'));
+  for (const [path, body] of Object.entries(content)) {
+    mkdirSync(join(folder, dirname(path)), { recursive: true });
+    writeFileSync(join(folder, path), body);
+  }
+  execFileSync('git', ['init', '-q', folder]);
+  return folder;
+}
+
+test('the command compares the product before and after the change', () => {
+  const bad = { 'app/common/http.py': 'from app.fetch import nbp\n', 'app/fetch/nbp.py': '' };
+  const good = { ...bad, 'app/common/http.py': '' };
+  const file = join(repo({ 'design.json': text }), 'design.json');
+  const run = (base: string, head: string) => main(['--base', base, '--head', head, '--design', file, 'app/common/http.py']);
+  assert.equal(run(repo(good), repo(bad)), 1);
+  assert.equal(run(repo(bad), repo(bad)), 0);
+  assert.equal(run(repo(bad), repo(good)), 0);
+});
