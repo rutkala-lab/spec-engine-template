@@ -4,7 +4,7 @@ import type { Fault } from './backlog.js';
 export const TOPICS = ['product', 'practice', 'standard', 'layout'] as const;
 type Topic = (typeof TOPICS)[number];
 
-export interface Finding { id: string; module: string; topic: Topic }
+export interface Finding { id: string; module: string; topic: Topic; quote: string; link: string }
 
 /**
  * Lines of the research file (templates/research.md):
@@ -17,7 +17,7 @@ export function readResearch(text: string, modules: string[]): { findings: Findi
   const covered = new Set<string>();
   const add = (fault: string) => faults.push({ ticket: 'research', fault });
   for (const line of text.replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((l) => l.startsWith('- '))) {
-    const found = /^- (R-\d+) \| ([^|]+) \| (\w+) \| ".+" \| https?:\/\/\S+ \| \d{4}-\d{2}-\d{2}\s*$/.exec(line);
+    const found = /^- (R-\d+) \| ([^|]+) \| (\w+) \| "(.+)" \| (https?:\/\/\S+) \| \d{4}-\d{2}-\d{2}\s*$/.exec(line);
     const none = /^- none \| ([^|]+) \| (\w+) \| \S.*$/.exec(line);
     const [module, topic] = found ? [found[2]!, found[3]!] : none ? [none[1]!, none[2]!] : [];
     if (!module || !topic) add(`bad finding (it needs id, module, topic, quoted words, link and date): ${line}`);
@@ -27,14 +27,17 @@ export function readResearch(text: string, modules: string[]): { findings: Findi
       covered.add(`${module}|${topic}`);
       if (!found) continue;
       if (findings.some((f) => f.id === found[1])) add(`finding id is used twice: ${found[1]}`);
-      findings.push({ id: found[1]!, module, topic: topic as Topic });
+      findings.push({ id: found[1]!, module, topic: topic as Topic, quote: found[4]!, link: found[5]! });
     }
   }
   for (const m of modules) for (const t of TOPICS) if (!covered.has(`${m}|${t}`)) add(`module ${m} has no ${t} research and no reason why`);
   return { findings, faults };
 }
 
-const REQUIREMENT = /^(?:[-*]\s+|#+\s+)?[*`]*([A-Z]{1,6}-\d{1,4})\b/;
+// The same places as requirementIds() in backlog.ts, table rows included.
+const REQUIREMENT = /^(?:[-*]\s+|#+\s+|\|\s*)?[*`]*([A-Z]{1,6}-\d{1,4})\b/;
+
+const split = (list: string) => list.split(',').map((s) => s.trim()).filter(Boolean);
 
 /**
  * Every requirement names where it comes from, on a line `Source: ...`, separated by commas:
@@ -47,11 +50,15 @@ export function reviewSources(spec: string, findings: Finding[]): { faults: Faul
   for (const line of spec.split('\n')) {
     const source = /^\s*(?:[-*]\s+)?[*_]*Source:[*_]*\s*(.*)$/.exec(line);
     if (source) {
-      if (id) sources.get(id)!.push(...source[1]!.split(',').map((s) => s.trim()).filter(Boolean));
+      if (id) sources.get(id)!.push(...split(source[1]!));
       continue;
     }
     const start = REQUIREMENT.exec(line)?.[1];
-    if (start) sources.set((id = start), sources.get(start) ?? []);
+    if (start) {
+      sources.set((id = start), sources.get(start) ?? []);
+      const inRow = line.startsWith('|') ? /Source:\s*([^|]*)/.exec(line)?.[1] : undefined;
+      if (inRow) sources.get(id)!.push(...split(inRow));
+    }
   }
   const proposals: string[] = [];
   for (const [requirement, named] of sources) {

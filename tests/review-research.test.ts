@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { checkQuotes, plainText } from '../src/review/quotes.js';
 import { readResearch, reviewSources } from '../src/review/research.js';
 
 const line = (id: string, topic: string) => `- ${id} | home | ${topic} | "words" | https://example.com/a | 2026-12-26`;
@@ -35,4 +36,29 @@ test('a requirement without a source, or with one nobody can follow, is refused'
     { ticket: 'WS-4', fault: 'unknown source: common sense' },
   ]);
   assert.deepEqual(r.proposals, ['WS-5']);
+});
+
+test('a requirement in a table row is checked like any other', () => {
+  const { findings } = readResearch(full, ['home']);
+  const r = reviewSources('| WS-1 | text | Source: R-1 |\n| WS-2 | text |\n', findings);
+  assert.deepEqual(r.faults, [{ ticket: 'WS-2', fault: 'names no source' }]);
+});
+
+test('a quote that is not on its page is a fault; a page that does not open is not checked', async () => {
+  const { findings } = readResearch([
+    '- R-1 | home | product | "Sort & filter by  area" | https://a.example/ | 2026-12-26',
+    '- R-2 | home | practice | "never said" | https://a.example/ | 2026-12-26',
+    '- R-3 | home | standard | "words" | https://closed.example/ | 2026-12-26',
+  ].join('\n'), ['home']);
+  let opened = 0;
+  const open = async (url: string) => {
+    opened++;
+    if (url.includes('closed')) throw new Error('403');
+    return '<style>x</style><p>Sort &amp; <b>filter</b>\n by area</p>';
+  };
+  const r = await checkQuotes(findings, open);
+  assert.deepEqual(r.faults.map((f) => f.fault), ['R-2: the quoted words are not on the page: https://a.example/']);
+  assert.deepEqual(r.notChecked, ['R-3: 403: https://closed.example/']);
+  assert.equal(opened, 2);
+  assert.equal(plainText('a\u00a0\u201cb\u201d &#39;c&#39;'), 'a "b" \'c\'');
 });
