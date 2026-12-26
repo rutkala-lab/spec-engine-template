@@ -55,7 +55,7 @@ export function reviewSources(spec: string, findings: Finding[]): { faults: Faul
   const faults: Fault[] = [];
   const sources = new Map<string, string[]>();
   let id: string | undefined;
-  for (const line of spec.split('\n')) {
+  for (const line of spec.replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
     const source = /^\s*(?:[-*]\s+)?[*_]*Source:[*_]*\s*(.*)$/.exec(line);
     if (source) {
       if (id) sources.get(id)!.push(...split(source[1]!));

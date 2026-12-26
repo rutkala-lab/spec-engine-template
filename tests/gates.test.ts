@@ -132,6 +132,11 @@ test('the empty skeleton is refused, and a missing, empty, moved or reasonless s
   assert.match(said(spec(ONCE).replace(/(## 4\. Verification\s+text)([\s\S]*)/, '$2').replace('## 2. References', '## 4. Verification\ntext\n\n## 2. References')), /not in the order of the skeleton/);
 });
 
+test('a specification that keeps the guidance comments of the skeleton passes', () => {
+  const kept = SKELETON.split(/(<!--[\s\S]*?-->)/).map((part) => (part.startsWith('<!--') ? part : part.replaceAll('[UNRESOLVED]', 'text'))).join('').replace(/-->\ntext\n\n### 3\.3/, `-->\n${ONCE}\n### 3.3`);
+  assert.equal(said(kept), '');
+});
+
 test('core, modules, features and requirements are one tree', () => {
   assert.match(said(spec('- WS-1 Load once\n  Status: change\n  Source: issue #7\n')), /module has no functions: loading\nWS-1 is in no feature/);
   assert.match(said(spec('#### Core: loading\n- WS-1 a\n  Status: new\n  Source: proposal\n')), /module has no feature: loading\nWS-1 is in no feature/);

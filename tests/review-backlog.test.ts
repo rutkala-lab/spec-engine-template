@@ -130,6 +130,11 @@ test('a ticket hangs where its requirement hangs: same module, same feature', ()
   assert.deepEqual(faults({ ...whole(ticket('A', { requirements: ['WS-1', 'WS-5'] }), api('B')), requirements: new Set(['WS-1', 'WS-4', 'WS-5']) }), [], 'a requirement on the whole product');
 });
 
+test('several specification files give one tree', () => {
+  const file = (m: string, r: string) => `# Spec\n## Functions\n### Module: ${m}\n#### Feature: f\n- ${r} a\n`;
+  assert.deepEqual(readTree(file('a', 'X-1') + file('b', 'X-2')).modules.map((m) => [m.name, m.features[0]!.requirements]), [['a', ['X-1']], ['b', ['X-2']]]);
+});
+
 test('core before modules inside a release, and it never waits for a module', () => {
   assert.deepEqual(faults(whole(api('B'), ticket('A'))), ['A: core stands after module ticket B of the same release']);
   assert.deepEqual(faults(whole(api('B'), ticket('A', { release: 2 }))), []);

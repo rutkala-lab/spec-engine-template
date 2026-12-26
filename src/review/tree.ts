@@ -28,8 +28,8 @@ export function headings(text: string): Heading[] {
 }
 
 export function readTree(spec: string): Tree {
-  const functions = headings(spec).find((h) => h.title === 'Functions')?.body ?? '';
-  const modules = headings(functions).flatMap((h) => {
+  // Several specification files may be joined, each with its own section Functions.
+  const modules = headings(spec).filter((h) => h.title === 'Functions').flatMap((h) => headings(h.body)).flatMap((h) => {
     const m = /^(Core|Module): (.+)$/.exec(h.title);
     if (!m) return [];
     const features = headings(h.body).filter((f) => f.title.startsWith('Feature: ')).map((f) => ({ name: f.title.slice('Feature: '.length), requirements: requirementIds(f.body) }));
