@@ -3,20 +3,22 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { loadDesign } from '../src/design.js';
 import type { BacklogTicket } from '../src/import.js';
-import { requirementIds, reviewBacklog, reviewNotes, type Backlog } from '../src/review/backlog.js';
+import { reviewBacklog, reviewNotes, type Backlog } from '../src/review/backlog.js';
+import { readTree, renderTree, requirementIds } from '../src/review/tree.js';
 
 const design = loadDesign(JSON.stringify({
   modules: [{ name: 'home', paths: ['src/home'], mayImport: [] }, { name: 'api', paths: ['src/api'], mayImport: [] }],
   uses: { table: ['orders'], tool: [], package: ['zod'], key: [], format: [] }, storedData: [],
 }));
+const tree = readTree('## Functions\n### Core: home\n#### Feature: list\n- WS-1 show it\n### Module: api\n#### Feature: read\n- WS-3 read it\n  Status: built\n#### Feature: write\n- WS-4 write it\n## Security\n- WS-5 keep it safe\n');
 const ticket = (id: string, over: Partial<BacklogTicket> = {}): BacklogTicket => ({
-  ticket_id: id, title: 't', objective: 'o', module: 'home', uses: [], read: [], requirements: ['WS-1'], depends_on: [],
+  ticket_id: id, title: 't', objective: 'o', release: 1, module: 'home', feature: 'list', uses: [], read: [], requirements: ['WS-1'], depends_on: [],
   target_files: ['src/home/a.ts'], new_files: [],
   acceptance_criteria_gherkin: [{ id: `S-${id}-1`, given: 'g', when: 'w', then: 't', examples: [{ input: 'i', result: 'r' }] }], ...over,
 });
 const files = new Map([['src/home/a.ts', 100], ['src/api/a.ts', 100], ['src/home/big.ts', 70_000]]);
 const backlog = (...tickets: BacklogTicket[]): Backlog => ({
-  tickets, design, requirements: new Set(['WS-1']), baseline: new Set(['BI-1']), fileExists: (p) => files.has(p), size: (p) => files.get(p) ?? 0,
+  tickets, design, tree, requirements: new Set(['WS-1']), baseline: new Set(['BI-1']), fileExists: (p) => files.has(p), size: (p) => files.get(p) ?? 0,
 });
 const faults = (b: Backlog, only?: string) => reviewBacklog(b, only).map((f) => `${f.ticket}: ${f.fault}`);
 
@@ -105,13 +107,52 @@ test('S-REV-105-1 a ticket over a limit names the limit', () => {
 });
 
 test('S-REV-103-2 an unknown module is named', () => {
-  assert.deepEqual(faults(backlog(ticket('A', { module: 'shop' }))), ['A: module is not in the design: shop']);
+  assert.deepEqual(faults(backlog(ticket('A', { module: 'shop' }))), ['A: module is not in the specification: shop', 'A: module is not in the design: shop']);
 });
 
 test('the templates pass their own review', () => {
   const { tickets } = JSON.parse(readFileSync('templates/backlog.json', 'utf8')) as { tickets: BacklogTicket[] };
   assert.deepEqual(faults({
-    tickets, design: loadDesign(readFileSync('templates/design.json', 'utf8')), requirements: new Set(['FR-001']), baseline: new Set(),
+    tickets, design: loadDesign(readFileSync('templates/design.json', 'utf8')),
+    tree: readTree('## Functions\n### Core: shared\n#### Feature: x\n- FR-9 a\n### Module: basket\n#### Feature: add a product\n- FR-001 a\n'), requirements: new Set(['FR-001']), baseline: new Set(),
     fileExists: (p) => p === 'src/basket/types.ts', size: () => 100,
   }), []);
+});
+
+const api = (id: string, over: Partial<BacklogTicket> = {}) => ticket(id, { module: 'api', feature: 'write', requirements: ['WS-4'], target_files: ['src/api/a.ts'], ...over });
+const whole = (...tickets: BacklogTicket[]) => ({ ...backlog(...tickets), requirements: new Set(['WS-1', 'WS-3', 'WS-4']) });
+
+test('a ticket hangs where its requirement hangs: same module, same feature', () => {
+  assert.deepEqual(faults(whole(ticket('A'), api('B'))), [], 'WS-3 is built and needs no ticket');
+  assert.deepEqual(faults(whole(ticket('A', { requirements: ['WS-1', 'WS-4'] }), api('B'))), ['A: WS-4 belongs to api, write']);
+  assert.deepEqual(faults(whole(ticket('A'), api('B', { feature: 'read' }))), ['B: WS-4 belongs to api, write']);
+  assert.deepEqual(faults(whole(ticket('A'), api('B', { feature: 'delete' }))), ['B: module api has no feature "delete"', 'B: WS-4 belongs to api, write']);
+  assert.deepEqual(faults({ ...whole(ticket('A', { requirements: ['WS-1', 'WS-5'] }), api('B')), requirements: new Set(['WS-1', 'WS-4', 'WS-5']) }), [], 'a requirement on the whole product');
+});
+
+test('several specification files give one tree', () => {
+  const file = (m: string, r: string) => `# Spec\n## Functions\n### Module: ${m}\n#### Feature: f\n- ${r} a\n`;
+  assert.deepEqual(readTree(file('a', 'X-1') + file('b', 'X-2')).modules.map((m) => [m.name, m.features[0]!.requirements]), [['a', ['X-1']], ['b', ['X-2']]]);
+});
+
+test('core before modules inside a release, and it never waits for a module', () => {
+  assert.deepEqual(faults(whole(api('B'), ticket('A'))), ['A: core stands after module ticket B of the same release']);
+  assert.deepEqual(faults(whole(api('B'), ticket('A', { release: 2 }))), []);
+  assert.deepEqual(faults(whole(api('B'), ticket('A', { release: 2, depends_on: ['B'] }))), ['A: core waits for module ticket B']);
+  assert.deepEqual(faults(whole(ticket('A', { release: 2 }), api('B'))), ['B: release 1 stands after release 2']);
+});
+
+test('the design has the modules of the specification, and its core depends on no module', () => {
+  const other = loadDesign(JSON.stringify({ modules: [{ name: 'home', paths: ['src/home'], mayImport: ['shop'] }, { name: 'shop', paths: ['src/api'], mayImport: [] }], uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: [] }));
+  assert.deepEqual(faults({ ...backlog(ticket('A')), design: other }), [
+    'design: module of the specification is not in the design: api', 'design: core home may not depend on module shop', 'design: module of the design is not in the specification: shop',
+  ]);
+});
+
+test('the tree for the owner shows every requirement with its issues, and what has none', () => {
+  const text = renderTree(tree, [ticket('A', { title: 'Show the list' })]);
+  assert.match(text, /## Core: home\n- \*\*list\*\*\n {2}- WS-1 show it\n {4}- A Show the list \(release 1\)/);
+  assert.match(text, /WS-3 read it \[built\]\n {4}- no issue, it is built/);
+  assert.match(text, /WS-4 write it\n {4}- NO ISSUE/);
+  assert.match(text, /Requirements on the whole product\n.*\n {2}- WS-5/);
 });

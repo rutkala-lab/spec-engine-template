@@ -7,5 +7,6 @@ One finding per line, with the exact words of the source:
 - R-1 | module | topic | "quoted words" | https://link | 2026-12-26
 A module where a topic does not apply says why:
 - none | module | layout | it has no screen
+A module the research adds is a heading "## Module: name" with "Source: R-1" below it, and is researched like the others.
 In the specification every requirement has a line, for example "Source: R-1, R-7". Other sources:
 issue #12, owner <link to the message>, brief, existing <path or id>, proposal (the architect's own idea). -->

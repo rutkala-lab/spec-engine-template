@@ -661,7 +661,7 @@
    "ticket_id": "GAT-002",
    "release": "1 Reviews and rules",
    "title": "Make the check of the design steps required in zohelo-data",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "GAT-001"
@@ -691,6 +691,100 @@
      "given": "a fixed version of the line",
      "when": "the check runs",
      "then": "it uses that version, not the latest one"
+    }
+   ]
+  },
+  {
+   "ticket_id": "GAT-003",
+   "release": "1 Reviews and rules",
+   "title": "One tree from core to issue, and a specification by the standard",
+   "status": "DONE",
+   "done_by": "architect",
+   "depends_on": [
+    "GAT-001"
+   ],
+   "requirements": [
+    "LFR-017"
+   ],
+   "replaces": [],
+   "objective": "A specification with a missing section, or an issue outside the structure of the product, is refused.",
+   "target_files": [
+    "src/gates/sections.ts",
+    "src/review/tree.ts",
+    "src/gates/content.ts",
+    "src/review/backlog.ts",
+    "src/ticket/format.ts",
+    "src/import.ts",
+    "tests/gates.test.ts",
+    "tests/review-backlog.test.ts"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-GAT-003-1",
+     "given": "a specification without the section Limitations",
+     "when": "the step is closed",
+     "then": "it is refused and the section is named"
+    },
+    {
+     "id": "S-GAT-003-2",
+     "given": "an issue whose requirement belongs to another feature",
+     "when": "the backlog is reviewed",
+     "then": "the issue and the right place are named"
+    },
+    {
+     "id": "S-GAT-003-3",
+     "given": "a core issue after a module issue of the same release",
+     "when": "the backlog is reviewed",
+     "then": "it is refused"
+    },
+    {
+     "id": "S-GAT-003-4",
+     "given": "a design with a module the specification does not have",
+     "when": "the design step is closed",
+     "then": "it is refused"
+    },
+    {
+     "id": "S-GAT-003-5",
+     "given": "a backlog",
+     "when": "the tree is printed",
+     "then": "every requirement shows its issues, or that it has none"
+    }
+   ]
+  },
+  {
+   "ticket_id": "GAT-004",
+   "release": "1 Reviews and rules",
+   "title": "zohelo-data uses the version of the check with the tree",
+   "status": "PENDING",
+   "done_by": "architect",
+   "depends_on": [
+    "GAT-002",
+    "GAT-003"
+   ],
+   "requirements": [
+    "LFR-017"
+   ],
+   "replaces": [],
+   "objective": "The required check of zohelo-data applies the rules of GAT-003.",
+   "target_files": [
+    "zohelo-data/.github/workflows/dev.yml"
+   ],
+   "forbidden_files": [
+    ".spec-engine/**",
+    "AGENTS.md",
+    "LIFECYCLE.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-GAT-004-1",
+     "given": "a specification without a required section",
+     "when": "the required check runs",
+     "then": "the merge is blocked"
     }
    ]
   },

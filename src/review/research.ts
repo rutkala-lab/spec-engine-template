@@ -1,4 +1,5 @@
 import type { Fault } from './backlog.js';
+import { modulesOf } from '../gates/steps.js';
 
 /** What research has to look at for every module (LIFECYCLE.md, step 2). */
 export const TOPICS = ['product', 'practice', 'standard', 'layout'] as const;
@@ -10,18 +11,21 @@ export interface Finding { id: string; module: string; topic: Topic; quote: stri
  * Lines of the research file (templates/research.md):
  * - R-1 | basket | layout | "quoted words" | https://... | 2026-12-26
  * - none | basket | layout | reason why this module has none
+ * A module the research adds is `## Module: name` with `Source: R-1` below it, and is researched like the others.
  */
-export function readResearch(text: string, modules: string[]): { findings: Finding[]; faults: Fault[] } {
+export function readResearch(text: string, initial: string[]): { findings: Finding[]; faults: Fault[] } {
   const findings: Finding[] = [];
   const faults: Fault[] = [];
   const covered = new Set<string>();
   const add = (fault: string) => faults.push({ ticket: 'research', fault });
+  const added = modulesOf(text);
+  const modules = [...new Set([...initial, ...added])];
   for (const line of text.replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((l) => l.startsWith('- '))) {
     const found = /^- (R-\d+) \| ([^|]+) \| (\w+) \| "(.+)" \| (https?:\/\/\S+) \| \d{4}-\d{2}-\d{2}\s*$/.exec(line);
     const none = /^- none \| ([^|]+) \| (\w+) \| \S.*$/.exec(line);
     const [module, topic] = found ? [found[2]!, found[3]!] : none ? [none[1]!, none[2]!] : [];
     if (!module || !topic) add(`bad finding (it needs id, module, topic, quoted words, link and date): ${line}`);
-    else if (!modules.includes(module)) add(`module is not in the initial specification: ${line}`);
+    else if (!modules.includes(module)) add(`module is not in the initial specification, and the research does not add it: ${line}`);
     else if (!TOPICS.includes(topic as Topic)) add(`unknown topic ${topic} (use ${TOPICS.join(', ')}): ${line}`);
     else {
       covered.add(`${module}|${topic}`);
@@ -30,11 +34,15 @@ export function readResearch(text: string, modules: string[]): { findings: Findi
       findings.push({ id: found[1]!, module, topic: topic as Topic, quote: found[4]!, link: found[5]! });
     }
   }
+  for (const part of text.split(/^(?=## )/m).filter((x) => x.startsWith('## Module: '))) {
+    const from = /^Source: (R-\d+)\s*$/m.exec(part)?.[1];
+    if (!from || !findings.some((f) => f.id === from)) add(`added module names no finding it comes from: ${modulesOf(part)[0]}`);
+  }
   for (const m of modules) for (const t of TOPICS) if (!covered.has(`${m}|${t}`)) add(`module ${m} has no ${t} research and no reason why`);
   return { findings, faults };
 }
 
-// The same places as requirementIds() in backlog.ts, table rows included.
+// The same places as requirementIds() in tree.ts, table rows included.
 const REQUIREMENT = /^(?:[-*]\s+|#+\s+|\|\s*)?[*`]*([A-Z]{1,6}-\d{1,4})\b/;
 
 const split = (list: string) => list.split(',').map((s) => s.trim()).filter(Boolean);
@@ -47,7 +55,7 @@ export function reviewSources(spec: string, findings: Finding[]): { faults: Faul
   const faults: Fault[] = [];
   const sources = new Map<string, string[]>();
   let id: string | undefined;
-  for (const line of spec.split('\n')) {
+  for (const line of spec.replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
     const source = /^\s*(?:[-*]\s+)?[*_]*Source:[*_]*\s*(.*)$/.exec(line);
     if (source) {
       if (id) sources.get(id)!.push(...split(source[1]!));

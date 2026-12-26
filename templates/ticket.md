@@ -4,6 +4,9 @@ One sentence with the outcome.
 ## Module
 basket
 
+## Feature
+add a product
+
 ## Requirements
 - FR-001
 
