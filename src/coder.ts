@@ -129,7 +129,10 @@ export function readAnswer(answer: string, work: Work): Files {
   if (no) throw new CannotDo(no);
   if (parts.at(-1)?.name !== 'end') throw new TryFailed('the answer was cut off: it does not end with the line "@@@ end"');
   const lone = parts.find((p, i) => (p.find ? parts[i + 1]?.name !== 'replace' : p.name === 'replace' && !parts[i - 1]?.find));
-  if (lone) throw new TryFailed('a part "find" and a part "replace" always stand together, in this order');
+  if (lone) {
+    const marks = parts.map((p) => `@@@ ${p.name}${p.find ? ' find' : ''}`);
+    throw new TryFailed(`a part "find" and a part "replace" always stand together, in this order; the lines of the answer with "@@@" were:\n${marks.join('\n')}`);
+  }
   const found = parts.filter((p) => !['end', 'cannotDo', 'replace'].includes(p.name));
   const outside = [...new Set(found.map((p) => p.name).filter((n) => !mine.includes(n)))];
   if (outside.length) throw new TryFailed(`files outside the issue: ${outside.join(', ')}`);
@@ -137,6 +140,8 @@ export function readAnswer(answer: string, work: Work): Files {
     const own = found.filter((p) => p.name === path);
     const before = work.last?.files.get(path) ?? work.files.get(path) ?? '';
     if (own.length && own.every((p) => p.find)) return [path, applyEdits(path, before, own.map((p) => ({ find: inner(unfenced(p.lines)), replace: inner(unfenced(parts[parts.indexOf(p) + 1]!.lines)) })))];
+    // A file that needs no change, or whose last try was right, need not be written again. The tests decide.
+    if (!own.length && before.trim() && found.length) return [path, before];
     const text = unfenced(own[0]?.lines ?? []).join('\n').trimEnd();
     if (own.length !== 1 || !text.trim()) throw new TryFailed(own.length > 1 ? `${path} is answered more than once` : `no content for ${path}`);
     return [path, `${text}\n`];

@@ -1,12 +1,13 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { dataTests, touchesData } from './check-data.js';
 import { fileFaults } from './check/files.js';
 import { addedLines, leaks } from './check/scan.js';
 import type { Config } from './config.js';
 import type { Design } from './design.js';
 import { joinChecks, type FileChange } from './merge/classify.js';
+import { agreedOf } from './plan.js';
 import { isNeeded, isProof, proofEnv, runProof, type ProofRun } from './review/proof.js';
 import { newRuleFaults } from './rules/check.js';
 import type { Ticket } from './ticket/format.js';
@@ -62,6 +63,26 @@ export function proofFaults(path: string, run: ProofRun): string {
   return `${path}\n${failed.replace(/\['Traceback.*?'([^']+)'\]/g, 'the program crashed: $1')}`;
 }
 
+/**
+ * Many issues are written side by side, so a file this one reads may still be missing; it goes live before this one does.
+ * Until then the file with its agreed names stands in its place, for as long as `work` runs. It is never committed.
+ */
+function withAgreed<T>(c: Change, work: () => T): T {
+  const missing = [...new Set(c.ticket.read)].filter((p) => !existsSync(join(c.head, p)) && existsSync(join(c.head, agreedOf(p))));
+  for (const p of missing) {
+    mkdirSync(dirname(join(c.head, p)), { recursive: true });
+    cpSync(join(c.head, agreedOf(p)), join(c.head, p));
+  }
+  try {
+    return work();
+  } finally {
+    for (const p of missing) rmSync(join(c.head, p));
+  }
+}
+
+/** The program looked for a file that is not there. */
+const MISSING = /No module named|cannot import name|Could not resolve|Cannot find module|Failed to resolve/;
+
 function scenarios(c: Change): { ok: boolean; log: string } {
   const changed = c.changes.flatMap((x) => [x.path, x.oldPath ?? x.path]);
   const text = (p: string) => (existsSync(join(c.head, p)) ? readFileSync(join(c.head, p), 'utf8') : '');
@@ -74,7 +95,9 @@ function scenarios(c: Change): { ok: boolean; log: string } {
       faults.push(`the scenario check is missing: ${path}`);
       continue;
     }
-    const run = runProof(c.head, path, { PYTHONPATH: c.head });
+    const alone = () => runProof(c.head, path, { PYTHONPATH: c.head });
+    const first = alone();
+    const run = mine.includes(path) && MISSING.test(first.log) ? withAgreed(c, alone) : first;
     count += run.cases.length;
     const bad = run.crashed || run.cases.some((x) => x.result !== 'ok');
     if (bad) faults.push(`${mine.includes(path) ? '' : 'The change broke something finished earlier. '}${proofFaults(path, run)}`);
@@ -92,7 +115,7 @@ const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefi
     if (faults.length) return { ok: false, log: faults.join('\n') };
     // A product of several parts can look at CHANGED_FILES and check only the part that changed.
     for (const command of [c.config.commands.lint, c.config.commands.typecheck]) {
-      const done = command ? productCommand(c.head, command, 25, { CHANGED_FILES: c.changes.map((x) => x.path).join('\n') }) : undefined;
+      const done = command ? withAgreed(c, () => productCommand(c.head, command, 25, { CHANGED_FILES: c.changes.map((x) => x.path).join('\n') })) : undefined;
       if (done && !done.ok) return done;
     }
     return { ok: true, log: '' };
