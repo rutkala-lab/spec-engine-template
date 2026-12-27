@@ -41,5 +41,5 @@ test('a stopped run writes nothing on its way out', () => {
   const line = readFileSync('.github/workflows/line.yml', 'utf8');
   assert.ok(!line.includes('always()'));
   assert.equal(line.match(/!cancelled\(\)/g)!.length, 4);
-  assert.match(stopWorkflow('b'.repeat(40)), /stop\.yml@b{40}\n/);
+  assert.match(stopWorkflow('b'.repeat(40)), /stop\.yml@b{40} /);
 });
