@@ -35,7 +35,7 @@ function ruff(repo: string, files: string[], config: string): Finding[] {
   // 0: clean, 1: findings. Anything else means the rules did not run.
   if (run.error || (run.status !== 0 && run.status !== 1)) throw new Error(`ruff did not run: ${run.error?.message ?? run.stderr}`);
   return (JSON.parse(run.stdout) as { filename: string; code: string | null; message: string; location: { row: number } }[]).map((r) => ({
-    file: r.filename.slice(resolve(repo).length + 1), rule: r.code ?? 'syntax-error', message: r.message, line: r.location.row,
+    file: r.filename.slice(resolve(repo).length + 1), rule: !r.code || r.code === 'invalid-syntax' ? 'syntax-error' : r.code, message: r.message, line: r.location.row,
   }));
 }
 
@@ -86,7 +86,9 @@ export function isAgreed(repo: string, f: Finding): boolean {
 /** New faults with the line, its text and what to do. At most four, so that the coder corrects the first ones first. */
 export function newRuleFaults(base: string, head: string, changed: string[], design: Design, ruffConfig?: string, parts: string[] = []): string[] {
   const worse = newFindings(findings(base, changed, design, ruffConfig), findings(head, changed, design, ruffConfig), parts);
-  return worse.slice(0, 4).map((f) => {
+  // One broken line gives many syntax faults; the first of a file tells it all.
+  const told = worse.filter((f, i) => f.rule !== 'syntax-error' || worse.findIndex((g) => g.rule === f.rule && g.file === f.file) === i);
+  return told.slice(0, 4).map((f) => {
     const shown = f.line ? readFileSync(join(head, f.file), 'utf8').split('\n')[f.line - 1]?.trim() : undefined;
     return `${f.file}${f.line ? `, line ${f.line}` : ''}: ${f.rule}: ${f.message}${shown ? `\n    ${shown}` : ''}${ADVICE[f.rule] ? `\n    To do: ${ADVICE[f.rule]}` : ''}`;
   });

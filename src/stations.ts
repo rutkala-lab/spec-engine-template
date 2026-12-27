@@ -132,7 +132,7 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   try {
     tried = s.counters.level === 1 ? await code(work(p, s, ticket, given), s.counters.tries, net) : await codeWithAgent(work(p, s, ticket, given), net);
   } catch (e) {
-    if (e instanceof QuotaError) return { ...s, result: 'waiting-quota', why: [] };
+    if (e instanceof QuotaError) return { ...s, result: 'waiting-quota', why: [e.message] };
     if (e instanceof ModelError) throw new ModelError(`the model did not answer: ${e.message}`);
     throw e;
   }

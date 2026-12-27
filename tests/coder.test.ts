@@ -46,6 +46,15 @@ test('S-COD-001-1 a used up limit is its own error', async () => {
   await assert.rejects(ask(q, fakeNet(() => ({ status: 429, body: 'quota' })).net), QuotaError);
 });
 
+test('a used up limit of the minute is waited for, one of the day is not', async () => {
+  const f = fakeNet((_, __, n) => (n === 1 ? { status: 429, body: 'Quota exceeded: tokens per minute. Please retry in 12.5s.' } : reply('x')));
+  assert.equal((await ask(q, f.net)).text, 'x');
+  assert.deepEqual(f.waits, [13_500]);
+  const day = fakeNet(() => ({ status: 429, body: '{"quotaId": "GenerateRequestsPerDayPerProject", "retryDelay": "9s"}' }));
+  await assert.rejects(ask(q, day.net), QuotaError);
+  assert.equal(day.calls.length, 1);
+});
+
 test('S-COD-001-2 another server error stops the step at once, with its log', async () => {
   const f = fakeNet(() => ({ status: 500, body: 'broken' }));
   await assert.rejects(ask(q, f.net), (e: Error) => e instanceof ModelError && !(e instanceof QuotaError) && /500: broken/.test(e.message));
@@ -119,7 +128,7 @@ test('S-COD-002-6 the third try is a fresh start with the stronger model, or the
   assert.equal(f.calls[0]!.body!['model'], MODELS.stronger);
   assert.deepEqual(f.calls[0]!.body!['generation_config'], { thinking_level: 'low' });
   assert.ok(!String(f.calls[0]!.body!['input']).includes('bad = 1'));
-  const none = fakeNet((_, body) => (body!['model'] === MODELS.stronger ? { status: 429, body: '' } : reply(answered(right))));
+  const none = fakeNet((_, body) => (body!['model'] === MODELS.stronger ? { status: 429, body: 'per day' } : reply(answered(right))));
   assert.ok((await code(work, 2, none.net)).files);
   assert.equal(none.calls[1]!.body!['model'], MODELS.first);
   const slow = fakeNet((_, body) => { if (body!['model'] === MODELS.stronger) throw new Error('aborted due to timeout'); return reply(answered(right)); });

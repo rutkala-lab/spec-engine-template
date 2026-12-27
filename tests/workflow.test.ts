@@ -39,7 +39,7 @@ function fakeModel(answers: (object | 429)[]) {
     asked.push(String(init.body));
     const a = answers.shift();
     if (a === undefined) throw new Error('the model was asked once too often');
-    if (a === 429) return new Response('limit', { status: 429 });
+    if (a === 429) return new Response('limit per day', { status: 429 });
     return Response.json({ usage: { total_tokens: 100 }, steps: [{ type: 'model_output', content: [{ text: 'issue' in a ? JSON.stringify(a) : answered(a as Record<string, string>) }] }] });
   }) as unknown as typeof fetch };
   return { net, asked };

@@ -95,8 +95,7 @@ async function roundStation(command: string): Promise<boolean> {
     saveBatch(batch);
     output(`answered=${batch.starts.some((s) => s.result === 'reviewed' && s.answer !== undefined)}`);
     if (quota) {
-      console.log('::error::The free limit of the model is used up for today. Run the failed jobs again tomorrow; nothing is lost.');
-      process.exitCode = 1;
+      console.log('::warning::The free limit of the model is used up. What is finished goes live, and the line goes on with the rest by itself.');
     }
   } else return false;
   return true;

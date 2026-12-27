@@ -49,13 +49,13 @@ function modelOf(answers: Record<string, (string | 429)[]>): Net {
     const n = Object.keys(answers).find((x) => asked.includes(`The word of ${x} is new.`))!;
     const a = answers[n]!.shift();
     if (a === undefined) throw new Error(`asked once too often about ${n}`);
-    if (a === 429) return new Response('limit', { status: 429 });
+    if (a === 429) return new Response('limit per day', { status: 429 });
     return Response.json({ usage: { total_tokens: 100 }, steps: [{ type: 'model_output', content: [{ text: answered({ [`src/${n}.mjs`]: `export const word = '${a}';\n` }) }] }] });
   }) as unknown as typeof fetch };
 }
 
 /** The jobs of one round as round.yml orders them. */
-async function round(s: Server, wanted: number[], net: Net) {
+async function round(s: Server, wanted: number[], net: Net, limited = false) {
   const { batch, held } = await openRound(appOf(s), checkout(s), wanted);
   if (!batch.starts.length) return { held, written: [], left: [] };
   const workers = 2;
@@ -63,7 +63,7 @@ async function round(s: Server, wanted: number[], net: Net) {
   let b = await split(reviewAll, travel(batch));
   for (let i = 0; i < 5; i++) {
     const { batch: coded, quota } = await codeAll(checkout(s, b.base), b, net, 0);
-    assert.equal(quota, false);
+    assert.ok(!quota || limited);
     b = coded.starts.some((x) => x.answer && x.result === 'reviewed') ? await split(testAll, coded) : coded;
   }
   b = testGroup(checkout(s, b.base), b);
@@ -183,6 +183,21 @@ test('S-PLN-004 a used up limit stops the coder, and the answers it has are not 
   assert.equal(two.quota, false);
   assert.ok(two.batch.starts.every((x) => x.answer));
   assert.deepEqual(two.batch.starts.map((x) => x.counters.requests), [1, 1, 1, 1]);
+});
+
+test('a used up limit of the agent holds back only its own issues, and the last try is kept for the next run', async () => {
+  const s = fakeServer(files(), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n) })));
+  const net = modelOf({ a: ['new'], b: ['bad', 'worse', 'wrong', 429, 429], c: ['new'], d: ['bad', 'new'] });
+  const done = await round(s, [1, 2, 3, 4], net, true);
+  assert.deepEqual([done.written.sort(), done.left], [[1, 3, 4], [2]]);
+  assert.equal(stateOf(s.issues[1]!.labels), 'waiting-quota');
+  const kept = () => s.comments.filter((c) => c.issue === 2 && c.body.includes('goes on by itself')).length;
+  assert.equal(kept(), 1);
+  const next = await openRound(appOf(s), checkout(s), [2]);
+  assert.match(next.batch.starts[0]!.last!.files[0]![1], /wrong/);
+  assert.equal(next.batch.starts[0]!.counters.level, 2);
+  await round(s, [2], modelOf({ b: [429, 429, 429, 429, 429] }), true);
+  assert.equal(kept(), 1);
 });
 
 test('S-PLN-005 stored data and settings: no cheap model changes a setting, and stored data waits for a copy', async () => {

@@ -6,8 +6,8 @@ export type State = (typeof STATES)[number];
 /** `written` is tested and lies on the branch of the run, not on the main branch yet. `merged` counts for the tickets that wait. `live` is the end: deployed, and its main pages open. */
 
 const MOVES: Record<State, readonly State[]> = {
-  inbox: ['written', 'working', 'ready', 'for-architect', 'waiting-owner', 'ignored'],
-  ready: ['written', 'working', 'for-architect', 'waiting-owner'],
+  inbox: ['written', 'working', 'ready', 'waiting-quota', 'for-architect', 'waiting-owner', 'ignored'],
+  ready: ['written', 'working', 'waiting-quota', 'for-architect', 'waiting-owner'],
   working: ['written', 'merged', 'ready', 'waiting-owner', 'waiting-quota', 'for-architect'],
   written: ['merged', 'live', 'working', 'for-architect'],
   merged: ['live', 'working', 'ready', 'waiting-owner', 'for-architect'],

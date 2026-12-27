@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { ask, ModelError, type Net, type Question, type Usage } from './model.js';
+import { ask, ModelError, QuotaError, type Net, type Question, type Usage } from './model.js';
 import { isProof } from './review/proof.js';
 import { renderTicket, type Ticket } from './ticket/format.js';
 
@@ -136,7 +136,11 @@ export async function code(work: Work, tries: number, net: Net): Promise<Tried> 
   const run = (model: string) => ask(question(fresh, model, tries && model === MODELS.first ? 'high' : 'low'), net);
   const reply = await (tries >= 2
     // Its free limit is 20 requests a day, and at busy hours it does not answer in time. The first model with a fresh start is better than waiting for tomorrow.
-    ? run(MODELS.stronger).catch((e: unknown) => { if (e instanceof ModelError) return run(MODELS.first); throw e; })
+    ? (net.spent?.has(MODELS.stronger) ? run(MODELS.first) : run(MODELS.stronger).catch((e: unknown) => {
+      if (!(e instanceof ModelError)) throw e;
+      if (e instanceof QuotaError) (net.spent ??= new Set()).add(MODELS.stronger);
+      return run(MODELS.first);
+    }))
     : run(MODELS.first));
   const used = { requests: reply.requests, tokens: reply.tokens };
   try {

@@ -65,15 +65,16 @@ ${rounds.map(job).join('')}  end:
 `;
 }
 
-/** The free limit of the model starts again every day; the same run goes on then. */
-export const resumeWorkflow = (): string => `# Written by the assembly line (src/round/workflow.ts there). Goes on with the run of the backlog after a used up daily limit.
+/** The free limit of the model starts again every day; then a new run takes the issues that wait for it, with what depends on them. */
+export const resumeWorkflow = (): string => `# Written by the assembly line (src/round/workflow.ts there). Goes on with the backlog after a used up daily limit.
 name: go on with the backlog
 on:
   schedule:
-    - cron: '20 8,14 * * *'
+    - cron: '20 8,14,20 * * *'
   workflow_dispatch:
 permissions:
   actions: write
+  issues: read
 jobs:
   go-on:
     runs-on: ubuntu-24.04
@@ -82,7 +83,9 @@ jobs:
       - env:
           GH_TOKEN: \${{ github.token }}
         run: |
-          api="repos/$GITHUB_REPOSITORY/actions"
-          last=$(gh api "$api/workflows/build.yml/runs?per_page=1" --jq '.workflow_runs[0] | select(.conclusion == "failure" and .run_attempt < 45) | .id')
-          if [ -n "$last" ]; then gh api -X POST "$api/runs/$last/rerun-failed-jobs"; else echo "nothing to go on with"; fi
+          api="repos/$GITHUB_REPOSITORY"
+          last=$(gh api "$api/actions/workflows/build.yml/runs?per_page=1" --jq '.workflow_runs[0].conclusion // empty')
+          waiting=$(gh api "$api/issues?state=open&labels=line:waiting-quota&per_page=100" --jq length)
+          echo "last run: \${last:-none}, waiting for the free limit: $waiting"
+          if [ "$last" = failure ] && [ "$waiting" != 0 ]; then gh api -X POST "$api/actions/workflows/build.yml/dispatches" -f ref=main; fi
 `;
