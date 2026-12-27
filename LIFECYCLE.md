@@ -89,9 +89,9 @@ The stations below are the way of one issue through a round. A single issue can 
 
 | Level | Coder | Tries | What it does |
 | :--- | :--- | :--- | :--- |
-| 1 | Our script, one request to a cheap model | 3 | Returns the files, nothing else. The line's own tests find the faults |
+| 1 | Our script, one request, two cheap models in turn | 6, and 6 more in the next round | Returns the files, nothing else. The line's own tests find the faults |
 | 2 | Antigravity agent | 2 | Also runs the checks itself and repairs its work |
-| 3 | Claude, on the owner's subscription | 1 session | First decides whether the issue is wrong. If so, corrects it and sends it back to the formal review and level 1. Codes only when the issue is clear and simply hard |
+| 3 | Claude, on the owner's subscription | 1 session | First decides whether the issue is wrong. If so, corrects it and sends it back to the formal review and level 1. Codes only when the issue is clear and simply hard. Its files wait in `.assembly/solved/<issue>/`; the next round tests and lands them like any other answer |
 
 When level 3 fails too, the issue stops and the owner is told.
 

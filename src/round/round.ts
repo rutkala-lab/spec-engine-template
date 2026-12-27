@@ -13,7 +13,7 @@ import { toQueue } from '../queue.js';
 import { isProof } from '../review/proof.js';
 import { HALT, readCounters, setState, stateOf, type Counters, type State } from '../state.js';
 import { breakIt } from '../breaks.js';
-import { applyStep, codeStep, notReady, review, testsOf, testStep, unite, type Start } from '../stations.js';
+import { applyStep, codeStep, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, type Start } from '../stations.js';
 import { updateSummary } from '../summary.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
 import { BUILD, commitIssue, drop, fetchAll, has, keep, push, replay, writtenOn } from './branch.js';
@@ -64,7 +64,8 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
     const ticket = tickets.get(n)!;
     const hold = (): string | undefined => {
       const state = left.some((w) => w.issue === n) ? 'working' : stateOf(issue.labels)!;
-      if (!['inbox', 'ready', 'working', 'written', 'waiting-quota'].includes(state)) return `it stands at "${state}"`;
+      const solved = [...paths].some((p) => p.startsWith(`${solvedOf(ticket.task ?? '?')}/`));
+      if (!['inbox', 'ready', 'working', 'written', 'waiting-quota', ...(solved ? ['for-architect'] : [])].includes(state)) return `it stands at "${state}"`;
       if (!toQueue([issue], a.accounts, a.login).length) return 'it was not made by the line or the owner';
       for (const b of ticket.blockedBy) {
         const before = at.get(b);
@@ -84,6 +85,7 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
       continue;
     }
     for (const f of writesOf(ticket)) taken.add(f);
+    if (stateOf(issue.labels) === 'for-architect') await mark(a, issue, 'inbox'); // level 3 has written it
     const comments = await a.gh.listComments(n);
     const counters = again(readCounters(comments, a.login));
     starts.push({
@@ -184,8 +186,13 @@ export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000
   };
   // Google's agent uses so much of the limit of a minute that only one works at a time, for minutes on each issue. So it
   // waits until the quick models have nothing more to do in this round, or until the last try. It must not hold up the others.
-  const quick = open.filter(({ s }) => s.counters.level === 1);
-  const agent = open.filter(({ s }) => s.counters.level !== 1);
+  const quick: typeof open = [];
+  const agent: typeof open = [];
+  for (const one of open) {
+    const made = withoutModel(folder, one.s);
+    if (made) starts[one.i] = made;
+    else (one.s.counters.level === 1 ? quick : agent).push(one);
+  }
   await Promise.all([worker(quick), worker(quick), worker(quick), worker(quick)]);
   const more = starts.some((s) => s.counters.level === 1 && s.result === 'reviewed' && s.answer);
   if (last || !more) await worker(agent, now() + AGENT_MINUTES * 60_000);

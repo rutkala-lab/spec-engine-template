@@ -36,6 +36,8 @@ export interface Start {
   answer?: [string, string][];
   /** the answer was made by tools/divide.py: its text is the old one and only its form is made */
   divided?: true;
+  /** an answer without a model was tried in this round: a division by script, or the files of level 3 */
+  given3?: true;
   /** lists the architect has finished; they move from their waiting place into the product, as the checks do */
   given?: string[];
   /** the tested files, ready for the publisher */
@@ -136,6 +138,22 @@ export function divideByScript(folder: string, ticket: Ticket): Files | undefine
   return undefined;
 }
 
+/** Where the files wait that Claude wrote for an issue at level 3 (LIFECYCLE.md, step 3): the line tests and lands them like any answer. */
+export const solvedOf = (task: string): string => `.assembly/solved/${task}`;
+
+/** An answer that needs no model, tried first in every round. The free limits are not touched. */
+export function withoutModel(folder: string, s: Start): Start | undefined {
+  if (s.given3) return undefined;
+  const ticket = parseTicket(s.body);
+  const place = ticket.task ? join(folder, solvedOf(ticket.task)) : '';
+  if (place && existsSync(place)) {
+    const answer = coderFiles(ticket, givenOf(folder, ticket)).filter((f) => existsSync(join(place, f))).map((f): [string, string] => [f, readFileSync(join(place, f), 'utf8')]);
+    if (answer.length) return { ...s, answer, given3: true };
+  }
+  const parts = divideByScript(folder, ticket);
+  return parts ? { ...s, answer: [...parts], divided: true, given3: true } : undefined;
+}
+
 /** The functions in the coder's own files that may hardly grow any more. Only a help: without it the try goes on. */
 export function fullFunctions(w: Work): string[] {
   const texts = coderFiles(w.ticket, w.given).filter((f) => f.endsWith('.py')).flatMap((f) => { const text = w.last?.files.get(f) ?? w.files.get(f); return text ? [[f, text]] : []; });
@@ -151,8 +169,8 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   const given = givenOf(folder, ticket);
   if (given.length) s = { ...s, given };
   if (!coderFiles(ticket, given).length) return { ...s, answer: [] };
-  const parts = s.failures.length || s.last ? undefined : divideByScript(folder, ticket);
-  if (parts) return { ...s, answer: [...parts], divided: true };
+  const made = withoutModel(folder, s);
+  if (made) return made;
   let tried: Tried;
   const w = work(p, s, ticket, given);
   w.full = fullFunctions(w);

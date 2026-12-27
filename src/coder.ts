@@ -138,6 +138,12 @@ export function readAnswer(answer: string, work: Work): Files {
     if (m) parts.push({ name: m[1]!, find: !!m[2], lines: [] });
     else parts.at(-1)?.lines.push(line);
   }
+  // Small models close every file with "@@@ end", leave the path out where it is the same, or the word "find".
+  for (let i = parts.length - 2; i >= 0; i--) if (parts[i]!.name === 'end') parts.splice(i, 1);
+  for (const [i, p] of parts.entries()) {
+    if (p.name === 'find') Object.assign(p, { find: true, name: parts.slice(0, i).findLast((q) => !['find', 'replace'].includes(q.name))?.name ?? 'find' });
+    if (p.name !== 'replace' && parts[i + 1]?.name === 'replace') p.find = true;
+  }
   const no = parts.find((p) => p.name === 'cannotDo')?.lines.join('\n').trim();
   if (no) throw new CannotDo(no);
   if (parts.at(-1)?.name !== 'end') throw new TryFailed('the answer was cut off: it does not end with the line "@@@ end"');

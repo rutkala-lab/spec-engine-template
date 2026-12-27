@@ -68,13 +68,15 @@ export function learn(starts: Pick<Start, 'title' | 'result' | 'failures'>[]): L
   const id = (title: string) => title.split(':')[0]!;
   const passed = new Set(starts.filter((s) => s.result === 'passed').map((s) => id(s.title)));
   const found = new Map<string, { tries: number; issues: Set<string>; example: string }>();
-  for (const s of starts) for (const f of s.failures) for (const [cause, line] of causes(f.failed)) {
+  // The round before hands its last failure on, so it stands twice: only a failure in a group is written down nowhere else.
+  const own = (s: Pick<Start, 'failures'>) => s.failures.filter((f) => !f.failed.startsWith('**The next round goes on with it**'));
+  for (const s of starts) for (const f of own(s)) for (const [cause, line] of causes(f.failed.replace(/^\*\*.*\*\*\n(?:- .*\n)?/, ''))) {
     const one = found.get(cause) ?? { tries: 0, issues: new Set<string>(), example: `${id(s.title)}: ${line}` };
     one.tries++;
     one.issues.add(id(s.title));
     found.set(cause, one);
   }
-  const failed = starts.reduce((n, s) => n + s.failures.length, 0);
+  const failed = starts.reduce((n, s) => n + own(s).length, 0);
   return {
     issues: new Set(starts.map((s) => id(s.title))).size, passed: passed.size, failed,
     tries: failed + starts.filter((s) => s.result === 'passed').length,
