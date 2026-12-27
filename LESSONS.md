@@ -1,0 +1,24 @@
+# What the runs taught
+
+After every run of every product a script groups the reasons of all failed tries (`src/lessons.ts`), and the architect answers each group here, once, for all products (owner, 27 December 2026: "we make it better and better"). The first column is the name the script gives the cause. When a cause with an answer comes back, the script says so: then the answer did not help and gets a better one.
+
+An answer is, in this order of preference: a script that repairs it, a script that tells the coder before it writes, a sentence in the prompt or in the product's `.assembly/context.md`, a rule for issues in `ISSUE_RULES.md`, a better test.
+
+Counted on zohelo-data, 27 December 2026: three trials and round 1 of the full run, 43 issues, 217 tries, 190 failed. One try can fail for several causes.
+
+| Cause | Answer | Seen |
+|---|---|---|
+| `rule C901` | A script tells the coder which functions are full before it writes (`tools/limits.py`); without it half of the issues tried to add to a function that was already over the limit. | 33 tries, 17 issues |
+| `rule PLR0912` | The same script. | 22 tries, 13 issues |
+| `rule PLR0915` | The same script. | 10 tries, 9 issues |
+| `answer not usable: no content for <file>` | A file whose last text is right may be left out of the answer (PR 67). | 13 tries, 12 issues |
+| `answer not usable: a part … and a part … always stand together, in this order` | The fault shows the marks of the answer (PR 67). | 5 tries, 4 issues |
+| `answer not usable: <file>: these lines of a part … stand nowhere in the file; copy them exactly as they are, with their` | The place is also found when a few words differ, if it is the only such place (PR 69). | 6 tries, 5 issues |
+| `rule BLE001` | The product's page for coders forbids `except Exception` and shows the right form. | 17 tries, 7 issues |
+| `test: a finished issue broke` | A shared file that a finished test checks is shown with that test's words. **Not built yet.** | 19 tries, 6 issues |
+| `test: the program ends with ModuleNotFoundError` | A file that a neighbour issue writes at the same time stands in with its agreed names (PR 67); made-up modules are named as such (PR 68). | 9 tries, 4 issues |
+| `test: the program ends with ImportError` | The same. | 5 tries, 3 issues |
+| `rule: the file is no valid Python` | An answer names the lines to change by their text and is plain text, no longer line numbers inside JSON (PR 62 and 67). | 9 tries, 6 issues |
+| `rule F821` | Forgotten imports of the product's own modules are added by a script (PR 68). | 5 tries, 4 issues |
+
+Without an answer yet, in the order of the issues they hit: `test: wrong result` (27 issues; the largest group, it needs a reading of the issues and their examples), `test: the program ends with AttributeError` (6), `rule PLR0913` (5), `test: the program ends with TypeError` (4), `rule B007` (3).

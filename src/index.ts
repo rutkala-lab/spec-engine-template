@@ -22,6 +22,7 @@ import { loadAccounts } from './trust.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from './round/round.js';
 import { buildWorkflow, missingTests, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
+import { answered, LEARN, learn, lessonsText, readRun, tellArchitect } from './lessons.js';
 
 function need(name: string): string {
   const value = process.env[name];
@@ -187,6 +188,15 @@ export async function main([command = '', arg]: string[]) {
     output(`left=${open.map((o) => o.issue).join(' ')}`);
     summary([`${done} issues are closed, ${open.length} are open.`, ...open.map((o) => `- #${o.issue}: ${o.why}`)]);
     if (command === 'round-report' && open.length) process.exitCode = 1;
+  } else if (command === 'lessons') {
+    // `lessons <folder with the saved batches of a run>`: why tries failed, grouped by script. The architect answers the groups.
+    const lessons = learn(readRun(arg!));
+    const name = `run ${process.env['GITHUB_RUN_ID'] ?? arg}`;
+    const text = lessonsText(lessons, name);
+    save('work/lessons.md', text);
+    save('work/lessons.json', `${JSON.stringify(lessons, null, 1)}\n`);
+    summary([text]);
+    await tellArchitect(gh, login, lessons, answered(readFileSync(new URL('../../LESSONS.md', import.meta.url), 'utf8')), name);
   } else if (command === 'plan') {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
     const backlog = JSON.parse(readFileSync(arg!, 'utf8')) as { tickets: BacklogTicket[] };
@@ -199,6 +209,7 @@ export async function main([command = '', arg]: string[]) {
     const [path, ids] = arg!.split(':');
     const whole = (JSON.parse(readFileSync(path!, 'utf8')) as { tickets: BacklogTicket[] }).tickets;
     const tickets = whole.filter((t) => !ids || ids.split(',').includes(t.ticket_id));
+    if (!ids && (await gh.listIssues()).some((i) => i.title === LEARN && i.author === login && !i.closed)) throw new Error(`the issue "${LEARN}" is still open: its causes get their answers first`);
     const done = await doneTickets(gh, login);
     for (const t of whole) if (!tickets.includes(t)) done.add(t.ticket_id); // the round itself holds an issue that waits for one of these
     const missing = missingTests(tickets, done, existsSync);

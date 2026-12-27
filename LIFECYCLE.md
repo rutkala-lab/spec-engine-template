@@ -114,6 +114,15 @@ A permanent copy of the product at its own address, updated after every merge, s
 
 From the first official release on, the owner says yes to each release after opening UAT; a script releases. The undo is one scripted command, tried on UAT before the first release. Once a release exists, a script watches production and files a finding. A bug found after a release becomes an urgent issue.
 
+## 6. Learning, after every run
+
+Every run of every product ends with this step (owner, 27 Dec 2026), so that each next run starts from better rules.
+
+1. **A script collects** the reason of every failed try of the run and groups them by cause: how many tries, how many issues, whether they passed later, one example.
+2. **The script compares** the groups with `LESSONS.md` of this framework. It writes the new causes, and those that came back although they have an answer, into one issue for the architect.
+3. **The architect answers each group**, not each failure: a script that repairs it, a hint given before the coder writes, a rule for issues, a better test or a better specification. The answer stands in `LESSONS.md` and works for every product.
+4. **The next backlog gets no workflow while that issue is open.** A restart of the same run is not held up.
+
 ## Exception
 
 The line itself cannot build itself. The architect builds it. For the line's own documents (its files in `.spec-engine/changes/`) the architect merges and reports, and the owner can overrule (owner, 26 Dec 2026). The line's own code and workflows in this repository are merged without asking when every test is green; a script merges, no AI, wherever GitHub lets it (owner, 27 Dec 2026). This file, money, keys, production, what a product must do and the first start of the line still wait for the owner.
