@@ -59,6 +59,7 @@ export function toTicket(b: BacklogTicket, blockedBy: number[]): Ticket {
   const stray = b.new_files.filter((f) => !b.target_files.includes(f));
   if (stray.length) throw new TicketError(fault('F-01', `new files not among the target files: ${stray.join(', ')}`));
   return {
+    task: b.ticket_id,
     goal: b.objective,
     module: b.module,
     feature: b.feature,

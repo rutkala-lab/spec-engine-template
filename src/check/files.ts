@@ -1,6 +1,6 @@
 import { inside } from '../design.js';
-import { isProof, pendingOf } from '../review/proof.js';
-import type { FileChange } from '../merge/classify.js';
+import { isProof, waitsFor } from '../review/proof.js';
+import { isSpent, type FileChange } from '../merge/classify.js';
 import type { Ticket } from '../ticket/format.js';
 
 /** Test 1 of a pull request: exactly the named files, and no scenario check, rule or workflow but its own waiting ones. */
@@ -9,10 +9,11 @@ export function fileFaults(ticket: Ticket, changes: FileChange[]): string[] {
   const faults: string[] = [];
   const touched = new Set<string>();
   for (const c of changes) {
-    if (c.status === 'renamed' && c.exact && c.oldPath === pendingOf(c.path) && named.includes(c.path)) {
+    if (c.status === 'renamed' && c.exact && c.oldPath && waitsFor(c.oldPath, c.path) && named.includes(c.path)) {
       touched.add(c.path);
       continue;
     }
+    if (isSpent(c, changes)) continue;
     const paths = c.status === 'renamed' ? [{ path: c.oldPath!, gone: true }, { path: c.path, gone: false }] : [{ path: c.path, gone: c.status === 'deleted' }];
     for (const { path, gone } of paths) {
       touched.add(path);

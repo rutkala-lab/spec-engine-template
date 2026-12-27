@@ -1,5 +1,5 @@
 import type { Config } from '../config.js';
-import { pendingOf } from '../review/proof.js';
+import { waitsFor } from '../review/proof.js';
 
 export interface FileChange {
   path: string;
@@ -13,11 +13,21 @@ export interface FileChange {
 
 /** A waiting check that replaces the same check of an earlier issue is a move too: the text on the main branch is the architect's, not one character changed. */
 export function joinChecks(changes: FileChange[]): FileChange[] {
-  const gone = new Map(changes.filter((c) => c.status === 'deleted' && c.blob).map((c) => [c.path, c.blob]));
-  const moved = new Set(changes.filter((c) => c.status === 'modified' && c.blob && gone.get(pendingOf(c.path)) === c.blob).map((c) => c.path));
-  return changes.filter((c) => !(c.status === 'deleted' && [...moved].some((m) => pendingOf(m) === c.path)))
-    .map((c) => (moved.has(c.path) ? { ...c, status: 'renamed', exact: true, oldPath: pendingOf(c.path) } : c));
+  const gone = changes.filter((c) => c.status === 'deleted' && c.blob);
+  const from = new Map(changes.filter((c) => c.status === 'modified' && c.blob).flatMap((c) => gone.filter((g) => g.blob === c.blob && waitsFor(g.path, c.path)).slice(0, 1).map((g): [string, string] => [c.path, g.path])));
+  const used = new Set(from.values());
+  return changes.filter((c) => !used.has(c.path)).map((c) => (from.has(c.path) ? { ...c, status: 'renamed', exact: true, oldPath: from.get(c.path)! } : c));
 }
+
+/** The architect's text of a document: the waiting patch is gone, because it stands in the document now. */
+const textsOf = (changes: FileChange[]): FileChange[] => changes.filter((c) => c.path.endsWith('.md') && c.status !== 'deleted' && changes.some((d) => d.status === 'deleted' && waitsFor(d.path, `${c.path}.patch`)));
+
+/**
+ * A waiting file that is gone because its part is done: the patch of a document that changed, or the check of an earlier
+ * issue that the check of a later one of the same group replaced.
+ */
+export const isSpent = (c: FileChange, changes: FileChange[]): boolean =>
+  c.status === 'deleted' && changes.some((o) => o.status !== 'deleted' && ((o.path.endsWith('.md') && waitsFor(c.path, `${o.path}.patch`)) || (o.status === 'renamed' && o.exact === true && !!o.oldPath && waitsFor(o.oldPath, o.path) && waitsFor(c.path, o.path))));
 
 export interface PackageJson { before?: string; after?: string }
 
@@ -56,9 +66,11 @@ function packageSettingsChanged(pkg: PackageJson | undefined): boolean {
 /** Fails closed: when something cannot be judged, the owner decides. */
 export function classify(changes: FileChange[], config: Config, packages: Record<string, PackageJson> = {}): Classification {
   const reasons = new Set<string>();
+  const texts = textsOf(changes);
   for (const c of changes) {
+    if (texts.includes(c) || isSpent(c, changes)) continue;
     // The architect's check of this ticket moves from its waiting place to its own; nobody changed it.
-    if (c.status === 'renamed' && c.exact && c.oldPath === pendingOf(c.path)) continue;
+    if (c.status === 'renamed' && c.exact && c.oldPath && waitsFor(c.oldPath, c.path)) continue;
     for (const path of c.oldPath ? [c.path, c.oldPath] : [c.path]) {
       const add = (why: string) => reasons.add(`${why}: ${path}`);
       for (const [why, patterns] of RULES) if (patterns.some((p) => matches(path, p))) add(why);

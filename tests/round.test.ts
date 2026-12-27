@@ -91,6 +91,22 @@ function world(s: Server, live: () => string[] = () => []): World & { tested: st
 const states = (s: Server) => s.issues.map((i) => stateOf(i.labels));
 const word = (s: Server, n: string) => /'(.*)'/.exec(s.git('show', `main:src/${n}.mjs`))![1];
 
+const patch = (before: string, after: string) => `--- a/src/words.md\n+++ b/src/words.md\n@@ -1,1 +1,1 @@\n-${before}\n+${after}\n`;
+
+test('S-PLN-012 two issues that change the same check and the same document each take their own prepared text', async () => {
+  const body = (id: string, over: Partial<Ticket>) => `<!-- task-id: ${id} -->\n${ticket('a', { change: ['src/a.mjs', 'src/words.md'], ...over })}`;
+  const s = fakeServer({
+    ...files(), 'src/words.md': 'one\n', '.assembly/proof/src/words.md.patch': patch('one', 'two'),
+    '.assembly/proof/src/words.md.patch.N-002': patch('two', 'three'), '.assembly/proof/ops/proof/home/a.mjs.N-002': proof('a', 'newer'),
+  }, [{ title: 'N-001: a', body: body('N-001', {}) }, { title: 'N-002: a again', body: body('N-002', { change: ['src/a.mjs', 'src/words.md', 'ops/proof/home/a.mjs'], create: [], blockedBy: [1], scenarios: [{ id: 'S-N-1', given: 'the product', when: 'the word is read', then: 'it is newer', examples: [{ input: 'word', result: 'newer' }] }] }) }]);
+  assert.deepEqual((await round(s, [1, 2], modelOf({ a: ['new'] }))).written, [1]);
+  assert.deepEqual((await round(s, [1, 2], modelOf({ a: ['newer'] }))).written, [2]);
+  const w = world(s);
+  assert.deepEqual((await land(appOf(s), checkout(s), w)).live.sort(), [1, 2]);
+  assert.deepEqual([word(s, 'a'), s.git('show', 'main:src/words.md')], ['newer', 'three']);
+  assert.doesNotMatch(s.git('ls-tree', '-r', '--name-only', 'main', '.assembly/proof'), /words|a\.mjs/);
+});
+
 test('S-PLN-001 a round writes several issues side by side, and they go live as one group', async () => {
   const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }, { title: 'N-003: c after b', body: ticket('c', { blockedBy: [2] }) }, { title: 'N-004: b again', body: ticket('b', { blockedBy: [2] }) }]);
   const first = await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], b: ['wrong', 'new'], c: ['new'] }));

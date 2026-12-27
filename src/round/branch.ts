@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { git } from '../product.js';
 import { refused, PublishError, type Change } from '../publish.js';
-import { pendingOf } from '../review/proof.js';
+import { waitingOf } from '../review/proof.js';
 
 /**
  * The branch of the run (design, L-31): the main branch and on top of it one commit for every issue that is written,
@@ -73,12 +73,15 @@ export function commitIssue(repo: string, c: Pick<Change, 'issue' | 'title' | 't
     rmSync(scratch);
     git(repo, 'update-index', '--add', '--cacheinfo', `${mode},${blob},${path}`);
   }
+  const known = (path: string) => git(repo, 'ls-files', '--', path) !== '';
   for (const path of c.proofs) {
-    const waiting = /^(\d+) ([0-9a-f]+) /.exec(git(repo, 'ls-files', '-s', '--', pendingOf(path)));
+    const place = waitingOf(path, c.ticket.task, known);
+    const waiting = /^(\d+) ([0-9a-f]+) /.exec(git(repo, 'ls-files', '-s', '--', place));
     if (!waiting) throw new PublishError(`the scenario check does not wait for it: ${path}`);
     git(repo, 'update-index', '--add', '--cacheinfo', `${waiting[1]},${waiting[2]},${path}`);
-    git(repo, 'update-index', '--force-remove', '--', pendingOf(path));
+    git(repo, 'update-index', '--force-remove', '--', place);
   }
+  for (const path of [...c.files.keys()].filter((p) => p.endsWith('.md'))) git(repo, 'rm', '-q', '--cached', '--ignore-unmatch', '--', waitingOf(`${path}.patch`, c.ticket.task, known));
   for (const path of c.ticket.remove) git(repo, 'rm', '-rq', '--cached', '--ignore-unmatch', '--', path);
   git(repo, ...AS, 'commit', '-q', '--allow-empty', '-m', message(c.title, c.issue));
   git(repo, 'checkout', '-q', '-f', 'HEAD');
