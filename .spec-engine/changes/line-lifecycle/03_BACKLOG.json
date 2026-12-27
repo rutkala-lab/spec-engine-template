@@ -1952,8 +1952,8 @@
   {
    "ticket_id": "OBS-101",
    "release": "2 From issue to live",
-   "title": "Board and scoreboard",
-   "status": "PENDING",
+   "title": "Board and numbers in one issue",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "FMT-002",
@@ -1966,12 +1966,12 @@
    "replaces": [
     "OBS-002"
    ],
-   "objective": "One board shows every ticket; one issue shows the numbers.",
+   "objective": "One issue of the product shows every state and the numbers, written by script.",
    "target_files": [
     "src/board.ts",
-    "src/scoreboard.ts",
     "tests/board.test.ts",
-    "tests/scoreboard.test.ts"
+    "src/board.ts",
+    "tests/board.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1999,9 +1999,9 @@
     },
     {
      "id": "S-OBS-101-4",
-     "given": "the board job",
-     "when": "its environment is inspected",
-     "then": "the board token is in no other job"
+     "given": "the board",
+     "when": "it is written",
+     "then": "no further key is needed, because it is an issue"
     },
     {
      "id": "S-OBS-101-5",
@@ -2136,7 +2136,7 @@
   },
   {
    "ticket_id": "DAT-005",
-   "release": "2 From issue to live",
+   "release": "6 zohelo-bi and zohelo",
    "title": "Tickets without code",
    "status": "PENDING",
    "done_by": "architect",
@@ -2225,7 +2225,7 @@
    "ticket_id": "CTL-102",
    "release": "2 From issue to live",
    "title": "Stop everything",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "RUN-101"
@@ -2240,7 +2240,11 @@
    "target_files": [
     "src/control/stop.ts",
     ".github/workflows/stop.yml",
-    "tests/stop.test.ts"
+    "tests/stop.test.ts",
+    "src/control/stop.ts",
+    ".github/workflows/stop.yml",
+    "tests/stop.test.ts",
+    "src/setup.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -2272,7 +2276,7 @@
    "ticket_id": "OBS-102",
    "release": "2 From issue to live",
    "title": "AI reading of the first twenty tickets",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "COD-001",
@@ -2286,6 +2290,9 @@
    ],
    "objective": "A free model writes what it finds in a pull request and decides nothing.",
    "target_files": [
+    "src/reading.ts",
+    "prompts/reading.md",
+    "tests/reading.test.ts",
     "src/reading.ts",
     "prompts/reading.md",
     "tests/reading.test.ts"

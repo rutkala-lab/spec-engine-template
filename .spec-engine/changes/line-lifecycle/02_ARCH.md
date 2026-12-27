@@ -59,6 +59,12 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 - **One start at a time.** GitHub keeps only the newest of the waiting ones; any of them goes on with the ticket in work, so none is lost.
 - **Waiting checks are no checks.** Files in `.assembly/proof` are left out when the finished checks run. Without this rule the check of the second ticket would fail the first one.
 
+**L-25. Stop switches the workflow off** (CTL-102). One button in any product stops the line in every repository of the organisation: it disables `line.yml` there, cancels its runs and holds a deploy on its way. Restart turns it on, starts the held deploy again and lets the line go on. Reason: a switched-off workflow cannot start by any event, so nothing depends on a program that reads a setting. A cancelled run writes nothing on its way out.
+
+**L-26. The board is an issue, not a GitHub project** (OBS-101). It shows what is at work, what waits and for whom, live issues by module, and the numbers of LFR-014. Reason: a project needs one more key with wide rights and a second place for the state; an issue needs neither and opens on a phone. The state itself stays the label of each issue.
+
+**L-27. Issues without code wait** (DAT-005 moves to release 6). None of the 289 issues of zohelo-data is one; the nine known before belonged to the other two products.
+
 ## 4. Reviews by script (LFR-002, LFR-003)
 **L-2. The approved design is also machine-readable.** Gate 2 of every product ends with `.assembly/design.json`: its modules (name, folders, which modules it may import), the tools and packages allowed, the names of keys, the tables and data formats. The architectural review compares the ticket with it. Reason: a script cannot compare a ticket with prose.
 
@@ -189,7 +195,7 @@ The architect closes a finding with a reason, sends it back to design, or writes
 ## 9. State, scoreboard and honesty (LFR-014, LFR-015)
 - **States:** `inbox` (in review) > `ready` > `working` > `merged` > `live` (closed, counts as finished). Side states: `waiting-owner`, `waiting-quota`, `for-architect`, `ignored`. `hold-architect` joins `for-architect`; `released` becomes a label of the release, not of the ticket.
 - **Counters** gain `reworks`, `level`, `tries at this level` and `tokens`; `rejections` now counts only the owner's declines.
-- **Scoreboard:** one issue in the template, rewritten by script after each ticket, with the numbers of LFR-014 per product, model and rule version.
+- **Scoreboard:** part of the board, one issue in each product, rewritten by script (L-26). Each ticket's own comment links its starts, and each start names the version of the line, so numbers can be split by version when that is needed.
 - **Planted faults,** kept in `trials/`: a change outside the named files; a weakened test; a feature that ignores one scenario; a package with a forbidden licence together with a planted fake key. Each must be stopped by the test that is meant to stop it.
 - **Repeat run:** one button runs the planted faults and the kept tickets on a throwaway branch. It runs when a rule, the coder setting or the model changes. It never merges.
 

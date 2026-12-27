@@ -158,7 +158,7 @@ jobs:
     secrets: *key
   finish:
     needs: [pick, review, rework, try1, try2, try3, try4, try5]
-    if: always() && needs.pick.outputs.ticket != ''
+    if: ${{ !cancelled() && needs.pick.outputs.ticket != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -242,10 +242,29 @@ jobs:
           path: work/failed.txt
           if-no-files-found: ignore
 
+  # A free model reads the first twenty tickets and writes one comment. The gate does not wait for it (design, L-10).
+  reading:
+    needs: tests
+    if: github.event_name == 'pull_request' && needs.tests.result == 'success'
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *line
+      - *node
+      - *build
+      - *app
+      - run: node .line/dist/src/index.js reading "$PULL"
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          APP_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PULL: ${{ github.event.pull_request.number }}
+
   # ---- C. Merge, live check, undo ----
   gate:
     needs: tests
-    if: always() && (github.event_name != 'workflow_dispatch') && (github.event_name != 'pull_request' || needs.tests.result != 'skipped')
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch') && (github.event_name != 'pull_request' || needs.tests.result != 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
@@ -277,7 +296,7 @@ jobs:
           path: work/merged.json
   live:
     needs: gate
-    if: always() && needs.gate.outputs.merge != ''
+    if: ${{ !cancelled() && needs.gate.outputs.merge != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -300,7 +319,7 @@ jobs:
           if-no-files-found: ignore
   after-live:
     needs: [gate, live]
-    if: always() && needs.gate.outputs.merge != ''
+    if: ${{ !cancelled() && needs.gate.outputs.merge != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

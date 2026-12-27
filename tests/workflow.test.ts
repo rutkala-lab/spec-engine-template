@@ -268,7 +268,7 @@ test('S-RUN-101-3 no job that runs product code holds a key', () => {
   const holds = /\$\{\{ secrets\.|\*app\b|\*as-app|\*key/;
   const product = all.filter(([, text]) => runs.test(text)).map(([name]) => name);
   assert.deepEqual(product, ['review', 'tests', 'test']);
-  assert.deepEqual(all.filter(([, text]) => holds.test(text)).map(([name]) => name), ['pick', 'rework', 'try1', 'try2', 'try3', 'try4', 'try5', 'finish', 'gate', 'after-live', 'button', 'code']);
+  assert.deepEqual(all.filter(([, text]) => holds.test(text)).map(([name]) => name), ['pick', 'rework', 'try1', 'try2', 'try3', 'try4', 'try5', 'finish', 'reading', 'gate', 'after-live', 'button', 'code']);
   assert.ok(!all.some(([, text]) => runs.test(text) && holds.test(text)));
   // The gate reads the results by these names.
   const steps = [...jobsOf(readFileSync('.github/workflows/line.yml', 'utf8')).get('tests')!.matchAll(/- name: (\w+)\n.*pr-test (\w+)/g)];

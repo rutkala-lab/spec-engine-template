@@ -12,14 +12,19 @@ In the product's repository: Actions, `line`, Run workflow.
 | Bring back the version before a change | `undo` | its number |
 | An issue or its check was corrected by the architect | `corrected` | its number |
 
+To stop everything: Actions, `line stop`, Run workflow, `stop`. It works for every repository of the organisation at once, from any product. `restart` lets them go on. If one could not be stopped, the run is red and names it.
+
 An undo brings back the code only. Stored data stays as the change left it.
 
 ## When it needs the owner
 Only where a mention says so: an approval on a pull request, or the label `stops the line`. That label means the live product may be broken and could not be repaired by script. Take it away when it is repaired, and the line goes on.
+
+## Where to look
+One issue named "Assembly line: board and numbers" shows what is at work, what waits and for whom, and the numbers. On the first twenty issues a free model also writes notes on the pull request; they decide nothing.
 
 ## Versions
 A product names the exact version of the line it runs: the commit in its `.github/workflows/line.yml`. A change in this repository changes nothing in a product until that commit is raised:
 
 `node dist/src/setup.js <folder of the product> <owner/name> <commit of the line>`
 
-It checks that nothing is missing in the product and writes the file. The change is a pull request in the product, and because it is a workflow, the owner merges it.
+It checks that nothing is missing in the product and writes `line.yml` and `line-stop.yml`. The change is a pull request in the product, and because it is a workflow, the owner merges it.

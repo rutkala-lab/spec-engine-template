@@ -99,7 +99,8 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
     if (e instanceof ModelError) throw new Error(`the model did not answer: ${e.message}`);
     throw e;
   }
-  const next = { ...s, counters: spend(s.counters, tried) };
+  const { level, levelTokens = {} } = s.counters;
+  const next = { ...s, counters: { ...spend(s.counters, tried), levelTokens: { ...levelTokens, [level]: (levelTokens[level] ?? 0) + tried.tokens } } };
   if (tried.cannotDo) return { ...next, result: 'for-architect', why: [`the coder says it cannot be done: ${tried.cannotDo}`] };
   if (tried.failed) return failed(next, tried.failed, []);
   return { ...next, answer: [...tried.files!] };
