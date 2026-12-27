@@ -253,12 +253,13 @@ export async function productChecks(a: App, head: string): Promise<{ found: Map<
   return { running, found: new Map(runs.map((r) => [r.name, r.conclusion])), ids: new Map(runs.filter((r) => r.app.slug === 'github-actions').map((r) => [r.name, r.id])) };
 }
 
-/** The end of a job's log up to its first error, without times and colours. */
+/** What the failed step of a job printed up to its first error, without times, colours and what passed. */
 export function logTail(log: string, lines = 60): string {
   const plain = log.replace(/^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z /gm, '').replace(/\u001b\[[\d;]*m/g, '').split('\n');
   const at = plain.findIndex((l) => l.startsWith('##[error]'));
   const end = at < 0 ? plain.length : at + 1;
-  return plain.slice(Math.max(0, end - lines), end).join('\n').trim();
+  const start = plain.slice(0, end).lastIndexOf('##[endgroup]') + 1; // before it stand the commands and the environment
+  return plain.slice(start, end).filter((l) => !/^ok\b/.test(l)).slice(-lines).join('\n').trim();
 }
 
 /** A pull request or a deploy failed: one try is counted, the log is kept, and the coder starts again or the architect gets it. */

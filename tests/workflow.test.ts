@@ -322,6 +322,7 @@ test('an issue waits for its scenario check, and one with stored data for the co
 
 test('the log of a job is cut at its first error', () => {
   assert.equal(logTail('2027-01-01T00:00:00.1Z a\n2027-01-01T00:00:00.1Z ##[error]b\n2027-01-01T00:00:00.1Z c'), 'a\n##[error]b');
+  assert.equal(logTail('##[group]Run x\nenv:\n##[endgroup]\nok   one\nFAIL two\n  line 3 is too long\n##[error]code 1'), 'FAIL two\n  line 3 is too long\n##[error]code 1');
 });
 
 /** The jobs of a workflow file with their text. The files hold no other line with two spaces and a name. */
