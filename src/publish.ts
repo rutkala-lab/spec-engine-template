@@ -51,7 +51,8 @@ export interface Proposal { branch: string; base: string; tree: Entry[]; title: 
 
 /** One commit on the branch, and its pull request, new or already open. */
 export async function propose(call: Call, owner: string, p: Proposal): Promise<Pull> {
-  const made = await call<{ sha: string }>('POST', '/git/trees', { base_tree: p.base, tree: p.tree });
+  const { tree } = await call<{ tree: { sha: string } }>('GET', `/git/commits/${p.base}`);
+  const made = await call<{ sha: string }>('POST', '/git/trees', { base_tree: tree.sha, tree: p.tree });
   const commit = await call<{ sha: string }>('POST', '/git/commits', { message: p.message, tree: made.sha, parents: [p.base] });
   try {
     await call('PATCH', `/git/refs/heads/${p.branch}`, { sha: commit.sha, force: true });

@@ -72,7 +72,7 @@
     }
   },
   "if": { "required": ["kind"], "properties": { "kind": { "const": "data" } } },
-  "then": { "required": ["data"], "properties": { "commands": { "required": ["data"] } } },
+  "then": { "required": ["data"] },
   "else": {
     "properties": { "data": false, "commands": { "required": ["preview", "e2e"], "properties": { "data": false } } }
   }

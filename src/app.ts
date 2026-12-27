@@ -90,22 +90,25 @@ async function lastFailure(a: App, issue: Issue, ticket: Ticket): Promise<Pick<S
 export async function pick(a: App, wanted?: number): Promise<Start | undefined> {
   if (a.switches.stopped || (a.switches.paused && !wanted)) return undefined;
   const issues = await a.gh.listIssues();
+  if (issues.some((i) => i.labels.includes(HALT))) return undefined; // also for a ticket the owner named
   const base = await mainHead(a.call);
   const { config, design } = await settings(a, base);
   const tree = await a.call<{ tree: { path: string }[] }>('GET', `/git/trees/${base}?recursive=1`);
   const paths = new Set(tree.tree.map((t) => t.path));
-  const held = (i: Issue) => notReady(i.body, (p) => paths.has(p), design.storedData, config.commands.tables !== undefined);
+  const held = (i: Issue) => notReady(i.body, (p) => paths.has(p), design.storedData, config);
   let issue: Issue | undefined;
   if (wanted) {
     issue = issues.find((i) => i.number === wanted);
     const state = issue && stateOf(issue.labels);
     if (!issue || !state || !['inbox', 'ready', 'working', 'waiting-quota'].includes(state) || !toQueue([issue], a.accounts, a.login).length) return undefined;
-    const why = state === 'inbox' ? held(issue) : undefined;
+    const merged = (n: number) => issues.some((i) => i.number === n && ['merged', 'live'].includes(stateOf(i.labels) ?? ''));
+    const open = readTicket(issue.body).ticket.blockedBy.filter((n) => !merged(n));
+    const waits = open.length ? `it waits for ${open.map((n) => `#${n}`).join(', ')}` : held(issue);
+    const why = state === 'inbox' || state === 'ready' ? waits : undefined;
     if (why) throw new Error(`#${wanted} cannot start: ${why}`);
   } else {
     // An issue of the approved backlog is ready as soon as the architect's scenario check for it is on the main branch.
     const at = (state: State) => issues.filter((i) => stateOf(i.labels) === state && toQueue([i], a.accounts, a.login).length);
-    if (issues.some((i) => i.labels.includes(HALT))) return undefined;
     // A ticket whose start was lost, or that waited for the free limit, goes on before a new one begins. One with an
     // open pull request waits for its tests, unless they failed and were counted already.
     const open = new Map((await all<Pull>(a.call, '/pulls?state=open&base=main')).map((p) => [p.head.ref, p.head.sha]));
@@ -290,6 +293,11 @@ export async function lookAtPulls(a: App, failedText: (head: string) => string |
       // Something around the tests broke, such as a download. That says nothing about the change, so it is tested again.
       console.log(`#${p.number}: the tests did not run to their end`);
       if (!a.switches.stopped) await a.actions('POST', `/actions/runs/${run!.id}/rerun-failed-jobs`);
+      continue;
+    }
+    if (job?.conclusion === 'failure' && ![...steps.values()].includes('failure') && run!.status === 'completed' && !undone && stateOf(issue.labels) === 'working') {
+      await a.gh.addComment(number, `**For the architect**\nThe tests of [the change](https://github.com/${p.base.repo.full_name}/pull/${p.number}) did not run to their end three times. Something around them is broken, not the change.`);
+      await to(a, issue, 'for-architect');
       continue;
     }
     const verdict = gate({ tests: steps, checks: { wanted, found: checks.found }, behind, reasons, owner: word, stopped: a.switches.stopped });

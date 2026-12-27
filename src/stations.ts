@@ -4,6 +4,8 @@ import { dirname, join, resolve } from 'node:path';
 import { changesOf, failureText, productCommand, QUICK, runTests, type TestName, type TestResult } from './check.js';
 import { codeWithAgent } from './coder-agent.js';
 import { code, coderFiles, type Files, type Tried, type Work } from './coder.js';
+import { touchesData } from './check-data.js';
+import type { Config } from './config.js';
 import { inside } from './design.js';
 import { countFailure, type Failure } from './fix.js';
 import { ModelError, QuotaError, spend, type Net } from './model.js';
@@ -181,14 +183,16 @@ export function testStep(folder: string, s: Start): Start {
   return { ...rest, result: 'passed' };
 }
 
-/** Does the ticket wait for its scenario check, or for the comparison of stored data? `has` looks at the main branch. */
-export function notReady(body: string, has: (path: string) => boolean, stored: string[], canCompare: boolean): string | undefined {
+/** Does the ticket wait for its scenario check, or for a way to test its data? `has` looks at the main branch. */
+export function notReady(body: string, has: (path: string) => boolean, stored: string[], config: Config): string | undefined {
   const { ticket, faults } = readTicket(body);
   if (faults.length) return undefined; // the formal review names them
   const proofs = [...ticket.create, ...ticket.change].filter(isProof);
   const missing = proofs.filter((p) => !has(pendingOf(p)));
   if (missing.length) return `its scenario check is not written yet: ${missing.join(', ')}`;
-  if (!canCompare && [...ticket.change, ...ticket.create, ...ticket.remove].some((f) => stored.some((d) => inside(f, d) || inside(d, f)))) return 'it touches stored data, and the product cannot compare its tables yet (commands.tables)';
+  const files = [...ticket.change, ...ticket.create, ...ticket.remove];
+  if (!config.commands.data && touchesData(files.map((path) => ({ path })), config)) return 'it changes data, and the product has no throwaway store to test that yet (commands.data)';
+  if (!config.commands.tables && files.some((f) => stored.some((d) => inside(f, d) || inside(d, f)))) return 'it touches stored data, and the product cannot compare its tables yet (commands.tables)';
   return undefined;
 }
 

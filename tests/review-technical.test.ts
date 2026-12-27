@@ -45,6 +45,9 @@ test('S-REV-102-6 a check sees no secret of the job, and runs in its own place',
   const run = runProof(folder, PATH);
   delete process.env['GEMINI_API_KEY'];
   assert.equal(run.crashed, false, run.log);
+  const late = mkdtempSync(join(tmpdir(), 'proof-'));
+  writeFileSync(join(late, 'late.py'), "print('FAILED S-1 a')\nprint('1 cases, 1 failed', flush=True)\nraise KeyError('x')\n");
+  assert.equal(runProof(late, 'late.py').crashed, true); // it broke after its last line
   assert.match(run.cases[0]!.name, /^\['HOME', 'LANG', 'PATH'\] .*ops\/proof\/register\/rhythm\.py$/);
 });
 

@@ -61,7 +61,7 @@ export function missingParts(repo: Repository): string[] {
 /** The product's one workflow file. It names a commit, because a branch or a tag can change after the owner has seen it. */
 export function lineWorkflow(version: string, workflows: string[] = [], python = '3.12'): string {
   if (!/^[0-9a-f]{40}$/.test(version)) throw new Error(`the version of the line is a full commit, not "${version}"`);
-  const unsafe = [...workflows, python].filter((w) => !/^[\w .&()/-]+$/.test(w));
+  const unsafe = [...workflows, python].filter((w) => !/^[\p{L}\d_ .·&()/-]+$/u.test(w));
   if (unsafe.length) throw new Error(`not a name this file can hold: ${unsafe.join(', ')}`);
   return `# Written by the setup of the assembly line (src/setup.ts there). Raise the version by running it again.
 name: line

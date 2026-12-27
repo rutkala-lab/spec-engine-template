@@ -44,7 +44,7 @@ export class ConfigError extends Error {}
 
 const COMMANDS = {
   web: { required: ['test', 'preview', 'e2e'], optional: ['install', 'typecheck', 'lint', 'build'] },
-  data: { required: ['test', 'data'], optional: ['install', 'tables', 'typecheck', 'lint', 'build'] },
+  data: { required: ['test'], optional: ['install', 'data', 'tables', 'typecheck', 'lint', 'build'] },
 };
 const DATA_LISTS = ['sourcePaths', 'deletingPaths', 'allowedWorkflows'] as const;
 const LISTS = ['dataPaths', 'releaseFiles', 'testPaths', 'auditedAreas'] as const;
