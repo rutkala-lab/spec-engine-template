@@ -158,6 +158,52 @@ test('S-PLN-005 stored data and settings: no cheap model changes a setting, and 
   assert.deepEqual([landed.live, landed.waits], [[3], [{ issue: 4, why: 'needs #2' }]]);
 });
 
+const stored = { workflow: 'ops.yml', inputs: { script: 'copy', args: '<action> --name <name>' }, build: { workflow: 'pipeline.yml', inputs: { run: 'build' } } };
+const storing = () => fakeServer({ ...files({ stored }), '.assembly/design.json': JSON.stringify({ ...design, storedData: ['src/b.mjs'] }) }, names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n, n === 'd' ? { blockedBy: [2] } : {}) })));
+const all = () => modelOf({ a: ['new'], b: ['new'], c: ['new'], d: ['new'] });
+const flowsOf = (s: Server) => s.flows.map((f) => f.replace(/ --name run-\d+-(\d+)/, ' $1'));
+
+test('S-PLN-006 stored tables are marked before the merge, built and checked after it, and what stores nothing goes first', async () => {
+  const s = storing();
+  assert.deepEqual((await round(s, [1, 2, 3, 4], all())).left, []);
+  const w = world(s);
+  const landed = await land(appOf(s), checkout(s), w);
+  assert.deepEqual([landed.live, landed.waits], [[1, 3, 2, 4], []]);
+  assert.equal(w.tested.length, 2);
+  assert.deepEqual(flowsOf(s), ['ops.yml copy save 2', 'pipeline.yml build', 'ops.yml copy check 2', 'ops.yml copy end 2']);
+});
+
+test('S-PLN-007 a loss in the stored tables brings code and tables back, and the issue that made it is found', async () => {
+  const s = storing();
+  await round(s, [1, 2, 3, 4], all());
+  s.flowRed.is = (f) => f.includes(' check ') && word(s, 'b') === 'new';
+  s.logs.push('silver.rates: the table is gone');
+  const landed = await land(appOf(s), checkout(s), world(s));
+  assert.deepEqual([landed.live, landed.back, landed.waits.map((w) => w.issue)], [[1, 3], [2], [4]]);
+  assert.deepEqual([word(s, 'b'), word(s, 'd')], ['old', 'old']);
+  assert.deepEqual(flowsOf(s), [2, 3].flatMap((n) => [`ops.yml copy save ${n}`, 'pipeline.yml build', `ops.yml copy check ${n}`, `ops.yml copy restore ${n}`, `ops.yml copy end ${n}`]));
+  assert.ok((await s.gh.listComments(2)).some((c) => c.body.includes('silver.rates: the table is gone')));
+  assert.match(s.git('for-each-ref', 'refs/line/stored-limit'), /stored-limit\/1$/);
+});
+
+test('S-PLN-008 when the tables cannot be marked, nothing is merged and the issues wait', async () => {
+  const s = storing();
+  await round(s, [1, 2, 3, 4], all());
+  s.flowRed.is = (f) => f.includes(' save ');
+  const landed = await land(appOf(s), checkout(s), world(s));
+  assert.deepEqual([landed.live, landed.back, landed.waits.map((w) => w.issue)], [[1, 3], [], [2, 4]]);
+  assert.match(landed.waits[0]!.why, /could not be marked, so nothing was changed/);
+  assert.equal(word(s, 'b'), 'old');
+});
+
+test('S-PLN-009 when the tables cannot be brought back, the line stops and says so', async () => {
+  const s = storing();
+  await round(s, [1, 2, 3, 4], all());
+  s.flowRed.is = (f) => / (check|restore) /.test(f);
+  await assert.rejects(land(appOf(s), checkout(s), world(s)), /stored tables could not be brought back/);
+  assert.ok(s.issues.some((i) => i.labels.includes('stops the line')));
+});
+
 test('issues that need each other stay together, and every other one stands after what it needs', () => {
   const needs: Record<number, number[]> = { 1: [3], 2: [1, 4], 3: [], 4: [2] };
   assert.deepEqual(units([1, 2, 3, 4].map((issue) => ({ issue, commit: '', files: [] })), (n) => needs[n]!).map((u) => u.map((w) => w.issue)), [[3], [1], [2, 4]]);

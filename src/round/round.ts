@@ -73,7 +73,7 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
         const first = (config.first ?? []).includes(taskOf(before.body) ?? '');
         if (first || linkKind(writesOf(tickets.get(b)!), writesOf(ticket), ticket.read, (p) => paths.has(agreedOf(p))) !== 'order') return `it needs what #${b} writes`;
       }
-      const missing = notReady(issue.body, (p) => paths.has(p), design.storedData, config);
+      const missing = notReady(issue.body, (p) => paths.has(p), config.stored ? [] : design.storedData, config);
       if (missing) return missing;
       const twice = [...writesOf(ticket)].filter((f) => taken.has(f));
       return twice.length ? `another issue of this round writes ${twice.join(', ')}` : undefined;
