@@ -85,7 +85,7 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
     }
     for (const f of writesOf(ticket)) taken.add(f);
     const comments = await a.gh.listComments(n);
-    const counters = readCounters(comments, a.login);
+    const counters = again(readCounters(comments, a.login));
     starts.push({
       issue: n, title: issue.title, body: issue.body, base, result: 'open', why: [], ...(await lastFailure(a, issue, ticket)),
       counters: { ...counters, startedAt: counters.startedAt ?? new Date().toISOString(), level: counters.level === 1 ? startLevel(ticket) : counters.level, runs: [...new Set([...(counters.runs ?? []), a.run])] },
@@ -93,6 +93,12 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
   }
   return { batch: { base, starts }, held };
 }
+
+/**
+ * The quick models are free and many requests a day; the agent does only some issues an hour. So an issue that used its
+ * first tries gets them once more in the next round, from its best try, before the agent takes it.
+ */
+export const again = (c: Counters): Counters => (c.level === 2 && !c.tries && c.requests && !c.second ? { ...c, level: 1, second: true } : c);
 
 /** The part of one worker; the same worker gets the same issues at every try. */
 export const part = (b: Batch, worker: number, workers: number): Batch => ({ ...b, starts: b.starts.filter((_, i) => i % workers === worker) });

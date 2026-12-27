@@ -230,7 +230,8 @@ test('a used up limit of the agent holds back only its own issues, and the last 
   assert.equal(kept(), 1);
   const next = await openRound(appOf(s), checkout(s), [2]);
   assert.match(next.batch.starts[0]!.last!.files[0]![1], /wrong/);
-  assert.equal(next.batch.starts[0]!.counters.level, 2);
+  const { level, second } = next.batch.starts[0]!.counters;
+  assert.deepEqual([level, second], [1, true]); // the quick models try once more before the agent does
   await round(s, [2], modelOf({ b: [429, 429, 429, 429, 429, 429] }), true);
   assert.equal(stateOf(s.issues[1]!.labels), 'waiting-quota');
   assert.equal(kept(), 1);
