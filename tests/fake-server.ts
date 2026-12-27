@@ -14,7 +14,9 @@ interface Pull { number: number; title: string; ref: string; login: string; open
 export function fakeServer(files: Record<string, string>, tickets: { title: string; body: string; labels?: string[] }[]) {
   const folder = mkdtempSync(join(tmpdir(), 'server-'));
   const id = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.org', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.org' };
-  const run = (args: string[], input?: string, env: Record<string, string> = {}) => execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8', env: { ...process.env, ...id, ...env }, ...(input === undefined ? {} : { input }) });
+  // Every commit gets its own second, or two equal answers in one second would be the same commit.
+  let second = 1_800_000_000;
+  const run = (args: string[], input?: string, env: Record<string, string> = {}) => execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8', env: { ...process.env, ...id, GIT_COMMITTER_DATE: `${second++} +0000`, ...env }, ...(input === undefined ? {} : { input }) });
   const git = (...args: string[]) => run(args).trim();
   git('init', '-qb', 'main');
   git('config', 'uploadpack.allowAnySHA1InWant', 'true');
