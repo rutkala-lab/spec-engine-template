@@ -80,6 +80,7 @@ export async function importBacklog(
   tickets: BacklogTicket[],
   appLogin: string,
   wait: (seconds: number) => Promise<void> = (s) => new Promise((r) => setTimeout(r, s * 1000)),
+  type?: string,
 ): Promise<ImportResult> {
   const map: Record<string, number> = {};
   for (const issue of await gh.listIssues()) {
@@ -99,7 +100,7 @@ export async function importBacklog(
     const body = toBody(b, blockedBy);
     for (let attempt = 1; ; attempt++) {
       try {
-        map[b.ticket_id] = await gh.createIssue(`${b.ticket_id}: ${b.title}`, body, ['line:inbox']);
+        map[b.ticket_id] = await gh.createIssue(`${b.ticket_id}: ${b.title}`, body, ['line:inbox'], type);
         break;
       } catch (e) {
         if (!(e instanceof RateLimited) || attempt === 3) throw e;

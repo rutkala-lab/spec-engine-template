@@ -1,0 +1,27 @@
+{
+  "repository": "zohelo/zohelo-data",
+  "commit": "c7fb7120ebc900c77022f69dff55b95e663b979f",
+  "issue": "SRC-001.md",
+  "proof": "ops.proof.register.rhythm",
+  "change": [
+    "ingestion/common/register.py",
+    "docs/source-registration.md"
+  ],
+  "create": [
+    "ingestion/common/rhythm.py"
+  ],
+  "read": [
+    "ops/source_status.py",
+    "ops/proof/register/rhythm.py"
+  ],
+  "cases": [
+    {
+      "name": "fresh try, one place per file",
+      "model": "gemini-3.5-flash-lite",
+      "thinking": "low",
+      "way": "slots",
+      "excerpt": true,
+      "times": 12
+    }
+  ]
+}

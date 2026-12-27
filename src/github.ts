@@ -11,7 +11,8 @@ export interface Issue {
 export interface GitHub {
   getIssue(number: number): Promise<Issue>;
   listIssues(): Promise<Issue[]>;
-  createIssue(title: string, body: string, labels: string[]): Promise<number>;
+  /** `type` is a type of the organisation, for example Task; a repository of a person has none. */
+  createIssue(title: string, body: string, labels: string[], type?: string): Promise<number>;
   setLabels(number: number, labels: string[]): Promise<void>;
   listComments(number: number): Promise<{ id: number; author: string; body: string }[]>;
   addComment(number: number, body: string): Promise<void>;
@@ -51,7 +52,7 @@ export function restGitHub(repo: string, token: string, fetchFn: typeof fetch = 
   return {
     getIssue: async (n) => toIssue(await call<RawIssue>('GET', `/issues/${n}`)),
     listIssues: async () => (await pages<RawIssue>('/issues?state=all')).filter((r) => !r.pull_request).map(toIssue),
-    createIssue: async (title, body, labels) => (await call<{ number: number }>('POST', '/issues', { title, body, labels })).number,
+    createIssue: async (title, body, labels, type) => (await call<{ number: number }>('POST', '/issues', { title, body, labels, ...(type ? { type } : {}) })).number,
     setLabels: async (n, labels) => void (await call('PUT', `/issues/${n}/labels`, { labels })),
     listComments: async (n) => (await pages<{ id: number; body: string; user: { login: string } }>(`/issues/${n}/comments`)).map((c) => ({ id: c.id, author: c.user.login, body: c.body })),
     addComment: async (n, body) => void (await call('POST', `/issues/${n}/comments`, { body })),

@@ -106,7 +106,7 @@ From the first official release on, the owner says yes to each release after ope
 
 ## Exception
 
-The line itself cannot build itself. The architect builds it and the owner approves each change. For the line's own documents (its files in `.spec-engine/changes/`) the architect merges and reports, and the owner can overrule (owner, 26 Dec 2026). Code, workflows, money, keys, production and what a product must do still wait for the owner.
+The line itself cannot build itself. The architect builds it. For the line's own documents (its files in `.spec-engine/changes/`) the architect merges and reports, and the owner can overrule (owner, 26 Dec 2026). The line's own code and workflows in this repository are merged without asking when every test is green; a script merges, no AI, wherever GitHub lets it (owner, 27 Dec 2026). This file, money, keys, production, what a product must do and the first start of the line still wait for the owner.
 
 ## Not proven or not decided
 
