@@ -2,13 +2,23 @@
 
 Every issue gets its check before the run of the assembly line. The check decides alone whether the work of a cheap model is good, so a weak check lets wrong work through. This is the method; the rules C-01 to C-03 in `ISSUE_RULES.md` say what a script refuses.
 
+## First: does this issue need a check written by hand?
+
+Tests must save tokens, not cost them (owner, 27 Dec 2026). Take the first of these that fits:
+
+1. **No check of its own.** The product's existing checks already decide: an issue that only divides a file, removes old files, or is proven by its own unit tests, style, types and size.
+2. **Exact steps, run by the shared program.** The issue is about something a user or a command can see: a page and its text, a saved file, a command and its answer, a function and its result. The architect adds the exact steps to the example in the backlog (which page, language and screen, which data, what is pressed, what must appear or must not). One program for each product runs all of them. It is written once and tested once. An example says what a person must see; without the exact steps no script can run it.
+3. **A check by hand.** Only for what the shared program cannot do: time and movement, a comparison before and after, several programs together, the checks of the test program itself. When a third issue needs the same kind, the kind goes into the shared program instead.
+
+The steps below are for the third kind. The backlog of zohelo-data was tested before this rule, with one check for each issue.
+
 ## Steps for one issue
 
 1. Read the issue in `03_BACKLOG.json`, the files it changes and reads, and the agreed names in `.assembly/agreed/`.
 2. Look for what the issue leaves open: a name another issue calls, a number, a column, a fact about the world. Settle it from the repository, the specification or the research; for a fact about the world open the source. Never let the coder guess. A name that a second issue uses goes into `.assembly/agreed/`; everything else into the text at the top of the check, because the coder reads the check.
 3. Write the check to `.assembly/proof/<path of the check>`. Its texts of documents go to `.assembly/proof/<path>.patch`. When several issues of the backlog change the same document, check or list, the later ones put the id of their issue behind the name: `.assembly/proof/<path>.patch.PUBL-006`, `.assembly/proof/<path of the check>.FACTS-026`. Such a text starts from what the issue before it leaves, not from today's file.
 4. Judge it: `node <framework>/dist/src/index.js tests <change>/03_BACKLOG.json:<ID>` in the folder of the product must say `ready`.
-5. Prove it: write the shortest solution you can in a throwaway copy, and see every case pass. Then commit it in the throwaway copy only and run `node <framework>/dist/src/index.js breaks <path of the check>` there: a script makes small faults in the solution and names those the check does not notice. Add a case for each one that a user could notice. The solution is never brought into the product. Leave it out only when it would take longer than the check, and say so in the pull request.
+5. **No trial solution.** Writing the code of an issue once, only to try its check, spends the tokens that the cheap coder should save. Two scripts take its place: the judge above proves that the check fails on today's code for every scenario, and after the coding the line makes small faults in the new code on purpose and names those the check does not notice (`breaks`). A check that refuses right work shows itself when every try of the coder fails; it goes to the architect. Write a trial solution only for a new kind of check that nothing like it has proven, and for the shared program.
 
 ## What a good check does
 
