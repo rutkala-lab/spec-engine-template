@@ -46,6 +46,15 @@ test('import waits the time GitHub asks for', async () => {
   assert.deepEqual(waited, [7]);
 });
 
+test('an imported issue gets the type the organisation asks for', async () => {
+  const { gh } = fakeGitHub();
+  const types: (string | undefined)[] = [];
+  const create = gh.createIssue;
+  gh.createIssue = async (...args) => { types.push(args[3]); return create(...args); };
+  await importBacklog(gh, many(1), 'line[bot]', undefined, 'Task');
+  assert.deepEqual(types, ['Task']);
+});
+
 test('S-FMT-001-3 the issue of a backlog ticket holds its module, uses, read and examples', async () => {
   const { gh, issues } = fakeGitHub();
   await importBacklog(gh, many(1), 'line[bot]');

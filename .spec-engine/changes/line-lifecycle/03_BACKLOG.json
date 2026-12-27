@@ -95,7 +95,7 @@
    "ticket_id": "LSET-002",
    "release": "1 Reviews and rules",
    "title": "Owner: install the GitHub App and the board token",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "owner",
    "depends_on": [],
    "requirements": [
@@ -1035,7 +1035,7 @@
    "ticket_id": "DAT-007",
    "release": "2 From issue to live",
    "title": "Design file of zohelo-data and trial of the review",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "REV-104"

@@ -55,7 +55,7 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 
 **L-3. The ticket format gains three sections:** `Module` (one name from `design.json`), `Uses` (tables, tools, packages, keys) and `Read` (existing files the coder needs to see). Every scenario also gets an `Example`: exact input and exact result. The formal review refuses a scenario without one, and the technical review looks for its result in the scenario's check. `Blocked by` now means merged, not released.
 
-**L-4. Scenario checks are written before the ticket starts**, in `checks/<ticket id>/`, one test per scenario, named with the scenario id. They use the product only from outside (page, HTTP, command, produced file), never its inner code. The technical review runs them on the main branch. Each must run and fail on its assertion; a check that crashes, is skipped or passes already fails the review and goes to the architect at once, because a rework may not touch checks. Checks of tickets not yet merged run nowhere else.
+**L-4. Scenario checks are written before the ticket starts**, in `checks/<ticket id>/`, one test per scenario, named with the scenario id. They use the product only from outside (page, HTTP, command, produced file), never its inner code. The technical review runs them on the main branch. Each must run and fail on its assertion; a check that crashes, is skipped or passes already fails the review and goes to the architect at once, because a rework may not touch checks. Checks of tickets not yet merged run nowhere else. **Changed after trial 3:** a product may keep its checks in its own folders (zohelo-data: `ops/proof`, `portal/app/proof`, `portal/worker/proof`). A file directly in a subfolder there is a scenario check even when the ticket lists it as new: the architect writes it, the coder reads it and may not change it. The check starts with the exact promise of the ticket in words, every sentence of it has a case, and every rule has a second example that the ticket does not give.
 
 **L-18. The reviews run twice, with the same scripts (LFR-017).** First over the whole backlog at the end of design, by one command; then on each ticket when it enters the line. Reason for the first: a fault found there is corrected once by the architect who still knows the design, and costs no rework and no coder tries. Reason for the second: merged tickets change the code. The second costs no tokens.
 - **Scenario checks are written per release, not for the whole backlog before approval.** The owner may still change the backlog, and early checks would be written twice. So the backlog review looks at the examples and the line looks at the checks.
@@ -96,6 +96,15 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 - **Weak point:** at level 3 Claude wrote the checks and may write the code. So the checks may not change in that pull request; a wrong check goes back through the reviews with its ticket.
 
 With the network off, the Antigravity agent cannot install packages, so it may only be able to run part of the tests; the line's own tests decide in any case.
+
+**L-20. What the coder gets and gives back** (trial 3, `trials/by-hand/RESULT.md`). Nothing here depends on the product.
+- The answer has one named place for every file of the ticket. So no file can be forgotten and none can be added.
+- A file up to 8 KB comes back whole. A longer one is shown with line numbers and comes back as edits by line number. Of a long document only the headings and the lines around the names of the ticket's files are sent.
+- **The architect writes the text of a document**, together with the scenario checks. The coder does not get the document. Reason: of 7 answers that passed every test, 3 wrote something untrue there and none explained the change, and no script can see that.
+- A script makes the form before the tests: order and place of imports, unused imports, layout, simplifications ruff knows. No try is spent on it.
+- A failed test tells the coder the line, its text and what to do. A name of a rule alone was not repaired.
+- The three tries of level 1: a first answer, a repair of it, and a fresh start. The fresh start uses the stronger model when its daily limit (20 requests) allows, otherwise the first model again.
+- No separate type checker for Python: it refused right code and found nothing that ruff and the scenario checks had not found.
 
 **L-9. Code rules** (absorbs the proposal in template pull request 11). Each product type gets a template with the rules already switched on:
 

@@ -1,0 +1,44 @@
+# Merges a pull request of this repository when its test is green. A script decides, no AI (owner, 27 Dec 2026).
+# The label `merge when green` says that the pull request is finished; only people with write access can set it.
+# It waits for the owner when it changes LIFECYCLE.md. One that changes a workflow GitHub does not let this token merge.
+name: merge
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  pull_request_target:
+    types: [labeled]
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+concurrency: merge
+jobs:
+  merge:
+    if: github.event_name == 'pull_request_target' && github.event.label.name == 'merge when green' || github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
+      REPO: repos/${{ github.repository }}
+    steps:
+      - run: |
+          set -euo pipefail
+          pr=$(gh api "$REPO/pulls?state=open&per_page=100" | jq -c --arg sha "$HEAD" --arg repo "$GITHUB_REPOSITORY" \
+            '[.[] | select(.head.sha == $sha and .head.repo.full_name == $repo and .base.ref == "main" and (.draft | not)
+              and any(.labels[]; .name == "merge when green"))][0] // empty')
+          [ -n "$pr" ] || { echo "No finished pull request with this version."; exit 0; }
+          number=$(jq -r .number <<<"$pr")
+          wait() { echo "::notice::Pull request $number is not merged: $1"; exit 0; }
+          test=$(gh api "$REPO/commits/$HEAD/check-runs?check_name=test&filter=latest" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions")] | if length > 0 and all(.conclusion == "success") then "green" else "not green" end')
+          [ "$test" = green ] || wait "the test is $test."
+          behind=$(gh api "$REPO/compare/main...$HEAD" --jq .behind_by)
+          [ "$behind" = 0 ] || wait "main has $behind newer changes, so the test did not see them."
+          count=$(gh api "$REPO/pulls/$number" --jq .changed_files)
+          [ "$count" -le 100 ] || wait "it changes more than 100 files."
+          files=$(gh api "$REPO/pulls/$number/files?per_page=100" --jq '.[] | .filename, .previous_filename // empty')
+          if grep -qx 'LIFECYCLE.md' <<<"$files"; then wait "LIFECYCLE.md is the owner's."; fi
+          if grep -q '^\.github/' <<<"$files"; then wait "it changes a workflow, which this token may not merge."; fi
+          gh api -X PUT "$REPO/pulls/$number/merge" -f merge_method=squash -f sha="$HEAD" --jq .message
