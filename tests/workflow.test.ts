@@ -46,7 +46,7 @@ function fakeModel(answers: (object | 429)[]) {
 
 type Server = ReturnType<typeof fakeServer>;
 let run = 0;
-const appOf = (s: Server, stopped = false): App => ({ gh: s.gh, call: s.call, owner: 'o', accounts: { owner: 'rutkala', agents: [] }, login: 'line[bot]', switches: { paused: false, stopped }, run: `https://example.org/run/${++run}` });
+const appOf = (s: Server, stopped = false): App => ({ gh: s.gh, call: s.call, actions: s.call, owner: 'o', accounts: { owner: 'rutkala', agents: [] }, login: 'line[bot]', switches: { paused: false, stopped }, run: `https://example.org/run/${++run}` });
 const checkout = (s: Server, ref: string) => {
   const folder = join(mkdtempSync(join(tmpdir(), 'job-')), 'product');
   execFileSync('git', ['clone', '-q', s.folder, folder]);
@@ -268,7 +268,7 @@ test('S-RUN-101-3 no job that runs product code holds a key', () => {
   const holds = /\$\{\{ secrets\.|\*app\b|\*as-app|\*key/;
   const product = all.filter(([, text]) => runs.test(text)).map(([name]) => name);
   assert.deepEqual(product, ['review', 'tests', 'test']);
-  assert.deepEqual(all.filter(([, text]) => holds.test(text)).map(([name]) => name), ['pick', 'rework', 'try1', 'try2', 'try3', 'try4', 'try5', 'finish', 'gate', 'after-live', 'button', 'code']);
+  assert.deepEqual(all.filter(([, text]) => holds.test(text)).map(([name]) => name), ['pick', 'rework', 'try1', 'try2', 'try3', 'try4', 'try5', 'finish', 'reading', 'gate', 'after-live', 'button', 'code']);
   assert.ok(!all.some(([, text]) => runs.test(text) && holds.test(text)));
   // The gate reads the results by these names.
   const steps = [...jobsOf(readFileSync('.github/workflows/line.yml', 'utf8')).get('tests')!.matchAll(/- name: (\w+)\n.*pr-test (\w+)/g)];

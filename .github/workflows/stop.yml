@@ -1,0 +1,38 @@
+# One button for every product of the organisation. A product calls it from its own line-stop.yml (src/setup.ts).
+name: stop
+on:
+  workflow_call:
+    inputs:
+      line-ref: { required: true, type: string }
+      app-client-id: { required: true, type: string }
+      do: { required: true, type: string }
+    secrets:
+      APP_PRIVATE_KEY: { required: true }
+permissions:
+  contents: read
+jobs:
+  all:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rutkala/spec-engine-template
+          ref: ${{ inputs.line-ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-actions: write
+          permission-contents: read
+      - run: node dist/src/control/stop.js "$DO"
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          DO: ${{ inputs.do }}

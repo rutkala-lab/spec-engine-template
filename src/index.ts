@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { afterLive, changesAt, corrected, failedFile, finish, lookAtPulls, lostLiveCheck, mergeOf, pick, undoTicket, type App, type Merged } from './app.js';
+import { updateBoard } from './board.js';
 import { productCommand, TESTS, type TestName } from './check.js';
 import { loadConfig } from './config.js';
 import { switchesFrom } from './control/pause.js';
@@ -11,6 +12,7 @@ import { checkLive, deploys, deployState, pageFaults } from './live/check.js';
 import { net } from './model.js';
 import { notifyOwner } from './notify.js';
 import { openProduct } from './product.js';
+import { reading } from './reading.js';
 import { applyStep, codeStep, pullTests, review, reworkStep, testStep, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
 
@@ -106,7 +108,7 @@ export async function main([command = '', arg]: string[]) {
   const login = need('APP_LOGIN');
   const accounts = loadAccounts(readFileSync(need('LINE_ACCOUNTS'), 'utf8'));
   const app: App = {
-    gh, login, accounts, call: restCall(repository, need('APP_TOKEN')), owner: repository.split('/')[0]!, switches: switchesFrom(process.env),
+    gh, login, accounts, call: restCall(repository, need('APP_TOKEN')), actions: restCall(repository, process.env['GITHUB_TOKEN'] ?? ''), owner: repository.split('/')[0]!, switches: switchesFrom(process.env),
     run: `https://github.com/${repository}/actions/runs/${process.env['GITHUB_RUN_ID'] ?? ''}`,
   };
 
@@ -122,13 +124,18 @@ export async function main([command = '', arg]: string[]) {
     console.log(start ? `#${start.issue}: ${start.title}` : 'nothing to start');
   } else if (command === 'finish') {
     await finish(app, readStart(), Number(arg));
+    await updateBoard(app, repository);
   } else if (command === 'pulls') {
     let merged = await lookAtPulls(app, (head) => (process.env['HEAD_SHA'] === head ? failedFile(FAILED)() : undefined));
     merged ??= process.env['GITHUB_EVENT_NAME'] === 'schedule' ? await lostLiveCheck(app) : undefined;
     if (merged) save('work/merged.json', JSON.stringify(merged));
+    if (merged || process.env['GITHUB_EVENT_NAME'] === 'schedule') await updateBoard(app, repository);
     output(`merge=${merged?.merge ?? ''}`);
   } else if (command === 'after-live') {
     await afterLive(app, JSON.parse(readFileSync('work/merged.json', 'utf8')) as Merged, existsSync('work/faults.json') ? (JSON.parse(readFileSync('work/faults.json', 'utf8')) as string[]) : []);
+    await updateBoard(app, repository);
+  } else if (command === 'reading') {
+    console.log(await reading(app, Number(arg), net(need('GEMINI_API_KEY'))));
   } else if (command === 'undo') {
     await undoTicket(app, await gh.getIssue(Number(arg)), await mergeOf(app, Number(arg)), 'The owner pressed undo.', false);
   } else if (command === 'corrected') {
@@ -139,7 +146,7 @@ export async function main([command = '', arg]: string[]) {
     output(`created=${result.created.length}`);
     output(`remaining=${result.remaining.length}`);
   } else {
-    throw new Error('usage: intake <issue> | pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | undo <issue> | corrected <issue> | import <backlog.json>');
+    throw new Error('usage: intake <issue> | pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | reading <pull request> | undo <issue> | corrected <issue> | import <backlog.json>');
   }
 }
 

@@ -58,6 +58,8 @@ export interface Counters {
   corrections: number;
   /** declines by the owner, nothing else */
   rejections: number;
+  /** tokens used at each level of coder; the rest of `tokens` went to reworks */
+  levelTokens?: Partial<Record<Level, number>>;
   /** links to every start of the line for this ticket */
   runs?: string[];
   startedAt?: string;

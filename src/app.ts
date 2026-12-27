@@ -27,6 +27,8 @@ import type { Accounts } from './trust.js';
 export interface App {
   gh: GitHub;
   call: Call;
+  /** starts and repeats runs, with the run's own token, so the app needs no further right */
+  actions: Call;
   /** the organisation or person the product belongs to */
   owner: string;
   accounts: Accounts;
@@ -58,7 +60,7 @@ async function settings(a: App, ref: string): Promise<{ config: Config; design: 
 }
 
 const mainHead = async (call: Call) => (await call<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
-const again = (a: App, ticket = '') => a.call('POST', '/actions/workflows/line.yml/dispatches', { ref: 'main', inputs: { ticket } });
+const again = (a: App, ticket = '') => a.actions('POST', '/actions/workflows/line.yml/dispatches', { ref: 'main', inputs: { ticket } });
 
 /** Moves the ticket and says so in its one comment; the owner is told where a state needs him. */
 async function to(a: App, issue: Issue, state: State, change: (c: Counters) => Counters = (c) => c): Promise<void> {
@@ -287,7 +289,7 @@ export async function lookAtPulls(a: App, failedText: (head: string) => string |
     if (job?.conclusion === 'failure' && ![...steps.values()].includes('failure') && run!.status === 'completed' && run!.run_attempt < 3) {
       // Something around the tests broke, such as a download. That says nothing about the change, so it is tested again.
       console.log(`#${p.number}: the tests did not run to their end`);
-      if (!a.switches.stopped) await a.call('POST', `/actions/runs/${run!.id}/rerun-failed-jobs`);
+      if (!a.switches.stopped) await a.actions('POST', `/actions/runs/${run!.id}/rerun-failed-jobs`);
       continue;
     }
     const verdict = gate({ tests: steps, checks: { wanted, found: checks.found }, behind, reasons, owner: word, stopped: a.switches.stopped });

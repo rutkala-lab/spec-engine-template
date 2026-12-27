@@ -56,13 +56,14 @@ jobs:
           permission-contents: write
           permission-issues: write
           permission-pull-requests: write
-          permission-actions: write
+          permission-actions: read
           permission-checks: read
       - id: pick
         run: node .line/dist/src/index.js pick "$TICKET"
         env: &as-app
           APP_TOKEN: ${{ steps.app.outputs.token }}
           APP_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          GITHUB_TOKEN: ${{ github.token }}
           TICKET: ${{ inputs.ticket }}
       - if: steps.pick.outputs.ticket != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -158,8 +159,9 @@ jobs:
     secrets: *key
   finish:
     needs: [pick, review, rework, try1, try2, try3, try4, try5]
-    if: always() && needs.pick.outputs.ticket != ''
+    if: ${{ !cancelled() && needs.pick.outputs.ticket != '' }}
     runs-on: ubuntu-24.04
+    permissions: { contents: read, actions: write } # starts the next run
     timeout-minutes: 10
     steps:
       - *line
@@ -176,6 +178,7 @@ jobs:
         env:
           APP_TOKEN: ${{ steps.app.outputs.token }}
           APP_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          GITHUB_TOKEN: ${{ github.token }}
           NUMBER: ${{ needs.pick.outputs.ticket }}
 
   # ---- B. Tests of the pull request ----
@@ -242,11 +245,32 @@ jobs:
           path: work/failed.txt
           if-no-files-found: ignore
 
+  # A free model reads the first twenty tickets and writes one comment. The gate does not wait for it (design, L-10).
+  reading:
+    needs: tests
+    if: github.event_name == 'pull_request' && needs.tests.result == 'success'
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *line
+      - *node
+      - *build
+      - *app
+      - run: node .line/dist/src/index.js reading "$PULL"
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          APP_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          GITHUB_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PULL: ${{ github.event.pull_request.number }}
+
   # ---- C. Merge, live check, undo ----
   gate:
     needs: tests
-    if: always() && (github.event_name != 'workflow_dispatch') && (github.event_name != 'pull_request' || needs.tests.result != 'skipped')
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch') && (github.event_name != 'pull_request' || needs.tests.result != 'skipped') }}
     runs-on: ubuntu-24.04
+    permissions: { contents: read, actions: write } # starts the next run
     timeout-minutes: 10
     concurrency:
       group: line-gate
@@ -269,6 +293,7 @@ jobs:
         env:
           APP_TOKEN: ${{ steps.app.outputs.token }}
           APP_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          GITHUB_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       - if: steps.pulls.outputs.merge != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -277,7 +302,7 @@ jobs:
           path: work/merged.json
   live:
     needs: gate
-    if: always() && needs.gate.outputs.merge != ''
+    if: ${{ !cancelled() && needs.gate.outputs.merge != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -300,8 +325,9 @@ jobs:
           if-no-files-found: ignore
   after-live:
     needs: [gate, live]
-    if: always() && needs.gate.outputs.merge != ''
+    if: ${{ !cancelled() && needs.gate.outputs.merge != '' }}
     runs-on: ubuntu-24.04
+    permissions: { contents: read, actions: write } # starts the next run
     timeout-minutes: 10
     steps:
       - *line
@@ -323,6 +349,7 @@ jobs:
   button:
     if: github.event_name == 'workflow_dispatch' && inputs.do != 'start'
     runs-on: ubuntu-24.04
+    permissions: { contents: read, actions: write } # starts the next run
     timeout-minutes: 10
     steps:
       - *line
@@ -333,5 +360,6 @@ jobs:
         env:
           APP_TOKEN: ${{ steps.app.outputs.token }}
           APP_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          GITHUB_TOKEN: ${{ github.token }}
           TICKET: ${{ inputs.ticket }}
           DO: ${{ inputs.do }}

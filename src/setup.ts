@@ -90,7 +90,7 @@ ${workflows.length ? `  workflow_run:
   issues: read
   pull-requests: read
   checks: read
-  actions: read
+  actions: write
 # One start at a time. GitHub keeps only the newest waiting one, and any start goes on with the ticket in work.
 concurrency:
   group: line-\${{ github.event_name == 'schedule' && 'start' || github.event_name == 'workflow_dispatch' && inputs.do || github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
@@ -107,6 +107,33 @@ jobs:
     secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
       GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
+`;
+}
+
+/** The button that stops or restarts the line in every repository of the organisation at once. */
+export function stopWorkflow(version: string): string {
+  if (!/^[0-9a-f]{40}$/.test(version)) throw new Error(`the version of the line is a full commit, not "${version}"`);
+  return `# Written by the setup of the assembly line (src/setup.ts there).
+name: line stop
+on:
+  workflow_dispatch:
+    inputs:
+      do:
+        description: For every repository at once
+        type: choice
+        options: [stop, restart]
+        default: stop
+permissions:
+  contents: read
+jobs:
+  all:
+    uses: rutkala/spec-engine-template/.github/workflows/stop.yml@${version}
+    with:
+      line-ref: ${version}
+      app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
+      do: \${{ inputs.do }}
+    secrets:
+      APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
 `;
 }
 
@@ -127,6 +154,7 @@ async function main([folder = '', name = '', version = '']: string[]): Promise<v
   const { pullRequest } = loadConfig(read('.assembly/config.json')!);
   const python = read('.python-version')?.trim();
   writeFileSync(file, lineWorkflow(version, pullRequest?.workflows, python));
+  writeFileSync(join(folder, '.github/workflows/line-stop.yml'), stopWorkflow(version));
   console.log(`allowed: ${file} names ${version}`);
 }
 
