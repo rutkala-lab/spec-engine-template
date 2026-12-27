@@ -30,7 +30,7 @@ export interface Config {
     labels: string[];
     /** names of the checks of the product that must be green before a merge */
     checks: string[];
-    /** names of the workflows those checks belong to: the line looks again when one of them ends */
+    /** names of the workflows those checks belong to, and of one that runs by a dependable clock: the line looks again when one of them ends */
     workflows: string[];
   };
   live?: {

@@ -69,9 +69,10 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 **L-27. Issues without code wait** (DAT-005 moves to release 6). None of the 289 issues of zohelo-data is one; the nine known before belonged to the other two products.
 
 **L-28. Many issues at once** (LFR-019). `atOnce` in the product's settings says how many are in work together, 1 to 20; without it, one.
-- **One start hands out the work, and every issue gets a run of its own.** The first only marks the free issues and orders their runs, so it is short and never waits for one of them. It runs every hour and after every merge. A run is limited to one at a time for each issue.
+- **One start hands out the work, and every issue gets a run of its own.** The first only marks the free issues and orders their runs, so it is short and never waits for one of them. It runs after every merge, when an issue goes to the architect, and by a clock. A run is limited to one at a time for each issue.
 - **Free means:** every blocker is merged, no issue in work, waiting for the owner, waiting for the free limit or in its live check changes one of the same files, and a place is free. The issue with the longest row of others behind it goes first. Reason: the longest row decides the end. By script over the three backlogs of 27 December: 290, 251 and 182 issues need at least 27, 14 and 20 rounds; with ten places 30, 30 and 21.
 - **A start counts as lost** when the issue is marked as in work, its last run has ended, nothing changed on it for 15 minutes, and it has no pull request in tests.
+- **The clock is not GitHub's schedule.** Counted on 27 December: the hourly run of zohelo-data never came in six hours, and a schedule for every half hour came five times in a day. So the line also looks again when a workflow ends that the settings name. In zohelo-data that is `Pipeline`, which the product's own clock starts every half hour.
 - **Merges stay one after the other, each tested with the newest main branch.** Only the oldest finished pull request takes in the main branch, because each merge makes all others old again. Next step, when this is the slowest station: GitHub's merge queue, which tests several together.
 - **The owner's word stays good** when a pull request only takes in the main branch after it. Otherwise he would be asked again after every merge.
 

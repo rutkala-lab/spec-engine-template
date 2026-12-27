@@ -60,7 +60,7 @@ async function settings(a: App, ref: string): Promise<{ config: Config; design: 
 }
 
 const mainHead = async (call: Call) => (await call<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
-const again = (a: App, ticket = '') => a.actions('POST', '/actions/workflows/line.yml/dispatches', { ref: 'main', inputs: { ticket } });
+export const again = (a: App, ticket = '') => a.actions('POST', '/actions/workflows/line.yml/dispatches', { ref: 'main', inputs: { ticket } });
 
 /** Moves the ticket and says so in its one comment; the owner is told where a state needs him. */
 async function to(a: App, issue: Issue, state: State, change: (c: Counters) => Counters = (c) => c): Promise<void> {
@@ -186,8 +186,9 @@ export async function finish(a: App, s: Start | undefined, number: number): Prom
     const tried = s.failures.map((f) => ({ ...f, files: new Map(f.files) }));
     await a.gh.addComment(number, `**For the architect**\n${why.map((w) => `- ${w}`).join('\n')}${tried.length ? `\n\n${handover(tried)}` : ''}`.slice(0, 60_000));
     await to(a, issue, 'for-architect', keep);
+    await again(a); // its place is free
   };
-  if (s.result === 'waiting-quota') return to(a, issue, 'waiting-quota', keep);
+  if (s.result === 'waiting-quota') return to(a, issue, 'waiting-quota', keep); // not a word to the others: they use the same limit
   if (s.result === 'for-architect') return architect(s.why);
   if (s.result === 'reworked') {
     await a.gh.setBody(number, s.body);
