@@ -338,8 +338,10 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
     const before = git(repo, 'rev-parse', 'HEAD');
     const commit = commitIssue(repo, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: movedOf(s, ticket) });
     if (passed(s)) {
-      // What a script divided by the architect's plan holds no line of a model.
-      const mine = s.divided ? [] : await architects(a, repo, commit);
+      // What a script divided by the architect's plan holds no line of a model, nor do files that are Claude's to the letter.
+      const at = (ref: string, f: string) => (git(repo, 'ls-tree', ref, '--', f) ? git(repo, 'show', `${ref}:${f}`) : undefined);
+      const claudes = s.solved && [...s.files].every(([f, text]) => text.trimEnd() === at(b.base, `${solvedOf(ticket.task ?? '?')}/${f}`)?.trimEnd());
+      const mine = s.divided || claudes ? [] : await architects(a, repo, commit);
       if (!mine.length) {
         written.push(s.issue);
         continue;
