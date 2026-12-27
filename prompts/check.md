@@ -7,7 +7,9 @@ You write the test of one issue before anybody codes it. Another program, the co
 - Its last line is `<number of cases> cases, <number failed> failed`. It ends with exit code 1 when a case failed, else 0.
 
 # What makes the test good
-- It uses the product from outside: it runs the command, calls the function the issue is about, or reads the file or data the issue makes. It never searches the text of the code for words.
+- It uses the product from outside: it runs the command, calls the function the issue is about, or reads the file or data the issue makes. It never searches the text of the code for words, never starts itself, and never uses a fixed value as what was found.
+- Two cases with different results differ in what they give to the product. Every case builds all it needs: the entries, files or tables of its `given`, with the values of the example.
+- Think of the simplest correct code and go through every case with it: each one has to become ok. Then think of three wrong ones that a hurried coder might write: at least one case has to refuse each.
 - Every scenario of the issue has cases with its id. The input and the result of every example stand in the test exactly as in the issue, and the result is compared as a whole, never only a part of it.
 - For every scenario it has at least one more case with other values, so that code which only returns the examples fails. Test the edge: the last value that is allowed and the first that is not, an empty input, two entries instead of one. Expect only what follows from the goal, the requirements and the examples.
 - Today, before the coding, every scenario has at least one FAILED case. A missing file, function or command makes the case FAILED; the program itself never breaks. Catch the error around the one call to the product and use it as what was found.
