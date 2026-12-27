@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { BacklogTicket } from '../src/import.js';
+import { linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
+
+const ticket = (id: string, files: string[], after: string[] = [], read: string[] = []): BacklogTicket => ({
+  ticket_id: id, title: id, objective: id, release: 1, module: 'm', feature: 'f', uses: [], read, requirements: [], depends_on: after, target_files: files, new_files: [], started_by: [], remove: [], divide: [], acceptance_criteria_gherkin: [],
+});
+const facts = (over: Partial<PlanFacts> = {}): PlanFacts => ({ done: new Set(), first: [], agreed: () => false, ...over });
+const rounds = (tickets: BacklogTicket[], over?: Partial<PlanFacts>) => planOf(tickets, facts(over)).rounds.map((r) => [r.write.join(' '), r.merge.join(' ')]);
+
+test('S-PLN-101-1 tickets without a common file are written together, and go live together in their order', () => {
+  assert.deepEqual(rounds([ticket('A', ['a']), ticket('B', ['b'], ['A']), ticket('C', ['c'], ['B'])]), [['A B C', 'A B C']]);
+});
+
+test('S-PLN-101-2 the same file is changed one after the other, with or without a link', () => {
+  assert.deepEqual(rounds([ticket('A', ['x']), ticket('B', ['x'], ['A'])]), [['A', 'A'], ['B', 'B']]);
+  assert.deepEqual(rounds([ticket('A', ['x']), ticket('B', ['x'])]), [['A', 'A'], ['B', 'B']]);
+});
+
+test('S-PLN-101-3 a file another ticket makes is waited for until its names are agreed', () => {
+  const two = [ticket('A', ['a']), ticket('B', ['b'], ['A'], ['a'])];
+  assert.deepEqual(rounds(two), [['A', 'A'], ['B', 'B']]);
+  assert.deepEqual(rounds(two, { agreed: (p) => p === 'a' }), [['A B', 'A B']]);
+});
+
+test('S-PLN-101-4 a finished ticket waits with the merge for one that is not written yet', () => {
+  // C needs B to be live, and B has to wait for A, which changes the same file.
+  assert.deepEqual(rounds([ticket('A', ['x']), ticket('B', ['x'], ['A']), ticket('C', ['c'], ['B'])]), [['A C', 'A'], ['B', 'B C']]);
+});
+
+test('S-PLN-101-5 what was written on top of a waiting change goes live with it, even in a ring', () => {
+  // X waits for A; Z changes the file of X without a link; A waits for Z and changes the file of Z: only all together.
+  const plan = rounds([ticket('X', ['x'], ['A']), ticket('Z', ['x', 'z']), ticket('A', ['z', 'a'], ['Z'])]);
+  assert.deepEqual(plan.flatMap((r) => r[0]!.split(' ')).sort(), ['A', 'X', 'Z']);
+  assert.deepEqual(plan.flatMap((r) => r[1]!.split(' ').filter(Boolean)).sort(), ['A', 'X', 'Z']);
+});
+
+test('S-PLN-101-6 the store of the tests goes first, live tickets are left out', () => {
+  const all = [ticket('S', ['s']), ticket('A', ['a'], ['S']), ticket('OLD', ['o']), ticket('B', ['b'], ['OLD'])];
+  assert.deepEqual(rounds(all, { first: ['S'], done: new Set(['OLD']) }), [['S B', 'S B'], ['A', 'A']]);
+  assert.deepEqual(linksOf(all, facts({ first: ['S'] })).map((l) => l.kind), ['first', 'order']);
+});
+
+test('S-PLN-101-7 a ring of tickets and an unknown one are refused', () => {
+  assert.throws(() => planOf([ticket('A', ['a'], ['B']), ticket('B', ['b'], ['A'])], facts()), /wait for each other: A, B, A/);
+  assert.throws(() => planOf([ticket('A', ['a'], ['Q'])], facts()), /A waits for Q/);
+});
+
+test('S-PLN-101-8 the plan is told in one table', () => {
+  const text = renderPlan(planOf([ticket('A', ['x']), ticket('B', ['x'], ['A']), ticket('C', ['c'], ['A'])], facts()));
+  assert.match(text, /^3 issues in 2 rounds\n/);
+  assert.match(text, /\| 1 \| 2 \| 2 \|\n\| 2 \| 1 \| 1 \|/);
+  assert.match(text, /1 fix only the order of going live, 0 wait for the names in a file, 1 change the same file/);
+});

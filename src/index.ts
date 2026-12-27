@@ -6,7 +6,8 @@ import { productCommand, TESTS, type TestName } from './check.js';
 import { loadConfig } from './config.js';
 import { switchesFrom } from './control/pause.js';
 import { restCall, restGitHub } from './github.js';
-import { importBacklog, type BacklogTicket } from './import.js';
+import { doneTickets, importBacklog, type BacklogTicket } from './import.js';
+import { agreedOf, planOf, renderPlan } from './plan.js';
 import { intake } from './intake.js';
 import { checkLive, deploys, deployState, pageFaults } from './live/check.js';
 import { net } from './model.js';
@@ -113,7 +114,13 @@ export async function main([command = '', arg]: string[]) {
     run: `https://github.com/${repository}/actions/runs/${process.env['GITHUB_RUN_ID'] ?? ''}`,
   };
 
-  if (command === 'intake') {
+  if (command === 'plan') {
+    const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
+    const backlog = JSON.parse(readFileSync(arg!, 'utf8')) as { tickets: BacklogTicket[] };
+    const plan = planOf(backlog.tickets, { done: await doneTickets(gh, login), first: config.first ?? [], agreed: (path) => existsSync(agreedOf(path)) });
+    save('work/plan.json', `${JSON.stringify(plan, null, 1)}\n`);
+    console.log(renderPlan(plan));
+  } else if (command === 'intake') {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
     const to = await intake(gh, Number(arg), config, accounts);
     output(`state=${to ?? 'unchanged'}`);
@@ -152,7 +159,7 @@ export async function main([command = '', arg]: string[]) {
     output(`created=${result.created.length}`);
     output(`remaining=${result.remaining.length}`);
   } else {
-    throw new Error('usage: intake <issue> | pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | reading <pull request> | undo <issue> | corrected <issue> | import <backlog.json>');
+    throw new Error('usage: intake <issue> | pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | reading <pull request> | undo <issue> | corrected <issue> | import <backlog.json> | plan <backlog.json>');
   }
 }
 

@@ -81,6 +81,15 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 - The type check runs already after each answer of the model (`commands.typecheck`), so it learns about the fault before a pull request exists. The command finds the changed files in `CHANGED_FILES`, so that a product of several parts checks only the part that changed.
 - The architect names under `Read` the file that declares the types a coder needs. The model had guessed two fields that do not exist.
 
+**L-30. The plan of a backlog, and one run for it** (LFR-020). The plan: `src/plan.ts`, command `plan <backlog.json>`. The workflow is not built yet.
+- **"Blocked by" says what must be live first, not what must be written first.** A script sorts every link by the files of both issues: they change the same file; one reads a file the other makes; the other makes what every test needs (`first` in the settings); or nothing in common. Only the first three hold the writing up. Counted on 27 December over the 635 links between the open issues of zohelo-data: 108, 74, 19 and 434.
+- **Agreed names.** A file that one issue makes and others read is described once in `.assembly/agreed/<its path>`: names, columns, types. From then on nobody waits for it.
+- **A round builds on everything written before it, not only on what is live.** Finished issues collect on one branch of the run. Reason: an issue may wait long for its turn to go live, and the next change of the same file would wait with it. With "live" as the base the three backlogs never come to an end by script.
+- **At the end of a round the largest complete group goes live:** every issue in it finds all it needs live or in the same group. It is tested as a group, because it goes live as one.
+- **By script:** zohelo-data 8 rounds (12 without agreed names, 27 when every link holds the writing up), zohelo-bi 11 (11, 14), zohelo.com 9 (17, 20).
+- **A job works on several issues**, as a worker of a database works on many rows. Reason: GitHub allows 256 jobs of a matrix in one run. The run may take 35 days and can be started again 50 times; both are GitHub's documented limits.
+- **Weak points:** that two issues without a common file can be written apart is read from the backlog, not proven; the group test finds where it is wrong. A run keeps the workflow it began with, so after a repair of the line a new run is planned from the issues that are still open.
+
 ## 4. Reviews by script (LFR-002, LFR-003)
 **L-2. The approved design is also machine-readable.** Gate 2 of every product ends with `.assembly/design.json`: its modules (name, folders, which modules it may import), the tools and packages allowed, the names of keys, the tables and data formats. The architectural review compares the ticket with it. Reason: a script cannot compare a ticket with prose.
 
@@ -243,6 +252,7 @@ In this order, each by hand and thrown away. Nothing that depends on a trial is 
 | LFR-017 | L-18 |
 | LFR-018 | L-20, L-21 |
 | LFR-019 | L-28 |
+| LFR-020 | L-30 |
 | LFR-007 | L-7, L-9 |
 | LFR-008 | L-11, section 3 |
 | LFR-009 | L-14 |

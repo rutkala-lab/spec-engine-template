@@ -8,6 +8,7 @@ export interface Issue {
   labels: string[];
   createdAt: string;
   updatedAt?: string;
+  closed?: boolean;
 }
 
 /** The only GitHub calls the line needs so far. */
@@ -33,9 +34,9 @@ export class RateLimited extends Error {
   }
 }
 
-interface RawIssue { number: number; title: string; body: string | null; user: { login: string }; labels: { name: string }[]; created_at: string; updated_at: string; pull_request?: unknown }
+interface RawIssue { number: number; title: string; body: string | null; user: { login: string }; labels: { name: string }[]; created_at: string; updated_at: string; state?: string; pull_request?: unknown }
 
-const toIssue = (r: RawIssue): Issue => ({ number: r.number, title: r.title, body: r.body ?? '', author: r.user.login, labels: r.labels.map((l) => l.name), createdAt: r.created_at, updatedAt: r.updated_at });
+const toIssue = (r: RawIssue): Issue => ({ number: r.number, title: r.title, body: r.body ?? '', author: r.user.login, labels: r.labels.map((l) => l.name), createdAt: r.created_at, updatedAt: r.updated_at, closed: r.state === 'closed' });
 
 /** Any call to the repository; `path` starts after `/repos/<owner>/<name>`. */
 export type Call = <T>(method: string, path: string, body?: unknown) => Promise<T>;
