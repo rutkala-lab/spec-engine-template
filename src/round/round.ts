@@ -148,7 +148,7 @@ const AGENT_MINUTES = 20;
  * One try for every issue that still needs one. Holds the model's key and runs nothing. A used up free limit ends the try
  * for the issues of that level only: what the others finish goes on to the live product.
  */
-export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000, now: () => number = Date.now): Promise<{ batch: Batch; quota: boolean }> {
+export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000, last = true, now: () => number = Date.now): Promise<{ batch: Batch; quota: boolean }> {
   const used = new Set<number>();
   const end = now() + HOURS * 3_600_000;
   let asked = 0;
@@ -176,10 +176,13 @@ export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000
       starts[next.i] = done;
     }
   };
-  // Google's agent uses so much of the limit of a minute that only one works at a time, and it must not hold up the others.
+  // Google's agent uses so much of the limit of a minute that only one works at a time, for minutes on each issue. So it
+  // waits until the quick models have nothing more to do in this round, or until the last try. It must not hold up the others.
   const quick = open.filter(({ s }) => s.counters.level === 1);
   const agent = open.filter(({ s }) => s.counters.level !== 1);
-  await Promise.all([worker(quick), worker(quick), worker(quick), worker(quick), worker(agent, now() + AGENT_MINUTES * 60_000)]);
+  await Promise.all([worker(quick), worker(quick), worker(quick), worker(quick)]);
+  const more = starts.some((s) => s.counters.level === 1 && s.result === 'reviewed' && s.answer);
+  if (last || !more) await worker(agent, now() + AGENT_MINUTES * 60_000);
   return { batch: { ...b, starts }, quota: used.size > 0 };
 }
 
