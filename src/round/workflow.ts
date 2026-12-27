@@ -46,6 +46,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write # the step to the live product starts the product's own runs around a change of stored tables
 concurrency:
   group: line-build
   cancel-in-progress: false
