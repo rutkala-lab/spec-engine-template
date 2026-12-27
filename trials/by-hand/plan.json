@@ -16,20 +16,40 @@
   ],
   "cases": [
     {
-      "name": "level 1, excerpt, edits by text",
-      "model": "gemini-3.5-flash-lite",
-      "thinking": "low",
-      "way": "edits",
-      "excerpt": true,
-      "times": 6
-    },
-    {
-      "name": "level 1, excerpt, edits by line number",
+      "name": "try 2 after answer 01",
       "model": "gemini-3.5-flash-lite",
       "thinking": "low",
       "way": "lines",
       "excerpt": true,
-      "times": 6
+      "start": "t2-01",
+      "times": 3
+    },
+    {
+      "name": "try 2 after answer 05",
+      "model": "gemini-3.5-flash-lite",
+      "thinking": "low",
+      "way": "lines",
+      "excerpt": true,
+      "start": "t2-05",
+      "times": 3
+    },
+    {
+      "name": "try 2 after answer 09",
+      "model": "gemini-3.5-flash-lite",
+      "thinking": "low",
+      "way": "lines",
+      "excerpt": true,
+      "start": "t2-09",
+      "times": 3
+    },
+    {
+      "name": "try 2 after answer 11",
+      "model": "gemini-3.5-flash-lite",
+      "thinking": "low",
+      "way": "lines",
+      "excerpt": true,
+      "start": "t2-11",
+      "times": 3
     }
   ]
 }

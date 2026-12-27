@@ -1,8 +1,8 @@
 /** TRY-003: asks a model to code one real issue, n times, and prints every answer. It never runs the code it receives. */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-interface Case { name: string; model: string; thinking: string; way: 'whole' | 'edits' | 'lines'; excerpt?: boolean; times: number; repair?: string }
+interface Case { name: string; model: string; thinking: string; way: 'whole' | 'edits' | 'lines'; excerpt?: boolean; times: number; start?: string }
 interface Plan { repository: string; commit: string; issue: string; change: string[]; create: string[]; read: string[]; cases: Case[] }
 interface Raw { usage?: Record<string, number>; steps?: { type?: string; content?: { text?: string }[] }[] }
 
@@ -26,7 +26,7 @@ function show([path, body]: [string, string], c: Case): string {
   const near = lines.map((l) => names.some((n) => l.includes(n)));
   const cut = c.excerpt === true && path.endsWith('.md') && body.length > 8000;
   const kept = lines.map((l, i) => !cut || i < 8 || l.startsWith('#') || near.slice(Math.max(0, i - 2), i + 3).some(Boolean));
-  const numbered = c.way === 'lines' && plan.change.includes(path);
+  const numbered = c.way === 'lines' && (plan.change.includes(path) || (c.start !== undefined && plan.create.includes(path)));
   const out = lines.flatMap((l, i) => (kept[i] ? [numbered ? `${i + 1}| ${l}` : l] : kept[i - 1] ? ['[lines left out]'] : []));
   return `--- ${path}\n${out.join('\n')}`;
 }
@@ -40,13 +40,13 @@ const schemas = {
 };
 const ways = {
   whole: `Return the whole content of every file you change or create in \`files\`. Allowed paths: ${[...plan.change, ...plan.create].join(', ')}.`,
-  lines: `Return new files whole in \`files\`; allowed paths: ${plan.create.join(', ')}. Change an existing file only by \`edits\`; allowed paths: ${plan.change.join(', ')}. The number before \`|\` is the number of the line and is not part of the file. An edit replaces the lines \`first\` to \`last\` by \`replace\`. To insert without replacing, give \`last\` one less than \`first\`; the text then stands before line \`first\`. All numbers are those of the file as shown.`,
+  lines: `Return new files whole in \`files\`; allowed paths: ${plan.create.join(', ')}. Change an existing file only by \`edits\`; allowed paths: ${plan.change.join(', ')}, and a new file once it exists. The number before \`|\` is the number of the line and is not part of the file. An edit replaces the lines \`first\` to \`last\` by \`replace\`. To insert without replacing, give \`last\` one less than \`first\`; the text then stands before line \`first\`. All numbers are those of the file as shown.`,
   edits: `Return new files whole in \`files\`; allowed paths: ${plan.create.join(', ')}. Change an existing file only by \`edits\`; allowed paths: ${plan.change.join(', ')}. \`find\` is text copied exactly from the file, long enough to occur there once, and \`replace\` is what stands there afterwards.`,
 };
 
 async function attempt(c: Case, input: string, name: string, out: string): Promise<void> {
   const from = Date.now();
-  const result: Record<string, unknown> = { name: c.name, way: c.way, busy: 0 };
+  const result: Record<string, unknown> = { name: c.name, way: c.way, start: c.start, busy: 0 };
   try {
     const ask = () => fetch(`${BASE}/interactions`, {
       method: 'POST',
@@ -79,8 +79,12 @@ const files = await Promise.all([...plan.change, ...plan.read].map(source));
 const waiting: Promise<void>[] = [];
 let n = 0;
 for (const c of plan.cases) {
-  const again = c.repair ? `\n\n# Your last answer and the checks it failed\n${here(c.repair)}\nCorrect it.` : '';
-  const input = `${here('context.md')}\n\n# Issue\n\n${here(plan.issue)}\n\n# Files\n${files.map((f) => show(f, c)).join('\n')}\n\n${ways[c.way]} If the issue cannot be done, return no files and say why in cannotDo; otherwise cannotDo is empty.${again}`;
+  // A repair starts from the files as the last try left them, not from the state before it.
+  const last = (path: string) => join('tries', c.start ?? '', 'files', path);
+  const given = files.map(([p, body]): [string, string] => [p, c.start && existsSync(join(HERE, last(p))) ? here(last(p)) : body]);
+  if (c.start) given.splice(plan.change.length, 0, ...plan.create.filter((p) => existsSync(join(HERE, last(p)))).map((p): [string, string] => [p, here(last(p))]));
+  const again = c.start ? `\n\n# What to correct\nThe files above hold your last try. It failed these tests:\n\n${here(join('tries', c.start, 'failure.txt'))}\nCorrect it. Return only what has to change.` : '';
+  const input = `${here('context.md')}\n\n# Issue\n\n${here(plan.issue)}\n\n# Files\n${given.map((f) => show(f, c)).join('\n')}\n\n${ways[c.way]} If the issue cannot be done, return no files and say why in cannotDo; otherwise cannotDo is empty.${again}`;
   for (let i = 0; i < c.times; i++) {
     waiting.push(attempt(c, input, String(++n).padStart(2, '0'), out));
     await new Promise((r) => setTimeout(r, GAP));

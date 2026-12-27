@@ -1,0 +1,9 @@
+[rules of the product]
+ingestion/common/register.py: E402 Module level import not at top of file
+[rules of the line]
+ingestion/common/register.py: PLC0415 `import` should be at the top-level of a file
+[scenarios]
+FAILED S-SRC-001-2 both values are given to the state
+  expected (0, ['PLS-001 {"releases":"monthly","silence":45}'])
+  found    (0, ["PLS-001 {'releases':'monthly','silence':45}"])
+7 cases, 1 failed

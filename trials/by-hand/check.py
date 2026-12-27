@@ -9,6 +9,7 @@ from collections import Counter
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 
@@ -30,7 +31,7 @@ def put(folder: Path, answer: dict) -> str:
     below: dict[str, int] = {}
     for edit in by_line:  # from the end of the file, so that the numbers stay true
         path = edit["path"]
-        if path not in PLAN["change"]:
+        if path not in PLAN["change"] + PLAN["create"]:
             return f"file outside the issue: {path}"
         lines = (texts.get(path) or (folder / path).read_text(encoding="utf-8")).split("\n")
         if not 1 <= edit["first"] <= len(lines) + 1 or not edit["first"] - 1 <= edit["last"] < below.get(path, 10**9):
@@ -99,6 +100,8 @@ def main() -> int:
         result = json.loads(file.read_text(encoding="utf-8"))
         run(product, "git", "reset", "-q", "--hard")
         run(product, "git", "clean", "-qfd")
+        if result.get("start"):
+            shutil.copytree(Path(__file__).parent / "tries" / result["start"] / "files", product, dirs_exist_ok=True)
         fault = result.get("error") or put(product, result["answer"])
         found = [("answer", False, fault)] if fault else tests(product)
         failed = [name for name, ok, _ in found if not ok]

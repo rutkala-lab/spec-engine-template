@@ -1,0 +1,12 @@
+[every named file changed]
+docs/source-registration.md
+[rules of the product]
+ingestion/common/register.py: invalid-syntax: Expected `,`, found `{`
+ingestion/common/register.py: invalid-syntax: Expected `,`, found string
+[rules of the line]
+ingestion/common/register.py: invalid-syntax: Expected `,`, found `{`
+ingestion/common/register.py: invalid-syntax: Expected `,`, found string
+[types]
+ingestion/common/register.py: error: Invalid syntax. Perhaps you forgot a comma?  [syntax]
+[scenarios]
+none ran, the code does not start
