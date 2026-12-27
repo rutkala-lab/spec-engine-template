@@ -13,7 +13,7 @@ import { agreedOf } from './plan.js';
 import { filesFor, git, listOf, openProduct, sizeIn, type Product } from './product.js';
 import { architecturalReview } from './review/architectural.js';
 import { formalReview } from './review/formal.js';
-import { isList, isProof, placeProof, runProof, waitingOf } from './review/proof.js';
+import { isList, isOurs, isProof, placeProof, runProof, waitingOf } from './review/proof.js';
 import { checkReview, sizeReview } from './review/technical.js';
 import { rework } from './rework.js';
 import type { Counters } from './state.js';
@@ -68,7 +68,7 @@ export function review(folder: string, s: Start): Start {
   const faults = [...formal.failures, ...sizeReview(ticket, sizeIn(folder), p.design.generated), ...architecturalReview(ticket, p.design)];
   // The architect's files are not part of what a coder may be asked to do.
   if (faults.length) return { ...s, result: 'open', why: faults };
-  const ours = [...ticket.change, ...ticket.create, ...ticket.remove].filter((f) => /^\.(github|assembly|spec-engine)\//.test(f));
+  const ours = [...[...ticket.change, ...ticket.create].filter((f) => isOurs(f)), ...ticket.remove.filter((f) => isOurs(f, true))];
   if (ours.length) return { ...s, result: 'for-architect', why: ours.map((f) => `no coder may write ${f}: Claude does, and the owner merges`) };
   if (p.config.commands.install) {
     const installed = productCommand(folder, p.config.commands.install);

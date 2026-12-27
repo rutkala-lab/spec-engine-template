@@ -1,6 +1,6 @@
 import { inside } from './design.js';
 import { HttpError, type Call } from './github.js';
-import { waitingOf } from './review/proof.js';
+import { isOurs, waitingOf } from './review/proof.js';
 import type { Ticket } from './ticket/format.js';
 
 export class PublishError extends Error {}
@@ -29,7 +29,7 @@ export function refused(c: Pick<Change, 'ticket' | 'files' | 'proofs'>): string[
   const written = [...c.files.keys(), ...c.proofs];
   const paths = [...written, ...remove];
   return [
-    ...paths.filter((p) => /^\.(github|assembly)(\/|$)/i.test(p)).map((p) => `the line never writes ${p}`),
+    ...[...written.filter((p) => isOurs(p)), ...remove.filter((p) => isOurs(p, true))].map((p) => `the line never writes ${p}`),
     ...paths.filter((p) => p.startsWith('/') || p.split('/').some((x) => x === '..' || x === '.' || x === '')).map((p) => `not a path inside the product: ${p}`),
     ...written.filter((p) => ![...change, ...create].includes(p)).map((p) => `the issue does not name ${p}`),
     ...c.proofs.filter((p) => c.files.has(p)).map((p) => `a scenario check came with the answer: ${p}`),

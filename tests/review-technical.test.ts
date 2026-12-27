@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { isNeeded, pendingOf, placeProof, readRun, runProof } from '../src/review/proof.js';
+import { isNeeded, isOurs, isProof, pendingOf, placeProof, readRun, runProof } from '../src/review/proof.js';
 import { checkReview } from '../src/review/technical.js';
 import type { Ticket } from '../src/ticket/format.js';
 
@@ -64,4 +64,11 @@ test('only the checks of the changed files run again', () => {
   assert.equal(isNeeded('web/proof/a.mjs', "const PROVES = ['web/a.ts'];", ['web/a.ts']), true);
   assert.equal(isNeeded('ops/proof/app/a.py', 'no line', ['x']), true);
   assert.equal(isNeeded('ops/proof/cases.py', 'no line', ['x']), false);
+});
+
+test('a Python file directly in proof is a tool a ticket may change, and rules and workflows are no coder\'s', () => {
+  assert.deepEqual(['ops/proof/run.py', 'ops/proof/samples/a.py', '.assembly/proof/ops/proof/x/a.py'].map(isProof), [false, false, false]);
+  assert.deepEqual(['ops/proof/x/a.py', 'web/proof/a.mjs'].map(isProof), [true, true]);
+  assert.deepEqual(['.github/workflows/a.yml', '.github', '.github/actions/a', '.assembly/config.json'].map((f) => isOurs(f, true)), [true, true, true, true]);
+  assert.deepEqual([isOurs('.github/backlog', true), isOurs('.github/backlog/a.md')], [false, true]);
 });

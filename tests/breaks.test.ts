@@ -49,12 +49,12 @@ function product(proof: string) {
   git('commit', '-qm', 'before');
   const base = git('rev-parse', 'HEAD');
   put('app/price.py', code);
-  put('ops/proof/price.py', proof);
+  put('ops/proof/app/price.py', proof);
   git('add', '-A');
   git('commit', '-qm', 'after');
   return { folder, base, git };
 }
-const ticket = { create: ['app/price.py', 'ops/proof/price.py'], change: [], divide: [] } as unknown as Ticket;
+const ticket = { create: ['app/price.py', 'ops/proof/app/price.py'], change: [], divide: [] } as unknown as Ticket;
 
 test('a strong check notices every fault, and the code is left as it was', () => {
   const { folder, base, git } = product(strong);
