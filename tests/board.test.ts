@@ -5,7 +5,7 @@ import { TITLE, updateBoard } from '../src/board.js';
 import { emptyCounters, renderCounters } from '../src/state.js';
 import { fakeGitHub, issue } from './helpers.js';
 
-const app = (gh: App['gh']): App => ({ gh, call: async () => { throw new Error('no call'); }, owner: 'o', accounts: { owner: 'rutkala', agents: [] }, login: 'line[bot]', switches: { paused: false, stopped: false }, run: 'r' });
+const app = (gh: App['gh']): App => ({ gh, call: async () => { throw new Error('no call'); }, actions: async () => { throw new Error('no call'); }, owner: 'o', accounts: { owner: 'rutkala', agents: [] }, login: 'line[bot]', switches: { paused: false, stopped: false }, run: 'r' });
 const line = (number: number, state: string, module = 'home') => issue({ number, author: 'line[bot]', labels: [state], body: `## Module\n${module}\n` });
 
 test('S-OBS-101-1, -2 and -5 the board shows every state, and the numbers of finished issues by level', async () => {

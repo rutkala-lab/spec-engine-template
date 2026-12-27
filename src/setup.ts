@@ -90,7 +90,7 @@ ${workflows.length ? `  workflow_run:
   issues: read
   pull-requests: read
   checks: read
-  actions: read
+  actions: write
 # One start at a time. GitHub keeps only the newest waiting one, and any start goes on with the ticket in work.
 concurrency:
   group: line-\${{ github.event_name == 'schedule' && 'start' || github.event_name == 'workflow_dispatch' && inputs.do || github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}

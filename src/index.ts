@@ -108,7 +108,7 @@ export async function main([command = '', arg]: string[]) {
   const login = need('APP_LOGIN');
   const accounts = loadAccounts(readFileSync(need('LINE_ACCOUNTS'), 'utf8'));
   const app: App = {
-    gh, login, accounts, call: restCall(repository, need('APP_TOKEN')), owner: repository.split('/')[0]!, switches: switchesFrom(process.env),
+    gh, login, accounts, call: restCall(repository, need('APP_TOKEN')), actions: restCall(repository, process.env['GITHUB_TOKEN'] ?? ''), owner: repository.split('/')[0]!, switches: switchesFrom(process.env),
     run: `https://github.com/${repository}/actions/runs/${process.env['GITHUB_RUN_ID'] ?? ''}`,
   };
 
