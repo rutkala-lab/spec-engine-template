@@ -196,11 +196,15 @@ export async function main([command = '', arg]: string[]) {
     console.log(renderPlan(plan));
   } else if (command === 'workflow') {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
-    const { tickets } = JSON.parse(readFileSync(arg!, 'utf8')) as { tickets: BacklogTicket[] };
+    // `workflow <backlog.json>[:ID,ID]`: with names, a trial run of these only.
+    const [path, ids] = arg!.split(':');
+    const whole = (JSON.parse(readFileSync(path!, 'utf8')) as { tickets: BacklogTicket[] }).tickets;
+    const tickets = whole.filter((t) => !ids || ids.split(',').includes(t.ticket_id));
     const done = await doneTickets(gh, login);
+    for (const t of whole) if (!tickets.includes(t)) done.add(t.ticket_id); // the round itself holds an issue that waits for one of these
     const missing = missingTests(tickets, done, existsSync);
     if (missing.length) throw new Error(`${missing.length} tests are not written yet:\n${missing.join('\n')}`);
-    const plan = planOf(tickets, { done, first: config.first ?? [], agreed: (path) => existsSync(agreedOf(path)) });
+    const plan = planOf(whole, { done, first: config.first ?? [], agreed: (path) => existsSync(agreedOf(path)) });
     const numbers = Object.fromEntries((await gh.listIssues()).filter((i) => i.author === login && taskOf(i.body)).map((i) => [taskOf(i.body)!, i.number]));
     const python = existsSync('.python-version') ? readFileSync('.python-version', 'utf8').trim() : undefined;
     save('.github/workflows/build.yml', buildWorkflow(need('LINE_VERSION'), plan, numbers, python));

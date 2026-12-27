@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BacklogTicket } from '../src/import.js';
+import { buildWorkflow, missingTests } from '../src/round/workflow.js';
 import { linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
 
 const ticket = (id: string, files: string[], after: string[] = [], read: string[] = []): BacklogTicket => ({
@@ -52,4 +53,19 @@ test('S-PLN-101-8 the plan is told in one table', () => {
   assert.match(text, /^3 issues in 2 rounds\n/);
   assert.match(text, /\| 1 \| 2 \| 2 \|\n\| 2 \| 1 \| 1 \|/);
   assert.match(text, /1 fix only the order of going live, 0 wait for the names in a file, 1 change the same file/);
+});
+
+test('S-PLN-010: the workflow of a backlog holds every issue once and may start the product\'s own runs', () => {
+  const plan = planOf([ticket('A', ['x']), ticket('B', ['x'], ['A']), ticket('C', ['c'])], facts());
+  const text = buildWorkflow('a'.repeat(40), plan, { A: 11, B: 12, C: 13 });
+  const own = [...text.matchAll(/^ {6}issues: '(.*)'$/gm)].map((m) => m[1]);
+  assert.deepEqual(own.at(-1)!.split(' ').sort(), ['11', '12', '13']);
+  assert.match(text, /^ {2}actions: write/m);
+  assert.throws(() => buildWorkflow('a'.repeat(40), plan, { A: 11 }), /is no issue yet/);
+  assert.deepEqual(missingTests([{ ...ticket('A', ['ops/proof/a.py']), target_files: ['ops/proof/a.py'] }], new Set(), () => false), ['A: ops/proof/a.py']);
+});
+
+test('S-PLN-011: a trial run of some issues counts the rest of the backlog as done', () => {
+  const plan = planOf([ticket('A', ['a']), ticket('B', ['b'], ['A']), ticket('C', ['c'], ['A'])], facts({ done: new Set(['A', 'C']) }));
+  assert.deepEqual(plan.rounds.map((r) => r.write), [['B']]);
 });

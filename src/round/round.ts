@@ -288,7 +288,8 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
     const before = git(repo, 'rev-parse', 'HEAD');
     const commit = commitIssue(repo, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: movedOf(s, ticket) });
     if (passed(s)) {
-      const mine = await architects(a, repo, commit);
+      // What a script divided by the architect's plan holds no line of a model.
+      const mine = s.divided ? [] : await architects(a, repo, commit);
       if (!mine.length) {
         written.push(s.issue);
         continue;

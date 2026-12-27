@@ -123,6 +123,7 @@ export async function pick(a: App, wanted?: number): Promise<Start | undefined> 
   if (issues.some((i) => !i.closed && stateOf(i.labels) === 'written')) return undefined; // the run of the whole backlog is at work
   const base = await mainHead(a.call);
   const { config, design } = await settings(a, base);
+  if (config.oneRun && !wanted) return undefined;
   const tree = await a.call<{ tree: { path: string }[] }>('GET', `/git/trees/${base}?recursive=1`);
   const paths = new Set(tree.tree.map((t) => t.path));
   const held = (i: Issue) => notReady(i.body, (p) => paths.has(p), design.storedData, config);

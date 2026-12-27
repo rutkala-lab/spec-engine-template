@@ -139,6 +139,13 @@ test('an issue whose files are all finished lists asks no model', async () => {
   assert.ok(!log.includes('failed '), log);
 });
 
+test('while one run builds the whole backlog, nothing starts by itself, only an issue a person names', async () => {
+  const s = fakeServer({ ...files, '.assembly/config.json': files['.assembly/config.json'].replace('{', '{"oneRun":true,') }, [{ title: 'N-001: New word', body: good }]);
+  assert.equal(await pick(appOf(s)), undefined);
+  assert.deepEqual([s.starts, state(s)], [[], 'inbox']);
+  assert.equal((await start(s, fakeModel([answerOf('new')]).net, 1))!.result, 'passed');
+});
+
 test('several issues at once: each gets its own run, and they merge one after the other', async () => {
   const many = { ...files, '.assembly/config.json': files['.assembly/config.json'].replace('{', '{"atOnce":3,') };
   const second = renderTicket({ ...ticket, change: ['src/b.mjs'], create: ['ops/proof/home/m.mjs'] });
