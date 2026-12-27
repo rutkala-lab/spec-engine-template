@@ -9,7 +9,7 @@ export class QuotaError extends ModelError {}
 
 export interface Usage { requests: number; tokens: number }
 export interface Reply extends Usage { text: string }
-export interface Question { model: string; input: string; schema: object; thinking?: 'low' | 'medium' | 'high' }
+export interface Question { model: string; input: string; /** without one the answer is plain text */ schema?: object; thinking?: 'low' | 'medium' | 'high' }
 
 export interface Net { fetch: typeof fetch; wait: (ms: number) => Promise<void>; key: string }
 export const net = (key: string): Net => ({ fetch, wait: (ms) => new Promise((r) => setTimeout(r, ms)), key });
@@ -51,7 +51,7 @@ export async function ask(q: Question, n: Net): Promise<Reply> {
     model: q.model,
     input: q.input,
     generation_config: { thinking_level: q.thinking ?? 'low' },
-    response_format: { type: 'text', mime_type: 'application/json', schema: q.schema },
+    ...(q.schema ? { response_format: { type: 'text', mime_type: 'application/json', schema: q.schema } } : {}),
   });
   const raw = (await res.json()) as Interaction;
   return { text: lastText(raw), requests: 1, tokens: raw.usage?.total_tokens ?? 0 };

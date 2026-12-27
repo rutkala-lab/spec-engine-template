@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { answered } from './answer.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,7 +30,7 @@ const ticket: Ticket = {
   scenarios: [{ id: 'S-N-1', given: 'the product', when: 'the word is read', then: 'it is new', examples: [{ input: 'word', result: 'new' }] }], severity: 'none', blockedBy: [],
 };
 const good = renderTicket(ticket);
-const answerOf = (word: string) => ({ 'src/a.mjs': `export const word = '${word}';\n`, cannotDo: '' });
+const answerOf = (word: string) => ({ 'src/a.mjs': `export const word = '${word}';\n` });
 
 /** A model that gives these answers one after the other; 429 stands for a used up limit. */
 function fakeModel(answers: (object | 429)[]) {
@@ -39,7 +40,7 @@ function fakeModel(answers: (object | 429)[]) {
     const a = answers.shift();
     if (a === undefined) throw new Error('the model was asked once too often');
     if (a === 429) return new Response('limit', { status: 429 });
-    return Response.json({ usage: { total_tokens: 100 }, steps: [{ type: 'model_output', content: [{ text: JSON.stringify(a) }] }] });
+    return Response.json({ usage: { total_tokens: 100 }, steps: [{ type: 'model_output', content: [{ text: 'issue' in a ? JSON.stringify(a) : answered(a as Record<string, string>) }] }] });
   }) as unknown as typeof fetch };
   return { net, asked };
 }
@@ -154,7 +155,7 @@ test('several issues at once: each gets its own run, and they merge one after th
   assert.equal(await pick(appOf(s)), undefined); // it only hands out the work
   assert.deepEqual([s.starts.splice(0), state(s, 1), state(s, 2), state(s, 3)], [['1', '3'], 'working', 'inbox', 'working']);
   await start(s, fakeModel([answerOf('new')]).net, 1);
-  await start(s, fakeModel([{ 'src/b.mjs': "export const other = 'new';\n", cannotDo: '' }]).net, 3);
+  await start(s, fakeModel([{ 'src/b.mjs': "export const other = 'new';\n" }]).net, 3);
   assert.equal(await pick(appOf(s), 1), undefined); // ordered twice
   await pick(appOf(s));
   assert.deepEqual(s.starts, []);

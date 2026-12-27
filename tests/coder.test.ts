@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { code, coderFiles, MODELS, question, readAnswer, TryFailed, type Work } from '../src/coder.js';
+import { answered } from './answer.js';
 import { codeWithAgent, LIMITS, task } from '../src/coder-agent.js';
 import { ask, ModelError, QuotaError, request, spend, type Net } from '../src/model.js';
 import { parseTicket, renderTicket, type Ticket } from '../src/ticket/format.js';
@@ -12,7 +13,7 @@ const ticket: Ticket = {
 };
 const long = Array.from({ length: 900 }, (_, i) => `line_${i + 1} = 1`).join('\n');
 const work: Work = { ticket, context: 'The product.', files: new Map([['src/a.py', 'a = 1\n'], ['src/long.py', long], ['src/r.py', 'r = 1\n'], ['ops/proof/a/b.py', 'proof\n']]) };
-const right = { 'src/a.py': 'a = 2', 'src/long.py': [{ first: 2, last: 3, replace: 'two = 2' }], 'src/b.py': 'b = 1\n', cannotDo: '' };
+const right = { 'src/a.py': 'a = 2', 'src/long.py': [{ first: 2, last: 3, replace: 'two = 2' }], 'src/b.py': 'b = 1\n' };
 
 type Answer = { status?: number; body: unknown };
 function fakeNet(answer: (path: string, body: Record<string, unknown> | undefined, n: number) => Answer) {
@@ -33,12 +34,12 @@ function fakeNet(answer: (path: string, body: Record<string, unknown> | undefine
 const reply = (value: unknown, tokens = 1500) => ({ body: { usage: { total_tokens: tokens }, steps: [{ type: 'thought', content: [{ text: 'no' }] }, { type: 'model_output', content: [{ text: typeof value === 'string' ? value : JSON.stringify(value) }] }] } });
 const q = { model: 'm', input: 'i', schema: {} };
 
-test('a file that comes back escaped twice, as one long line, is read as the file it is', () => {
-  const file = `"""What it does: {"a": 1}."""\n\nimport re\n\nTAB = re.compile("a\\\\b")\n${'x = 1\n'.repeat(40)}`;
-  const twice = JSON.stringify(file).slice(1, -1);
-  assert.equal(readAnswer(JSON.stringify({ ...right, 'src/b.py': twice }), work).get('src/b.py'), file);
-  const line = `TEXT = "${'a\\n'.repeat(5)}"`;
-  assert.equal(readAnswer(JSON.stringify({ ...right, 'src/b.py': line }), work).get('src/b.py'), `${line}\n`, 'a short line keeps its signs');
+test('quotes, backslashes and lines of backticks in a file come back as they are', () => {
+  const file = `"""What it does: {"a": 1}."""\n\nimport re\n\nTAB = re.compile(r"alias\\s*=\\s*['\\"](\\w+)")\nEND = "\\n"\n`;
+  assert.equal(readAnswer(answered({ ...right, 'src/b.py': file }), work).get('src/b.py'), file);
+  assert.equal(readAnswer(answered({ ...right, 'src/b.py': `\`\`\`python\n${file}\`\`\`` }), work).get('src/b.py'), file);
+  const md = 'text\n\n```sh\nls\n```\n';
+  assert.equal(readAnswer(answered({ ...right, 'src/b.py': md }), work).get('src/b.py'), md);
 });
 
 test('S-COD-001-1 a used up limit is its own error', async () => {
@@ -74,28 +75,28 @@ test('S-COD-001-5 a busy model is asked again at most four times', async () => {
 
 test('an answer becomes whole files; a long file comes back as edits', () => {
   assert.deepEqual(coderFiles(ticket), ['src/a.py', 'src/long.py', 'src/b.py']);
-  const files = readAnswer(JSON.stringify(right), work);
+  const files = readAnswer(answered(right), work);
   assert.equal(files.get('src/a.py'), 'a = 2\n');
   assert.deepEqual(files.get('src/long.py')!.split('\n').slice(0, 3), ['line_1 = 1', 'two = 2', 'line_4 = 1']);
-  const insert = readAnswer(JSON.stringify({ ...right, 'src/long.py': [{ first: 1, last: 0, replace: 'new\n' }, { first: 1, last: 1, replace: 'one' }] }), work);
+  const insert = readAnswer(answered({ ...right, 'src/long.py': [{ first: 1, last: 0, replace: 'new\n' }, { first: 1, last: 1, replace: 'one' }] }), work);
   assert.deepEqual(insert.get('src/long.py')!.split('\n').slice(0, 3), ['new', 'one', 'line_2 = 1']);
 });
 
 test('S-COD-002-1 a file the issue does not name refuses the answer', () => {
-  assert.throws(() => readAnswer(JSON.stringify({ ...right, 'src/x.py': 'x' }), work), /outside the issue: src\/x.py/);
-  assert.throws(() => readAnswer(JSON.stringify({ ...right, 'ops/proof/a/b.py': 'x' }), work), TryFailed);
+  assert.throws(() => readAnswer(answered({ ...right, 'src/x.py': 'x' }), work), /outside the issue: src\/x.py/);
+  assert.throws(() => readAnswer(answered({ ...right, 'ops/proof/a/b.py': 'x' }), work), TryFailed);
 });
 
 test('S-COD-002-2 a cut answer, an empty file or wrong lines refuse the answer', () => {
-  assert.throws(() => readAnswer(JSON.stringify(right).slice(0, -9), work), /cut off/);
-  assert.throws(() => readAnswer(JSON.stringify({ ...right, 'src/b.py': '' }), work), /no content for src\/b.py/);
+  assert.throws(() => readAnswer(answered(right).slice(0, -9), work), /cut off/);
+  assert.throws(() => readAnswer(answered({ ...right, 'src/b.py': '' }), work), /no content for src\/b.py/);
   for (const lines of [[{ first: 5, last: 9, replace: '' }, { first: 9, last: 9, replace: '' }], [{ first: 0, last: 1, replace: '' }], [{ first: 950, last: 950, replace: '' }]]) {
-    assert.throws(() => readAnswer(JSON.stringify({ ...right, 'src/long.py': lines }), work), /wrong or overlapping lines/);
+    assert.throws(() => readAnswer(answered({ ...right, 'src/long.py': lines }), work), /wrong or overlapping lines/);
   }
 });
 
 test('S-COD-002-3 "cannot be done" is no failed try', async () => {
-  const done = await code(work, 0, fakeNet(() => reply({ cannotDo: 'no table' })).net);
+  const done = await code(work, 0, fakeNet(() => reply('@@@ cannotDo\nno table\n')).net);
   assert.deepEqual(done, { requests: 1, tokens: 1500, cannotDo: 'no table' });
 });
 
@@ -110,19 +111,19 @@ test('S-COD-002-4 the prompt holds the parts of the issue and nothing written ar
 
 test('S-COD-002-6 the third try is a fresh start with the stronger model, or the first model when its limit is used up', async () => {
   const last = { files: new Map([['src/a.py', 'bad = 1\n']]), failed: 'S-1 failed' };
-  const f = fakeNet(() => reply(right));
+  const f = fakeNet(() => reply(answered(right)));
   await code({ ...work, last }, 2, f.net);
   assert.equal(f.calls[0]!.body!['model'], MODELS.stronger);
   assert.deepEqual(f.calls[0]!.body!['generation_config'], { thinking_level: 'low' });
   assert.ok(!String(f.calls[0]!.body!['input']).includes('bad = 1'));
-  const none = fakeNet((_, body) => (body!['model'] === MODELS.stronger ? { status: 429, body: '' } : reply(right)));
+  const none = fakeNet((_, body) => (body!['model'] === MODELS.stronger ? { status: 429, body: '' } : reply(answered(right))));
   assert.ok((await code(work, 2, none.net)).files);
   assert.equal(none.calls[1]!.body!['model'], MODELS.first);
 });
 
 test('S-COD-002-7 a repair gets the last answer and only what failed', async () => {
   const last = { files: new Map([['src/a.py', 'bad = 1\n'], ['src/b.py', 'b = 9\n']]), failed: 'FAILED S-1 found 2' };
-  const f = fakeNet(() => reply(right));
+  const f = fakeNet(() => reply(answered(right)));
   await code({ ...work, last }, 1, f.net);
   const input = String(f.calls[0]!.body!['input']);
   assert.equal(f.calls[0]!.body!['model'], MODELS.first);
