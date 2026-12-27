@@ -10,10 +10,10 @@ import { inside } from './design.js';
 import { countFailure, type Failure } from './fix.js';
 import { ModelError, QuotaError, spend, type Net } from './model.js';
 import { agreedOf } from './plan.js';
-import { filesFor, git, openProduct, sizeIn, type Product } from './product.js';
+import { filesFor, git, listOf, openProduct, sizeIn, type Product } from './product.js';
 import { architecturalReview } from './review/architectural.js';
 import { formalReview } from './review/formal.js';
-import { isProof, placeProof, runProof, waitingOf } from './review/proof.js';
+import { isList, isProof, placeProof, runProof, waitingOf } from './review/proof.js';
 import { checkReview, sizeReview } from './review/technical.js';
 import { rework } from './rework.js';
 import type { Counters } from './state.js';
@@ -52,14 +52,7 @@ const waits = (folder: string, t: Ticket) => (path: string) => waitingOf(path, t
  * A list of facts, such as official codes and names, is never written by a model: it would invent some. The architect
  * takes it from its source, and it waits next to the checks.
  */
-const givenOf = (folder: string, t: Ticket): string[] => [...t.change, ...t.create].filter((f) => /\.(csv|json)$/.test(f) && existsSync(join(folder, waits(folder, t)(f))));
-
-/** The first rows of a long list are enough to write what reads it. The agent has room for all of it. */
-function listOf(folder: string, path: string, waiting: string, whole: boolean): string {
-  const text = readFileSync(join(folder, waiting), 'utf8');
-  const rows = text.trimEnd().split('\n');
-  return whole || rows.length <= 6 || !path.endsWith('.csv') ? text : `${rows.slice(0, 6).join('\n')}\n[${rows.length - 1} rows in all]\n`;
-}
+const givenOf = (folder: string, t: Ticket): string[] => [...t.change, ...t.create].filter((f) => isList(f) && existsSync(join(folder, waits(folder, t)(f))));
 
 const work = (p: Product, s: Start, ticket: Ticket, given: string[]): Work => ({
   ticket, context: p.context, given,

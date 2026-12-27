@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { loadConfig, type Config } from './config.js';
 import { loadDesign, type Design } from './design.js';
 import type { Files } from './coder.js';
-import { agreedOf } from './plan.js';
-import { isProof } from './review/proof.js';
+import { agreedOf, isAgreed } from './plan.js';
+import { isList, isProof, pendingOf } from './review/proof.js';
 import type { RepoFacts } from './review/formal.js';
 import { requirementIds } from './review/tree.js';
 import type { Ticket } from './ticket/format.js';
@@ -29,7 +29,7 @@ export function openProduct(folder: string): Product {
     folder, config, design: loadDesign(read(designPath(config))), context: read('.assembly/context.md'),
     facts: {
       fileExists: (p) => existsSync(join(folder, p)),
-      agreed: (p) => existsSync(join(folder, agreedOf(p))),
+      agreed: (p) => isAgreed(p, (x) => existsSync(join(folder, x))),
       specIds: new Set([spec, ...baseline].flatMap((f) => requirementIds(read(f)))),
       isMerged: () => true, // the scheduler starts only what waits for nothing
       hasSample: (source) => existsSync(join(folder, '.assembly/samples', source)),
@@ -39,6 +39,13 @@ export function openProduct(folder: string): Product {
 
 export const sizeIn = (folder: string) => (path: string): number => (existsSync(join(folder, path)) ? statSync(join(folder, path)).size : 0);
 
+/** The first rows of a long list are enough to write what reads it. The agent has room for all of it. */
+export function listOf(folder: string, path: string, waiting: string, whole: boolean): string {
+  const text = readFileSync(join(folder, waiting), 'utf8');
+  const rows = text.trimEnd().split('\n');
+  return whole || rows.length <= 6 || !path.endsWith('.csv') ? text : `${rows.slice(0, 6).join('\n')}\n[${rows.length - 1} rows in all]\n`;
+}
+
 /**
  * What a coder sees of the product: the ticket's files that exist, its scenario checks, which wait in their own place,
  * and the agreed names of the files it makes and of those another issue makes.
@@ -46,8 +53,9 @@ export const sizeIn = (folder: string) => (path: string): number => (existsSync(
 export function filesFor(p: Product, ticket: Ticket, waiting: (path: string) => string): Files {
   const files: Files = new Map();
   for (const path of [...ticket.change, ...ticket.read]) if (existsSync(join(p.folder, path))) files.set(path, readFileSync(join(p.folder, path), 'utf8'));
-  for (const path of [...ticket.create, ...ticket.read].filter((f) => !files.has(f)).map(agreedOf)) {
-    if (existsSync(join(p.folder, path))) files.set(path, readFileSync(join(p.folder, path), 'utf8'));
+  for (const path of [...ticket.create, ...ticket.read].filter((f) => !files.has(f))) {
+    if (existsSync(join(p.folder, agreedOf(path)))) files.set(agreedOf(path), readFileSync(join(p.folder, agreedOf(path)), 'utf8'));
+    else if (ticket.read.includes(path) && isList(path) && existsSync(join(p.folder, pendingOf(path)))) files.set(path, listOf(p.folder, path, pendingOf(path), false));
   }
   for (const path of [...ticket.create, ...ticket.change].filter(isProof)) {
     const from = join(p.folder, waiting(path));
