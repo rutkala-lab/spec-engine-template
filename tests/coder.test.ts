@@ -33,6 +33,14 @@ function fakeNet(answer: (path: string, body: Record<string, unknown> | undefine
 const reply = (value: unknown, tokens = 1500) => ({ body: { usage: { total_tokens: tokens }, steps: [{ type: 'thought', content: [{ text: 'no' }] }, { type: 'model_output', content: [{ text: typeof value === 'string' ? value : JSON.stringify(value) }] }] } });
 const q = { model: 'm', input: 'i', schema: {} };
 
+test('a file that comes back escaped twice, as one long line, is read as the file it is', () => {
+  const file = `"""What it does: {"a": 1}."""\n\nimport re\n\nTAB = re.compile("a\\\\b")\n${'x = 1\n'.repeat(40)}`;
+  const twice = JSON.stringify(file).slice(1, -1);
+  assert.equal(readAnswer(JSON.stringify({ ...right, 'src/b.py': twice }), work).get('src/b.py'), file);
+  const line = `TEXT = "${'a\\n'.repeat(5)}"`;
+  assert.equal(readAnswer(JSON.stringify({ ...right, 'src/b.py': line }), work).get('src/b.py'), `${line}\n`, 'a short line keeps its signs');
+});
+
 test('S-COD-001-1 a used up limit is its own error', async () => {
   await assert.rejects(ask(q, fakeNet(() => ({ status: 429, body: 'quota' })).net), QuotaError);
 });
