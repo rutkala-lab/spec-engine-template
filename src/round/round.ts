@@ -12,6 +12,7 @@ import { git, openProduct } from '../product.js';
 import { toQueue } from '../queue.js';
 import { isProof } from '../review/proof.js';
 import { HALT, readCounters, setState, stateOf, type Counters, type State } from '../state.js';
+import { breakIt } from '../breaks.js';
 import { applyStep, codeStep, notReady, review, testsOf, testStep, unite, type Start } from '../stations.js';
 import { updateSummary } from '../summary.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
@@ -176,8 +177,17 @@ export function testAll(folder: string, b: Batch): Promise<Batch> {
     if (own) install(folder);
     else if (!installed) around(() => install(folder));
     installed = !own;
-    return testStep(folder, applied);
+    return noticed(folder, testStep(folder, applied));
   });
+}
+
+/** The check of an issue that passed is tried on purpose with small faults in the new code. The coder cannot repair a weak check, so it goes to the architect. */
+function noticed(folder: string, s: Start): Start {
+  if (!passed(s) || s.divided) return s;
+  const { tried, missed, weak } = breakIt(folder, s.base, readTicket(s.body).ticket);
+  if (tried) console.log(`#${s.issue}: the check noticed ${tried - missed.length} of ${tried} faults made on purpose${missed.length ? `; not noticed: ${missed.join('; ')}` : ''}`);
+  if (!weak) return s;
+  return { ...s, result: 'for-architect', why: [`the scenario check is too weak: it noticed ${tried - missed.length} of ${tried} faults made on purpose in the new code`, ...missed.map((m) => `not noticed: ${m}`)] };
 }
 
 function around(work: () => void): void {

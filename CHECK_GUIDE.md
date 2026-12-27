@@ -8,7 +8,7 @@ Every issue gets its check before the run of the assembly line. The check decide
 2. Look for what the issue leaves open: a name another issue calls, a number, a column, a fact about the world. Settle it from the repository, the specification or the research; for a fact about the world open the source. Never let the coder guess. A name that a second issue uses goes into `.assembly/agreed/`; everything else into the text at the top of the check, because the coder reads the check.
 3. Write the check to `.assembly/proof/<path of the check>`. Its texts of documents go to `.assembly/proof/<path>.patch`.
 4. Judge it: `node <framework>/dist/src/index.js tests <change>/03_BACKLOG.json:<ID>` in the folder of the product must say `ready`.
-5. Prove it: write the shortest solution you can in a throwaway copy, and see every case pass. Then break that solution once per scenario and see a case fail. The solution is never committed. Leave it out only when it would take longer than the check, and say so in the pull request.
+5. Prove it: write the shortest solution you can in a throwaway copy, and see every case pass. Then commit it in the throwaway copy only and run `node <framework>/dist/src/index.js breaks <path of the check>` there: a script makes small faults in the solution and names those the check does not notice. Add a case for each one that a user could notice. The solution is never brought into the product. Leave it out only when it would take longer than the check, and say so in the pull request.
 
 ## What a good check does
 
