@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { loadDesign } from '../src/design.js';
 import { boundaryFindings, importsOf } from '../src/rules/boundaries.js';
-import { main, newFindings } from '../src/rules/check.js';
+import { main, newFindings, syntaxFaults } from '../src/rules/check.js';
 
 const text = JSON.stringify({
   modules: [
@@ -65,4 +65,11 @@ test('the command compares the product before and after the change', () => {
   assert.equal(run(repo(good), repo(bad)), 1);
   assert.equal(run(repo(bad), repo(bad)), 0);
   assert.equal(run(repo(bad), repo(good)), 0);
+});
+
+test('a broken bracket in a module is named with its line, whole modules and types are not', () => {
+  assert.deepEqual(syntaxFaults('a.js', 'export const a = 1;\nexport const b = f(1));\n').map((f) => [f.rule, f.line]), [['syntax-error', 2]]);
+  assert.deepEqual(syntaxFaults('a.tsx', 'export const A = (p: { n: number }) => <b>{p.n}</b>;\n'), []);
+  assert.deepEqual(syntaxFaults('a.d.ts', 'declare const a: number;\n'), []);
+  assert.deepEqual(syntaxFaults('a.py', 'x = (\n'), []);
 });

@@ -4,7 +4,7 @@ const REVISION = '2026-05-20';
 const TIMES_BUSY = 4;
 
 export class ModelError extends Error {}
-/** The free limit is used up. The ticket waits as `waiting-quota`, nobody is notified and no try is counted. */
+/** The free limit is used up, or the model stays overloaded. The ticket waits as `waiting-quota`, nobody is notified and no try is counted. */
 export class QuotaError extends ModelError {}
 
 export interface Usage { requests: number; tokens: number }
@@ -22,7 +22,7 @@ export interface Interaction {
   steps?: { type?: string; content?: { text?: string }[] }[];
 }
 
-/** One HTTP call. A busy model (503) is asked again after a wait, at most four times; every other error stops the step. */
+/** One HTTP call. A busy model (503) is asked again after a wait, at most four times, and then the ticket waits for the next hour. */
 export async function request(n: Net, path: string, body?: unknown): Promise<Response> {
   if (!n.key) throw new ModelError('no key for the model');
   for (let busy = 0; ; busy++) {
@@ -35,7 +35,8 @@ export async function request(n: Net, path: string, body?: unknown): Promise<Res
     if (res.ok) return res;
     const why = `HTTP ${res.status}: ${(await res.text()).slice(0, 600)}`;
     if (res.status === 429) throw new QuotaError(why);
-    if (res.status !== 503 || busy === TIMES_BUSY) throw new ModelError(why);
+    if (res.status !== 503) throw new ModelError(why);
+    if (busy === TIMES_BUSY) throw new QuotaError(why);
     await n.wait(20_000 * (busy + 1));
   }
 }

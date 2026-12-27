@@ -60,7 +60,7 @@ test('S-COD-001-5 a busy model is asked again at most four times', async () => {
   assert.equal((await ask(q, once.net)).requests, 1);
   assert.equal(once.waits.length, 1);
   const always = fakeNet(() => ({ status: 503, body: 'busy' }));
-  await assert.rejects(request(always.net, 'x'), /503/);
+  await assert.rejects(request(always.net, 'x'), (e: unknown) => e instanceof QuotaError && /503/.test(e.message)); // the ticket waits
   assert.equal(always.calls.length, 5);
 });
 
