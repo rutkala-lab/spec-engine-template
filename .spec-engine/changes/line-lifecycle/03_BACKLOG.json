@@ -2015,7 +2015,7 @@
    "ticket_id": "REL-102",
    "release": "2 From issue to live",
    "title": "Undo button",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "LIV-002"
@@ -2027,9 +2027,10 @@
    "replaces": [],
    "objective": "One command brings the version before back on the live product.",
    "target_files": [
-    "src/undo.ts",
-    ".github/workflows/undo.yml",
-    "tests/undo.test.ts"
+    "src/app.ts",
+    "src/live/undo.ts",
+    "docs/runbook.md",
+    "tests/workflow.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -2067,7 +2068,7 @@
    "ticket_id": "RUN-101",
    "release": "2 From issue to live",
    "title": "One workflow with several starts",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "REV-102",
@@ -2089,9 +2090,17 @@
    "objective": "line.yml joins the stations; every start is linked on the issue.",
    "target_files": [
     ".github/workflows/line.yml",
-    "templates/web/line.yml",
     "src/index.ts",
-    "tests/workflow.test.ts"
+    "tests/workflow.test.ts",
+    ".github/workflows/line.yml",
+    ".github/workflows/try.yml",
+    "src/app.ts",
+    "src/stations.ts",
+    "src/product.ts",
+    "src/index.ts",
+    "src/setup.ts",
+    "tests/workflow.test.ts",
+    "tests/fake-server.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -2169,7 +2178,7 @@
    "ticket_id": "CTL-101",
    "release": "2 From issue to live",
    "title": "Resume after quota",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "COD-001",
@@ -2183,9 +2192,8 @@
    ],
    "objective": "Waiting tickets continue on their own.",
    "target_files": [
-    "src/control/resume.ts",
-    ".github/workflows/tick.yml",
-    "tests/resume.test.ts"
+    "src/app.ts",
+    "tests/workflow.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -2318,7 +2326,7 @@
    "ticket_id": "REP-102",
    "release": "2 From issue to live",
    "title": "Fixed versions of the line",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "RUN-101"
@@ -2331,7 +2339,8 @@
    ],
    "objective": "A product runs the version of the line it names.",
    "target_files": [
-    ".github/workflows/version.yml",
+    "docs/runbook.md",
+    "src/setup.ts",
     "docs/runbook.md"
    ],
    "forbidden_files": [

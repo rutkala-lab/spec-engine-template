@@ -15,6 +15,8 @@ export interface GitHub {
   createIssue(title: string, body: string, labels: string[], type?: string): Promise<number>;
   setLabels(number: number, labels: string[]): Promise<void>;
   close(number: number): Promise<void>;
+  reopen(number: number): Promise<void>;
+  setBody(number: number, body: string): Promise<void>;
   listComments(number: number): Promise<{ id: number; author: string; body: string }[]>;
   addComment(number: number, body: string): Promise<void>;
   updateComment(id: number, body: string): Promise<void>;
@@ -50,7 +52,8 @@ export function restCall(repo: string, token: string, fetchFn: typeof fetch = fe
     if (res.status === 429 || (res.status === 403 && (retry || res.headers.get('x-ratelimit-remaining') === '0'))) throw new RateLimited(retry || 60);
     if (!res.ok) throw new HttpError(res.status, `GitHub ${method} ${path}: ${res.status} ${await res.text()}`);
     const text = await res.text();
-    return (text ? JSON.parse(text) : undefined) as T;
+    if (!text) return undefined as T;
+    return ((res.headers.get('content-type') ?? '').includes('json') ? JSON.parse(text) : text) as T; // a job's log is text
   };
 }
 
@@ -70,6 +73,8 @@ export function restGitHub(repo: string, token: string, fetchFn: typeof fetch = 
     createIssue: async (title, body, labels, type) => (await call<{ number: number }>('POST', '/issues', { title, body, labels, ...(type ? { type } : {}) })).number,
     setLabels: async (n, labels) => void (await call('PUT', `/issues/${n}/labels`, { labels })),
     close: async (n) => void (await call('PATCH', `/issues/${n}`, { state: 'closed', state_reason: 'completed' })),
+    reopen: async (n) => void (await call('PATCH', `/issues/${n}`, { state: 'open' })),
+    setBody: async (n, body) => void (await call('PATCH', `/issues/${n}`, { body })),
     listComments: async (n) => (await pages<{ id: number; body: string; user: { login: string } }>(`/issues/${n}/comments`)).map((c) => ({ id: c.id, author: c.user.login, body: c.body })),
     addComment: async (n, body) => void (await call('POST', `/issues/${n}/comments`, { body })),
     updateComment: async (id, body) => void (await call('PATCH', `/issues/comments/${id}`, { body })),

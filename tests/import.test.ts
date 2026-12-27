@@ -98,7 +98,7 @@ test('the import runs in a repository that has no settings of the line yet', asy
   const posted: string[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, init: { method: string }) => {
     if (init.method === 'POST') posted.push(url);
-    return new Response(JSON.stringify(init.method === 'POST' ? { number: posted.length } : []));
+    return Response.json(init.method === 'POST' ? { number: posted.length } : []);
   });
   await main(['import', file]);
   assert.deepEqual(posted, Array(2).fill('https://api.github.com/repos/o/r/issues'));

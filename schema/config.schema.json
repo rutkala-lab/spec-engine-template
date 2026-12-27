@@ -16,6 +16,7 @@
         "preview": { "type": "string" },
         "e2e": { "type": "string" },
         "data": { "type": "string" },
+        "tables": { "type": "string" },
         "typecheck": { "type": "string" },
         "lint": { "type": "string" },
         "build": { "type": "string" }
@@ -26,11 +27,12 @@
     "testPaths": { "type": "array", "items": { "type": "string" } },
     "lineEnabledAt": { "type": "string", "format": "date-time" },
     "auditedAreas": { "type": "array", "items": { "type": "string" } },
+    "spec": { "type": "string", "minLength": 1 },
     "pullRequest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["labels", "checks"],
-      "properties": { "labels": { "type": "array", "items": { "type": "string" } }, "checks": { "type": "array", "items": { "type": "string" } } }
+      "required": ["labels", "checks", "workflows"],
+      "properties": { "labels": { "type": "array", "items": { "type": "string" } }, "checks": { "type": "array", "items": { "type": "string" } }, "workflows": { "type": "array", "items": { "type": "string" } } }
     },
     "live": {
       "type": "object",

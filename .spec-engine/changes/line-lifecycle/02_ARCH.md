@@ -37,11 +37,11 @@ flowchart TB
 ```
 
 ## 3. One workflow, several starts (L-1)
-Each product has one file, `.github/workflows/line.yml`, which calls one shared workflow of the template at a pinned version. It replaces the planned `build-ticket`, `check` and `merge` workflows. `tick`, `import`, `intake`, `pause` and `resume` stay. Separate files, not starts of this one: `release`, `undo`, `stop` and `repeat` start by the owner's button, `watch` by an hourly schedule.
+Each product has one file, `.github/workflows/line.yml`, which calls one shared workflow of the template at a pinned version. It replaces the planned `build-ticket`, `check`, `merge`, `tick`, `undo` and `resume` workflows. `import` and `intake` stay. Separate files, not starts of this one: `release`, `stop` and `repeat` start by the owner's button, `watch` by an hourly schedule.
 
 | Start | Trigger | Jobs, in order | Secrets |
 | :--- | :--- | :--- | :--- |
-| A. Reviews and coding | `tick` starts the ticket; also each rework and fix try | formal, technical, architectural, rework or coder, publisher | model key only in rework and coder; app only in publisher and state |
+| A. Reviews and coding | every hour, after a ticket is live, and after a rework or a failed pull request | formal, technical, architectural, rework or coder, publisher | model key only in rework and coder; app only in publisher and state |
 | B. Tests and merge | the line's pull request | the tests of section 6, AI reading, merge gate | none in the tests; model key in the AI reading; app in the merge gate |
 | C. Live | the merge | the product's own deploy workflow, then open every main page, undo if it fails | the deploy keeps its own keys; none in the page check; app in the undo |
 
@@ -49,6 +49,15 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 - Every start writes its link into the ticket's one status comment, so the issue shows the whole story.
 - The GitHub App makes the pull request and the merge, because events made with the default token start no workflow.
 - The publisher runs from the main branch and refuses files the ticket does not name. So a pull request of the line can never change the workflow that tests it. The repository's merge rule requires the test job, accepts it only from GitHub Actions, and allows no direct push.
+
+**L-24. How the starts work together** (RUN-101, found in a dry run of the whole line, `tests/workflow.test.ts`).
+- **All tries of a ticket run in one start**, up to five, as jobs one after the other (`try.yml`). Only an answer that passes the quick tests becomes a pull request. Reason: a new start for each try costs a queue and a new installation, and nobody needs to read failed pull requests.
+- **The code and the test of a try are two jobs.** The first holds the model key and runs nothing of the product; the second runs it and holds no key. The state travels between them as a file.
+- **The merge gate looks at every open pull request each time**, whatever woke it: the end of the tests, the product's own check, the owner's review or the hourly run. Reason: a lost event then costs an hour and not the ticket. For the same reason the hourly run continues a ticket whose start was lost, one that waited for the free limit, and a live check that never ended.
+- **What broke by itself is not a failed try.** Tests that did not run are started again, at most twice. A start that breaks is tried once more and then goes to the architect.
+- **An undo is a pull request** (`line/undo-<issue>`). It is tested against what was finished before, and it does not wait for the owner, because it only brings back files that were live already. The owner's undo is the same program, started with `do: undo` and the number of the issue.
+- **One start at a time.** GitHub keeps only the newest of the waiting ones; any of them goes on with the ticket in work, so none is lost.
+- **Waiting checks are no checks.** Files in `.assembly/proof` are left out when the finished checks run. Without this rule the check of the second ticket would fail the first one.
 
 ## 4. Reviews by script (LFR-002, LFR-003)
 **L-2. The approved design is also machine-readable.** Gate 2 of every product ends with `.assembly/design.json`: its modules (name, folders, which modules it may import), the tools and packages allowed, the names of keys, the tables and data formats. The architectural review compares the ticket with it. Reason: a script cannot compare a ticket with prose.

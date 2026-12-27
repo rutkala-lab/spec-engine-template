@@ -26,6 +26,8 @@ export function fakeGitHub(start: Issue[] = []) {
     },
     setLabels: async (n, labels) => void (issues.find((i) => i.number === n)!.labels = labels),
     close: async (n) => void closed.push(n),
+    reopen: async (n) => void (closed.includes(n) && closed.splice(closed.indexOf(n), 1)),
+    setBody: async (n, body) => void (issues.find((i) => i.number === n)!.body = body),
     listComments: async (n) => comments.filter((c) => c.issue === n),
     addComment: async (n, body) => void comments.push({ id: comments.length + 1, issue: n, author: 'line[bot]', body }),
     updateComment: async (id, body) => void (comments.find((c) => c.id === id)!.body = body),

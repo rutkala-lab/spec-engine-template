@@ -2,8 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-/** A scenario check written by the architect: a file in `proof` or in one of its subfolders. Stored samples are data. */
-export const isProof = (path: string) => /(^|\/)proof\/(?!samples\/)(?:[^/]+\/)?[^/]+\.(py|mjs)$/.test(path);
+/** A scenario check written by the architect: a file in `proof` or in one of its subfolders. Stored samples are data, and one that still waits for its ticket is no check yet. */
+export const isProof = (path: string) => !path.startsWith('.assembly/') && /(^|\/)proof\/(?!samples\/)(?:[^/]+\/)?[^/]+\.(py|mjs)$/.test(path);
 
 /** Where a check waits until its ticket is coded, so that the main branch never holds a check that fails. */
 export const pendingOf = (path: string) => `.assembly/proof/${path}`;
