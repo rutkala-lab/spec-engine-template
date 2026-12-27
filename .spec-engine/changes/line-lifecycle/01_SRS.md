@@ -82,6 +82,10 @@ Unchanged: free quota only, pause and stop.
 - From the plan a script writes the product's own workflow. It holds all issues. One run of it works through all of them and ends when every issue is closed.
 - This replaces one run for each issue (LFR-019). Unchanged: two issues that change the same file are written one after the other; free quota only; pause and stop.
 
+**LFR-021 No questions to the owner, and all tests before the run** (Owner, 27 Dec 2026: "remove my answer requests"; "all tests which are going to be run against" are built with the workflow; "Bablog, assrmbly line, execution plan, tests are developed by claude").
+- The run asks the owner nothing. What waited for the owner in LFR-008 is written by the architect (rules, workflows, secrets, existing tests, settings) or protected by a script (stored data: copy before, check after, copy back). To the owner stay: money, accounts, keys.
+- The workflow is written only when every open issue has its scenario check.
+
 **LFR-018 Development phase: production is also UAT** (Owner, 26 Dec 2026: "prod is also uat"). It holds for every product until the owner names its first official release. Until then:
 - LFR-008: a change that passes all tests merges and goes live the way the product deploys today. Where a requirement says UAT, read the live product. There is no second environment and no release approval per change.
 - LFR-009: a merged data change runs on production. Changes that delete or rewrite stored data still wait for the owner, because undoing code does not bring data back (P).

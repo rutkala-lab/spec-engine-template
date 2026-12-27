@@ -1,0 +1,42 @@
+# The end of the run of a backlog: it is done when every issue is closed, and red as long as one is open.
+name: round end
+on:
+  workflow_call:
+    inputs:
+      line-ref: { required: true, type: string }
+      app-client-id: { required: true, type: string }
+      issues: { required: true, type: string }
+    secrets:
+      APP_PRIVATE_KEY: { required: true }
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rutkala/spec-engine-template
+          ref: ${{ inputs.line-ref }}
+          path: .line
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Build the line
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+        working-directory: .line
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - run: node .line/dist/src/index.js round-report
+        env:
+          LINE_ACCOUNTS: .line/agents.json
+          APP_CLIENT_ID: ${{ inputs.app-client-id }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUES: ${{ inputs.issues }}

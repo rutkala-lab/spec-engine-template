@@ -78,7 +78,16 @@ export async function startCheck(call: Call, pull: number, labels: string[], aga
 export async function publish(call: Call, owner: string, c: Change): Promise<Pull> {
   const faults = refused(c);
   if (faults.length) throw new PublishError(faults.join('; '));
-  const known = await filesAt(call, c.base);
+  return propose(call, owner, {
+    branch: branchOf(c.issue), base: c.base, tree: entriesOf(c, await filesAt(call, c.base)), labels: c.labels, title: c.title, message: `${c.title}\n\nCloses #${c.issue}`,
+    body: `Closes #${c.issue}\n\nMade by the assembly line: [run](${c.run}). The scenario checks were written by the architect before the coding.`,
+  });
+}
+
+/** What a commit has to say about the files of one ticket. */
+export function entriesOf(c: Pick<Change, 'ticket' | 'files' | 'proofs'>, known: Map<string, { path: string; mode: string; sha: string }>): Entry[] {
+  const faults = refused(c);
+  if (faults.length) throw new PublishError(faults.join('; '));
   const tree: Entry[] = [...c.files].map(([path, content]) => ({ path, mode: known.get(path)?.mode ?? '100644', type: 'blob', content }));
   for (const path of c.proofs) {
     const waiting = known.get(pendingOf(path));
@@ -86,8 +95,5 @@ export async function publish(call: Call, owner: string, c: Change): Promise<Pul
     tree.push({ path, mode: waiting.mode, type: 'blob', sha: waiting.sha }, { path: waiting.path, mode: waiting.mode, type: 'blob', sha: null });
   }
   for (const [path, file] of known) if (c.ticket.remove.some((r) => inside(path, r))) tree.push({ path, mode: file.mode, type: 'blob', sha: null });
-  return propose(call, owner, {
-    branch: branchOf(c.issue), base: c.base, tree, labels: c.labels, title: c.title, message: `${c.title}\n\nCloses #${c.issue}`,
-    body: `Closes #${c.issue}\n\nMade by the assembly line: [run](${c.run}). The scenario checks were written by the architect before the coding.`,
-  });
+  return tree;
 }

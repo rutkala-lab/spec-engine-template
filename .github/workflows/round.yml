@@ -1,0 +1,229 @@
+# One round of the run of a backlog (design, L-31): open, review, five tries, group test, commits, live. The product's own
+# build.yml calls it once for every round of the plan. No job that holds a key runs anything of the product.
+name: round
+on:
+  workflow_call:
+    inputs:
+      line-ref: { required: true, type: string, description: 'The commit of the line, the same as in "uses"' }
+      app-client-id: { required: true, type: string }
+      round: { required: true, type: string }
+      issues: { required: true, type: string, description: 'Numbers of the issues, with a space between them' }
+      python: { type: string, default: '3.12' }
+    secrets:
+      APP_PRIVATE_KEY: { required: true }
+      GEMINI_API_KEY: { required: true }
+    outputs:
+      left:
+        description: Issues of this round that are not closed yet; the next round takes them too
+        value: ${{ jobs.land.outputs.left }}
+permissions:
+  contents: read
+env:
+  LINE_ACCOUNTS: .line/agents.json
+  LINE_PAUSED: ${{ vars.LINE_PAUSED }}
+  LINE_STOPPED: ${{ vars.LINE_STOPPED }}
+jobs:
+  open:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    outputs:
+      base: ${{ steps.open.outputs.base }}
+      workers: ${{ steps.open.outputs.workers }}
+      list: ${{ steps.open.outputs.list }}
+    steps:
+      - &line
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rutkala/spec-engine-template
+          ref: ${{ inputs.line-ref }}
+          path: .line
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - &build
+        name: Build the line
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+        working-directory: .line
+      - &mine
+        name: The product, for the branch of the run
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - id: open
+        run: node .line/dist/src/index.js round-open
+        env: &as-app
+          APP_CLIENT_ID: ${{ inputs.app-client-id }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUES: ${{ inputs.issues }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: round-${{ inputs.round }}-0-a
+          path: out/batch.json
+          overwrite: true
+  review:
+    needs: open
+    if: needs.open.outputs.workers != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: ${{ fromJSON(needs.open.outputs.list) }}
+    steps:
+      - &product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.open.outputs.base }}
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - *line
+      - *node
+      - *build
+      - &get
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: round-${{ inputs.round }}-*
+          path: in
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python }}
+      - run: node .line/dist/src/index.js round-review
+        env:
+          WORKER: ${{ matrix.worker }}
+          WORKERS: ${{ needs.open.outputs.workers }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: round-${{ inputs.round }}-0-b-${{ matrix.worker }}
+          path: out/batch.json
+          overwrite: true
+  try1:
+    needs: [open, review]
+    uses: ./.github/workflows/round-try.yml
+    with:
+      line-ref: ${{ inputs.line-ref }}
+      round: ${{ inputs.round }}
+      try: '1'
+      base: ${{ needs.open.outputs.base }}
+      workers: ${{ needs.open.outputs.workers }}
+      list: ${{ needs.open.outputs.list }}
+      python: ${{ inputs.python }}
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  try2:
+    needs: [open, try1]
+    if: needs.try1.outputs.answered == 'true'
+    uses: ./.github/workflows/round-try.yml
+    with:
+      line-ref: ${{ inputs.line-ref }}
+      round: ${{ inputs.round }}
+      try: '2'
+      base: ${{ needs.open.outputs.base }}
+      workers: ${{ needs.open.outputs.workers }}
+      list: ${{ needs.open.outputs.list }}
+      python: ${{ inputs.python }}
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  try3:
+    needs: [open, try2]
+    if: needs.try2.outputs.answered == 'true'
+    uses: ./.github/workflows/round-try.yml
+    with:
+      line-ref: ${{ inputs.line-ref }}
+      round: ${{ inputs.round }}
+      try: '3'
+      base: ${{ needs.open.outputs.base }}
+      workers: ${{ needs.open.outputs.workers }}
+      list: ${{ needs.open.outputs.list }}
+      python: ${{ inputs.python }}
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  try4:
+    needs: [open, try3]
+    if: needs.try3.outputs.answered == 'true'
+    uses: ./.github/workflows/round-try.yml
+    with:
+      line-ref: ${{ inputs.line-ref }}
+      round: ${{ inputs.round }}
+      try: '4'
+      base: ${{ needs.open.outputs.base }}
+      workers: ${{ needs.open.outputs.workers }}
+      list: ${{ needs.open.outputs.list }}
+      python: ${{ inputs.python }}
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  try5:
+    needs: [open, try4]
+    if: needs.try4.outputs.answered == 'true'
+    uses: ./.github/workflows/round-try.yml
+    with:
+      line-ref: ${{ inputs.line-ref }}
+      round: ${{ inputs.round }}
+      try: '5'
+      base: ${{ needs.open.outputs.base }}
+      workers: ${{ needs.open.outputs.workers }}
+      list: ${{ needs.open.outputs.list }}
+      python: ${{ inputs.python }}
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  group:
+    needs: [open, review, try1, try2, try3, try4, try5]
+    if: ${{ !cancelled() && !failure() && needs.open.outputs.workers != '0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - *product
+      - *line
+      - *node
+      - *build
+      - *get
+      - *python
+      - name: Tool for the rules of Python
+        run: python -m pip install -q ruff==0.16.8
+      - name: Test everything that passed alone together
+        run: node .line/dist/src/index.js round-group
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: round-${{ inputs.round }}-6-a
+          path: out/batch.json
+          overwrite: true
+  close:
+    needs: [open, group]
+    if: ${{ !cancelled() && !failure() && needs.open.outputs.workers != '0' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - *line
+      - *node
+      - *build
+      - *mine
+      - *get
+      - name: One commit for every issue that passed
+        run: node .line/dist/src/index.js round-close
+        env: *as-app
+  land:
+    needs: [open, close]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      left: ${{ steps.left.outputs.left }}
+    steps:
+      - *line
+      - *node
+      - *build
+      - *mine
+      - name: Bring what is written to the live product
+        run: node .line/dist/src/index.js round-land
+        env: *as-app
+      - id: left
+        name: What the next round takes with it
+        run: node .line/dist/src/index.js round-left
+        env: *as-app

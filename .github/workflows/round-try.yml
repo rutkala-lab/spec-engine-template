@@ -1,0 +1,96 @@
+# One try for every issue of a round that still needs one: a job that holds the model's key and runs nothing of the
+# product, then workers that run it and hold no key. Called by round.yml, five times in a row.
+name: round try
+on:
+  workflow_call:
+    inputs:
+      line-ref: { required: true, type: string }
+      round: { required: true, type: string }
+      try: { required: true, type: string }
+      base: { required: true, type: string }
+      workers: { required: true, type: string }
+      list: { required: true, type: string }
+      python: { required: true, type: string }
+    secrets:
+      GEMINI_API_KEY: { required: true }
+    outputs:
+      answered:
+        value: ${{ jobs.code.outputs.answered }}
+permissions:
+  contents: read
+jobs:
+  code:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    outputs:
+      answered: ${{ steps.code.outputs.answered }}
+    steps:
+      - &product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base }}
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - &line
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rutkala/spec-engine-template
+          ref: ${{ inputs.line-ref }}
+          path: .line
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - &build
+        name: Build the line
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+        working-directory: .line
+      # After a used up limit the same job runs again and finds its own answers too, so nothing is asked twice.
+      - &get
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: round-${{ inputs.round }}-*
+          path: in
+      - id: code
+        name: Ask the coder
+        run: node .line/dist/src/index.js round-code
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: round-${{ inputs.round }}-${{ inputs.try }}-a
+          path: out/batch.json
+          overwrite: true
+  test:
+    needs: code
+    if: needs.code.outputs.answered == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: ${{ fromJSON(inputs.list) }}
+    steps:
+      - *product
+      - *line
+      - *node
+      - *build
+      - *get
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python }}
+      - name: Tool for the form of Python
+        run: python -m pip install -q ruff==0.16.8
+      - name: Quick tests of every answer
+        run: node .line/dist/src/index.js round-test
+        env:
+          WORKER: ${{ matrix.worker }}
+          WORKERS: ${{ inputs.workers }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: round-${{ inputs.round }}-${{ inputs.try }}-b-${{ matrix.worker }}
+          path: out/batch.json
+          overwrite: true

@@ -29,6 +29,8 @@ export interface BacklogTicket {
   acceptance_criteria_gherkin: Scenario[];
 }
 
+/** The id an issue has in its backlog. */
+export const taskOf = (body: string): string | undefined => MARKER.exec(body)?.[1];
 const MARKER = /<!-- task-id: (\S+) -->/;
 export const PER_RUN = 60;
 

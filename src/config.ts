@@ -25,6 +25,8 @@ export interface Config {
   atOnce?: number;
   /** issues that make something every test needs, such as the store the tests run in; the plan of the backlog puts them first */
   first?: string[];
+  /** how many issues go live with one pull request of the run; 20, when it is not named */
+  group?: number;
   /** folder of the approved specification and design, when they do not stand in `.assembly/` */
   spec?: string;
   pullRequest?: {
@@ -88,7 +90,7 @@ export function loadConfig(json: string): Config {
   if (kind !== 'web' && kind !== 'data') throw new ConfigError('kind must be "web" or "data"');
   for (const key of Object.keys(root)) {
     if (key === 'data' && kind === 'data') continue;
-    if (!['undoTried', 'atOnce', 'first', 'spec', 'pullRequest', 'live'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
+    if (!['undoTried', 'atOnce', 'first', 'group', 'spec', 'pullRequest', 'live'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
   }
   const commands = object(root['commands'], 'commands');
   for (const [key, value] of Object.entries(commands)) {
@@ -123,6 +125,7 @@ export function loadConfig(json: string): Config {
     }
   }
   if ('first' in root) strings(root['first'], 'first');
+  if ('group' in root && !(Number.isInteger(root['group']) && Number(root['group']) >= 1 && Number(root['group']) <= 100)) throw new ConfigError('group must be a whole number from 1 to 100');
   if ('atOnce' in root && !(Number.isInteger(root['atOnce']) && Number(root['atOnce']) >= 1 && Number(root['atOnce']) <= 20)) throw new ConfigError('atOnce must be a whole number from 1 to 20');
   if ('undoTried' in root) {
     const undo = object(root['undoTried'], 'undoTried');
