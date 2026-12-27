@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BacklogTicket } from '../src/import.js';
-import { buildWorkflow, missingTests } from '../src/round/workflow.js';
+import { buildWorkflow, cut, missingTests } from '../src/round/workflow.js';
 import { linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
 
 const ticket = (id: string, files: string[], after: string[] = [], read: string[] = []): BacklogTicket => ({
@@ -68,4 +68,11 @@ test('S-PLN-010: the workflow of a backlog holds every issue once and may start 
 test('S-PLN-011: a trial run of some issues counts the rest of the backlog as done', () => {
   const plan = planOf([ticket('A', ['a']), ticket('B', ['b'], ['A']), ticket('C', ['c'], ['A'])], facts({ done: new Set(['A', 'C']) }));
   assert.deepEqual(plan.rounds.map((r) => r.write), [['B']]);
+});
+
+test('S-PLN-011: a large round is cut into parts, the first one small, and no issue is lost', () => {
+  const large = Array.from({ length: 189 }, (_, i) => i + 1);
+  const parts = cut([large, [200, 201]]);
+  assert.deepEqual(parts.map((p) => p.length), [30, 80, 79, 2]);
+  assert.deepEqual(parts.flat(), [...large, 200, 201]);
 });

@@ -6,6 +6,20 @@ export class NotReady extends Error {}
 
 /** Rounds at the end for what an earlier round could not finish. */
 const MORE = 3;
+/** A round of the plan may be too large for one job, and the first one is small, so that a fault of the line shows early. */
+const FIRST = 30;
+const LARGEST = 80;
+
+/** The rounds of the plan as the run does them. Issues of one round do not wait for each other, so a round may be cut anywhere. */
+export function cut(rounds: number[][]): number[][] {
+  const parts: number[][] = [];
+  for (const round of rounds) for (let i = 0; i < round.length;) {
+    const size = parts.length ? LARGEST : FIRST;
+    parts.push(round.slice(i, i + size));
+    i += size;
+  }
+  return parts;
+}
 
 /** Every test of the backlog that is not written yet. The run does not start while there is one (owner, 27 Dec 2026). */
 export function missingTests(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean): string[] {
@@ -23,7 +37,8 @@ export function buildWorkflow(version: string, plan: Plan, numbers: Record<strin
     if (!numbers[id]) throw new NotReady(`${id} is no issue yet; the backlog has to be imported first`);
     return numbers[id];
   };
-  const rounds = [...plan.rounds.map((r) => r.write.map(number)), ...Array.from({ length: MORE }, (): number[] => [])];
+  const own = cut(plan.rounds.map((r) => r.write.map(number)));
+  const rounds = [...own, ...Array.from({ length: MORE }, (): number[] => [])];
   const all = plan.rounds.flatMap((r) => r.write.map(number));
   const at = 'rutkala/spec-engine-template/.github/workflows';
   const job = (own: number[], i: number) => `  round${i + 1}:
@@ -40,7 +55,7 @@ ${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result
       GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
 `;
   return `# Written by the assembly line from the plan of the backlog (src/round/workflow.ts there). One run builds all of it:
-# ${all.length} issues in ${plan.rounds.length} rounds. It is done when every issue is closed. A change of the backlog writes this file again.
+# ${all.length} issues in ${own.length} rounds. It is done when every issue is closed. A change of the backlog writes this file again.
 name: build the backlog
 on:
   workflow_dispatch:
