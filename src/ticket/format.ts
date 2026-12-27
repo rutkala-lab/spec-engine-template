@@ -12,6 +12,8 @@ export interface Example { input: string; result: string }
 export interface Scenario { id: string; given: string; when: string; then: string; examples: Example[] }
 
 export interface Ticket {
+  /** its id in the backlog, when it came from one */
+  task?: string;
   goal: string;
   /** one module name from the product's design file */
   module: string;
@@ -163,7 +165,8 @@ export function readTicket(text: string): { ticket: Ticket; faults: string[] } {
       return Number(m[1]);
     }),
   };
-  return { ticket: { goal: goal ?? '', module: module ?? '', feature: feature ?? '', severity: severity ?? 'none', scenarios, ...lists }, faults };
+  const task = /<!-- task-id: (\S+) -->/.exec(text)?.[1];
+  return { ticket: { ...(task ? { task } : {}), goal: goal ?? '', module: module ?? '', feature: feature ?? '', severity: severity ?? 'none', scenarios, ...lists }, faults };
 }
 
 export function parseTicket(text: string): Ticket {

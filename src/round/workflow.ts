@@ -1,6 +1,6 @@
 import type { BacklogTicket } from '../import.js';
 import type { Plan } from '../plan.js';
-import { isProof, pendingOf } from '../review/proof.js';
+import { isProof, waitingOf } from '../review/proof.js';
 
 export class NotReady extends Error {}
 
@@ -9,7 +9,7 @@ const MORE = 3;
 
 /** Every test of the backlog that is not written yet. The run does not start while there is one (owner, 27 Dec 2026). */
 export function missingTests(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean): string[] {
-  return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => isProof(f) && !has(pendingOf(f))).map((f) => `${t.ticket_id}: ${f}`));
+  return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => isProof(f) && !has(waitingOf(f, t.ticket_id, has))).map((f) => `${t.ticket_id}: ${f}`));
 }
 
 /**
@@ -28,7 +28,7 @@ export function buildWorkflow(version: string, plan: Plan, numbers: Record<strin
   const at = 'rutkala/spec-engine-template/.github/workflows';
   const job = (own: number[], i: number) => `  round${i + 1}:
     name: Round ${i + 1}${own.length ? `, ${own.length} issues` : ', what is left'}
-${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result == 'success'${own.length ? '' : ` && needs.round${i}.outputs.left != ''`} }}\n` : ''}    uses: ${at}/round.yml@${version}
+${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result == 'success'${own.length ? '' : ` && needs.round${i}.outputs.left != ''`} }}\n` : ''}    uses: ${at}/round.yml@${version}  # version of the line
     with:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
@@ -55,7 +55,7 @@ ${rounds.map(job).join('')}  end:
     name: Every issue is closed
     needs: [${rounds.map((_, i) => `round${i + 1}`).join(', ')}]
     if: \${{ !cancelled() }}
-    uses: ${at}/round-end.yml@${version}
+    uses: ${at}/round-end.yml@${version}  # version of the line
     with:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}

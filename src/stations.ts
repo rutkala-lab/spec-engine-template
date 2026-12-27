@@ -13,7 +13,7 @@ import { agreedOf } from './plan.js';
 import { filesFor, git, openProduct, sizeIn, type Product } from './product.js';
 import { architecturalReview } from './review/architectural.js';
 import { formalReview } from './review/formal.js';
-import { isProof, pendingOf, placeProof, runProof } from './review/proof.js';
+import { isProof, placeProof, runProof, waitingOf } from './review/proof.js';
 import { checkReview, sizeReview } from './review/technical.js';
 import { rework } from './rework.js';
 import type { Counters } from './state.js';
@@ -45,22 +45,25 @@ export interface Start {
   why: string[];
 }
 
+/** Where the architect's file for this issue waits in the product. */
+const waits = (folder: string, t: Ticket) => (path: string) => waitingOf(path, t.task, (p) => existsSync(join(folder, p)));
+
 /**
  * A list of facts, such as official codes and names, is never written by a model: it would invent some. The architect
  * takes it from its source, and it waits next to the checks.
  */
-const givenOf = (folder: string, t: Ticket): string[] => [...t.change, ...t.create].filter((f) => /\.(csv|json)$/.test(f) && existsSync(join(folder, pendingOf(f))));
+const givenOf = (folder: string, t: Ticket): string[] => [...t.change, ...t.create].filter((f) => /\.(csv|json)$/.test(f) && existsSync(join(folder, waits(folder, t)(f))));
 
 /** The first rows of a long list are enough to write what reads it. The agent has room for all of it. */
-function listOf(folder: string, path: string, whole: boolean): string {
-  const text = readFileSync(join(folder, pendingOf(path)), 'utf8');
+function listOf(folder: string, path: string, waiting: string, whole: boolean): string {
+  const text = readFileSync(join(folder, waiting), 'utf8');
   const rows = text.trimEnd().split('\n');
   return whole || rows.length <= 6 || !path.endsWith('.csv') ? text : `${rows.slice(0, 6).join('\n')}\n[${rows.length - 1} rows in all]\n`;
 }
 
 const work = (p: Product, s: Start, ticket: Ticket, given: string[]): Work => ({
   ticket, context: p.context, given,
-  files: new Map([...filesFor(p, ticket, pendingOf), ...given.map((f): [string, string] => [f, listOf(p.folder, f, s.counters.level > 1)])]),
+  files: new Map([...filesFor(p, ticket, waits(p.folder, ticket)), ...given.map((f): [string, string] => [f, listOf(p.folder, f, waits(p.folder, ticket)(f), s.counters.level > 1)])]),
   ...(s.last ? { last: { files: new Map(s.last.files), failed: s.last.failed } } : {}),
 });
 
@@ -79,7 +82,7 @@ export function review(folder: string, s: Start): Start {
     if (!installed.ok) throw new Error(`the product does not install:\n${installed.log}`);
   }
   const checks = checkReview(ticket, (path) => {
-    const text = placeProof(folder, path);
+    const text = placeProof(folder, path, ticket.task);
     return text === undefined ? undefined : { text, run: runProof(folder, path, { PYTHONPATH: resolve(folder) }) };
   });
   return checks.length ? { ...s, result: 'for-architect', why: checks } : { ...s, result: 'reviewed', why: [] };
@@ -169,17 +172,18 @@ export function applyStep(folder: string, s: Start): Start {
   }
   const named = [...ticket.change, ...ticket.create];
   for (const path of named.filter((f) => f.endsWith('.md'))) {
-    const patch = join(folder, `${pendingOf(path)}.patch`);
+    const patch = join(folder, waits(folder, ticket)(`${path}.patch`));
     if (!existsSync(patch)) return { ...s, result: 'for-architect', why: [`the text of the document is not written: ${path}`] };
     try {
       git(folder, 'apply', patch);
+      rmSync(patch);
     } catch {
       return { ...s, result: 'for-architect', why: [`the text of the document no longer fits: ${path}`] };
     }
   }
   const waiting = [...named.filter(isProof), ...(s.given ?? [])];
   const files = named.filter((f) => !waiting.includes(f)).map((f): [string, string] => [f, readFileSync(join(folder, f), 'utf8')]);
-  for (const path of waiting) if (placeProof(folder, path) !== undefined) rmSync(join(folder, pendingOf(path)));
+  for (const path of waiting) if (placeProof(folder, path, ticket.task) !== undefined) rmSync(join(folder, waits(folder, ticket)(path)));
   for (const path of ticket.remove) rmSync(join(folder, path), { recursive: true, force: true });
   git(folder, 'add', '-A');
   git(folder, '-c', 'user.name=line', '-c', 'user.email=line@example.org', 'commit', '-qm', s.title);
@@ -240,7 +244,7 @@ export function notReady(body: string, has: (path: string) => boolean, stored: s
   const { ticket, faults } = readTicket(body);
   if (faults.length) return undefined; // the formal review names them
   const proofs = [...ticket.create, ...ticket.change].filter(isProof);
-  const missing = proofs.filter((p) => !has(pendingOf(p)));
+  const missing = proofs.filter((p) => !has(waitingOf(p, ticket.task, has)));
   if (missing.length) return `its scenario check is not written yet: ${missing.join(', ')}`;
   const files = [...ticket.change, ...ticket.create, ...ticket.remove];
   if (!config.commands.data && touchesData(files.map((path) => ({ path })), config)) return 'it changes data, and the product has no throwaway store to test that yet (commands.data)';

@@ -19,6 +19,15 @@ export function isNeeded(path: string, text: string, changed: string[]): boolean
 /** Where a check waits until its ticket is coded, so that the main branch never holds a check that fails. */
 export const pendingOf = (path: string) => `.assembly/proof/${path}`;
 
+/** Where it waits for this issue. When several issues change one file, the id of the issue stands behind its name. */
+export function waitingOf(path: string, task: string | undefined, has: (path: string) => boolean): string {
+  const own = `${pendingOf(path)}.${task}`;
+  return task && has(own) ? own : pendingOf(path);
+}
+
+/** Did this waiting file belong to that path? */
+export const waitsFor = (waiting: string, path: string): boolean => waiting.startsWith(pendingOf(path)) && /^(\.[A-Z]+-\d+)?$/.test(waiting.slice(pendingOf(path).length));
+
 export interface Case { scenario: string; name: string; result: 'ok' | 'FAILED' | 'skipped' }
 export interface ProofRun { cases: Case[]; crashed: boolean; log: string }
 
@@ -46,8 +55,8 @@ export function runProof(folder: string, path: string, more: Record<string, stri
 }
 
 /** Puts a waiting check into its place in a throwaway copy of the product; its text, or undefined when there is none. */
-export function placeProof(folder: string, path: string): string | undefined {
-  const waiting = join(folder, pendingOf(path));
+export function placeProof(folder: string, path: string, task?: string): string | undefined {
+  const waiting = join(folder, waitingOf(path, task, (p) => existsSync(join(folder, p))));
   if (!existsSync(waiting)) return undefined;
   mkdirSync(dirname(join(folder, path)), { recursive: true });
   cpSync(waiting, join(folder, path));

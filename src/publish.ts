@@ -1,6 +1,6 @@
 import { inside } from './design.js';
 import { HttpError, type Call } from './github.js';
-import { pendingOf } from './review/proof.js';
+import { waitingOf } from './review/proof.js';
 import type { Ticket } from './ticket/format.js';
 
 export class PublishError extends Error {}
@@ -90,9 +90,13 @@ export function entriesOf(c: Pick<Change, 'ticket' | 'files' | 'proofs'>, known:
   if (faults.length) throw new PublishError(faults.join('; '));
   const tree: Entry[] = [...c.files].map(([path, content]) => ({ path, mode: known.get(path)?.mode ?? '100644', type: 'blob', content }));
   for (const path of c.proofs) {
-    const waiting = known.get(pendingOf(path));
+    const waiting = known.get(waitingOf(path, c.ticket.task, (p) => known.has(p)));
     if (!waiting) throw new PublishError(`the scenario check is not on the main branch: ${path}`);
     tree.push({ path, mode: waiting.mode, type: 'blob', sha: waiting.sha }, { path: waiting.path, mode: waiting.mode, type: 'blob', sha: null });
+  }
+  for (const path of [...c.files.keys()].filter((p) => p.endsWith('.md'))) {
+    const text = known.get(waitingOf(`${path}.patch`, c.ticket.task, (p) => known.has(p)));
+    if (text) tree.push({ path: text.path, mode: text.mode, type: 'blob', sha: null });
   }
   for (const [path, file] of known) if (c.ticket.remove.some((r) => inside(path, r))) tree.push({ path, mode: file.mode, type: 'blob', sha: null });
   return tree;
