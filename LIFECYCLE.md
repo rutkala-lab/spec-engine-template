@@ -85,7 +85,7 @@ The stations below are the way of one issue through a round. A single issue can 
 
 **Rework.** A failed review sends the issue to rework. After two reworks, counted across all reviews, it is marked "to architect". A reworked issue starts again at the formal review. A rework may correct the format and names, never the requirement, the scenarios or their checks.
 
-**Three levels of coder** (owner, 26 Dec 2026). Every issue starts at level 1 and moves up only when the level below has used its tries. One exception (architect's proposal): an issue that divides a file above the size limit starts at level 2, because level 1 would have to send the whole file and get it back. Such an issue changes no behaviour; the existing tests, untouched, are the proof. All levels work from the same issue, may change the same files and pass the same tests.
+**Three levels of coder** (owner, 26 Dec 2026). Every issue starts at level 1 and moves up only when the level below has used its tries. One exception (architect's proposal): an issue that divides a file above the size limit starts at level 2, because level 1 would have to send the whole file and get it back. A Python file is first divided by a script without any model: the architect writes into `.assembly/agreed/` which names move to which new file, and the script moves them as they are, or says why that would change what the program does. Such an issue changes no behaviour; its proof is that every definition is the same as before and is still found. All levels work from the same issue, may change the same files and pass the same tests.
 
 | Level | Coder | Tries | What it does |
 | :--- | :--- | :--- | :--- |

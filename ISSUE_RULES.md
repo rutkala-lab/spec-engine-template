@@ -32,7 +32,7 @@ By script. Is the issue small enough for a cheap model?
 
 | Rule | Mandatory |
 | :--- | :--- |
-| T-01 | It changes and creates at most 5 files. Removed files, and files only a tool writes, do not count. |
+| T-01 | It changes and creates at most 5 files. Removed files, and files only a tool writes, do not count; nor does the check of an issue that divides a file. |
 | T-02 | It has at most 6 scenarios. |
 | T-03 | The coder reads at most 60,000 bytes. The one file to divide, and files only a tool writes, do not count. |
 

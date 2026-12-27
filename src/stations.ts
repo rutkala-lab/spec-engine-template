@@ -9,6 +9,7 @@ import type { Config } from './config.js';
 import { inside } from './design.js';
 import { countFailure, type Failure } from './fix.js';
 import { ModelError, QuotaError, spend, type Net } from './model.js';
+import { agreedOf } from './plan.js';
 import { filesFor, git, openProduct, sizeIn, type Product } from './product.js';
 import { architecturalReview } from './review/architectural.js';
 import { formalReview } from './review/formal.js';
@@ -33,6 +34,8 @@ export interface Start {
   failures: { level: Failure['level']; failed: string; files: [string, string][] }[];
   /** an answer not yet tested */
   answer?: [string, string][];
+  /** the answer was made by tools/divide.py: its text is the old one and only its form is made */
+  divided?: true;
   /** the tested files, ready for the publisher */
   files?: [string, string][];
   result: 'open' | 'reviewed' | 'reworked' | 'passed' | 'for-architect' | 'waiting-quota';
@@ -82,10 +85,26 @@ export async function reworkStep(folder: string, s: Start, net: Net): Promise<St
 
 function failed(s: Start, reason: string, files: [string, string][]): Start {
   const { counters, state } = countFailure(s.counters);
-  const { answer: _, files: __, ...rest } = s;
+  const { answer: _, files: __, divided: ___, ...rest } = s;
   // An answer that could not be read leaves nothing to repair, so the next try starts from the same files as this one.
   const last = files.length ? { files, failed: reason } : s.last;
   return { ...rest, counters, ...(last ? { last } : {}), failures: [...s.failures, { level: s.counters.level, failed: reason, files }], result: state === 'working' ? 'reviewed' : 'for-architect', why: state === 'working' ? [] : ['every try of the first two levels is used'] };
+}
+
+const tool = (name: string) => new URL(`../../tools/${name}`, import.meta.url).pathname;
+
+/**
+ * A Python file is divided without a model when the architect agreed which names move (tools/divide.py). Nothing of the
+ * product runs. Undefined when it cannot be done this way: then a model gets the issue, with the same agreed names.
+ */
+export function divideByScript(folder: string, ticket: Ticket): Files | undefined {
+  const [old] = ticket.divide;
+  const parts = coderFiles(ticket).filter((f) => f !== old);
+  if (!old?.endsWith('.py') || !parts.every((f) => ticket.create.includes(f) && f.endsWith('.py') && existsSync(join(folder, agreedOf(f))))) return undefined;
+  const done = spawnSync('python3', ['-I', tool('divide.py'), old, ...parts], { cwd: folder, encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (done.status === 0) return new Map(Object.entries(JSON.parse(done.stdout) as Record<string, string>));
+  console.log(`${old} is not divided by the script: ${(done.stderr || String(done.error ?? '')).trim()}`);
+  return undefined;
 }
 
 /** One try of the coder. Holds the model key and runs nothing. */
@@ -93,6 +112,8 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   const p = openProduct(folder);
   const ticket = parseTicket(s.body);
   if (!coderFiles(ticket).length) return { ...s, answer: [] };
+  const parts = s.failures.length || s.last ? undefined : divideByScript(folder, ticket);
+  if (parts) return { ...s, answer: [...parts], divided: true };
   let tried: Tried;
   try {
     tried = s.counters.level === 1 ? await code(work(p, s, ticket), s.counters.tries, net) : await codeWithAgent(work(p, s, ticket), net);
@@ -125,7 +146,7 @@ export function applyStep(folder: string, s: Start): Start {
   write(folder, s.answer);
   const python = s.answer.map(([p]) => p).filter((p) => p.endsWith('.py'));
   if (python.length) {
-    const tidy = spawnSync('python3', [new URL('../../tools/tidy.py', import.meta.url).pathname, ...python], { cwd: folder, encoding: 'utf8' });
+    const tidy = spawnSync('python3', [tool('tidy.py'), ...(s.divided ? ['--moved'] : []), ...python], { cwd: folder, encoding: 'utf8' });
     if (tidy.status !== 0) throw new Error(`the form could not be made: ${tidy.stderr}`);
   }
   const named = [...ticket.change, ...ticket.create];

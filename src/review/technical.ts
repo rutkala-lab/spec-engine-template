@@ -13,7 +13,8 @@ export function sizeReview(ticket: Ticket, size: (path: string) => number, gener
   const over = (rule: RuleId, what: string, value: number, limit: number) => {
     if (value > limit) failures.push(fault(rule, `${what}: ${value}, the limit is ${limit}`));
   };
-  over('T-01', 'changed and new files', [...ticket.change, ...ticket.create].filter(written).length, LIMITS.files);
+  const check = (f: string) => ticket.divide.length > 0 && isProof(f); // the coder writes no check, and a divided file needs its places for parts
+  over('T-01', 'changed and new files', [...ticket.change, ...ticket.create].filter((f) => written(f) && !check(f)).length, LIMITS.files);
   over('T-02', 'scenarios', ticket.scenarios.length, LIMITS.scenarios);
   over('T-03', 'bytes for the coder to read', [...ticket.change, ...ticket.read].filter((f) => written(f) && !ticket.divide.includes(f)).reduce((sum, f) => sum + size(f), 0), LIMITS.readBytes);
   return failures;
