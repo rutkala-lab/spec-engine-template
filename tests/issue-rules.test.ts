@@ -117,3 +117,8 @@ test('a reader is found by path, module, import, ref and link', () => {
   assert.deepEqual(findReaders('wh/m/old.sql', repo), ['wh/m/new.sql']);
   assert.deepEqual(findReaders('docs', repo), []);
 });
+
+test('B-08 a removed file whose name has no slash and no dot is not found in every text', () => {
+  const repo = new Map([['Makefile', 'all:'], ['a.md', 'an ordinary text'], ['b.md', '[build](Makefile)']]);
+  assert.deepEqual(findReaders('Makefile', repo), ['b.md']);
+});

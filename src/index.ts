@@ -26,9 +26,9 @@ export async function main([command, arg]: string[]) {
   const gh = restGitHub(need('GITHUB_REPOSITORY'), need('APP_TOKEN'));
   const app = need('APP_LOGIN');
   const accounts = loadAccounts(readFileSync(need('LINE_ACCOUNTS'), 'utf8'));
-  const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
 
   if (command === 'intake') {
+    const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
     const to = await intake(gh, Number(arg), config, accounts);
     output(`state=${to ?? 'unchanged'}`);
     if (to) await notifyOwner(gh, Number(arg), to, accounts.owner, app);

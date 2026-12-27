@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { RateLimited } from '../src/github.js';
+import { main } from '../src/index.js';
 import { importBacklog, type BacklogTicket } from '../src/import.js';
 import { parseTicket } from '../src/ticket/format.js';
 import { fakeGitHub } from './helpers.js';
@@ -74,4 +77,20 @@ test("the line's own backlog is in dependency order and imports", async () => {
   }));
   const result = await importBacklog(gh, filled, 'line[bot]');
   assert.equal(result.created.length, Math.min(tickets.length, 60));
+});
+
+test('the import runs in a repository that has no settings of the line yet', async (t) => {
+  const file = join(mkdtempSync(join(tmpdir(), 'import-')), 'backlog.json');
+  writeFileSync(file, JSON.stringify({ tickets: many(2) }));
+  const env = { GITHUB_REPOSITORY: 'o/r', APP_TOKEN: 'x', APP_LOGIN: 'line[bot]', LINE_ACCOUNTS: 'agents.json', GITHUB_OUTPUT: '' };
+  const before = { ...process.env };
+  Object.assign(process.env, env);
+  t.after(() => { process.env = before; });
+  const posted: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string, init: { method: string }) => {
+    if (init.method === 'POST') posted.push(url);
+    return new Response(JSON.stringify(init.method === 'POST' ? { number: posted.length } : []));
+  });
+  await main(['import', file]);
+  assert.deepEqual(posted, Array(2).fill('https://api.github.com/repos/o/r/issues'));
 });
