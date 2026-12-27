@@ -1,0 +1,337 @@
+# The assembly line. A product calls it from its own line.yml at a fixed commit (src/setup.ts writes that file).
+# No AI decides anything here: the model writes files, scripts test, a script merges.
+name: line
+on:
+  workflow_call:
+    inputs:
+      line-ref: { required: true, type: string, description: 'The commit of the line, the same as in "uses"' }
+      app-client-id: { required: true, type: string }
+      do: { type: string, default: start }
+      ticket: { type: string, default: '' }
+      python: { type: string, default: '3.12' }
+    secrets:
+      APP_PRIVATE_KEY: { required: true }
+      GEMINI_API_KEY: { required: true }
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  checks: read
+  actions: read
+env:
+  LINE_ACCOUNTS: .line/agents.json
+  LINE_PAUSED: ${{ vars.LINE_PAUSED }}
+  LINE_STOPPED: ${{ vars.LINE_STOPPED }}
+jobs:
+  # ---- A. Reviews and coding ----
+  pick:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && inputs.do == 'start'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      ticket: ${{ steps.pick.outputs.ticket }}
+      base: ${{ steps.pick.outputs.base }}
+    steps:
+      - &line
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rutkala/spec-engine-template
+          ref: ${{ inputs.line-ref }}
+          path: .line
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - &build
+        name: Build the line
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+        working-directory: .line
+      - &app
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-actions: write
+          permission-checks: read
+      - id: pick
+        run: node .line/dist/src/index.js pick "$TICKET"
+        env: &as-app
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          APP_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          TICKET: ${{ inputs.ticket }}
+      - if: steps.pick.outputs.ticket != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: start
+          path: work/start.json
+          overwrite: true
+  review:
+    needs: pick
+    if: needs.pick.outputs.ticket != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      result: ${{ steps.review.outputs.result }}
+      reworks: ${{ steps.review.outputs.reworks }}
+    steps:
+      - &product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.pick.outputs.base }}
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - *line
+      - *node
+      - *build
+      - &get
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: start
+          path: work
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python }}
+      - id: review
+        run: node .line/dist/src/index.js review
+      - &keep
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: start
+          path: work/start.json
+          overwrite: true
+  rework:
+    needs: [pick, review]
+    if: needs.review.outputs.result == 'open' && needs.review.outputs.reworks != '2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *product
+      - *line
+      - *node
+      - *build
+      - *get
+      - run: node .line/dist/src/index.js rework
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - *keep
+  # Three tries of level 1 and two of level 2; a try starts only when the one before it failed.
+  try1:
+    needs: [pick, review]
+    if: needs.review.outputs.result == 'reviewed'
+    uses: ./.github/workflows/try.yml
+    with: &try
+      line-ref: ${{ inputs.line-ref }}
+      base: ${{ needs.pick.outputs.base }}
+      python: ${{ inputs.python }}
+    secrets: &key
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  try2:
+    needs: [pick, try1]
+    if: needs.try1.outputs.result == 'reviewed'
+    uses: ./.github/workflows/try.yml
+    with: *try
+    secrets: *key
+  try3:
+    needs: [pick, try2]
+    if: needs.try2.outputs.result == 'reviewed'
+    uses: ./.github/workflows/try.yml
+    with: *try
+    secrets: *key
+  try4:
+    needs: [pick, try3]
+    if: needs.try3.outputs.result == 'reviewed'
+    uses: ./.github/workflows/try.yml
+    with: *try
+    secrets: *key
+  try5:
+    needs: [pick, try4]
+    if: needs.try4.outputs.result == 'reviewed'
+    uses: ./.github/workflows/try.yml
+    with: *try
+    secrets: *key
+  finish:
+    needs: [pick, review, rework, try1, try2, try3, try4, try5]
+    if: always() && needs.pick.outputs.ticket != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *line
+      - *node
+      - *build
+      # After a broken job the file would be an old one, so it is not read and the ticket goes to the architect.
+      - if: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: start
+          path: work
+      - *app
+      - run: node .line/dist/src/index.js finish "$NUMBER"
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          APP_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          NUMBER: ${{ needs.pick.outputs.ticket }}
+
+  # ---- B. Tests of the pull request ----
+  ticket:
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'line/') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *line
+      - *node
+      - *build
+      - run: node .line/dist/src/index.js pr-ticket "$BRANCH"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ticket
+          path: work/ticket.json
+  # The merge gate reads how each step with the name of a test ended (src/check.ts). No key and no write access here.
+  tests:
+    needs: ticket
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - *line
+      - *node
+      - *build
+      - *python
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ticket
+          path: work
+      - name: Tool for the rules of Python
+        run: python -m pip install -q ruff==0.16.8
+      - name: files
+        run: node .line/dist/src/index.js pr-test files
+      - name: Install the product
+        run: node .line/dist/src/index.js install
+      - name: rules
+        run: node .line/dist/src/index.js pr-test rules
+      - name: unit
+        run: node .line/dist/src/index.js pr-test unit
+      - name: scenarios
+        run: node .line/dist/src/index.js pr-test scenarios
+      - name: accessibility
+        run: node .line/dist/src/index.js pr-test accessibility
+      - name: data
+        run: node .line/dist/src/index.js pr-test data
+      - name: keys
+        run: node .line/dist/src/index.js pr-test keys
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed
+          path: work/failed.txt
+          if-no-files-found: ignore
+
+  # ---- C. Merge, live check, undo ----
+  gate:
+    needs: tests
+    if: always() && (github.event_name != 'workflow_dispatch') && (github.event_name != 'pull_request' || needs.tests.result != 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: line-gate
+      cancel-in-progress: false
+    outputs:
+      merge: ${{ steps.pulls.outputs.merge }}
+    steps:
+      - *line
+      - *node
+      - *build
+      - if: needs.tests.result == 'failure'
+        continue-on-error: true # a step that is no test may have failed, and then there is no such file
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: failed
+          path: work
+      - *app
+      - id: pulls
+        run: node .line/dist/src/index.js pulls
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          APP_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - if: steps.pulls.outputs.merge != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: merged
+          path: work/merged.json
+  live:
+    needs: gate
+    if: always() && needs.gate.outputs.merge != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.merge }}
+          path: product
+          persist-credentials: false
+      - *line
+      - *node
+      - *build
+      - run: node .line/dist/src/index.js live "$MERGE"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MERGE: ${{ needs.gate.outputs.merge }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: faults
+          path: work/faults.json
+          if-no-files-found: ignore
+  after-live:
+    needs: [gate, live]
+    if: always() && needs.gate.outputs.merge != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *line
+      - *node
+      - *build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{merged,faults}'
+          merge-multiple: true
+          path: work
+      - if: needs.live.result != 'success'
+        name: The live check broke, so nothing is known about the live product
+        run: echo '["the live check did not run to its end"]' > work/faults.json
+      - *app
+      - run: node .line/dist/src/index.js after-live
+        env: *as-app
+
+  # ---- Buttons of the owner ----
+  button:
+    if: github.event_name == 'workflow_dispatch' && inputs.do != 'start'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *line
+      - *node
+      - *build
+      - *app
+      - run: node .line/dist/src/index.js "$DO" "$TICKET"
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          APP_LOGIN: ${{ steps.app.outputs.app-slug }}[bot]
+          TICKET: ${{ inputs.ticket }}
+          DO: ${{ inputs.do }}

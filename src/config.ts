@@ -12,7 +12,7 @@ export interface DataSettings {
 export interface Config {
   /** Absent means a web app. */
   kind?: 'web' | 'data';
-  commands: { test: string; install?: string; preview?: string; e2e?: string; data?: string; typecheck?: string; lint?: string; build?: string };
+  commands: { test: string; install?: string; preview?: string; e2e?: string; tables?: string; data?: string; typecheck?: string; lint?: string; build?: string };
   data?: DataSettings;
   dataPaths: string[];
   releaseFiles: string[];
@@ -21,11 +21,15 @@ export interface Config {
   auditedAreas: string[];
   /** the day the undo was tried once on the live product, with the link to the run that shows it */
   undoTried?: { on: string; proof: string };
+  /** folder of the approved specification and design, when they do not stand in `.assembly/` */
+  spec?: string;
   pullRequest?: {
     /** labels that start the product's own check */
     labels: string[];
     /** names of the checks of the product that must be green before a merge */
     checks: string[];
+    /** names of the workflows those checks belong to: the line looks again when one of them ends */
+    workflows: string[];
   };
   live?: {
     /** a change goes live by a deploy only when it touches these; any other counts from the next normal run */
@@ -40,7 +44,7 @@ export class ConfigError extends Error {}
 
 const COMMANDS = {
   web: { required: ['test', 'preview', 'e2e'], optional: ['install', 'typecheck', 'lint', 'build'] },
-  data: { required: ['test', 'data'], optional: ['install', 'typecheck', 'lint', 'build'] },
+  data: { required: ['test', 'data'], optional: ['install', 'tables', 'typecheck', 'lint', 'build'] },
 };
 const DATA_LISTS = ['sourcePaths', 'deletingPaths', 'allowedWorkflows'] as const;
 const LISTS = ['dataPaths', 'releaseFiles', 'testPaths', 'auditedAreas'] as const;
@@ -80,7 +84,7 @@ export function loadConfig(json: string): Config {
   if (kind !== 'web' && kind !== 'data') throw new ConfigError('kind must be "web" or "data"');
   for (const key of Object.keys(root)) {
     if (key === 'data' && kind === 'data') continue;
-    if (!['undoTried', 'pullRequest', 'live'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
+    if (!['undoTried', 'spec', 'pullRequest', 'live'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
   }
   const commands = object(root['commands'], 'commands');
   for (const [key, value] of Object.entries(commands)) {
@@ -95,9 +99,11 @@ export function loadConfig(json: string): Config {
   const known = (name: string, value: Record<string, unknown>, keys: string[]) => {
     for (const key of Object.keys(value)) if (!keys.includes(key)) throw new ConfigError(`unknown field: ${name}.${key}`);
   };
+  if ('spec' in root && (typeof root['spec'] !== 'string' || !root['spec'].trim())) throw new ConfigError('spec must name a folder');
   if ('pullRequest' in root) {
     const p = object(root['pullRequest'], 'pullRequest');
-    known('pullRequest', p, ['labels', 'checks']);
+    known('pullRequest', p, ['labels', 'checks', 'workflows']);
+    strings(p['workflows'], 'pullRequest.workflows');
     strings(p['labels'], 'pullRequest.labels');
     strings(p['checks'], 'pullRequest.checks');
   }

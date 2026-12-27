@@ -1,13 +1,17 @@
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { afterLive, changesAt, corrected, failedFile, finish, lookAtPulls, lostLiveCheck, mergeOf, pick, undoTicket, type App, type Merged } from './app.js';
+import { productCommand, TESTS, type TestName } from './check.js';
 import { loadConfig } from './config.js';
 import { switchesFrom } from './control/pause.js';
-import { restGitHub } from './github.js';
+import { restCall, restGitHub } from './github.js';
 import { importBacklog, type BacklogTicket } from './import.js';
 import { intake } from './intake.js';
+import { checkLive, deploys, deployState, pageFaults } from './live/check.js';
+import { net } from './model.js';
 import { notifyOwner } from './notify.js';
-import { toQueue } from './queue.js';
-import { pickNext } from './scheduler.js';
-import { setState } from './state.js';
+import { openProduct } from './product.js';
+import { applyStep, codeStep, pullTests, review, reworkStep, testStep, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
 
 function need(name: string): string {
@@ -22,29 +26,120 @@ function output(line: string) {
   if (file) appendFileSync(file, `${line}\n`);
 }
 
-export async function main([command, arg]: string[]) {
-  const gh = restGitHub(need('GITHUB_REPOSITORY'), need('APP_TOKEN'));
-  const app = need('APP_LOGIN');
+/** The folder with the product, and the file that travels from job to job. */
+const PRODUCT = process.env['PRODUCT'] ?? 'product';
+const START = process.env['START'] ?? 'work/start.json';
+const FAILED = 'work/failed.txt';
+
+const readStart = (): Start | undefined => (existsSync(START) ? (JSON.parse(readFileSync(START, 'utf8')) as Start) : undefined);
+function save(path: string, text: string) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+}
+function saveStart(s: Start) {
+  save(START, JSON.stringify(s));
+  output(`result=${s.result}`);
+  output(`reworks=${s.counters.reworks}`);
+  output(`base=${s.base}`);
+  output(`answered=${s.answer !== undefined}`);
+  output(`ready=${s.files !== undefined && s.result !== 'for-architect'}`);
+  if (s.why.length) console.log(s.why.join('\n'));
+}
+
+/** Jobs without the app's key. `rework` and `code` hold the model's key; every other one holds none. */
+const STATIONS: Record<string, (s: Start) => Start | Promise<Start>> = {
+  review: (s) => review(PRODUCT, s),
+  rework: (s) => reworkStep(PRODUCT, s, net(need('GEMINI_API_KEY'))),
+  code: (s) => codeStep(PRODUCT, s, net(need('GEMINI_API_KEY'))),
+  apply: (s) => applyStep(PRODUCT, s),
+  test: (s) => testStep(PRODUCT, s),
+};
+
+/** One test of a pull request, as a step of its own, so that the merge gate can read how GitHub says it ended. */
+function pullTest(name: string): void {
+  const { body, undone } = JSON.parse(readFileSync('work/ticket.json', 'utf8')) as { body: string; undone: boolean };
+  if (!TESTS.includes(name as TestName)) throw new Error(`no such test: ${name}`);
+  const [result] = pullTests(PRODUCT, body, undone, [name as TestName]);
+  console.log(result ? `${result.result}\n${result.log}` : 'not applicable');
+  if (result?.result === 'failed') {
+    save(FAILED, `[${name}]\n${result.log}`);
+    process.exitCode = 1;
+  }
+}
+
+async function withoutKey(command: string, arg = ''): Promise<boolean> {
+  if (STATIONS[command]) {
+    const start = readStart();
+    if (!start) throw new Error(`no start: ${START}`);
+    saveStart(await STATIONS[command](start));
+  } else if (command === 'install') {
+    const { install } = openProduct(PRODUCT).config.commands;
+    const done = install ? productCommand(PRODUCT, install) : { ok: true, log: 'nothing to install' };
+    console.log(done.log.split('\n').slice(-5).join('\n'));
+    if (!done.ok) throw new Error('the product does not install');
+  } else if (command === 'pr-test') {
+    pullTest(arg);
+  } else if (command === 'pr-ticket') {
+    const branch = /^line\/(undo-)?(\d+)$/.exec(arg);
+    if (!branch) throw new Error(`not a branch of the line: ${arg}`);
+    const { body } = await restGitHub(need('GITHUB_REPOSITORY'), need('GITHUB_TOKEN')).getIssue(Number(branch[2]));
+    save('work/ticket.json', JSON.stringify({ body, undone: branch[1] !== undefined }));
+  } else if (command === 'live') {
+    const call = restCall(need('GITHUB_REPOSITORY'), need('GITHUB_TOKEN'));
+    const { live } = openProduct(PRODUCT).config;
+    if (!live || !deploys(await changesAt(call, arg), live)) {
+      console.log('nothing is deployed by this change; the next normal run uses it');
+      return true;
+    }
+    const state = async () => deployState((await call<{ check_runs: { name: string; status: string; conclusion: string | null }[] }>('GET', `/commits/${arg}/check-runs?per_page=100`)).check_runs, live.deploy);
+    const found = await checkLive(live, state, () => pageFaults(live), (ms) => new Promise((r) => setTimeout(r, ms)));
+    save('work/faults.json', JSON.stringify(found.faults));
+    console.log(found.live ? 'live, and every main page opens' : found.faults.join('\n'));
+  } else return false;
+  return true;
+}
+
+export async function main([command = '', arg]: string[]) {
+  if (await withoutKey(command, arg)) return;
+  const repository = need('GITHUB_REPOSITORY');
+  const gh = restGitHub(repository, need('APP_TOKEN'));
+  const login = need('APP_LOGIN');
   const accounts = loadAccounts(readFileSync(need('LINE_ACCOUNTS'), 'utf8'));
+  const app: App = {
+    gh, login, accounts, call: restCall(repository, need('APP_TOKEN')), owner: repository.split('/')[0]!, switches: switchesFrom(process.env),
+    run: `https://github.com/${repository}/actions/runs/${process.env['GITHUB_RUN_ID'] ?? ''}`,
+  };
 
   if (command === 'intake') {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
     const to = await intake(gh, Number(arg), config, accounts);
     output(`state=${to ?? 'unchanged'}`);
-    if (to) await notifyOwner(gh, Number(arg), to, accounts.owner, app);
-  } else if (command === 'tick') {
-    const issues = await gh.listIssues();
-    const next = pickNext(toQueue(issues, accounts, app), switchesFrom(process.env));
-    const issue = issues.find((i) => i.number === next);
-    if (issue) await setState(gh, issue, 'working');
-    output(`ticket=${next ?? ''}`);
+    if (to) await notifyOwner(gh, Number(arg), to, accounts.owner, login);
+  } else if (command === 'pick') {
+    const start = await pick(app, arg ? Number(arg) : undefined);
+    if (start) saveStart(start);
+    output(`ticket=${start?.issue ?? ''}`);
+    console.log(start ? `#${start.issue}: ${start.title}` : 'nothing to start');
+  } else if (command === 'finish') {
+    await finish(app, readStart(), Number(arg));
+  } else if (command === 'pulls') {
+    let merged = await lookAtPulls(app, (head) => (process.env['HEAD_SHA'] === head ? failedFile(FAILED)() : undefined));
+    merged ??= process.env['GITHUB_EVENT_NAME'] === 'schedule' ? await lostLiveCheck(app) : undefined;
+    if (merged) save('work/merged.json', JSON.stringify(merged));
+    output(`merge=${merged?.merge ?? ''}`);
+  } else if (command === 'after-live') {
+    await afterLive(app, JSON.parse(readFileSync('work/merged.json', 'utf8')) as Merged, existsSync('work/faults.json') ? (JSON.parse(readFileSync('work/faults.json', 'utf8')) as string[]) : []);
+  } else if (command === 'undo') {
+    await undoTicket(app, await gh.getIssue(Number(arg)), await mergeOf(app, Number(arg)), 'The owner pressed undo.', false);
+  } else if (command === 'corrected') {
+    await corrected(app, Number(arg));
   } else if (command === 'import' && arg) {
     const backlog = JSON.parse(readFileSync(arg, 'utf8')) as { tickets: BacklogTicket[] };
-    const result = await importBacklog(gh, backlog.tickets, app, undefined, process.env['ISSUE_TYPE']);
+    const result = await importBacklog(gh, backlog.tickets, login, undefined, process.env['ISSUE_TYPE']);
     output(`created=${result.created.length}`);
     output(`remaining=${result.remaining.length}`);
   } else {
-    throw new Error('usage: intake <issue> | tick | import <backlog.json>');
+    throw new Error('usage: intake <issue> | pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | undo <issue> | corrected <issue> | import <backlog.json>');
   }
 }
 

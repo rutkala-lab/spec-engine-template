@@ -1,0 +1,25 @@
+# Running the assembly line
+
+## What starts it
+Nothing by hand. Every hour, and as soon as a ticket is live, the line takes the next issue whose scenario check is on the main branch. Each issue has one comment with its state, its tries, its tokens and a link to every start.
+
+## Buttons
+In the product's repository: Actions, `line`, Run workflow.
+
+| What | `do` | `ticket` |
+| :--- | :--- | :--- |
+| Start one issue now | `start` | its number |
+| Bring back the version before a change | `undo` | its number |
+| An issue or its check was corrected by the architect | `corrected` | its number |
+
+An undo brings back the code only. Stored data stays as the change left it.
+
+## When it needs the owner
+Only where a mention says so: an approval on a pull request, or the label `stops the line`. That label means the live product may be broken and could not be repaired by script. Take it away when it is repaired, and the line goes on.
+
+## Versions
+A product names the exact version of the line it runs: the commit in its `.github/workflows/line.yml`. A change in this repository changes nothing in a product until that commit is raised:
+
+`node dist/src/setup.js <folder of the product> <owner/name> <commit of the line>`
+
+It checks that nothing is missing in the product and writes the file. The change is a pull request in the product, and because it is a workflow, the owner merges it.

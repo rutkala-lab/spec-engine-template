@@ -6,14 +6,14 @@ export type State = (typeof STATES)[number];
 /** `merged` counts for the tickets that wait. `live` is the end: deployed, and its main pages open. */
 
 const MOVES: Record<State, readonly State[]> = {
-  inbox: ['ready', 'for-architect', 'ignored'],
-  ready: ['working', 'for-architect'],
+  inbox: ['ready', 'for-architect', 'waiting-owner', 'ignored'],
+  ready: ['working', 'for-architect', 'waiting-owner'],
   working: ['merged', 'ready', 'waiting-owner', 'waiting-quota', 'for-architect'],
-  merged: ['live', 'ready', 'waiting-owner', 'for-architect'],
-  live: [],
+  merged: ['live', 'working', 'ready', 'waiting-owner', 'for-architect'],
+  live: ['waiting-owner'], // only the owner's undo
   'waiting-owner': ['working', 'ready', 'merged', 'for-architect'],
   'waiting-quota': ['working', 'inbox'],
-  'for-architect': ['inbox'],
+  'for-architect': ['inbox', 'waiting-owner'],
   ignored: ['inbox'],
 };
 
@@ -58,6 +58,8 @@ export interface Counters {
   corrections: number;
   /** declines by the owner, nothing else */
   rejections: number;
+  /** links to every start of the line for this ticket */
+  runs?: string[];
   startedAt?: string;
   finishedAt?: string;
   outcome?: string;
@@ -91,6 +93,7 @@ export function renderCounters(c: Counters): string {
     `Rejections: ${c.rejections}`,
     `Duration: ${minutes === undefined ? 'not finished' : `${minutes} min`}`,
     `Outcome: ${c.outcome ?? 'in progress'}`,
+    ...(c.runs?.length ? [`Starts: ${c.runs.map((r, i) => `[${i + 1}](${r})`).join(', ')}`] : []),
   ];
   return `<!-- assembly-line:counters ${JSON.stringify(c).replace(/>/g, '\\u003e')} -->\n**Assembly line**\n\n${lines.join('\n')}`;
 }

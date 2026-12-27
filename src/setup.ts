@@ -59,25 +59,54 @@ export function missingParts(repo: Repository): string[] {
 }
 
 /** The product's one workflow file. It names a commit, because a branch or a tag can change after the owner has seen it. */
-export function lineWorkflow(version: string): string {
+export function lineWorkflow(version: string, workflows: string[] = [], python = '3.12'): string {
   if (!/^[0-9a-f]{40}$/.test(version)) throw new Error(`the version of the line is a full commit, not "${version}"`);
-  return `# Written by the setup of the assembly line. Change the version there, not here.
+  const unsafe = [...workflows, python].filter((w) => !/^[\w .&()/-]+$/.test(w));
+  if (unsafe.length) throw new Error(`not a name this file can hold: ${unsafe.join(', ')}`);
+  return `# Written by the setup of the assembly line (src/setup.ts there). Raise the version by running it again.
 name: line
 on:
   workflow_dispatch:
     inputs:
+      do:
+        description: What to do
+        type: choice
+        options: [start, undo, corrected]
+        default: start
       ticket:
-        description: Number of the issue
-        required: true
+        description: Number of the issue; empty takes the next one
+        required: false
+  schedule:
+    - cron: '23 * * * *'
+  pull_request:
+    branches: [main]
+  pull_request_review:
+    types: [submitted]
+${workflows.length ? `  workflow_run:
+    workflows: [${workflows.map((w) => `'${w}'`).join(', ')}]
+    types: [completed]
+` : ''}permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  checks: read
+  actions: read
+# One start at a time. GitHub keeps only the newest waiting one, and any start goes on with the ticket in work.
+concurrency:
+  group: line-\${{ github.event_name == 'schedule' && 'start' || github.event_name == 'workflow_dispatch' && inputs.do || github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
 jobs:
   line:
     uses: rutkala/spec-engine-template/.github/workflows/line.yml@${version}
     with:
-      ticket: \${{ inputs.ticket }}
       line-ref: ${version}
+      app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
+      do: \${{ inputs.do || 'start' }}
+      ticket: \${{ inputs.ticket }}
+      python: '${python}'
     secrets:
+      APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
       GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
-      ORG_BOT_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
 `;
 }
 
@@ -95,7 +124,9 @@ async function main([folder = '', name = '', version = '']: string[]): Promise<v
   }
   const file = join(folder, '.github/workflows/line.yml');
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, lineWorkflow(version));
+  const { pullRequest } = loadConfig(read('.assembly/config.json')!);
+  const python = read('.python-version')?.trim();
+  writeFileSync(file, lineWorkflow(version, pullRequest?.workflows, python));
   console.log(`allowed: ${file} names ${version}`);
 }
 

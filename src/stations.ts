@@ -1,0 +1,193 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { dirname, join, resolve } from 'node:path';
+import { changesOf, failureText, productCommand, QUICK, runTests, type TestName, type TestResult } from './check.js';
+import { codeWithAgent } from './coder-agent.js';
+import { code, coderFiles, type Files, type Tried, type Work } from './coder.js';
+import { inside } from './design.js';
+import { countFailure, type Failure } from './fix.js';
+import { ModelError, QuotaError, spend, type Net } from './model.js';
+import { filesFor, git, openProduct, sizeIn, type Product } from './product.js';
+import { architecturalReview } from './review/architectural.js';
+import { formalReview } from './review/formal.js';
+import { isProof, pendingOf, placeProof, runProof } from './review/proof.js';
+import { checkReview, sizeReview } from './review/technical.js';
+import { rework } from './rework.js';
+import type { Counters } from './state.js';
+import { parseTicket, readTicket, type Ticket } from './ticket/format.js';
+
+/**
+ * The state of one start. It travels from job to job as a file, because the job that holds the model key runs no code
+ * of the product, and the job that runs it holds no key.
+ */
+export interface Start {
+  issue: number;
+  title: string;
+  body: string;
+  /** commit of the main branch this start works on */
+  base: string;
+  counters: Counters;
+  last?: { files: [string, string][]; failed: string };
+  failures: { level: Failure['level']; failed: string; files: [string, string][] }[];
+  /** an answer not yet tested */
+  answer?: [string, string][];
+  /** the tested files, ready for the publisher */
+  files?: [string, string][];
+  result: 'open' | 'reviewed' | 'reworked' | 'passed' | 'for-architect' | 'waiting-quota';
+  /** what the architect or the next rework has to know */
+  why: string[];
+}
+
+const work = (p: Product, s: Start, ticket: Ticket): Work => ({
+  ticket, context: p.context, files: filesFor(p, ticket, pendingOf),
+  ...(s.last ? { last: { files: new Map(s.last.files), failed: s.last.failed } } : {}),
+});
+
+/** The three reviews by script. No key, no model. */
+export function review(folder: string, s: Start): Start {
+  const p = openProduct(folder);
+  const formal = formalReview(s.body, p.facts, p.config.data?.sourcePaths);
+  const ticket = formal.ticket!;
+  const faults = [...formal.failures, ...sizeReview(ticket, sizeIn(folder), p.design.generated), ...architecturalReview(ticket, p.design)];
+  // The architect's files are not part of what a coder may be asked to do.
+  if (faults.length) return { ...s, result: 'open', why: faults };
+  const ours = [...ticket.change, ...ticket.create, ...ticket.remove].filter((f) => /^\.(github|assembly|spec-engine)\//.test(f));
+  if (ours.length) return { ...s, result: 'for-architect', why: ours.map((f) => `no coder may write ${f}: Claude does, and the owner merges`) };
+  if (p.config.commands.install) {
+    const installed = productCommand(folder, p.config.commands.install);
+    if (!installed.ok) throw new Error(`the product does not install:\n${installed.log}`);
+  }
+  const checks = checkReview(ticket, (path) => {
+    const text = placeProof(folder, path);
+    return text === undefined ? undefined : { text, run: runProof(folder, path, { PYTHONPATH: resolve(folder) }) };
+  });
+  return checks.length ? { ...s, result: 'for-architect', why: checks } : { ...s, result: 'reviewed', why: [] };
+}
+
+/** One rework by the cheap model. The changed issue starts again at the formal review. */
+export async function reworkStep(folder: string, s: Start, net: Net): Promise<Start> {
+  const p = openProduct(folder);
+  const names = [...p.design.modules.map((m) => `module ${m.name}: ${m.paths.join(', ')}`), ...Object.entries(p.design.uses).flatMap(([kind, all]) => all.map((n) => `${kind}: ${n}`))];
+  try {
+    const done = await rework(s.body, s.why, names, net);
+    const counters = { ...spend(s.counters, done), reworks: s.counters.reworks + 1 };
+    return done.body ? { ...s, counters, body: done.body, result: 'reworked', why: [] } : { ...s, counters, result: 'open', why: [...s.why, `The rework was refused: ${done.refused}`] };
+  } catch (e) {
+    if (e instanceof QuotaError) return { ...s, result: 'waiting-quota', why: [] };
+    throw e;
+  }
+}
+
+function failed(s: Start, reason: string, files: [string, string][]): Start {
+  const { counters, state } = countFailure(s.counters);
+  const { answer: _, files: __, ...rest } = s;
+  // An answer that could not be read leaves nothing to repair, so the next try starts from the same files as this one.
+  const last = files.length ? { files, failed: reason } : s.last;
+  return { ...rest, counters, ...(last ? { last } : {}), failures: [...s.failures, { level: s.counters.level, failed: reason, files }], result: state === 'working' ? 'reviewed' : 'for-architect', why: state === 'working' ? [] : ['every try of the first two levels is used'] };
+}
+
+/** One try of the coder. Holds the model key and runs nothing. */
+export async function codeStep(folder: string, s: Start, net: Net): Promise<Start> {
+  const p = openProduct(folder);
+  const ticket = parseTicket(s.body);
+  if (!coderFiles(ticket).length) return { ...s, answer: [] };
+  let tried: Tried;
+  try {
+    tried = s.counters.level === 1 ? await code(work(p, s, ticket), s.counters.tries, net) : await codeWithAgent(work(p, s, ticket), net);
+  } catch (e) {
+    if (e instanceof QuotaError) return { ...s, result: 'waiting-quota', why: [] };
+    if (e instanceof ModelError) throw new Error(`the model did not answer: ${e.message}`);
+    throw e;
+  }
+  const next = { ...s, counters: spend(s.counters, tried) };
+  if (tried.cannotDo) return { ...next, result: 'for-architect', why: [`the coder says it cannot be done: ${tried.cannotDo}`] };
+  if (tried.failed) return failed(next, tried.failed, []);
+  return { ...next, answer: [...tried.files!] };
+}
+
+const write = (folder: string, files: Files | [string, string][]) => {
+  for (const [path, text] of files) {
+    mkdirSync(dirname(join(folder, path)), { recursive: true });
+    writeFileSync(join(folder, path), text);
+  }
+};
+
+/**
+ * Puts an answer into the product, makes its form by script, and adds the architect's checks and texts. Nothing of the
+ * answer runs here, so the files it keeps for the publisher are those the coder wrote.
+ */
+export function applyStep(folder: string, s: Start): Start {
+  if (!s.answer) return s;
+  const ticket = parseTicket(s.body);
+  write(folder, s.answer);
+  const python = s.answer.map(([p]) => p).filter((p) => p.endsWith('.py'));
+  if (python.length) {
+    const tidy = spawnSync('python3', [new URL('../../tools/tidy.py', import.meta.url).pathname, ...python], { cwd: folder, encoding: 'utf8' });
+    if (tidy.status !== 0) throw new Error(`the form could not be made: ${tidy.stderr}`);
+  }
+  const named = [...ticket.change, ...ticket.create];
+  for (const path of named.filter((f) => f.endsWith('.md'))) {
+    const patch = join(folder, `${pendingOf(path)}.patch`);
+    if (!existsSync(patch)) return { ...s, result: 'for-architect', why: [`the text of the document is not written: ${path}`] };
+    try {
+      git(folder, 'apply', patch);
+    } catch {
+      return { ...s, result: 'for-architect', why: [`the text of the document no longer fits: ${path}`] };
+    }
+  }
+  const files = named.filter((f) => !isProof(f)).map((f): [string, string] => [f, readFileSync(join(folder, f), 'utf8')]);
+  for (const path of named.filter(isProof)) if (placeProof(folder, path) !== undefined) rmSync(join(folder, pendingOf(path)));
+  for (const path of ticket.remove) rmSync(join(folder, path), { recursive: true, force: true });
+  git(folder, 'add', '-A');
+  git(folder, '-c', 'user.name=line', '-c', 'user.email=line@example.org', 'commit', '-qm', s.title);
+  return { ...s, files };
+}
+
+/** The part of the product before the change, in a folder beside it. */
+function before(folder: string, base: string): string {
+  const copy = `${resolve(folder)}-before`;
+  if (!existsSync(copy)) git(folder, 'worktree', 'add', '-q', '--detach', copy, base);
+  return copy;
+}
+
+const ruffConfig = (folder: string) => {
+  const own = join(resolve(folder), '.assembly/ruff.toml');
+  return existsSync(own) ? own : new URL('../../templates/data/ruff.toml', import.meta.url).pathname;
+};
+
+export function testsOf(folder: string, base: string, ticket: Ticket, names: readonly TestName[]): TestResult[] {
+  const p = openProduct(folder);
+  return runTests({ ticket, config: p.config, design: p.design, base: before(folder, base), head: resolve(folder), ...changesOf(folder, base), ruff: ruffConfig(folder) }, names);
+}
+
+/**
+ * Tests of a pull request of the line. An undo brings back files that were on the main branch before: the issue does
+ * not name them, and its own scenario check waits again, so only what is finished has to pass.
+ */
+export function pullTests(folder: string, body: string, undone: boolean, names: readonly TestName[]): TestResult[] {
+  const ticket = parseTicket(body);
+  const wanted = undone ? names.filter((n) => n !== 'files' && n !== 'rules') : names;
+  return testsOf(folder, git(folder, 'merge-base', 'origin/main', 'HEAD'), undone ? { ...ticket, change: [], create: [] } : ticket, wanted);
+}
+
+/** The quick tests of one answer. No key. A failure goes to the next try, and the last one to the architect. */
+export function testStep(folder: string, s: Start): Start {
+  if (!s.files) return s;
+  const text = failureText(testsOf(folder, s.base, parseTicket(s.body), QUICK));
+  const mine = coderFiles(parseTicket(s.body));
+  if (text) return failed(s, text, s.files.filter(([p]) => mine.includes(p)));
+  const { answer: _, ...rest } = s;
+  return { ...rest, result: 'passed' };
+}
+
+/** Does the ticket wait for its scenario check, or for the comparison of stored data? `has` looks at the main branch. */
+export function notReady(body: string, has: (path: string) => boolean, stored: string[], canCompare: boolean): string | undefined {
+  const { ticket, faults } = readTicket(body);
+  if (faults.length) return undefined; // the formal review names them
+  const proofs = [...ticket.create, ...ticket.change].filter(isProof);
+  const missing = proofs.filter((p) => !has(pendingOf(p)));
+  if (missing.length) return `its scenario check is not written yet: ${missing.join(', ')}`;
+  if (!canCompare && [...ticket.change, ...ticket.create, ...ticket.remove].some((f) => stored.some((d) => inside(f, d) || inside(d, f)))) return 'it touches stored data, and the product cannot compare its tables yet (commands.tables)';
+  return undefined;
+}
+

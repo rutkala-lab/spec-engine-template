@@ -1,0 +1,91 @@
+# One try of the coder: a job that holds the model's key and runs no code of the product, then a job that runs it and
+# holds no key. Called by line.yml, once for each try, because jobs cannot loop.
+name: try
+on:
+  workflow_call:
+    inputs:
+      line-ref: { required: true, type: string }
+      base: { required: true, type: string }
+      python: { required: true, type: string }
+    secrets:
+      GEMINI_API_KEY: { required: true }
+    outputs:
+      result:
+        value: ${{ jobs.test.outputs.result || jobs.code.outputs.result }}
+permissions:
+  contents: read
+jobs:
+  code:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      result: ${{ steps.code.outputs.result }}
+      answered: ${{ steps.code.outputs.answered }}
+    steps:
+      - &product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base }}
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - &line
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rutkala/spec-engine-template
+          ref: ${{ inputs.line-ref }}
+          path: .line
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - &build
+        name: Build the line
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+        working-directory: .line
+      - &get
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: start
+          path: work
+      - id: code
+        name: Ask the coder
+        run: node .line/dist/src/index.js code
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - &put
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: start
+          path: work/start.json
+          overwrite: true
+  test:
+    needs: code
+    if: needs.code.outputs.answered == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      result: ${{ steps.test.outputs.result || steps.apply.outputs.result }}
+    steps:
+      - *product
+      - *line
+      - *node
+      - *build
+      - *get
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python }}
+      - name: Tool for the form of Python
+        run: python -m pip install -q ruff==0.16.8
+      - id: apply
+        name: Put the answer into the product
+        run: node .line/dist/src/index.js apply
+      - if: steps.apply.outputs.ready == 'true'
+        name: Install the product
+        run: node .line/dist/src/index.js install
+      - id: test
+        if: steps.apply.outputs.ready == 'true'
+        name: Quick tests
+        run: node .line/dist/src/index.js test
+      - *put
