@@ -22,6 +22,8 @@ export interface Backlog {
   requirements: Set<string>;
   /** ids of what exists already: a ticket may name them, none has to */
   baseline: Set<string>;
+  /** tickets that are built and merged: the repository holds their result already */
+  finished?: Set<string>;
   /** files of the repository as it is now */
   fileExists(path: string): boolean;
   size(path: string): number;
@@ -64,6 +66,7 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
   const creators = new Map<string, string[]>();
   for (const t of b.tickets) for (const f of t.new_files ?? []) creators.set(f, [...(creators.get(f) ?? []), t.ticket_id]);
   const scenarios = new Map<string, string>();
+  const finished = b.finished ?? new Set<string>();
   if (only && !byId.has(only)) faults.push({ ticket: only, fault: fault('B-02', 'is not in the backlog') });
 
   for (const [i, t] of b.tickets.entries()) {
@@ -81,22 +84,24 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
     }
     placeFaults(t, b.tree).forEach(add);
     const before = waitsFor(id, byId);
-    const gone = (f: string) => b.tickets.filter((x) => x.ticket_id !== id && x.remove?.some((r) => inside(f, r))).map((x) => x.ticket_id);
+    const gone = (f: string) => b.tickets.filter((x) => x.ticket_id !== id && !finished.has(x.ticket_id) && x.remove?.some((r) => inside(f, r))).map((x) => x.ticket_id);
     const exists = (f: string) => (b.fileExists(f) && !gone(f).some((x) => before.has(x))) || (creators.get(f) ?? []).some((c) => c !== id && before.has(c));
-    for (const f of [...t.target_files.filter((x) => !t.new_files?.includes(x)), ...(t.read ?? [])]) {
+    // The files a finished ticket named are as it left them, or a later one changed them: nothing to compare.
+    const files = finished.has(id) ? [] : [...t.target_files, ...(t.read ?? [])];
+    for (const f of files.filter((x) => !t.new_files?.includes(x))) {
       const later = creators.get(f)?.filter((c) => c !== id);
       if (!exists(f) && later?.length) add(fault('B-07', `${f} is created by ${later.join(', ')}, which this ticket does not wait for`));
     }
-    for (const f of [...t.target_files, ...(t.read ?? [])]) {
+    for (const f of files) {
       const unclear = gone(f).filter((x) => !before.has(x) && !waitsFor(x, byId).has(id));
       if (unclear.length) add(fault('B-07', `${f} is removed by ${unclear.join(', ')}, and neither waits for the other`));
     }
     for (const f of t.new_files ?? []) {
       const others = creators.get(f)!.filter((c) => c !== id && !before.has(c) && !waitsFor(c, byId).has(id));
-      if (others.length) add(fault('F-06', `${f} is also created by ${others.join(', ')}`));
+      if (others.length && !finished.has(id)) add(fault('F-06', `${f} is also created by ${others.join(', ')}`));
     }
-    const done = [t, ...[...before].map((x) => byId.get(x)).filter((x) => x !== undefined)];
-    for (const r of t.remove ?? []) {
+    const done = [t, ...[...before].filter((x) => !finished.has(x)).map((x) => byId.get(x)).filter((x) => x !== undefined)];
+    for (const r of finished.has(id) ? [] : t.remove ?? []) {
       for (const f of b.readers(r)) {
         if (done.some((x) => x.target_files.includes(f) || x.remove?.some((d) => inside(f, d)))) continue;
         // A document may keep a dead name until an issue removes the document; a program may not.
@@ -120,9 +125,9 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
       add(e.message);
       continue;
     }
-    formalReview(body, { fileExists: exists, specIds: new Set([...b.requirements, ...b.baseline]), isMerged: () => true }).failures.forEach(add);
+    formalReview(body, { fileExists: finished.has(id) ? (f) => !t.new_files?.includes(f) : exists, specIds: new Set([...b.requirements, ...b.baseline]), isMerged: () => true }).failures.forEach(add);
     const { ticket } = readTicket(body);
-    [...architecturalReview(ticket, b.design), ...sizeReview(ticket, b.size, b.design.generated)].forEach(add);
+    [...architecturalReview(ticket, b.design), ...(finished.has(id) ? [] : sizeReview(ticket, b.size, b.design.generated))].forEach(add);
   }
   faults.push(...orderFaults(b.tickets, b.tree).filter((f) => !only || f.ticket === only));
   if (!only) {
@@ -159,11 +164,11 @@ export function main(args: string[]): number {
     args,
     options: {
       backlog: { type: 'string' }, spec: { type: 'string', multiple: true }, baseline: { type: 'string', multiple: true }, design: { type: 'string' },
-      repo: { type: 'string', default: '.' }, notes: { type: 'string' }, research: { type: 'string' }, initial: { type: 'string' }, ticket: { type: 'string' }, tree: { type: 'string' },
+      repo: { type: 'string', default: '.' }, notes: { type: 'string' }, research: { type: 'string' }, initial: { type: 'string' }, ticket: { type: 'string' }, tree: { type: 'string' }, finished: { type: 'string' },
     },
   });
   if (!values.backlog || !values.spec?.length || !values.design || (!values.ticket && !(values.notes && values.research && values.initial))) {
-    console.error('usage: --backlog <json> --spec <md>... [--baseline <md>...] --design <json> [--repo <folder>] (--initial <md> --research <md> --notes <md> | --ticket <id>) [--tree <file to write>]');
+    console.error('usage: --backlog <json> --spec <md>... [--baseline <md>...] --design <json> [--repo <folder>] (--initial <md> --research <md> --notes <md> | --ticket <id>) [--finished <file with the ids of merged tickets>] [--tree <file to write>]');
     return 2;
   }
   const { tickets } = JSON.parse(readFileSync(values.backlog, 'utf8')) as { tickets: BacklogTicket[] };
@@ -178,6 +183,7 @@ export function main(args: string[]): number {
     design,
     requirements: ids(values.spec),
     baseline: ids(values.baseline),
+    finished: new Set(values.finished ? readFileSync(values.finished, 'utf8').split(/\s+/).filter(Boolean) : []),
     fileExists: (p) => existsSync(at(p)),
     size: (p) => (existsSync(at(p)) ? statSync(at(p)).size : 0),
     readers: readersOf(values.repo),

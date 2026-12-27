@@ -6,13 +6,13 @@ import { main as reviewBacklog } from '../review/backlog.js';
 import { checkContent, type Facts } from './content.js';
 import { checkOrder, seal, STEPS, type State, type StepName } from './steps.js';
 
-const USAGE = `usage: close <step> | check   --repo <folder> --change <folder in the repo> --issues <file with open issue numbers>
+const USAGE = `usage: close <step> | check   --repo <folder> --change <folder in the repo> --issues <file with open issue numbers> [--finished <file with the ids of merged tickets>]
   close: [--words <the owner's words> --link <message> --date <yyyy-mm-dd>]   check: [--base <git ref of main>]`;
 
 export function main(args: string[]): number {
   const { values: v, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: { repo: { type: 'string', default: '.' }, change: { type: 'string' }, issues: { type: 'string' }, base: { type: 'string' }, words: { type: 'string' }, link: { type: 'string' }, date: { type: 'string' } },
+    options: { repo: { type: 'string', default: '.' }, change: { type: 'string' }, issues: { type: 'string' }, finished: { type: 'string' }, base: { type: 'string' }, words: { type: 'string' }, link: { type: 'string' }, date: { type: 'string' } },
   });
   const [command, step] = positionals;
   const change = v.change?.replace(/\/+$/, '');
@@ -35,7 +35,7 @@ export function main(args: string[]): number {
     if (name !== 'backlog') return faults;
     const at = (f: string) => join(folder, f);
     const built = existsSync(at('baseline.md')) ? ['--baseline', at('baseline.md')] : [];
-    const failed = reviewBacklog(['--backlog', at('03_BACKLOG.json'), '--spec', at('01_SRS.md'), ...built, '--design', at('design.json'), '--repo', v.repo, '--initial', at('initial-spec.md'), '--research', at('research.md'), '--notes', at('backlog-notes.md')]);
+    const failed = reviewBacklog(['--backlog', at('03_BACKLOG.json'), '--spec', at('01_SRS.md'), ...built, '--design', at('design.json'), '--repo', v.repo, '--initial', at('initial-spec.md'), '--research', at('research.md'), '--notes', at('backlog-notes.md'), ...(v.finished ? ['--finished', v.finished] : [])]);
     return failed ? [...faults, 'backlog: the review of the whole backlog fails, see above'] : faults;
   };
 

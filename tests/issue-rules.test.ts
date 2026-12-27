@@ -126,6 +126,8 @@ test('a reader is found by path, module, import, ref and link', () => {
   ]);
   assert.deepEqual(findReaders('ops/sync.py', repo), ['.github/x.yml', 'a.md', 'docs/b.md', 'ops/far.py', 'ops/other.py']);
   assert.deepEqual(findReaders('wh/m/old.sql', repo), ['wh/m/new.sql']);
+  const checks = new Map([['ops/sync.py', 'x'], ['ops/proof/links.py', 'OLD = "ops/sync.py"'], ['ops/proof/uses.py', 'from ops import sync'], ['.assembly/proof/a.md.patch', '-ops/sync.py']]);
+  assert.deepEqual(findReaders('ops/sync.py', checks), ['ops/proof/uses.py']);
   assert.deepEqual(findReaders('docs', repo), []);
 });
 

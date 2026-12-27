@@ -3,6 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { inside } from '../design.js';
 import { importsOf } from '../rules/boundaries.js';
+import { isProof } from './proof.js';
 
 /** Data files are too large to search, and a name in them is a value. */
 const LARGEST = 1_000_000;
@@ -14,7 +15,8 @@ const links = (file: string, text: string) =>
 
 /**
  * Which files name a file or folder: by its path, as a Python module, by an import, by `ref()`, or by a link.
- * The specifications and designs under `.spec-engine/` are left out: they tell the history on purpose.
+ * The specifications and designs under `.spec-engine/` are left out: they tell the history on purpose. So is what waits
+ * under `.assembly/`. A scenario check may search for a dead name, so in one only imports count; all checks run anyway.
  */
 export function findReaders(removed: string, files: Map<string, string | undefined>): string[] {
   const all = new Set(files.keys());
@@ -26,8 +28,8 @@ export function findReaders(removed: string, files: Map<string, string | undefin
   const named = names.length ? new RegExp(`(?<![\\w./-])(?:\\./)?(?:${names.join('|')})(?![\\w-]|\\.\\w)`) : undefined;
   const read = (f: string) => files.get(f);
   return [...files].filter(([f, text]) => {
-    if (!text || inside(f, removed) || f.startsWith('.spec-engine/')) return false;
-    if (named?.test(text) || links(f, text).some((l) => inside(l, removed))) return true;
+    if (!text || inside(f, removed) || /^\.(spec-engine|assembly)\//.test(f)) return false;
+    if (!isProof(f) && named?.test(text) || links(f, text).some((l) => inside(l, removed))) return true;
     // Resolving imports is slow, so only where the bare name stands in the text.
     return gone.some((g) => text.includes(posix.basename(g).replace(/\.\w+$/, ''))) && importsOf(f, text, all, read).some((t) => inside(t, removed));
   }).map(([f]) => f).sort();
