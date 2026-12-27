@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { classify, type FileChange } from '../src/merge/classify.js';
+import { classify, joinChecks, type FileChange } from '../src/merge/classify.js';
 import { config } from './helpers.js';
 
 const one = (path: string, status: FileChange['status'] = 'modified', oldPath?: string) => classify([{ path, status, oldPath }], config).sensitive;
@@ -40,4 +40,12 @@ test('a waiting check may move to its place only unchanged', () => {
   assert.equal(move(true), false);
   assert.equal(move(false), true);
   assert.equal(move(true, 'ops/proof/a/c.py'), true);
+});
+
+test('a waiting check that replaces an older one is a move only when its text is the same', () => {
+  const pair = (blob: string): FileChange[] => [{ path: 'ops/proof/a/b.py', status: 'modified', blob: 'x' }, { path: '.assembly/proof/ops/proof/a/b.py', status: 'deleted', blob }, { path: 'src/a.py', status: 'modified', blob: 'y' }];
+  assert.deepEqual(joinChecks(pair('x')).map((c) => [c.path, c.status]), [['ops/proof/a/b.py', 'renamed'], ['src/a.py', 'modified']]);
+  assert.equal(classify(joinChecks(pair('x')), config).sensitive, false);
+  assert.deepEqual(joinChecks(pair('z')), pair('z'));
+  assert.equal(classify(joinChecks(pair('z')), config).sensitive, true);
 });

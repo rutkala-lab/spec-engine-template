@@ -4,7 +4,7 @@ import { inside, loadDesign, type Design } from './design.js';
 import { countFailure, handover, startLevel } from './fix.js';
 import { HttpError, type Call, type GitHub, type Issue } from './github.js';
 import { afterDecline, gate, ownersWord, type Review } from './merge/gate.js';
-import { classify, type FileChange, type PackageJson } from './merge/classify.js';
+import { classify, joinChecks, type FileChange, type PackageJson } from './merge/classify.js';
 import { nextStep } from './merge/updates.js';
 import { undo, UndoConflict } from './live/undo.js';
 import { afterCorrection } from './level3.js';
@@ -195,11 +195,11 @@ async function all<T>(call: Call, path: string, list: (page: unknown) => T[] = (
   }
 }
 
-interface RawFile { filename: string; status: string; previous_filename?: string; changes: number }
+interface RawFile { filename: string; status: string; previous_filename?: string; changes: number; sha?: string }
 const toChange = (f: RawFile): FileChange => ({
   path: f.filename, oldPath: f.previous_filename,
   status: f.status === 'added' ? 'added' : f.status === 'removed' ? 'deleted' : f.status === 'renamed' ? 'renamed' : 'modified',
-  exact: f.status === 'renamed' && f.changes === 0,
+  exact: f.status === 'renamed' && f.changes === 0, blob: f.sha,
 });
 
 /** How the steps of the line's own test job ended on this commit. The newest run counts. */
@@ -281,7 +281,7 @@ export async function lookAtPulls(a: App, failedText: (head: string) => string |
     const undone = mine![1] !== undefined;
     if (undone && p.user.login !== a.login) continue;
     const issue = await a.gh.getIssue(number);
-    const changes = raw.map(toChange);
+    const changes = joinChecks(raw.map(toChange));
     const packages: Record<string, PackageJson> = {};
     for (const c of changes.filter((x) => /(^|\/)package\.json$/.test(x.path))) packages[c.path] = { before: await textAt(a.call, c.path, main), after: await textAt(a.call, c.path, head) };
     const stored = changes.filter((c) => [c.path, c.oldPath ?? c.path].some((f) => [...design.storedData].some((d) => inside(f, d)))).map((c) => `stored data: ${c.path}`);

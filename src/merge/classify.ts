@@ -7,6 +7,16 @@ export interface FileChange {
   oldPath?: string;
   /** renamed, and not one character changed */
   exact?: boolean;
+  /** what the file holds after the change, or held before it was deleted */
+  blob?: string;
+}
+
+/** A waiting check that replaces the same check of an earlier issue is a move too: the text on the main branch is the architect's, not one character changed. */
+export function joinChecks(changes: FileChange[]): FileChange[] {
+  const gone = new Map(changes.filter((c) => c.status === 'deleted' && c.blob).map((c) => [c.path, c.blob]));
+  const moved = new Set(changes.filter((c) => c.status === 'modified' && c.blob && gone.get(pendingOf(c.path)) === c.blob).map((c) => c.path));
+  return changes.filter((c) => !(c.status === 'deleted' && [...moved].some((m) => pendingOf(m) === c.path)))
+    .map((c) => (moved.has(c.path) ? { ...c, status: 'renamed', exact: true, oldPath: pendingOf(c.path) } : c));
 }
 
 export interface PackageJson { before?: string; after?: string }
