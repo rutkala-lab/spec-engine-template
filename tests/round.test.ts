@@ -9,7 +9,7 @@ import type { App } from '../src/app.js';
 import { TESTS } from '../src/check.js';
 import type { Net } from '../src/model.js';
 import { git as gitIn } from '../src/product.js';
-import { land, units, type World } from '../src/round/land.js';
+import { land, named, units, type World } from '../src/round/land.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from '../src/round/round.js';
 import { readCounters, stateOf } from '../src/state.js';
 import { distance, keepBest, pullTests } from '../src/stations.js';
@@ -267,12 +267,32 @@ test('S-PLN-007 a loss in the stored tables brings code and tables back, and the
   await round(s, [1, 2, 3, 4], all());
   s.flowRed.is = (f) => f.includes(' check ') && word(s, 'b') === 'new';
   s.logs.push('silver.rates: the table is gone');
+  const first = await land(appOf(s), checkout(s), world(s));
+  assert.deepEqual([first.live, first.back, first.waits.map((w) => w.why)], [[1, 3], [], ['the stored tables are built once in a round', 'the stored tables are built once in a round']]);
   const landed = await land(appOf(s), checkout(s), world(s));
-  assert.deepEqual([landed.live, landed.back, landed.waits.map((w) => w.issue)], [[1, 3], [2], [4]]);
+  assert.deepEqual([landed.live, landed.back, landed.waits.map((w) => w.issue)], [[], [2], [4]]);
   assert.deepEqual([word(s, 'b'), word(s, 'd')], ['old', 'old']);
-  assert.deepEqual(flowsOf(s), [2, 3].flatMap((n) => [`ops.yml copy save ${n}`, 'pipeline.yml build', `ops.yml copy check ${n}`, `ops.yml copy restore ${n}`, `ops.yml copy end ${n}`]));
+  assert.deepEqual(flowsOf(s), [2, 1].flatMap((n) => [`ops.yml copy save ${n}`, 'pipeline.yml build', `ops.yml copy check ${n}`, `ops.yml copy restore ${n}`, `ops.yml copy end ${n}`]));
   assert.ok((await s.gh.listComments(2)).some((c) => c.body.includes('silver.rates: the table is gone')));
   assert.match(s.git('for-each-ref', 'refs/line/stored-limit'), /stored-limit\/1$/);
+});
+
+test('S-PLN-010 while issues are still to be written, a few of them do not start a build of the stored tables', async () => {
+  const s = storing();
+  await round(s, [1, 2, 3, 4], all());
+  const landed = await land(appOf(s), checkout(s), { ...world(s), sparing: true });
+  assert.deepEqual([landed.live, landed.waits.map((w) => w.issue)], [[1, 3], [2, 4]]);
+  assert.match(landed.waits[0]!.why, /built when 40 issues need it/);
+  assert.deepEqual(flowsOf(s), []);
+});
+
+test('a failed build that names a table sends back only the issue that wrote it', () => {
+  const unit = (issue: number, ...files: string[]) => [{ issue, commit: '', files }];
+  const parts = [unit(1, 'warehouse/models/silver/nbp/nbp_rates.sql'), unit(2, 'warehouse/models/gold/fact_price.sql', 'ops/proof/facts/price.py'), unit(3, 'warehouse/macros/rules/row_rule.sql')];
+  const back = (fault: string) => named(parts, fault).map((u) => u[0]!.issue);
+  assert.deepEqual(back('Runtime Error in model nbp_rates (models/silver/nbp/nbp_rates.sql)\n  double: PL, 2024'), [1]);
+  assert.deepEqual(back('gold.fact_price: the table is gone'), [2]);
+  assert.deepEqual(back('Runtime Error in model other_table: row_rule'), []);
 });
 
 test('S-PLN-008 when the tables cannot be marked, nothing is merged and the issues wait', async () => {

@@ -9,6 +9,7 @@ on:
       round: { required: true, type: string }
       issues: { required: true, type: string, description: 'Numbers of the issues, with a space between them' }
       python: { type: string, default: '3.12' }
+      sparing: { type: boolean, default: false, description: 'Build the stored tables only when many issues need it' }
     secrets:
       APP_PRIVATE_KEY: { required: true }
       GEMINI_API_KEY: { required: true }
@@ -238,7 +239,9 @@ jobs:
       - *build
       - *mine
       - name: Bring what is written to the live product
-        run: node .line/dist/src/index.js round-land
+        run: |
+          export SPARING='${{ inputs.sparing }}'
+          node .line/dist/src/index.js round-land
         env: *as-app
       - id: left
         name: What the next round takes with it

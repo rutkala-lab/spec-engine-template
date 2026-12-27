@@ -181,7 +181,7 @@ export async function main([command = '', arg]: string[]) {
     const { written, left } = await closeRound(app, PRODUCT, readBatch());
     summary([`Written and tested: ${written.map((n) => `#${n}`).join(', ') || 'none'}`, `Not yet: ${left.map((n) => `#${n}`).join(', ') || 'none'}`]);
   } else if (command === 'round-land') {
-    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 60 });
+    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 60, sparing: process.env['SPARING'] === 'true' });
     summary([`Live: ${done.live.map((n) => `#${n}`).join(', ') || 'none'}`, `Went back: ${done.back.map((n) => `#${n}`).join(', ') || 'none'}`, ...done.waits.map((w) => `- #${w.issue} is written and waits: ${w.why}`)]);
   } else if (command === 'round-left' || command === 'round-report') {
     const { done, open } = await report(app, PRODUCT, numbers(need('ISSUES')));

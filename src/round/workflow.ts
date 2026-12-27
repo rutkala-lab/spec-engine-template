@@ -50,7 +50,7 @@ ${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result
       round: '${String(i + 1).padStart(2, '0')}'
       issues: '${[...(i ? [`\${{ needs.round${i}.outputs.left }}`] : []), ...own].join(' ')}'
       python: '${python}'
-    secrets:
+${own.length ? '      sparing: true  # the stored tables are built only when many issues need it\n' : ''}    secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
       GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
 `;

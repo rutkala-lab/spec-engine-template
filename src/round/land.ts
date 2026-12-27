@@ -7,13 +7,31 @@ import { redChecks } from '../merge/gate.js';
 import { wholeGroup } from '../plan.js';
 import { git } from '../product.js';
 import { startCheck } from '../publish.js';
-import { HALT, readCounters } from '../state.js';
+import { HALT, readCounters, stateOf } from '../state.js';
 import { readTicket } from '../ticket/format.js';
 import { AS, drop, fetchAll, keep, push, replay, writtenOn, type Written } from './branch.js';
 import { isDone, mark, storesData } from './round.js';
 
 /** What the outside gives: waiting, and how the pages of the product look. */
-export interface World { wait(ms: number): Promise<void>; pages: typeof pageFaults; minutes: number }
+export interface World {
+  wait(ms: number): Promise<void>;
+  pages: typeof pageFaults;
+  minutes: number;
+  /** issues are still to be written, so the stored tables are built only when many need it */
+  sparing?: boolean;
+}
+
+/** The product builds its stored tables only a few times a day, and a build takes hours. */
+const MANY = 40;
+
+/** The parts whose own files a fault names: `models/silver/rates.sql`, or the table as `silver.rates` or `rates`. */
+export function named(parts: Written[][], fault: string): Written[][] {
+  const words = new Set(fault.match(/\w+/g));
+  return parts.filter((unit) => unit.some((w) => w.files.some((f) => {
+    const name = f.split('/').at(-1)!.split('.')[0]!;
+    return /\.(sql|csv|py)$/.test(f) && !/(^|\/)macros\//.test(f) && !f.startsWith('ops/') && name.length > 5 && words.has(name);
+  })));
+}
 
 /** Issues of a group in an order in which each one only needs what stands before it. A knot of issues that need each other stays together. */
 export function units(commits: Written[], needs: (issue: number) => number[]): Written[][] {
@@ -108,7 +126,8 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   let limit = size; // for what stores nothing; the stored tables are built rarely, so everything that needs them goes together
   /** issues that wait for another day, with the reason */
   const late = new Map<number, string>();
-  // The tables are built at most once a day, so how far a red group was halved is kept as a mark in git.
+  let built = false; // a second build would not end within the time of the job
+  // The tables are built a few times a day, so how far a red group was halved is kept as a mark in git.
   const halves = 'refs/line/stored-limit/';
   const small = () => Math.min(...git(repo, 'ls-remote', 'origin', `${halves}*`).split('\n').filter(Boolean).map((x) => Number(x.split(halves)[1])));
   for (let turn = 1; ; turn++) {
@@ -129,16 +148,24 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     out.waits = alive.filter((w) => !group.has(w.issue)).map((w) => ({ issue: w.issue, why: late.get(w.issue) ?? (free.includes(w) ? `needs ${needs(w.issue).filter((x) => !group.has(x)).map((x) => `#${x}`).join(', ')}` : 'it changes stored data, and the product cannot save a copy yet') }));
     if (!group.size) return out;
     const part: Written[] = [];
-    let knots = 0;
+    const taken: Written[][] = [];
     const all = units(alive.filter((w) => group.has(w.issue)), needs);
     // Building the stored tables takes long, so what stores nothing and waits for nothing that does goes live first.
     const heavy = new Set<number>();
     for (const unit of all) if (unit.some((w) => stores(ticket(w.issue)) || needs(w.issue).some((n) => heavy.has(n)))) for (const w of unit) heavy.add(w.issue);
     const light = all.filter((unit) => !unit.some((w) => heavy.has(w.issue)));
+    if (!light.length) {
+      const early = world.sparing && heavy.size < MANY && ![...issues.values()].some((i) => stateOf(i.labels) === 'waiting-quota');
+      const why = built ? 'the stored tables are built once in a round' : early ? `the stored tables are built when ${MANY} issues need it, the free limit of the day is used up, or no round is left` : undefined;
+      if (why) {
+        for (const n of heavy) late.set(n, why);
+        continue;
+      }
+    }
     for (const unit of light.length ? light : all) {
       if (part.length && part.length + unit.length > (light.length ? limit : small())) break;
       part.push(...unit);
-      knots++;
+      taken.push(unit);
     }
     const numbers = part.map((w) => w.issue);
     const chosen = alive.filter((w) => numbers.includes(w.issue)); // in the order they were written
@@ -164,6 +191,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     if (done.merge) {
       fetchAll(repo);
       const faults = await liveFaults(a, done.merge, repo, world);
+      if (!light.length) built = true;
       if (!light.length && !faults.length) faults.push(...[(await buildTables(a, config.stored!, world.wait)) ?? (await tables('check'))].filter((f) => f !== undefined));
       if (!faults.length) {
         if (!light.length) await tables('end');
@@ -184,13 +212,16 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
         await tables('end');
       }
     }
-    if (knots > 1) {
+    // A build names the table that broke; then only the issue that wrote it goes back.
+    const blamed = light.length || !done.merge ? [] : named(taken, fault!);
+    const guilty = taken.length === 1 ? taken : blamed.length < taken.length ? blamed : [];
+    if (!guilty.length) {
       limit = Math.ceil(part.length / 2);
       if (!light.length) push(repo, `${halves}${limit}`, git(repo, 'rev-parse', 'origin/main'));
       continue;
     }
     // The commit stays reachable, so that the next round repairs this text.
-    for (const w of chosen) {
+    for (const w of guilty.flat()) {
       push(repo, `refs/line/left/${w.issue}`, w.commit);
       const comments = await a.gh.listComments(w.issue);
       const now = readCounters(comments, a.login);
@@ -202,7 +233,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     }
     // Whatever was written on top of it no longer fits and is written again as well.
     fetchAll(repo);
-    for (const w of keep(repo, alive.filter((x) => !numbers.includes(x.issue)))) {
+    for (const w of keep(repo, alive.filter((x) => !guilty.flat().includes(x)))) {
       await mark(a, issues.get(w.issue)!, 'working');
       out.back.push(w.issue);
     }
