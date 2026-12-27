@@ -1,0 +1,38 @@
+[
+  {
+    "issue": 3926,
+    "base": "678d027ad4e86d064c69c9c434aab69297b4cfe9"
+  },
+  {
+    "issue": 3993,
+    "base": "3bd1c0a9afd673b3902f2dac11be32655c8bcfd6"
+  },
+  {
+    "issue": 3927,
+    "base": "49d23bb0501fb4ffbb64fdf5c6d0dbac9bdefedc"
+  },
+  {
+    "issue": 4029,
+    "base": "49d23bb0501fb4ffbb64fdf5c6d0dbac9bdefedc"
+  },
+  {
+    "issue": 4056,
+    "base": "49d23bb0501fb4ffbb64fdf5c6d0dbac9bdefedc"
+  },
+  {
+    "issue": 4153,
+    "base": "49d23bb0501fb4ffbb64fdf5c6d0dbac9bdefedc"
+  },
+  {
+    "issue": 4173,
+    "base": "49d23bb0501fb4ffbb64fdf5c6d0dbac9bdefedc"
+  },
+  {
+    "issue": 4011,
+    "base": "49d23bb0501fb4ffbb64fdf5c6d0dbac9bdefedc"
+  },
+  {
+    "issue": 3928,
+    "base": "49d23bb0501fb4ffbb64fdf5c6d0dbac9bdefedc"
+  }
+]

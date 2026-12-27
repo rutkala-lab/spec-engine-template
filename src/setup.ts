@@ -92,9 +92,9 @@ ${workflows.length ? `  workflow_run:
   pull-requests: read
   checks: read
   actions: write
-# One start at a time. GitHub keeps only the newest waiting one, and any start goes on with the ticket in work.
+# One run at a time for each issue, and one that hands out the work. GitHub keeps only the newest waiting one of each.
 concurrency:
-  group: line-\${{ github.event_name == 'schedule' && 'start' || github.event_name == 'workflow_dispatch' && inputs.do || github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  group: line-\${{ github.event_name == 'schedule' && 'start-' || github.event_name == 'workflow_dispatch' && format('{0}-{1}', inputs.do, inputs.ticket) || github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: false
 jobs:
   line:

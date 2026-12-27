@@ -1,22 +1,45 @@
-# TRY-001, a trial. Started by hand. The key is only in the job that calls the model; the returned code runs in a job without it.
+# Trial: a model writes the tests of issues, compared with those of the architect. Started by hand.
+# The key is only in the jobs that ask; what the model wrote runs in jobs without it.
 name: trial-coder
 on:
   workflow_dispatch:
     inputs:
-      coder:
-        type: choice
-        options: [antigravity, script, by-hand]
-        required: true
       model:
         description: Model name in the Gemini API
-        default: gemini-3.8-flash
+        default: gemini-3.5-flash-lite
         required: true
+      thinking:
+        type: choice
+        options: [low, medium, high]
+        default: medium
 permissions:
   contents: read
 concurrency: trial-coder
 jobs:
-  code:
-    runs-on: ubuntu-latest
+  ask1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - run: node trials/check-writer/ask.mjs "$MODEL" "$THINKING"
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODEL: ${{ inputs.model }}
+          THINKING: ${{ inputs.thinking }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result
+          path: result
+          overwrite: true
+  try1:
+    needs: ask1
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -25,20 +48,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: result
+          path: result
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: |
-          if [ "$CODER" = by-hand ]; then node trials/by-hand/run.ts result; else node trials/coder/run.ts "$CODER" "$MODEL" result; fi
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          CODER: ${{ inputs.coder }}
-          MODEL: ${{ inputs.model }}
+          curl -sfO https://raw.githubusercontent.com/zohelo/zohelo-data/main/requirements.txt
+          PIP_ONLY_BINARY=:all: python -m pip install -q --require-hashes --no-binary dbt-core-experimental-parser -r requirements.txt
+      - run: node trials/check-writer/try.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: result
           path: result
-  check:
-    needs: code
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+          overwrite: true
+  ask2:
+    needs: try1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,21 +76,100 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
       - uses: actions/download-artifact@v4
         with:
           name: result
           path: result
-      - if: inputs.coder != 'by-hand'
-        run: |
-          set -o pipefail
-          node trials/coder/check.ts result | tee -a "$GITHUB_STEP_SUMMARY"
-      - if: inputs.coder == 'by-hand'
-        uses: actions/setup-python@v5
+      - run: node trials/check-writer/ask.mjs "$MODEL" "$THINKING"
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODEL: ${{ inputs.model }}
+          THINKING: ${{ inputs.thinking }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result
+          path: result
+          overwrite: true
+  try2:
+    needs: ask2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: result
+          path: result
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - if: inputs.coder == 'by-hand'
-        run: |
-          python -m pip install -q ruff==0.16.8 PyYAML==6.0.3
-          git clone -q "https://github.com/$(jq -r .repository trials/by-hand/plan.json)" product
-          git -C product checkout -q "$(jq -r .commit trials/by-hand/plan.json)"
-          python trials/by-hand/check.py result product
+      - run: |
+          curl -sfO https://raw.githubusercontent.com/zohelo/zohelo-data/main/requirements.txt
+          PIP_ONLY_BINARY=:all: python -m pip install -q --require-hashes --no-binary dbt-core-experimental-parser -r requirements.txt
+      - run: node trials/check-writer/try.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result
+          path: result
+          overwrite: true
+  ask3:
+    needs: try2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: result
+          path: result
+      - run: node trials/check-writer/ask.mjs "$MODEL" "$THINKING"
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODEL: ${{ inputs.model }}
+          THINKING: ${{ inputs.thinking }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result
+          path: result
+          overwrite: true
+  try3:
+    needs: ask3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: result
+          path: result
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          curl -sfO https://raw.githubusercontent.com/zohelo/zohelo-data/main/requirements.txt
+          PIP_ONLY_BINARY=:all: python -m pip install -q --require-hashes --no-binary dbt-core-experimental-parser -r requirements.txt
+      - run: node trials/check-writer/try.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result
+          path: result
+          overwrite: true

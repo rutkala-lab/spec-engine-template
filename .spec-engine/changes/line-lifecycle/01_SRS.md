@@ -73,7 +73,9 @@ On the line the three reviews stay, as a recheck by the same scripts. LFR-004 is
 
 **LFR-015 Keep the line honest** (Agreed). Before the first real ticket the line rejects four planted faulty changes. The first twenty tickets and the planted faults are kept and run again when a rule, the coder setting or the model changes. When the same kind of fault fails two tickets, the architect proposes one new check.
 
-Unchanged: one ticket per repo at a time, free quota only, pause and stop.
+**LFR-019 Many issues at once** (Owner, 27 Dec 2026: "My goal is to have the assembly line running for as much issues as possible at the tkme"). Every issue whose blockers are merged starts by itself, up to a number the product's settings name. Two issues that change the same file never run at the same time. This replaces "one ticket per repo at a time".
+
+Unchanged: free quota only, pause and stop.
 
 **LFR-018 Development phase: production is also UAT** (Owner, 26 Dec 2026: "prod is also uat"). It holds for every product until the owner names its first official release. Until then:
 - LFR-008: a change that passes all tests merges and goes live the way the product deploys today. Where a requirement says UAT, read the live product. There is no second environment and no release approval per change.

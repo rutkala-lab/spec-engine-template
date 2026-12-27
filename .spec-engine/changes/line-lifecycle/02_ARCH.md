@@ -56,7 +56,7 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 - **The merge gate looks at every open pull request each time**, whatever woke it: the end of the tests, the product's own check, the owner's review or the hourly run. Reason: a lost event then costs an hour and not the ticket. For the same reason the hourly run continues a ticket whose start was lost, one that waited for the free limit, and a live check that never ended.
 - **What broke by itself is not a failed try.** Tests that did not run are started again, at most twice. A start that breaks is tried once more and then goes to the architect.
 - **An undo is a pull request** (`line/undo-<issue>`). It is tested against what was finished before, and it does not wait for the owner, because it only brings back files that were live already. The owner's undo is the same program, started with `do: undo` and the number of the issue.
-- **One start at a time.** GitHub keeps only the newest of the waiting ones; any of them goes on with the ticket in work, so none is lost.
+- **One start at a time for each issue** (L-28).
 - **Waiting checks are no checks.** Files in `.assembly/proof` are left out when the finished checks run. Without this rule the check of the second ticket would fail the first one.
 
 - **What cannot be tested waits.** An issue that changes data waits until the product names a command that tests data in a throwaway store (`commands.data`), and one that touches stored data until its tables can be compared (`commands.tables`). Other issues do not wait for that.
@@ -67,6 +67,14 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 **L-26. The board is an issue, not a GitHub project** (OBS-101). It shows what is at work, what waits and for whom, live issues by module, and the numbers of LFR-014. Reason: a project needs one more key with wide rights and a second place for the state; an issue needs neither and opens on a phone. The state itself stays the label of each issue.
 
 **L-27. Issues without code wait** (DAT-005 moves to release 6). None of the 289 issues of zohelo-data is one; the nine known before belonged to the other two products.
+
+**L-28. Many issues at once** (LFR-019). `atOnce` in the product's settings says how many are in work together, 1 to 20; without it, one.
+- **One start hands out the work, and every issue gets a run of its own.** The first only marks the free issues and orders their runs, so it is short and never waits for one of them. It runs after every merge, when an issue goes to the architect, and by a clock. A run is limited to one at a time for each issue.
+- **Free means:** every blocker is merged, no issue in work, waiting for the owner, waiting for the free limit or in its live check changes one of the same files, and a place is free. The issue with the longest row of others behind it goes first. Reason: the longest row decides the end. By script over the three backlogs of 27 December: 290, 251 and 182 issues need at least 27, 14 and 20 rounds; with ten places 30, 30 and 21.
+- **A start counts as lost** when the issue is marked as in work, its last run has ended, nothing changed on it for 15 minutes, and it has no pull request in tests.
+- **The clock is not GitHub's schedule.** Counted on 27 December: the hourly run of zohelo-data never came in six hours, and a schedule for every half hour came five times in a day. So the line also looks again when a workflow ends that the settings name. In zohelo-data that is `Pipeline`, which the product's own clock starts every half hour.
+- **Merges stay one after the other, each tested with the newest main branch.** Only the oldest finished pull request takes in the main branch, because each merge makes all others old again. Next step, when this is the slowest station: GitHub's merge queue, which tests several together.
+- **The owner's word stays good** when a pull request only takes in the main branch after it. Otherwise he would be asked again after every merge.
 
 ## 4. Reviews by script (LFR-002, LFR-003)
 **L-2. The approved design is also machine-readable.** Gate 2 of every product ends with `.assembly/design.json`: its modules (name, folders, which modules it may import), the tools and packages allowed, the names of keys, the tables and data formats. The architectural review compares the ticket with it. Reason: a script cannot compare a ticket with prose.
@@ -229,6 +237,7 @@ In this order, each by hand and thrown away. Nothing that depends on a trial is 
 | LFR-016 | L-7, L-8, section 9 |
 | LFR-017 | L-18 |
 | LFR-018 | L-20, L-21 |
+| LFR-019 | L-28 |
 | LFR-007 | L-7, L-9 |
 | LFR-008 | L-11, section 3 |
 | LFR-009 | L-14 |

@@ -19,6 +19,7 @@ export function fakeGitHub(start: Issue[] = []) {
   const gh: GitHub = {
     getIssue: async (n) => issues.find((i) => i.number === n)!,
     listIssues: async () => issues,
+    listTickets: async () => issues,
     createIssue: async (title, body, labels) => {
       const number = issues.length + 1;
       issues.push(issue({ number, title, body, labels, author: 'line[bot]' }));

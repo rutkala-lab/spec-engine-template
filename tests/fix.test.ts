@@ -65,6 +65,6 @@ test('S-COD-003-3 after two reworks the ticket goes to the architect', () => {
 });
 
 test('S-COD-003-4 the others continue', () => {
-  const q = { severity: 'none', blockedBy: [] } as const;
-  assert.equal(pickNext([{ ...q, number: 1, state: 'for-architect', blockedBy: [] }, { ...q, number: 2, state: 'ready', blockedBy: [1] }, { ...q, number: 3, state: 'ready', blockedBy: [] }], { paused: false, stopped: false }), 3);
+  const q = { severity: 'none', blockedBy: [], files: [] } as const;
+  assert.deepEqual(pickNext([{ ...q, number: 1, state: 'for-architect', blockedBy: [], files: [] }, { ...q, number: 2, state: 'ready', blockedBy: [1], files: [] }, { ...q, number: 3, state: 'ready', blockedBy: [], files: [] }], { paused: false, stopped: false }), [3]);
 });

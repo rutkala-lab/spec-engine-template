@@ -30,8 +30,9 @@ export function gate(f: GateFacts): Verdict {
   if (failed.length) return { do: 'back to the coder', why: `failed: ${failed.join(', ')}` };
   const open = [...TESTS.filter((t) => f.tests.get(t) !== 'success'), ...f.checks.wanted.filter((c) => f.checks.found.get(c) !== 'success')];
   if (open.length) return { do: 'wait', why: `not passed on this version: ${open.join(', ')}` };
-  if (f.behind) return { do: 'test again', why: `the main branch has ${f.behind} newer changes` };
+  // The owner is asked once. His word stays good when only the main branch is taken in afterwards.
   if (f.reasons.length && f.owner !== 'approved') return { do: 'ask the owner', why: f.reasons.join('; ') };
+  if (f.behind) return { do: 'test again', why: `the main branch has ${f.behind} newer changes` };
   return { do: 'merge' };
 }
 
@@ -43,8 +44,8 @@ export function afterDecline(c: Counters): { counters: Counters; state: State } 
 
 export interface Review { user: { login: string }; state: string; commit_id: string; body?: string | null }
 
-/** The owner answers with a review of the pull request. One given to an earlier version does not count. */
-export function ownersWord(reviews: Review[], owner: string, head: string): { word?: 'approved' | 'declined'; text: string } {
-  const last = reviews.filter((r) => r.user.login.toLowerCase() === owner.toLowerCase() && r.commit_id === head && ['APPROVED', 'CHANGES_REQUESTED'].includes(r.state)).at(-1);
+/** The owner answers with a review of the pull request. One given to an earlier version of the change does not count. */
+export function ownersWord(reviews: Review[], owner: string, same: string[]): { word?: 'approved' | 'declined'; text: string } {
+  const last = reviews.filter((r) => r.user.login.toLowerCase() === owner.toLowerCase() && same.includes(r.commit_id) && ['APPROVED', 'CHANGES_REQUESTED'].includes(r.state)).at(-1);
   return { word: last && (last.state === 'APPROVED' ? 'approved' : 'declined'), text: last?.body ?? '' };
 }

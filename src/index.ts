@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { afterLive, changesAt, corrected, failedFile, finish, lookAtPulls, lostLiveCheck, mergeOf, pick, undoTicket, type App, type Merged } from './app.js';
+import { afterLive, again, changesAt, corrected, failedFile, finish, lookAtPulls, lostLiveCheck, mergeOf, pick, undoTicket, type App, type Merged } from './app.js';
 import { updateBoard } from './board.js';
 import { productCommand, TESTS, type TestName } from './check.js';
 import { loadConfig } from './config.js';
@@ -128,9 +128,14 @@ export async function main([command = '', arg]: string[]) {
     await updateBoard(app, repository);
   } else if (command === 'pulls') {
     let merged = await lookAtPulls(app, (head) => (process.env['HEAD_SHA'] === head ? failedFile(FAILED)() : undefined));
-    merged ??= process.env['GITHUB_EVENT_NAME'] === 'schedule' ? await lostLiveCheck(app) : undefined;
+    // GitHub skips most of its own scheduled runs, so the end of any workflow the settings name is a clock as well.
+    const clock = ['schedule', 'workflow_run'].includes(process.env['GITHUB_EVENT_NAME'] ?? '');
+    if (clock && !merged) {
+      merged = await lostLiveCheck(app);
+      if (process.env['GITHUB_EVENT_NAME'] === 'workflow_run' && !app.switches.stopped) await again(app); // a schedule starts by itself
+    }
     if (merged) save('work/merged.json', JSON.stringify(merged));
-    if (merged || process.env['GITHUB_EVENT_NAME'] === 'schedule') await updateBoard(app, repository);
+    if (merged || clock) await updateBoard(app, repository);
     output(`merge=${merged?.merge ?? ''}`);
   } else if (command === 'after-live') {
     await afterLive(app, JSON.parse(readFileSync('work/merged.json', 'utf8')) as Merged, existsSync('work/faults.json') ? (JSON.parse(readFileSync('work/faults.json', 'utf8')) as string[]) : []);
