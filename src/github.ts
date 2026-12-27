@@ -30,8 +30,17 @@ interface RawIssue { number: number; title: string; body: string | null; user: {
 
 const toIssue = (r: RawIssue): Issue => ({ number: r.number, title: r.title, body: r.body ?? '', author: r.user.login, labels: r.labels.map((l) => l.name), createdAt: r.created_at });
 
-export function restGitHub(repo: string, token: string, fetchFn: typeof fetch = fetch): GitHub {
-  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** Any call to the repository; `path` starts after `/repos/<owner>/<name>`. */
+export type Call = <T>(method: string, path: string, body?: unknown) => Promise<T>;
+
+export class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export function restCall(repo: string, token: string, fetchFn: typeof fetch = fetch): Call {
+  return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const res = await fetchFn(`https://api.github.com/repos/${repo}${path}`, {
       method,
       headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'assembly-line' },
@@ -39,9 +48,14 @@ export function restGitHub(repo: string, token: string, fetchFn: typeof fetch = 
     });
     const retry = Number(res.headers.get('retry-after') ?? 0);
     if (res.status === 429 || (res.status === 403 && (retry || res.headers.get('x-ratelimit-remaining') === '0'))) throw new RateLimited(retry || 60);
-    if (!res.ok) throw new Error(`GitHub ${method} ${path}: ${res.status} ${await res.text()}`);
-    return (res.status === 204 ? undefined : await res.json()) as T;
-  }
+    if (!res.ok) throw new HttpError(res.status, `GitHub ${method} ${path}: ${res.status} ${await res.text()}`);
+    const text = await res.text();
+    return (text ? JSON.parse(text) : undefined) as T;
+  };
+}
+
+export function restGitHub(repo: string, token: string, fetchFn: typeof fetch = fetch): GitHub {
+  const call = restCall(repo, token, fetchFn);
   async function pages<T>(path: string): Promise<T[]> {
     const all: T[] = [];
     for (let page = 1; ; page++) {

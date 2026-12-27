@@ -54,6 +54,8 @@ export interface Counters {
   tries: number;
   /** failed tries at all levels */
   fixTries: number;
+  /** times the architect corrected the ticket after the coders failed */
+  corrections: number;
   /** declines by the owner, nothing else */
   rejections: number;
   startedAt?: string;
@@ -61,7 +63,7 @@ export interface Counters {
   outcome?: string;
 }
 
-export const emptyCounters = (): Counters => ({ requests: 0, tokens: 0, reworks: 0, level: 1, tries: 0, fixTries: 0, rejections: 0 });
+export const emptyCounters = (): Counters => ({ requests: 0, tokens: 0, reworks: 0, level: 1, tries: 0, fixTries: 0, corrections: 0, rejections: 0 });
 
 export interface Comment { author: string; body: string }
 

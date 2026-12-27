@@ -26,7 +26,7 @@ test('S-FMT-002-1 a merged ticket that is deployed moves to live and is closed',
 
 test('S-FMT-002-3 and -5 an older counter gets the new fields and keeps the rest', () => {
   const body = '<!-- assembly-line:counters {"requests":4,"fixTries":2,"rejections":1} -->';
-  assert.deepEqual(readCounters([{ author: 'line[bot]', body }], 'line[bot]'), { requests: 4, fixTries: 2, rejections: 1, reworks: 0, level: 1, tries: 0, tokens: 0 });
+  assert.deepEqual(readCounters([{ author: 'line[bot]', body }], 'line[bot]'), { requests: 4, fixTries: 2, rejections: 1, reworks: 0, corrections: 0, level: 1, tries: 0, tokens: 0 });
 });
 
 test('S-FMT-002-4 an unknown state stops the script', () => {

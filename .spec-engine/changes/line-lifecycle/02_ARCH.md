@@ -104,6 +104,8 @@ With the network off, the Antigravity agent cannot install packages, so it may o
 - A script makes the form before the tests: order and place of imports, unused imports, layout, simplifications ruff knows. No try is spent on it.
 - A failed test tells the coder the line, its text and what to do. A name of a rule alone was not repaired.
 - The three tries of level 1: a first answer, a repair of it, and a fresh start. The fresh start uses the stronger model when its daily limit (20 requests) allows, otherwise the first model again.
+- **One start runs all tries of a level.** After each answer the quick tests run at once, in a job without a key: files, form, code rules, scenario checks. Only an answer that passes them is published. Reason: the product's own check takes about 9 minutes in zohelo-data and would run for every wrong answer. A failure of the pull request's tests counts as a failed try and starts the coder again.
+- **Documents:** the architect's text of a document waits as a patch in `.assembly/proof/<path>.patch` and is applied by script. When it no longer fits, the ticket goes back to the architect.
 - No separate type checker for Python: it refused right code and found nothing that ruff and the scenario checks had not found.
 
 **L-9. Code rules** (absorbs the proposal in template pull request 11). Each product type gets a template with the rules already switched on:

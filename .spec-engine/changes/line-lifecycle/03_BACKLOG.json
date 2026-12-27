@@ -1180,7 +1180,7 @@
    "ticket_id": "COD-001",
    "release": "2 From issue to live",
    "title": "Model client with quota handling",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "TRY-001"
@@ -1195,7 +1195,7 @@
    "objective": "One call function for every model step that respects the free limits.",
    "target_files": [
     "src/model.ts",
-    "tests/model.test.ts"
+    "tests/coder.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1245,7 +1245,7 @@
    "ticket_id": "COD-002",
    "release": "2 From issue to live",
    "title": "Coder level 1: our script",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "COD-001",
@@ -1321,7 +1321,7 @@
    "ticket_id": "COD-005",
    "release": "2 From issue to live",
    "title": "Coder level 2: Antigravity agent",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "COD-002"
@@ -1334,7 +1334,7 @@
    "objective": "The agent takes over a ticket that level 1 could not finish.",
    "target_files": [
     "src/coder-agent.ts",
-    "tests/coder-agent.test.ts"
+    "tests/coder.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1372,7 +1372,7 @@
    "ticket_id": "COD-003",
    "release": "2 From issue to live",
    "title": "Rework of a ticket",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "COD-001",
@@ -1386,7 +1386,7 @@
    "target_files": [
     "src/rework.ts",
     "prompts/rework.md",
-    "tests/rework.test.ts"
+    "tests/fix.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1424,7 +1424,7 @@
    "ticket_id": "COD-004",
    "release": "2 From issue to live",
    "title": "Publish the change as a pull request",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "COD-002",
@@ -1440,7 +1440,8 @@
    "objective": "The app writes the files to a branch and opens or updates one pull request.",
    "target_files": [
     "src/publish.ts",
-    "tests/publish.test.ts"
+    "tests/publish.test.ts",
+    "src/github.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1633,7 +1634,7 @@
    "ticket_id": "TST-004",
    "release": "2 From issue to live",
    "title": "Tries and levels of the coder",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "TST-001",
@@ -1650,7 +1651,8 @@
    "objective": "A failed test goes back to the coder of the same level until its tries are used, then to the next level.",
    "target_files": [
     "src/fix.ts",
-    "tests/fix.test.ts"
+    "tests/fix.test.ts",
+    "src/state.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1688,7 +1690,7 @@
    "ticket_id": "COD-006",
    "release": "2 From issue to live",
    "title": "Coder level 3: Claude",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "COD-005",
