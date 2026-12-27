@@ -25,4 +25,4 @@ def total(rows: list[int]) -> int:
     return sum(rows)
 @@@ end
 
-Every file you write needs its part. If the issue cannot be done as it is written, answer only with the line `@@@ cannotDo` and the reason under it.
+Every new file needs its part. A file that is right as it stands is left out: send only what you change. If the issue cannot be done as it is written, answer only with the line `@@@ cannotDo` and the reason under it.

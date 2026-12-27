@@ -56,6 +56,16 @@ test('S-TST-001-2 the log of a failed scenario is kept for the coder', () => {
   assert.equal(text, '[scenarios]\nops/proof/home/n.mjs\nFAILED S-N-1 the word\n  found other');
 });
 
+test('a file that another issue writes at the same time is there with its agreed names while the tests run', () => {
+  const agreed = '.assembly/agreed/src/later.mjs';
+  const files = { 'src/a.mjs': "import { word } from './later.mjs';\nexport const a = word();\n", [agreed]: "export const word = () => 'new';\n" };
+  const alone = product(files);
+  const read = { ...alone, changes: alone.changes.filter((x) => x.path !== agreed), ticket: { ...ticket, read: ['src/later.mjs'] } };
+  assert.equal(runTests({ ...read, ticket }).find((r) => r.name === 'scenarios')!.result, 'failed');
+  assert.equal(runTests(read).find((r) => r.name === 'scenarios')!.result, 'passed');
+  assert.throws(() => readFileSync(join(alone.head, 'src/later.mjs')));
+});
+
 test('S-TST-001-3 a finished check that now fails stops the change', () => {
   const c = product(good);
   mkdirSync(join(c.head, 'ops/proof/b'), { recursive: true });
