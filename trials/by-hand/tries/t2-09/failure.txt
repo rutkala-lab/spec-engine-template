@@ -1,12 +1,21 @@
 [every named file changed]
-docs/source-registration.md
+The issue names docs/source-registration.md, but you changed nothing there. Write there what the goal makes new.
 [rules of the product]
-ingestion/common/register.py: invalid-syntax: Expected `,`, found `{`
-ingestion/common/register.py: invalid-syntax: Expected `,`, found string
+ingestion/common/register.py, line 63: invalid-syntax: Expected `,`, found `{`
+    print(f"{entry.get('id')} {{'releases':"{st['releases']}",'silence':{st['silence']}}}")
+    To do: the line is not valid Python; look at its quotes and brackets
+ingestion/common/register.py, line 63: invalid-syntax: Expected `,`, found string
+    print(f"{entry.get('id')} {{'releases':"{st['releases']}",'silence':{st['silence']}}}")
+    To do: the line is not valid Python; look at its quotes and brackets
 [rules of the line]
-ingestion/common/register.py: invalid-syntax: Expected `,`, found `{`
-ingestion/common/register.py: invalid-syntax: Expected `,`, found string
+ingestion/common/register.py, line 63: invalid-syntax: Expected `,`, found `{`
+    print(f"{entry.get('id')} {{'releases':"{st['releases']}",'silence':{st['silence']}}}")
+    To do: the line is not valid Python; look at its quotes and brackets
+ingestion/common/register.py, line 63: invalid-syntax: Expected `,`, found string
+    print(f"{entry.get('id')} {{'releases':"{st['releases']}",'silence':{st['silence']}}}")
+    To do: the line is not valid Python; look at its quotes and brackets
 [types]
-ingestion/common/register.py: error: Invalid syntax. Perhaps you forgot a comma?  [syntax]
+ingestion/common/register.py, line 63: error: Invalid syntax. Perhaps you forgot a comma?  [syntax]
+    print(f"{entry.get('id')} {{'releases':"{st['releases']}",'silence':{st['silence']}}}")
 [scenarios]
-none ran, the code does not start
+none could run, the code does not start

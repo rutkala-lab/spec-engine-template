@@ -56,10 +56,30 @@ def put(folder: Path, answer: dict) -> str:
     return "" if texts else "no files came back"
 
 
-def faults(folder: Path, *command: str) -> list[str]:
-    """The faults a tool prints, without line numbers, so that old faults can be told from new ones."""
-    lines = run(folder, *command)[1].splitlines()
-    return [re.sub(r":\d+(:\d+)?:", ":", line) for line in lines if re.match(r"\S+\.py:\d+", line)]
+# A model repairs what it is told to do, not what a rule is called.
+ADVICE = {
+    "E402": "put this import among the imports at the top of the file and delete it here",
+    "PLC0415": "put this import among the imports at the top of the file and delete it here",
+    "F401": "use it or delete the import",
+    "invalid-syntax": "the line is not valid Python; look at its quotes and brackets",
+    "type-arg": "say what it holds, for example dict[str, Any]",
+}
+
+
+def faults(folder: Path, *command: str) -> list[tuple[str, str]]:
+    """(the fault without its line number, the fault with its line and what to do) for each fault a tool prints."""
+    found = []
+    for line in run(folder, *command)[1].splitlines():
+        hit = re.match(r"(\S+\.py):(\d+):(?:\d+:)? (.*)", line)
+        if not hit or " note: " in line:
+            continue
+        path, number, text = hit[1], int(hit[2]), hit[3]
+        source = (folder / path).read_text(encoding="utf-8").splitlines()
+        advice = next((a for word, a in ADVICE.items() if word in text), "")
+        shown = source[number - 1].strip() if number <= len(source) else ""
+        full = f"{path}, line {number}: {text}\n    {shown}" + (f"\n    To do: {advice}" if advice else "")
+        found.append((f"{path}: {text}", full))
+    return found
 
 
 def tools(python: list[str]) -> dict[str, tuple[str, ...]]:
@@ -77,8 +97,26 @@ def new_faults(folder: Path) -> list[tuple[str, bool, str]]:
     run(folder, "git", "stash", "-qu")
     before = {name: faults(folder, *command) for name, command in tools([p for p in named if (folder / p).exists()]).items()}
     run(folder, "git", "stash", "pop", "-q")
-    found = {name: list((Counter(after[name]) - Counter(before[name])).elements()) for name in after}
-    return [(name, not lines, "\n".join(lines)) for name, lines in found.items()]
+    found = []
+    for name, lines in after.items():
+        old = Counter(key for key, _ in before[name])
+        new = []
+        for key, text in lines:
+            if old[key]:
+                old[key] -= 1
+            elif text not in new:
+                new.append(text)
+        found.append((name, not new, "\n".join(new[:4])))
+    return found
+
+
+def scenarios(folder: Path) -> tuple[bool, str]:
+    """Runs the proof. A crash is shown by its last line only; the cases that passed are left out."""
+    ok, text = run(folder, sys.executable, "-m", PLAN["proof"])
+    if "SyntaxError" in text:
+        return False, "none could run, the code does not start"
+    text = re.sub(r"\['Traceback.*?'([^']+)'\]", r"the program crashed: \1", text)
+    return ok, "\n".join(line for line in text.splitlines() if not line.startswith("ok "))
 
 
 def tests(folder: Path) -> list[tuple[str, bool, str]]:
@@ -87,9 +125,13 @@ def tests(folder: Path) -> list[tuple[str, bool, str]]:
     run(folder, "ruff", "check", "--fix", *python)
     missing = [p for p in PLAN["change"] + PLAN["create"] if not run(folder, "git", "status", "--porcelain", p)[1]]
     return [
-        ("every named file changed", not missing, ", ".join(missing)),
+        (
+            "every named file changed",
+            not missing,
+            f"The issue names {', '.join(missing)}, but you changed nothing there. Write there what the goal makes new.",
+        ),
         *new_faults(folder),
-        ("scenarios", *run(folder, sys.executable, "-m", PLAN["proof"])),
+        ("scenarios", *scenarios(folder)),
     ]
 
 

@@ -16,40 +16,66 @@
   ],
   "cases": [
     {
-      "name": "try 2 after answer 01",
+      "name": "try 1",
       "model": "gemini-3.5-flash-lite",
       "thinking": "low",
       "way": "lines",
       "excerpt": true,
-      "start": "t2-01",
-      "times": 3
+      "times": 6
     },
     {
-      "name": "try 2 after answer 05",
+      "name": "try 2 after 01",
       "model": "gemini-3.5-flash-lite",
       "thinking": "low",
       "way": "lines",
       "excerpt": true,
-      "start": "t2-05",
-      "times": 3
+      "times": 3,
+      "start": "t2-01"
     },
     {
-      "name": "try 2 after answer 09",
+      "name": "try 2 after 05",
       "model": "gemini-3.5-flash-lite",
       "thinking": "low",
       "way": "lines",
       "excerpt": true,
-      "start": "t2-09",
-      "times": 3
+      "times": 3,
+      "start": "t2-05"
     },
     {
-      "name": "try 2 after answer 11",
+      "name": "try 2 after 11",
       "model": "gemini-3.5-flash-lite",
       "thinking": "low",
       "way": "lines",
       "excerpt": true,
-      "start": "t2-11",
-      "times": 3
+      "times": 3,
+      "start": "t2-11"
+    },
+    {
+      "name": "try 3 after 01",
+      "model": "gemini-3.8-flash",
+      "thinking": "low",
+      "way": "lines",
+      "excerpt": true,
+      "times": 1,
+      "start": "t2-01"
+    },
+    {
+      "name": "try 3 after 05",
+      "model": "gemini-3.8-flash",
+      "thinking": "low",
+      "way": "lines",
+      "excerpt": true,
+      "times": 1,
+      "start": "t2-05"
+    },
+    {
+      "name": "try 3 after 11",
+      "model": "gemini-3.8-flash",
+      "thinking": "low",
+      "way": "lines",
+      "excerpt": true,
+      "times": 1,
+      "start": "t2-11"
     }
   ]
 }

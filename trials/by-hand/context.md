@@ -14,5 +14,7 @@ Layers in order, each reads only the one before it: Landing (original files), Br
 - Lines up to 120 characters, double quotes, imports sorted by module name. `from __future__ import annotations` first.
 - A function stays under 40 lines and does one thing. A value someone may want to adjust stands at the top of the module with a name.
 - Read YAML with `yaml.safe_load`, files with `encoding="utf-8"`. Never catch an error without naming it. Never hide a fault.
+- JSON is made only by `json.dumps(value, separators=(",", ":"))`, never by hand and never by printing a dict.
+- A new command starts with `argparse`; look at `main` of `ops/source_status.py` for how.
 - No commented-out code, no unused import, no option nobody asked for.
 - A document says in plain words what is true now. Change only the part the issue is about.
