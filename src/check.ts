@@ -48,8 +48,8 @@ export function changesOf(folder: string, base: string, head = 'HEAD'): { change
 }
 
 /** A command of the product. It sees no key of the job, and packages install without running their scripts. */
-export function productCommand(folder: string, command: string, minutes = 25): { ok: boolean; log: string } {
-  const env = { ...proofEnv(), npm_config_ignore_scripts: 'true', PIP_ONLY_BINARY: ':all:', PIP_DISABLE_PIP_VERSION_CHECK: '1', PYTHONPATH: '.' };
+export function productCommand(folder: string, command: string, minutes = 25, more: NodeJS.ProcessEnv = {}): { ok: boolean; log: string } {
+  const env = { ...proofEnv(), npm_config_ignore_scripts: 'true', PIP_ONLY_BINARY: ':all:', PIP_DISABLE_PIP_VERSION_CHECK: '1', PYTHONPATH: '.', ...more };
   const done = spawnSync('bash', ['-c', command], { cwd: folder, env, encoding: 'utf8', timeout: minutes * 60_000, maxBuffer: 1 << 28 });
   const log = `${done.stdout ?? ''}${done.stderr ?? ''}`.trim();
   return { ok: done.status === 0, log: log.split('\n').slice(-80).join('\n') };
@@ -88,8 +88,9 @@ const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefi
   rules: (c) => {
     const faults = newRuleFaults(c.base, c.head, c.changes.filter((x) => x.status !== 'deleted').map((x) => x.path), c.design, c.ruff);
     if (faults.length) return { ok: false, log: faults.join('\n') };
+    // A product of several parts can look at CHANGED_FILES and check only the part that changed.
     for (const command of [c.config.commands.lint, c.config.commands.typecheck]) {
-      const done = command ? productCommand(c.head, command) : undefined;
+      const done = command ? productCommand(c.head, command, 25, { CHANGED_FILES: c.changes.map((x) => x.path).join('\n') }) : undefined;
       if (done && !done.ok) return done;
     }
     return { ok: true, log: '' };

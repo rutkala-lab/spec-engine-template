@@ -1,4 +1,5 @@
 import { matches } from './classify.js';
+import { redChecks } from './gate.js';
 
 /** A pull request of Dependabot. The product's own check decides, no AI and no person (owner, 27 Dec 2026). */
 export interface Update {
@@ -9,6 +10,8 @@ export interface Update {
   labels: string[];
   /** the product's checks on this version; a check that never started is not there */
   found: Map<string, string | null>;
+  /** workflows of the product that did not end yet on this version */
+  running?: string[];
 }
 
 export type Step = { do: 'start the check' | 'bring up to date' | 'merge' } | { do: 'leave'; why: string };
@@ -21,8 +24,9 @@ export function nextStep(u: Update, checks: string[]): Step {
   if (other.length) return { do: 'leave', why: `the owner decides on ${other[0]}` };
   if (!checks.length) return { do: 'leave', why: 'the product names no check' };
   if (u.conflict) return { do: 'leave', why: 'Dependabot rebuilds it, because it conflicts' };
-  if (checks.some((c) => u.found.get(c) === 'failure')) return { do: 'leave', why: 'its check failed' };
+  if (redChecks(u.found).length) return { do: 'leave', why: 'its check failed' };
   if (u.behind) return { do: 'bring up to date' };
+  if (u.running?.length) return { do: 'leave', why: 'its check runs' };
   if (checks.every((c) => u.found.get(c) === 'success')) return { do: 'merge' };
   return checks.some((c) => !u.found.has(c)) ? { do: 'start the check' } : { do: 'leave', why: 'its check runs' };
 }

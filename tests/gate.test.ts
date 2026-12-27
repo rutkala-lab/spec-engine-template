@@ -25,6 +25,16 @@ test('S-MRG-102-2 a missing or skipped test: nothing merges', () => {
   for (const found of [new Map(), new Map([['check', null]]), new Map([['check', 'neutral']])]) assert.equal(gate(facts({ checks: { wanted: ['check'], found } })).do, 'wait');
 });
 
+test('a red check the settings do not name stops the merge, and so does a workflow that still runs (zohelo-data 4011)', () => {
+  const found = (more: [string, string | null][]) => new Map<string, string | null>([['check', 'success'], ...more]);
+  assert.deepEqual(gate(facts({ checks: { wanted: ['check'], found: found([['check-portal', 'failure']]) } })), { do: 'back to the coder', why: 'failed: check-portal' });
+  assert.equal(gate(facts({ checks: { wanted: ['check'], found: found([['check-portal', 'timed_out']]) } })).do, 'back to the coder');
+  assert.deepEqual(gate(facts({ checks: { wanted: ['check'], found: found([]), running: ['Dev'] } })), { do: 'wait', why: 'still running: Dev' });
+  assert.equal(gate(facts({ checks: { wanted: ['check'], found: found([['check-portal', 'skipped'], ['line / reading', 'failure']]) } })).do, 'merge');
+  assert.deepEqual(nextStep(update({ found: found([['check-portal', 'failure']]) }), ['check']), { do: 'leave', why: 'its check failed' });
+  assert.equal(nextStep(update({ found: found([]), running: ['Dev'] }), ['check']).do, 'leave');
+});
+
 test('S-MRG-102-3 and S-DAT-003 a sensitive change asks the owner; his approval of this version merges it', () => {
   const reasons = ['stored data format: a.sql'];
   assert.deepEqual(gate(facts({ reasons })), { do: 'ask the owner', why: 'stored data format: a.sql' });

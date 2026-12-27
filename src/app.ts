@@ -3,7 +3,7 @@ import { loadConfig, type Config } from './config.js';
 import { inside, loadDesign, type Design } from './design.js';
 import { countFailure, handover, startLevel } from './fix.js';
 import { HttpError, type Call, type GitHub, type Issue } from './github.js';
-import { afterDecline, gate, ownersWord, type Review } from './merge/gate.js';
+import { afterDecline, gate, ownersWord, redChecks, type Review } from './merge/gate.js';
 import { classify, joinChecks, type FileChange, type PackageJson } from './merge/classify.js';
 import { nextStep } from './merge/updates.js';
 import { undo, UndoConflict } from './live/undo.js';
@@ -244,9 +244,11 @@ async function testSteps(a: App, head: string): Promise<{ steps: Map<string, str
   return { steps, run: mine, ...(job ? { job } : {}) };
 }
 
-async function productChecks(a: App, head: string): Promise<{ found: Map<string, string | null>; ids: Map<string, number> }> {
+async function productChecks(a: App, head: string): Promise<{ found: Map<string, string | null>; ids: Map<string, number>; running: string[] }> {
   const runs = (await all<CheckRun>(a.call, `/commits/${head}/check-runs?filter=latest`, (p) => (p as { check_runs: CheckRun[] }).check_runs)).sort((x, y) => x.id - y.id);
-  return { found: new Map(runs.map((r) => [r.name, r.conclusion])), ids: new Map(runs.filter((r) => r.app.slug === 'github-actions').map((r) => [r.name, r.id])) };
+  const { workflow_runs: flows } = await a.call<{ workflow_runs: Run[] }>('GET', `/actions/runs?head_sha=${head}&event=pull_request&per_page=100`);
+  const running = flows.filter((r) => r.status !== 'completed' && !r.path.startsWith('.github/workflows/line.yml')).map((r) => r.name);
+  return { running, found: new Map(runs.map((r) => [r.name, r.conclusion])), ids: new Map(runs.filter((r) => r.app.slug === 'github-actions').map((r) => [r.name, r.id])) };
 }
 
 /** The end of a job's log up to its first error, without times and colours. */
@@ -310,7 +312,7 @@ export async function lookAtPulls(a: App, failedText: (head: string) => string |
     if (update) {
       if (a.switches.stopped) continue;
       const { mergeable } = await a.call<Pull>('GET', `/pulls/${p.number}`);
-      const step = nextStep({ author: p.user.login, files: raw.map((f) => f.filename), behind, conflict: mergeable === false, labels: p.labels.map((l) => l.name), found: checks.found }, wanted);
+      const step = nextStep({ author: p.user.login, files: raw.map((f) => f.filename), behind, conflict: mergeable === false, labels: p.labels.map((l) => l.name), found: checks.found, running: checks.running }, wanted);
       console.log(`#${p.number}: ${step.do}${'why' in step ? `, ${step.why}` : ''}`);
       if (step.do === 'merge') {
         await merge(p.title);
@@ -343,7 +345,7 @@ export async function lookAtPulls(a: App, failedText: (head: string) => string |
       await to(a, issue, 'for-architect');
       continue;
     }
-    const verdict = gate({ tests: steps, checks: { wanted, found: checks.found }, behind, reasons, owner: word, stopped: a.switches.stopped });
+    const verdict = gate({ tests: steps, checks: { wanted, found: checks.found, running: checks.running }, behind, reasons, owner: word, stopped: a.switches.stopped });
     console.log(`#${p.number}: ${verdict.do}${'why' in verdict ? `, ${verdict.why}` : ''}`);
     if (verdict.do === 'test again') outdated.push(upToDate);
     if (verdict.do === 'wait' && !behind) testing = true;
@@ -363,7 +365,7 @@ export async function lookAtPulls(a: App, failedText: (head: string) => string |
       const jobLog = async (id: number) => logTail(await a.call<string>('GET', `/actions/jobs/${id}/logs`));
       const own = [...steps.values()].includes('failure');
       const logs: string[] = own ? [failedText(head) ?? (await jobLog(job!.id))] : [];
-      for (const c of wanted.filter((x) => checks.found.get(x) === 'failure')) {
+      for (const c of redChecks(checks.found)) {
         const id = checks.ids.get(c);
         logs.push(`[${c}]\n${id ? await jobLog(id) : 'it failed without a log'}`);
       }

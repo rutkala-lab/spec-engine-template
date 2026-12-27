@@ -4,11 +4,21 @@ import type { Counters, State } from '../state.js';
 /** A test the job did not run, or did not run to its end, is missing or has another word than these. */
 export type Conclusion = 'success' | 'failure' | 'skipped' | 'cancelled' | string;
 
+export interface ProductChecks {
+  wanted: string[];
+  found: Map<string, Conclusion | null>;
+  /** workflows of the product that did not end yet on this commit: a later job of theirs may still fail */
+  running?: string[];
+}
+
+/** Every check that failed, also one the settings do not name. The line's own jobs carry the name of the line; its tests are judged one by one. */
+export const redChecks = (found: Map<string, Conclusion | null>) => [...found].filter(([name, how]) => (how === 'failure' || how === 'timed_out') && !name.startsWith('line / ')).map(([name]) => name);
+
 export interface GateFacts {
   /** results of the line's own tests on this exact commit, by name of the test */
   tests: Map<string, Conclusion>;
   /** the product's own checks: the names its settings ask for, and what GitHub holds for this commit */
-  checks: { wanted: string[]; found: Map<string, Conclusion | null> };
+  checks: ProductChecks;
   /** commits of the main branch the tests did not see */
   behind: number;
   /** why the owner has to look; empty when a script may decide */
@@ -26,10 +36,11 @@ export type Verdict =
 export function gate(f: GateFacts): Verdict {
   if (f.stopped) return { do: 'wait', why: 'the line is stopped' };
   if (f.owner === 'declined') return { do: 'back to the coder', why: 'the owner declined' };
-  const failed = [...TESTS.filter((t) => f.tests.get(t) === 'failure'), ...f.checks.wanted.filter((c) => f.checks.found.get(c) === 'failure')];
+  const failed = [...TESTS.filter((t) => f.tests.get(t) === 'failure'), ...redChecks(f.checks.found)];
   if (failed.length) return { do: 'back to the coder', why: `failed: ${failed.join(', ')}` };
   const open = [...TESTS.filter((t) => f.tests.get(t) !== 'success'), ...f.checks.wanted.filter((c) => f.checks.found.get(c) !== 'success')];
   if (open.length) return { do: 'wait', why: `not passed on this version: ${open.join(', ')}` };
+  if (f.checks.running?.length) return { do: 'wait', why: `still running: ${f.checks.running.join(', ')}` };
   // The owner is asked once. His word stays good when only the main branch is taken in afterwards.
   if (f.reasons.length && f.owner !== 'approved') return { do: 'ask the owner', why: f.reasons.join('; ') };
   if (f.behind) return { do: 'test again', why: `the main branch has ${f.behind} newer changes` };
