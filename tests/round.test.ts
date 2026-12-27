@@ -297,3 +297,11 @@ test('issues that need each other stay together, and every other one stands afte
   const needs: Record<number, number[]> = { 1: [3], 2: [1, 4], 3: [], 4: [2] };
   assert.deepEqual(units([1, 2, 3, 4].map((issue) => ({ issue, commit: '', files: [] })), (n) => needs[n]!).map((u) => u.map((w) => w.issue)), [[3], [1], [2, 4]]);
 });
+
+test('S-COD-005 what Claude wrote at level 3 is tested and lands like any answer, and no model is asked', async () => {
+  const list = names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: `<!-- task-id: N-00${i + 1} -->\n${ticket(n)}` }));
+  const s = fakeServer({ ...files(), '.assembly/solved/N-002/src/b.mjs': `export const word = 'new';\n` }, list);
+  s.issues[1]!.labels = ['for-architect'];
+  const done = await round(s, [1, 2], modelOf({ a: ['new'] }));
+  assert.deepEqual([done.written.sort(), done.left], [[1, 2], []]);
+});

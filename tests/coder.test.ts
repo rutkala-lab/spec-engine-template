@@ -206,3 +206,9 @@ test('S-COD-005-4 a changed file the issue does not name refuses the answer', as
   assert.match((await codeWithAgent(work, sandbox(kept).net)).failed!, /no content for src\/a.py/);
   assert.equal((await codeWithAgent(work, sandbox({ ...kept, 'CANNOT_DO.txt': 'no table\n' }).net)).cannotDo, 'no table');
 });
+
+test('small models close every file, or leave out the path or the word "find": the answer still counts', () => {
+  const files = readAnswer('@@@ src/a.py\na = 1\n@@@ end\n@@@ src/b.py\nb = 1\n@@@ end\n@@@ src/long.py\nline_5 = 1\n@@@ replace\nfive = 5\n@@@ find\nline_8 = 1\n@@@ replace\neight = 8\n@@@ end\n', work);
+  assert.equal(files.get('src/a.py'), 'a = 1\n');
+  assert.match(files.get('src/long.py')!, /line_4 = 1\nfive = 5\nline_6 = 1\nline_7 = 1\neight = 8/);
+});
