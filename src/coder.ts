@@ -24,10 +24,12 @@ export interface Work {
   files: Files;
   /** the last try: its files as they were tested, and the tests that failed */
   last?: { files: Files; failed: string };
+  /** files the architect has finished; the coder reads them and never writes them */
+  given?: string[];
 }
 
-/** What the coder writes. The scenario checks and the text of documents are the architect's. */
-export const coderFiles = (t: Ticket): string[] => [...t.change, ...t.create].filter((f) => !isProof(f) && !f.endsWith('.md'));
+/** What the coder writes. The scenario checks, the text of documents and finished lists are the architect's. */
+export const coderFiles = (t: Ticket, given: string[] = []): string[] => [...t.change, ...t.create].filter((f) => !isProof(f) && !f.endsWith('.md') && !given.includes(f));
 
 function excerpt(lines: string[], names: string[]): (string | undefined)[] {
   const near = lines.map((l) => names.some((n) => l.includes(n)));
@@ -49,7 +51,7 @@ const prompt = () => readFileSync(new URL('../../prompts/code.md', import.meta.u
 
 /** Built only from the ticket's own sections and the product's files. Comments and reports never get here (S-COD-002-4). */
 export function question(work: Work, model: string): Question {
-  const mine = coderFiles(work.ticket);
+  const mine = coderFiles(work.ticket, work.given);
   const shown = new Map([...work.files, ...(work.last?.files ?? [])]);
   const edits = mine.filter((p) => (shown.get(p)?.length ?? 0) > LONG);
   const others = [...work.ticket.change, ...work.ticket.create].filter((f) => !mine.includes(f));
@@ -86,7 +88,7 @@ function applyEdits(path: string, before: string, edits: Edit[]): string {
 
 /** The files of an answer. All or nothing: one wrong place refuses the whole answer. */
 export function readAnswer(answer: string, work: Work): Files {
-  const mine = coderFiles(work.ticket);
+  const mine = coderFiles(work.ticket, work.given);
   let raw: Record<string, unknown>;
   try {
     raw = JSON.parse(answer) as Record<string, unknown>;

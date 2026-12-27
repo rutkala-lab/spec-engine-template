@@ -36,6 +36,8 @@ export interface Start {
   answer?: [string, string][];
   /** the answer was made by tools/divide.py: its text is the old one and only its form is made */
   divided?: true;
+  /** lists the architect has finished; they move from their waiting place into the product, as the checks do */
+  given?: string[];
   /** the tested files, ready for the publisher */
   files?: [string, string][];
   result: 'open' | 'reviewed' | 'reworked' | 'passed' | 'for-architect' | 'waiting-quota';
@@ -43,8 +45,22 @@ export interface Start {
   why: string[];
 }
 
-const work = (p: Product, s: Start, ticket: Ticket): Work => ({
-  ticket, context: p.context, files: filesFor(p, ticket, pendingOf),
+/**
+ * A list of facts, such as official codes and names, is never written by a model: it would invent some. The architect
+ * takes it from its source, and it waits next to the checks.
+ */
+const givenOf = (folder: string, t: Ticket): string[] => [...t.change, ...t.create].filter((f) => /\.(csv|json)$/.test(f) && existsSync(join(folder, pendingOf(f))));
+
+/** The first rows of a long list are enough to write what reads it. The agent has room for all of it. */
+function listOf(folder: string, path: string, whole: boolean): string {
+  const text = readFileSync(join(folder, pendingOf(path)), 'utf8');
+  const rows = text.trimEnd().split('\n');
+  return whole || rows.length <= 6 || !path.endsWith('.csv') ? text : `${rows.slice(0, 6).join('\n')}\n[${rows.length - 1} rows in all]\n`;
+}
+
+const work = (p: Product, s: Start, ticket: Ticket, given: string[]): Work => ({
+  ticket, context: p.context, given,
+  files: new Map([...filesFor(p, ticket, pendingOf), ...given.map((f): [string, string] => [f, listOf(p.folder, f, s.counters.level > 1)])]),
   ...(s.last ? { last: { files: new Map(s.last.files), failed: s.last.failed } } : {}),
 });
 
@@ -111,12 +127,14 @@ export function divideByScript(folder: string, ticket: Ticket): Files | undefine
 export async function codeStep(folder: string, s: Start, net: Net): Promise<Start> {
   const p = openProduct(folder);
   const ticket = parseTicket(s.body);
-  if (!coderFiles(ticket).length) return { ...s, answer: [] };
+  const given = givenOf(folder, ticket);
+  if (given.length) s = { ...s, given };
+  if (!coderFiles(ticket, given).length) return { ...s, answer: [] };
   const parts = s.failures.length || s.last ? undefined : divideByScript(folder, ticket);
   if (parts) return { ...s, answer: [...parts], divided: true };
   let tried: Tried;
   try {
-    tried = s.counters.level === 1 ? await code(work(p, s, ticket), s.counters.tries, net) : await codeWithAgent(work(p, s, ticket), net);
+    tried = s.counters.level === 1 ? await code(work(p, s, ticket, given), s.counters.tries, net) : await codeWithAgent(work(p, s, ticket, given), net);
   } catch (e) {
     if (e instanceof QuotaError) return { ...s, result: 'waiting-quota', why: [] };
     if (e instanceof ModelError) throw new ModelError(`the model did not answer: ${e.message}`);
@@ -159,8 +177,9 @@ export function applyStep(folder: string, s: Start): Start {
       return { ...s, result: 'for-architect', why: [`the text of the document no longer fits: ${path}`] };
     }
   }
-  const files = named.filter((f) => !isProof(f)).map((f): [string, string] => [f, readFileSync(join(folder, f), 'utf8')]);
-  for (const path of named.filter(isProof)) if (placeProof(folder, path) !== undefined) rmSync(join(folder, pendingOf(path)));
+  const waiting = [...named.filter(isProof), ...(s.given ?? [])];
+  const files = named.filter((f) => !waiting.includes(f)).map((f): [string, string] => [f, readFileSync(join(folder, f), 'utf8')]);
+  for (const path of waiting) if (placeProof(folder, path) !== undefined) rmSync(join(folder, pendingOf(path)));
   for (const path of ticket.remove) rmSync(join(folder, path), { recursive: true, force: true });
   git(folder, 'add', '-A');
   git(folder, '-c', 'user.name=line', '-c', 'user.email=line@example.org', 'commit', '-qm', s.title);

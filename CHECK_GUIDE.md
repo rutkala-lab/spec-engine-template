@@ -22,6 +22,10 @@ Every issue gets its check before the run of the assembly line. The check decide
 - It needs no network, no key and no clock of today; days are given.
 - It ends in a few seconds; one that starts the temporary store may take a minute.
 
+## Lists of facts
+
+A model invents rows of a long official list. So a `.csv` or `.json` file that holds facts, such as codes and their names, is made by the architect: a script takes it from the official source, and it waits as `.assembly/proof/<path of the list>`. The line moves it into its place after the coding. The coder reads its first rows and cannot change it, and an issue made of lists only asks no model. The pull request names the address and the day of the source. The check still fails before the coding, because the review does not place the list.
+
 ## When the issue is wrong
 
 An issue that cannot be checked as it stands is corrected first: the text in the backlog and in the issue on GitHub are kept the same, by the one who keeps the backlog. Never bend the check around a wrong sentence.
