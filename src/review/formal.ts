@@ -4,6 +4,8 @@ import { readTicket, type Ticket } from '../ticket/format.js';
 
 export interface RepoFacts {
   fileExists(path: string): boolean;
+  /** the names in this file, which another issue makes, are written down */
+  agreed?(path: string): boolean;
   specIds: Set<string>;
   isMerged(issue: number): boolean;
   /** true when `.assembly/samples/<source>/` holds a test sample */
@@ -68,7 +70,7 @@ export function formalReview(body: string, facts: RepoFacts, sourcePaths: string
   const failures = [...faults];
   for (const f of ticket.change) if (!facts.fileExists(f)) failures.push(fault('F-05', `file to change does not exist: ${f}`));
   for (const f of ticket.create) if (facts.fileExists(f)) failures.push(fault('F-06', `new file already exists: ${f}`));
-  for (const f of ticket.read) if (!facts.fileExists(f)) failures.push(fault('F-05', `file to read does not exist: ${f}`));
+  for (const f of ticket.read) if (!facts.fileExists(f) && !facts.agreed?.(f)) failures.push(fault('F-05', `file to read does not exist: ${f}`));
   const listed = [...ticket.change, ...ticket.create, ...ticket.read];
   for (const f of ticket.remove) {
     if (!facts.fileExists(f)) failures.push(fault('F-05', `file to remove does not exist: ${f}`));

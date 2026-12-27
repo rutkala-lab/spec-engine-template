@@ -15,7 +15,7 @@ export const RULES = {
   'F-02': 'It names exactly one module and one feature.',
   'F-03': 'It names at least one requirement, and each one is in the specification.',
   'F-04': 'It names at least one file. Every path lies inside the repository and is named once.',
-  'F-05': 'A file to change, read or remove exists when the issue starts: now, or made by an issue it waits for.',
+  'F-05': 'A file to change, read or remove exists when the issue starts: now, or made by an issue it waits for. For a file to read it is enough that its names are agreed in `.assembly/agreed/`.',
   'F-06': 'A new file does not exist yet, and no other issue creates the same one.',
   'F-07': 'A removed file is not also changed or read by the same issue.',
   'F-08': 'It divides at most one file, and that issue creates at least one new file.',
