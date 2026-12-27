@@ -1,7 +1,0 @@
-[every named file changed]
-The issue names docs/source-registration.md, but you changed nothing there. Write there what the goal makes new.
-[scenarios]
-FAILED S-SRC-001-1 an approved entry without the two values is refused
-  expected (1, ['refused: PLS-001: releases', 'refused: PLS-001: longest_silence_days'])
-  found    (1, ['refused: PLS-001: releases'])
-7 cases, 1 failed

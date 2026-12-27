@@ -38,3 +38,4 @@ All answers by `gemini-3.5-flash-lite`, thinking low, except where noted. "Passe
 - **Repairs were weak:** 3 of 29 passed. They started from answers made under the older rules, so this is not measured for the final ones.
 - **7 of 12 is measured on the issue the rules were tuned on.** The next issues show whether it holds.
 - Not measured: the time of the architect. Writing the checks took far more thought than any other station.
+- The starting points of the repairs are in the history of the branch of this pull request, not here.
