@@ -87,7 +87,7 @@ async function attempt(c: Case, input: string, name: string, out: string): Promi
   }
   result['seconds'] = Math.round((Date.now() - from) / 1000);
   writeFileSync(join(out, `${name}.json`), JSON.stringify(result));
-  console.log(JSON.stringify({ ...result, answer: undefined }));
+  console.log(JSON.stringify(result)); // whole, so that a changed test can be tried again on the same answers
 }
 
 const out = process.argv[2] ?? 'result';

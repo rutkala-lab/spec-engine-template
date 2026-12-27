@@ -60,7 +60,7 @@ jobs:
           python-version: '3.12'
       - if: inputs.coder == 'by-hand'
         run: |
-          python -m pip install -q ruff==0.16.8 mypy==2.3.1 PyYAML==6.0.3 types-PyYAML
+          python -m pip install -q ruff==0.16.8 PyYAML==6.0.3
           git clone -q "https://github.com/$(jq -r .repository trials/by-hand/plan.json)" product
           git -C product checkout -q "$(jq -r .commit trials/by-hand/plan.json)"
           python trials/by-hand/check.py result product

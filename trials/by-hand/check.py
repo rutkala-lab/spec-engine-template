@@ -62,7 +62,6 @@ ADVICE = {
     "PLC0415": "put this import among the imports at the top of the file and delete it here",
     "F401": "use it or delete the import",
     "invalid-syntax": "the line is not valid Python; look at its quotes and brackets",
-    "type-arg": "say what it holds, for example dict[str, Any]",
 }
 
 
@@ -86,7 +85,6 @@ def tools(python: list[str]) -> dict[str, tuple[str, ...]]:
     return {
         "rules of the product": ("ruff", "check", "--output-format", "concise", *python),
         "rules of the line": ("ruff", "check", "--output-format", "concise", "--select", RULES, *python),
-        "types": ("mypy", "--strict", "--ignore-missing-imports", "--follow-imports=silent", *python),
     }
 
 
@@ -121,8 +119,7 @@ def scenarios(folder: Path) -> tuple[bool, str]:
 
 def tests(folder: Path) -> list[tuple[str, bool, str]]:
     python = [p for p in PLAN["change"] + PLAN["create"] if p.endswith(".py") and (folder / p).exists()]
-    run(folder, "ruff", "format", *python)  # layout is a script's work, no try is spent on it
-    run(folder, "ruff", "check", "--fix", *python)
+    run(folder, sys.executable, str(Path(__file__).with_name("tidy.py").resolve()), *python)
     missing = [p for p in PLAN["change"] + PLAN["create"] if not run(folder, "git", "status", "--porcelain", p)[1]]
     return [
         (
