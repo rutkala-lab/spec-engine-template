@@ -16,7 +16,7 @@ Gates and locks are in `AGENTS.md`. The tools of each layer are in `README.md`. 
 | 4. UAT | Tester agents acting as business users | Findings |
 | 5. Production | The owner says yes, a script releases | A release |
 
-**Development phase (owner, 26 Dec 2026): production is also UAT.** Until the owner names the first official release of a product there is no separate UAT and no release step. A merge goes live as the product deploys today, a script opens its main pages, and a failure is undone. Testers use the live product. Steps 4 and 5 below describe the time after that; what waits for the owner does not change.
+**Development phase (owner, 26 Dec 2026): production is also UAT.** Until the owner names the first official release of a product there is no separate UAT and no release step. A merge goes live as the product deploys today, a script opens its main pages, and a failure is undone. Testers use the live product. Steps 4 and 5 below describe the time after that.
 
 ## Who decides what
 
@@ -27,8 +27,13 @@ To the owner:
 - What the product must do, when neither the input nor the research answers it. Few questions, in plain words.
 - Approval of three summaries per product: specification, design, backlog. One screen each, with the full file linked. Each opens with the weak points: the architect's own proposals, facts not checked, rules no script checks, places where the brief and the market disagree. The design summary shows pictures of the main screens.
 - Money, accounts and keys, and anything in production that cannot be undone.
-- Changes to rules, workflows, secrets, existing tests, test settings, stored data formats and release settings; a licence that is not on the allowed list; issues with no code; data that would be deleted or rewritten.
-- Changes to the line, and to an approved design.
+- Changes to an approved specification or design.
+
+**The run of a backlog asks the owner nothing** (owner, 27 Dec 2026: "remove my answer requests"). Approving the backlog approves its issues. What used to wait for the owner is handled like this:
+- Rules, workflows, secrets, existing tests, test and release settings, and a licence that is not on the allowed list: no cheap model may change them. The architect writes them, and they pass the same tests.
+- Stored data: a script saves a copy before the change, checks the tables after it, and brings the copy back when the check fails. Until a product has this step, such an issue is written but does not go live.
+
+**Claude develops the backlog, the assembly line, the execution plan and the tests** (owner, 27 Dec 2026). The cheap models only write the code of the issues.
 
 ## 1. Idea and brief
 
@@ -50,10 +55,12 @@ Everything made here is a document or a throwaway trial, never the product. Alwa
    - By script, over the whole backlog: every rule of the list whose number does not start with R. The one thing that has to wait for the line is whether the issues it waits for are merged (F-15).
    - Then (architect's proposal) one AI session that did not write the issues reads the backlog and the specification once. It looks for what a script cannot see, rules R-01 to R-06. For an existing product it also reads the repository. It only writes notes; the architect answers each one.
    - The architect corrects the issues here. The backlog goes to the owner only when no script fails and no note is unanswered.
-   - Issues written or corrected later (a UAT finding, a production bug, an issue back from "to architect") pass the same scripts before they enter the line, without the AI reading. The owner approves them only when they change the approved specification or design, or are on the list of changes that wait for the owner (architect's proposal).
+   - Issues written or corrected later (a UAT finding, a production bug, an issue back from "to architect") pass the same scripts before they enter the line, without the AI reading. The owner approves them only when they change the approved specification or design (architect's proposal).
 10. **Import into GitHub Issues** (owner, 27 Dec 2026: part of the lifecycle, nobody asks him). The owner's approval of the backlog is the go. Once the approved backlog is on the main branch, a script makes one issue from every entry (`templates/import-backlog.yml`); it leaves existing issues alone and starts no coding. Then the old issues the new ones replace are closed, as the approved backlog says.
+11. **All tests** (owner, 27 Dec 2026: developed before the run). Claude writes the scenario check of every issue. A script refuses a check that passes on today's code, leaves out a scenario, or does not hold the result of an example.
+12. **Execution plan and workflow** (owner, 27 Dec 2026: like the plan of a query, dedicated to each product). A script reads the backlog, sorts every "blocked by", and writes one workflow with all issues (`build.yml` in the product). It refuses while one test is missing.
 
-**An existing product starts here, at step 2** (owner, 26 Dec 2026, for the three zohelo repositories and all similar cases). It has no brief. The review of the whole repository and all issues takes its place, and has to give everything a brief would give and more: what the product is for, its modules, rules, decisions, known faults and wishes. The rules of the review are in `AGENTS.md`, 3b. An earlier description is input and is checked against the code. Then points 2 to 9 above, with two additions:
+**An existing product starts here, at step 2** (owner, 26 Dec 2026, for the three zohelo repositories and all similar cases). It has no brief. The review of the whole repository and all issues takes its place, and has to give everything a brief would give and more: what the product is for, its modules, rules, decisions, known faults and wishes. The rules of the review are in `AGENTS.md`, 3b. An earlier description is input and is checked against the code. Then points 2 to 12 above, with two additions:
 
 - Every requirement says whether it is built, to change or new. A built one names what exists, needs no issue, and stays in the tree.
 - After the full backlog, it is merged with the current one. Every open issue ends in one of three ways: covered by a new issue, rewritten in the strict format, or proposed for closing with the reason. A script checks that no open issue is left out (architect's proposal).
@@ -64,15 +71,17 @@ A trial answers one design question. Its code is thrown away, no issue lists a t
 
 ## 3. The assembly line
 
-One GitHub Actions workflow, started several times for one issue. All starts are linked on the issue. Stations 2 and 3 repeat the reviews of step 2 above with the same scripts, because issues merged earlier change the code. No AI reads the issue again.
+**One run builds the whole backlog** (owner, 27 Dec 2026). The product's own workflow holds every issue in rounds. A round writes and tests many issues side by side, tests everything that passed together, and brings it live in groups. A group that fails comes back, is halved until the issue that broke it stands alone, and the others go live without it. What a round leaves open goes on in the next one. The run is done when every issue is closed. When the free limit of the day is used up, the same run goes on the next day.
 
-1. **One issue** from the backlog. The architect writes every issue. Before a release starts on the line, the architect writes its scenario checks and checks its issues against the code already merged.
+The stations below are the way of one issue through a round. A single issue can still be started alone. Stations 2 and 3 repeat the reviews of step 2 above with the same scripts, because issues merged earlier change the code. No AI reads the issue again.
+
+1. **One issue** from the backlog. The architect writes every issue and, before the run, every scenario check.
 2. **Formal review**, by script: rules F of `ISSUE_RULES.md`.
 3. **Technical review, then architectural review**, by script.
    - Technical: every scenario has its check, which runs and fails before the coding. It is small enough for a lower model (rules T).
    - Architectural: it stays inside the approved design (rules A).
 4. **Coding, then the pull request tests.** The cheapest coder starts (levels below). Every code rule is checked by a script, built into a template, or decided in the issue; any other rule goes on a visible "not checked" list. Each product has one short page of context for the coder. Scripts, not AI, accept or reject the pull request (on the first 20 issues an AI also reads it and only writes findings), in this order: only the named files changed, tests and rules untouched; style and types; unit tests; scenario checks, with Playwright for pages; accessibility; keys, licences and personal data.
-5. **Merge and deploy to UAT**, without the owner, except for the changes that wait for the owner. A failed deploy to UAT is undone automatically and costs one try.
+5. **Merge and deploy to UAT**, without the owner. A failed deploy to UAT is undone automatically and costs one try.
 
 **Rework.** A failed review sends the issue to rework. After two reworks, counted across all reviews, it is marked "to architect". A reworked issue starts again at the formal review. A rework may correct the format and names, never the requirement, the scenarios or their checks.
 
@@ -86,7 +95,7 @@ One GitHub Actions workflow, started several times for one issue. All starts are
 
 When level 3 fails too, the issue stops and the owner is told.
 
-**To architect.** The issue leaves the line and the owner gets one notification. The architect rewrites it, splits it or changes the design. Coding it is allowed only as level 3. A design change goes to the owner.
+**To architect.** The issue leaves the line and the owner gets one notification. The architect rewrites it, splits it or changes the design. In the run of a backlog there is no notification; the next round takes the corrected issue. Coding it is allowed only as level 3. A design change goes to the owner.
 
 **Scenario checks** are test files in the product's repository, written before the coding by the architect for the first product. The coder never writes or changes the tests that decide on its own work.
 

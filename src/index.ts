@@ -1,12 +1,13 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { afterLive, again, changesAt, corrected, failedFile, finish, lookAtPulls, lostLiveCheck, mergeOf, pick, undoTicket, type App, type Merged } from './app.js';
+import { appKey } from './apptoken.js';
 import { updateBoard } from './board.js';
 import { productCommand, TESTS, type TestName } from './check.js';
 import { loadConfig } from './config.js';
 import { switchesFrom } from './control/pause.js';
-import { restCall, restGitHub } from './github.js';
-import { doneTickets, importBacklog, type BacklogTicket } from './import.js';
+import { patientFetch, restCall, restGitHub } from './github.js';
+import { doneTickets, importBacklog, taskOf, type BacklogTicket } from './import.js';
 import { agreedOf, planOf, renderPlan } from './plan.js';
 import { intake } from './intake.js';
 import { checkLive, deploys, deployState, pageFaults } from './live/check.js';
@@ -16,6 +17,9 @@ import { openProduct } from './product.js';
 import { reading } from './reading.js';
 import { applyStep, codeStep, pullTests, review, reworkStep, testStep, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
+import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from './round/round.js';
+import { buildWorkflow, missingTests, resumeWorkflow } from './round/workflow.js';
+import { land } from './round/land.js';
 
 function need(name: string): string {
   const value = process.env[name];
@@ -61,7 +65,7 @@ const STATIONS: Record<string, (s: Start) => Start | Promise<Start>> = {
 
 /** One test of a pull request, as a step of its own, so that the merge gate can read how GitHub says it ended. */
 function pullTest(name: string): void {
-  const { body, undone } = JSON.parse(readFileSync('work/ticket.json', 'utf8')) as { body: string; undone: boolean };
+  const { body, undone } = JSON.parse(readFileSync('work/ticket.json', 'utf8')) as { body: string | string[]; undone: boolean };
   if (!TESTS.includes(name as TestName)) throw new Error(`no such test: ${name}`);
   const [result] = pullTests(PRODUCT, body, undone, [name as TestName]);
   console.log(result ? `${result.result}\n${result.log}` : 'not applicable');
@@ -71,7 +75,33 @@ function pullTest(name: string): void {
   }
 }
 
+/** The results of all earlier jobs of a round, in the order of their names. */
+function readBatch(): Batch {
+  const files = readdirSync('in', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('batch.json')).sort();
+  return latest(files.map((f) => JSON.parse(readFileSync(`in/${f}`, 'utf8')) as Batch));
+}
+const saveBatch = (b: Batch) => save('out/batch.json', JSON.stringify(b));
+const mine = (b: Batch) => part(b, Number(need('WORKER')), Number(need('WORKERS')));
+
+/** The jobs of a round that hold no key, and the one that holds only the model's. */
+async function roundStation(command: string): Promise<boolean> {
+  if (command === 'round-review') saveBatch(await reviewAll(PRODUCT, mine(readBatch())));
+  else if (command === 'round-test') saveBatch(await testAll(PRODUCT, mine(readBatch())));
+  else if (command === 'round-group') saveBatch(testGroup(PRODUCT, readBatch()));
+  else if (command === 'round-code') {
+    const { batch, quota } = await codeAll(PRODUCT, readBatch(), net(need('GEMINI_API_KEY')));
+    saveBatch(batch);
+    output(`answered=${batch.starts.some((s) => s.result === 'reviewed' && s.answer !== undefined)}`);
+    if (quota) {
+      console.log('::error::The free limit of the model is used up for today. Run the failed jobs again tomorrow; nothing is lost.');
+      process.exitCode = 1;
+    }
+  } else return false;
+  return true;
+}
+
 async function withoutKey(command: string, arg = ''): Promise<boolean> {
+  if (await roundStation(command)) return true;
   if (STATIONS[command]) {
     const start = readStart();
     if (!start) throw new Error(`no start: ${START}`);
@@ -84,10 +114,14 @@ async function withoutKey(command: string, arg = ''): Promise<boolean> {
   } else if (command === 'pr-test') {
     pullTest(arg);
   } else if (command === 'pr-ticket') {
-    const branch = /^line\/(undo-)?(\d+)$/.exec(arg);
+    const branch = /^line\/(undo-|group-|back-)?([\da-f-]+)$/.exec(arg);
     if (!branch) throw new Error(`not a branch of the line: ${arg}`);
-    const { body } = await restGitHub(need('GITHUB_REPOSITORY'), need('GITHUB_TOKEN')).getIssue(Number(branch[2]));
-    save('work/ticket.json', JSON.stringify({ body, undone: branch[1] !== undefined }));
+    const gh = restGitHub(need('GITHUB_REPOSITORY'), need('GITHUB_TOKEN'));
+    const several = branch[1] === 'group-' || branch[1] === 'back-';
+    const numbers = several ? [...need('PULL_BODY').matchAll(/^Closes #(\d+)$/gm)].map((m) => Number(m[1])) : [Number(branch[2])];
+    const body: string[] = [];
+    for (const n of numbers) body.push((await gh.getIssue(n)).body);
+    save('work/ticket.json', JSON.stringify({ body, undone: branch[1] === 'undo-' || branch[1] === 'back-' }));
   } else if (command === 'live') {
     const call = restCall(need('GITHUB_REPOSITORY'), need('GITHUB_TOKEN'));
     const { live } = openProduct(PRODUCT).config;
@@ -106,19 +140,58 @@ async function withoutKey(command: string, arg = ''): Promise<boolean> {
 export async function main([command = '', arg]: string[]) {
   if (await withoutKey(command, arg)) return;
   const repository = need('GITHUB_REPOSITORY');
-  const gh = restGitHub(repository, need('APP_TOKEN'));
-  const login = need('APP_LOGIN');
+  const own = command.startsWith('round-') ? await appKey(need('APP_CLIENT_ID'), need('APP_PRIVATE_KEY'), repository) : undefined;
+  const token = own ? '' : need('APP_TOKEN');
+  const send = own && patientFetch(own.fetch);
+  const gh = restGitHub(repository, token, send);
+  const login = own?.login ?? need('APP_LOGIN');
   const accounts = loadAccounts(readFileSync(need('LINE_ACCOUNTS'), 'utf8'));
   const app: App = {
-    gh, login, accounts, call: restCall(repository, need('APP_TOKEN')), actions: restCall(repository, process.env['GITHUB_TOKEN'] ?? ''), owner: repository.split('/')[0]!, switches: switchesFrom(process.env),
+    gh, login, accounts, call: restCall(repository, token, send), actions: restCall(repository, process.env['GITHUB_TOKEN'] ?? ''), owner: repository.split('/')[0]!, switches: switchesFrom(process.env),
     run: `https://github.com/${repository}/actions/runs/${process.env['GITHUB_RUN_ID'] ?? ''}`,
   };
 
-  if (command === 'plan') {
+  const numbers = (text: string) => [...new Set(text.split(/\s+/).filter(Boolean).map(Number))];
+  const summary = (lines: string[]) => {
+    console.log(lines.join('\n'));
+    if (process.env['GITHUB_STEP_SUMMARY']) appendFileSync(process.env['GITHUB_STEP_SUMMARY'], `${lines.join('\n')}\n`);
+  };
+  if (command === 'round-open') {
+    const { batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES')));
+    saveBatch(batch);
+    const workers = Math.min(8, Math.ceil(batch.starts.length / 8));
+    output(`base=${batch.base}`);
+    output(`workers=${workers}`);
+    output(`list=${JSON.stringify([...Array(workers).keys()])}`);
+    summary([`${batch.starts.length} issues are written in this round.`, ...held.map((h) => `- #${h.issue} waits: ${h.why}`)]);
+  } else if (command === 'round-close') {
+    const { written, left } = await closeRound(app, PRODUCT, readBatch());
+    summary([`Written and tested: ${written.map((n) => `#${n}`).join(', ') || 'none'}`, `Not yet: ${left.map((n) => `#${n}`).join(', ') || 'none'}`]);
+  } else if (command === 'round-land') {
+    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 60 });
+    summary([`Live: ${done.live.map((n) => `#${n}`).join(', ') || 'none'}`, `Went back: ${done.back.map((n) => `#${n}`).join(', ') || 'none'}`, ...done.waits.map((w) => `- #${w.issue} is written and waits: ${w.why}`)]);
+  } else if (command === 'round-left' || command === 'round-report') {
+    const { done, open } = await report(app, PRODUCT, numbers(need('ISSUES')));
+    output(`left=${open.map((o) => o.issue).join(' ')}`);
+    summary([`${done} issues are closed, ${open.length} are open.`, ...open.map((o) => `- #${o.issue}: ${o.why}`)]);
+    if (command === 'round-report' && open.length) process.exitCode = 1;
+  } else if (command === 'plan') {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
     const backlog = JSON.parse(readFileSync(arg!, 'utf8')) as { tickets: BacklogTicket[] };
     const plan = planOf(backlog.tickets, { done: await doneTickets(gh, login), first: config.first ?? [], agreed: (path) => existsSync(agreedOf(path)) });
     save('work/plan.json', `${JSON.stringify(plan, null, 1)}\n`);
+    console.log(renderPlan(plan));
+  } else if (command === 'workflow') {
+    const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
+    const { tickets } = JSON.parse(readFileSync(arg!, 'utf8')) as { tickets: BacklogTicket[] };
+    const done = await doneTickets(gh, login);
+    const missing = missingTests(tickets, done, existsSync);
+    if (missing.length) throw new Error(`${missing.length} tests are not written yet:\n${missing.join('\n')}`);
+    const plan = planOf(tickets, { done, first: config.first ?? [], agreed: (path) => existsSync(agreedOf(path)) });
+    const numbers = Object.fromEntries((await gh.listIssues()).filter((i) => i.author === login && taskOf(i.body)).map((i) => [taskOf(i.body)!, i.number]));
+    const python = existsSync('.python-version') ? readFileSync('.python-version', 'utf8').trim() : undefined;
+    save('.github/workflows/build.yml', buildWorkflow(need('LINE_VERSION'), plan, numbers, python));
+    save('.github/workflows/build-go-on.yml', resumeWorkflow());
     console.log(renderPlan(plan));
   } else if (command === 'intake') {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
@@ -159,7 +232,7 @@ export async function main([command = '', arg]: string[]) {
     output(`created=${result.created.length}`);
     output(`remaining=${result.remaining.length}`);
   } else {
-    throw new Error('usage: intake <issue> | pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | reading <pull request> | undo <issue> | corrected <issue> | import <backlog.json> | plan <backlog.json>');
+    throw new Error('usage: intake <issue> | pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | reading <pull request> | undo <issue> | corrected <issue> | import <backlog.json> | plan <backlog.json> | workflow <backlog.json> | round-...');
   }
 }
 

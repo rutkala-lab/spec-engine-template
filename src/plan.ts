@@ -43,17 +43,26 @@ export class PlanError extends Error {}
 const writes = (t: BacklogTicket) => new Set([...t.target_files, ...t.remove].filter((f) => !isProof(f)));
 const meet = (a: Set<string>, b: Set<string>) => [...a].filter((f) => b.has(f));
 
+export const linkKind = (made: Set<string>, mine: Set<string>, read: string[], agreed: (path: string) => boolean): LinkKind =>
+  meet(made, mine).length ? 'file' : read.some((f) => made.has(f) && !agreed(f)) ? 'reads' : 'order';
+
 export function linksOf(tickets: BacklogTicket[], facts: PlanFacts): Link[] {
   const byId = new Map(tickets.map((t) => [t.ticket_id, t]));
   return tickets.flatMap((to) => to.depends_on.flatMap((id): Link[] => {
     const from = byId.get(id);
     if (!from) return [];
-    const made = writes(from);
-    const kind: LinkKind = facts.first.includes(id) ? 'first'
-      : meet(made, writes(to)).length ? 'file'
-        : to.read.some((f) => made.has(f) && !facts.agreed(f)) ? 'reads' : 'order';
-    return [{ from: id, to: to.ticket_id, kind }];
+    return [{ from: id, to: to.ticket_id, kind: facts.first.includes(id) ? 'first' : linkKind(writes(from), writes(to), to.read, facts.agreed) }];
   }));
+}
+
+/** The largest group that needs nothing outside itself. */
+export function wholeGroup<T>(from: T[], needs: (one: T) => T[]): Set<T> {
+  const group = new Set(from);
+  for (let size = -1; size !== group.size;) {
+    size = group.size;
+    for (const one of group) if (needs(one).some((x) => !group.has(x))) group.delete(one);
+  }
+  return group;
 }
 
 export function planOf(all: BacklogTicket[], facts: PlanFacts): Plan {
@@ -98,12 +107,7 @@ export function planOf(all: BacklogTicket[], facts: PlanFacts): Plan {
         lastWriter.set(f, id);
       }
     }
-    // The largest group that needs nothing outside itself.
-    const group = new Set([...written].filter((id) => !live.has(id)));
-    for (let size = -1; size !== group.size;) {
-      size = group.size;
-      for (const id of group) if ([...needs.get(id)!].some((x) => !live.has(x) && !group.has(x))) group.delete(id);
-    }
+    const group = wholeGroup([...written].filter((id) => !live.has(id)), (id) => [...needs.get(id)!].filter((x) => !live.has(x)));
     for (const id of group) live.add(id);
     rounds.push({ write, merge: queue.filter((id) => group.has(id)) });
   }

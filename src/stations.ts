@@ -98,7 +98,7 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
     tried = s.counters.level === 1 ? await code(work(p, s, ticket), s.counters.tries, net) : await codeWithAgent(work(p, s, ticket), net);
   } catch (e) {
     if (e instanceof QuotaError) return { ...s, result: 'waiting-quota', why: [] };
-    if (e instanceof ModelError) throw new Error(`the model did not answer: ${e.message}`);
+    if (e instanceof ModelError) throw new ModelError(`the model did not answer: ${e.message}`);
     throw e;
   }
   const { level, levelTokens = {} } = s.counters;
@@ -158,6 +158,18 @@ const ruffConfig = (folder: string) => {
   return existsSync(own) ? own : new URL('../../templates/data/ruff.toml', import.meta.url).pathname;
 };
 
+/** Several tickets as one, for the tests of a group. */
+export function unite(tickets: Ticket[]): Ticket {
+  if (tickets.length === 1) return tickets[0]!;
+  const create = [...new Set(tickets.flatMap((t) => t.create))];
+  return {
+    ...tickets[0]!, create, blockedBy: [],
+    change: [...new Set(tickets.flatMap((t) => t.change))].filter((f) => !create.includes(f)),
+    remove: tickets.flatMap((t) => t.remove), read: tickets.flatMap((t) => t.read), uses: tickets.flatMap((t) => t.uses), divide: tickets.flatMap((t) => t.divide),
+    startedBy: tickets.flatMap((t) => t.startedBy), requirements: tickets.flatMap((t) => t.requirements), scenarios: tickets.flatMap((t) => t.scenarios),
+  };
+}
+
 export function testsOf(folder: string, base: string, ticket: Ticket, names: readonly TestName[]): TestResult[] {
   const p = openProduct(folder);
   return runTests({ ticket, config: p.config, design: p.design, base: before(folder, base), head: resolve(folder), ...changesOf(folder, base), ruff: ruffConfig(folder) }, names);
@@ -167,8 +179,8 @@ export function testsOf(folder: string, base: string, ticket: Ticket, names: rea
  * Tests of a pull request of the line. An undo brings back files that were on the main branch before: the issue does
  * not name them, and its own scenario check waits again, so only what is finished has to pass.
  */
-export function pullTests(folder: string, body: string, undone: boolean, names: readonly TestName[]): TestResult[] {
-  const ticket = parseTicket(body);
+export function pullTests(folder: string, body: string | string[], undone: boolean, names: readonly TestName[]): TestResult[] {
+  const ticket = unite([body].flat().map((b) => parseTicket(b)));
   const wanted = undone ? names.filter((n) => n !== 'files' && n !== 'rules') : names;
   return testsOf(folder, git(folder, 'merge-base', 'origin/main', 'HEAD'), undone ? { ...ticket, change: [], create: [] } : ticket, wanted);
 }

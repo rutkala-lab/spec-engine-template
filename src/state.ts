@@ -1,18 +1,19 @@
 import type { GitHub, Issue } from './github.js';
 
-export const STATES = ['inbox', 'ready', 'working', 'merged', 'live', 'waiting-owner', 'waiting-quota', 'for-architect', 'ignored'] as const;
+export const STATES = ['inbox', 'ready', 'working', 'written', 'merged', 'live', 'waiting-owner', 'waiting-quota', 'for-architect', 'ignored'] as const;
 export type State = (typeof STATES)[number];
 
-/** `merged` counts for the tickets that wait. `live` is the end: deployed, and its main pages open. */
+/** `written` is tested and lies on the branch of the run, not on the main branch yet. `merged` counts for the tickets that wait. `live` is the end: deployed, and its main pages open. */
 
 const MOVES: Record<State, readonly State[]> = {
-  inbox: ['ready', 'for-architect', 'waiting-owner', 'ignored'],
-  ready: ['working', 'for-architect', 'waiting-owner'],
-  working: ['merged', 'ready', 'waiting-owner', 'waiting-quota', 'for-architect'],
+  inbox: ['written', 'working', 'ready', 'for-architect', 'waiting-owner', 'ignored'],
+  ready: ['written', 'working', 'for-architect', 'waiting-owner'],
+  working: ['written', 'merged', 'ready', 'waiting-owner', 'waiting-quota', 'for-architect'],
+  written: ['merged', 'live', 'working', 'for-architect'],
   merged: ['live', 'working', 'ready', 'waiting-owner', 'for-architect'],
   live: ['waiting-owner'], // only the owner's undo
   'waiting-owner': ['working', 'ready', 'merged', 'for-architect'],
-  'waiting-quota': ['working', 'inbox'],
+  'waiting-quota': ['written', 'for-architect', 'working', 'inbox'],
   'for-architect': ['inbox', 'waiting-owner'],
   ignored: ['inbox'],
 };

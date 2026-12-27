@@ -1,0 +1,112 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { git } from '../product.js';
+import { refused, PublishError, type Change } from '../publish.js';
+import { pendingOf } from '../review/proof.js';
+
+/**
+ * The branch of the run (design, L-31): the main branch and on top of it one commit for every issue that is written,
+ * passed its tests and is not live yet. A round builds on it, and what goes live leaves it. Git holds the whole state,
+ * so a run that broke goes on where it stopped.
+ */
+export const BUILD = 'line/build';
+const ID = /^Line-Issue: (\d+)$/m;
+// Moves are never guessed: the waiting checks of different issues look alike, and git would mix them up.
+export const AS = ['-c', 'user.name=assembly-line', '-c', 'user.email=line@users.noreply.github.com', '-c', 'core.hooksPath=/dev/null', '-c', 'merge.renames=false', '-c', 'merge.directoryRenames=false'];
+
+export interface Written { issue: number; commit: string; files: string[] }
+
+export const has = (repo: string, ref: string): boolean => {
+  try {
+    git(repo, 'rev-parse', '-q', '--verify', `${ref}^{commit}`);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export function fetchAll(repo: string): void {
+  git(repo, 'fetch', '-q', '--prune', 'origin', '+refs/heads/*:refs/remotes/origin/*');
+}
+
+/** The commits of the run that are not on the main branch, oldest first. */
+export function writtenOn(repo: string): Written[] {
+  if (!has(repo, `origin/${BUILD}`)) return [];
+  return git(repo, 'rev-list', '--reverse', `origin/main..origin/${BUILD}`).split('\n').filter(Boolean).flatMap((commit) => {
+    const issue = ID.exec(git(repo, 'log', '-1', '--format=%B', commit))?.[1];
+    if (!issue) return [];
+    return [{ commit, issue: Number(issue), files: git(repo, 'diff', '--name-only', '--no-renames', '-z', `${commit}^`, commit).split('\0').filter(Boolean) }];
+  });
+}
+
+/** Puts these commits on top of another one. A commit that no longer fits is left out and named. */
+export function replay(repo: string, onto: string, commits: Written[]): { head: string; left: Written[] } {
+  git(repo, 'checkout', '-q', '-f', '--detach', onto);
+  git(repo, 'clean', '-ffdqx');
+  const left: Written[] = [];
+  for (const c of commits) {
+    try {
+      git(repo, ...AS, 'cherry-pick', '--allow-empty', c.commit);
+    } catch {
+      git(repo, 'cherry-pick', '--abort');
+      left.push(c);
+    }
+  }
+  return { head: git(repo, 'rev-parse', 'HEAD'), left };
+}
+
+/** Text of a commit of the run; GitHub reads the first line, the run reads the last. */
+const message = (title: string, issue: number) => `${title}\n\nLine-Issue: ${issue}`;
+
+/** Writes the tested files of one issue as one commit on top of what is checked out. Nothing of them runs here. */
+export function commitIssue(repo: string, c: Pick<Change, 'issue' | 'title' | 'ticket' | 'files' | 'proofs'>): string {
+  const faults = refused(c);
+  if (faults.length) throw new PublishError(faults.join('; '));
+  // Git itself writes the files, so a folder that is a link to another place cannot lead out of the product.
+  for (const [path, text] of c.files) {
+    const mode = /^(100755|100644) /.exec(git(repo, 'ls-files', '-s', '--', path))?.[1] ?? '100644';
+    if (git(repo, 'ls-files', '-s', '--', path).startsWith('120000')) throw new PublishError(`the file is a link: ${path}`);
+    const scratch = join(repo, '.git', 'line-text');
+    mkdirSync(dirname(scratch), { recursive: true });
+    writeFileSync(scratch, text);
+    const blob = git(repo, 'hash-object', '-w', '--no-filters', scratch);
+    rmSync(scratch);
+    git(repo, 'update-index', '--add', '--cacheinfo', `${mode},${blob},${path}`);
+  }
+  for (const path of c.proofs) {
+    const waiting = /^(\d+) ([0-9a-f]+) /.exec(git(repo, 'ls-files', '-s', '--', pendingOf(path)));
+    if (!waiting) throw new PublishError(`the scenario check does not wait for it: ${path}`);
+    git(repo, 'update-index', '--add', '--cacheinfo', `${waiting[1]},${waiting[2]},${path}`);
+    git(repo, 'update-index', '--force-remove', '--', pendingOf(path));
+  }
+  for (const path of c.ticket.remove) git(repo, 'rm', '-rq', '--cached', '--ignore-unmatch', '--', path);
+  git(repo, ...AS, 'commit', '-q', '--allow-empty', '-m', message(c.title, c.issue));
+  git(repo, 'checkout', '-q', '-f', 'HEAD');
+  git(repo, 'clean', '-ffdq');
+  return git(repo, 'rev-parse', 'HEAD');
+}
+
+/** A push goes to branches and marks of the line only. */
+export function push(repo: string, ref: string, commit: string): void {
+  if (!/^refs\/(heads\/line|line)\/[\w./-]+$/.test(ref)) throw new PublishError(`not a branch of the line: ${ref}`);
+  git(repo, 'push', '-q', '--force', 'origin', `${commit}:${ref}`);
+  if (ref.startsWith('refs/heads/')) git(repo, 'update-ref', `refs/remotes/origin/${ref.slice(11)}`, commit);
+}
+
+export function drop(repo: string, branch: string): void {
+  if (!branch.startsWith('line/')) throw new PublishError(`not a branch of the line: ${branch}`);
+  if (!has(repo, `origin/${branch}`)) return;
+  try {
+    git(repo, 'push', '-q', 'origin', `:refs/heads/${branch}`);
+  } catch {
+    // GitHub deletes a merged branch by itself in some repositories
+  }
+  git(repo, 'update-ref', '-d', `refs/remotes/origin/${branch}`);
+}
+
+/** Keeps exactly these commits on the branch of the run. Those that no longer fit are named: they have to be written again. */
+export function keep(repo: string, commits: Written[]): Written[] {
+  const { head, left } = replay(repo, 'origin/main', commits);
+  push(repo, `refs/heads/${BUILD}`, head);
+  return left;
+}

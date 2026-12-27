@@ -39,7 +39,7 @@ export interface App {
 }
 
 const FAILED = /^<!-- assembly-line:failed (\{.*?\}) -->\n/;
-interface Failed { head: string; level: 1 | 2 | 3 }
+export interface Failed { head: string; level: 1 | 2 | 3 }
 
 export async function textAt(call: Call, path: string, ref: string): Promise<string | undefined> {
   try {
@@ -52,18 +52,18 @@ export async function textAt(call: Call, path: string, ref: string): Promise<str
   }
 }
 
-async function settings(a: App, ref: string): Promise<{ config: Config; design: Design }> {
+export async function settings(a: App, ref: string): Promise<{ config: Config; design: Design }> {
   const text = await textAt(a.call, '.assembly/config.json', ref);
   if (!text) throw new Error('the product has no .assembly/config.json');
   const config = loadConfig(text);
   return { config, design: loadDesign((await textAt(a.call, designPath(config), ref)) ?? '') };
 }
 
-const mainHead = async (call: Call) => (await call<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
+export const mainHead = async (call: Call) => (await call<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
 export const again = (a: App, ticket = '') => a.actions('POST', '/actions/workflows/line.yml/dispatches', { ref: 'main', inputs: { ticket } });
 
 /** Moves the ticket and says so in its one comment; the owner is told where a state needs him. */
-async function to(a: App, issue: Issue, state: State, change: (c: Counters) => Counters = (c) => c): Promise<void> {
+export async function to(a: App, issue: Issue, state: State, change: (c: Counters) => Counters = (c) => c): Promise<void> {
   if (stateOf(issue.labels) !== state) await setState(a.gh, issue, state);
   await updateSummary(a.gh, issue.number, a.login, (c) => ({ ...change(c), outcome: state, ...(state === 'live' ? { finishedAt: new Date().toISOString() } : {}) }));
   await notifyOwner(a.gh, issue.number, state, a.accounts.owner, a.login);
@@ -73,7 +73,7 @@ async function to(a: App, issue: Issue, state: State, change: (c: Counters) => C
 const counted = (comments: Comment[], login: string, head: string) => comments.some((c) => c.author === login && c.body.includes(`"head":"${head}"`));
 
 /** The last failed test after a pull request or a deploy, so that the next try can repair it. */
-async function lastFailure(a: App, issue: Issue, ticket: Ticket): Promise<Pick<Start, 'last' | 'failures'>> {
+export async function lastFailure(a: App, issue: Issue, ticket: Ticket): Promise<Pick<Start, 'last' | 'failures'>> {
   const found = (await a.gh.listComments(issue.number)).filter((c) => c.author === a.login && FAILED.test(c.body)).at(-1);
   if (!found) return { failures: [] };
   const { head, level } = JSON.parse(FAILED.exec(found.body)![1]!) as Failed;
@@ -87,7 +87,7 @@ async function lastFailure(a: App, issue: Issue, ticket: Ticket): Promise<Pick<S
 }
 
 /** Marks the ticket as being in work. */
-async function take(a: App, issue: Issue): Promise<Issue> {
+export async function take(a: App, issue: Issue): Promise<Issue> {
   for (const state of ['ready', 'working'] as const) {
     const from = stateOf(issue.labels);
     if (from !== 'working' && !(from === 'waiting-quota' && state === 'ready') && from !== state) {
@@ -120,6 +120,7 @@ export async function pick(a: App, wanted?: number): Promise<Start | undefined> 
   if (a.switches.stopped || (a.switches.paused && !wanted)) return undefined;
   const issues = await a.gh.listTickets();
   if (issues.some((i) => i.labels.includes(HALT))) return undefined; // also for a ticket the owner named
+  if (issues.some((i) => !i.closed && stateOf(i.labels) === 'written')) return undefined; // the run of the whole backlog is at work
   const base = await mainHead(a.call);
   const { config, design } = await settings(a, base);
   const tree = await a.call<{ tree: { path: string }[] }>('GET', `/git/trees/${base}?recursive=1`);
@@ -212,12 +213,12 @@ export async function finish(a: App, s: Start | undefined, number: number): Prom
   await updateSummary(a.gh, number, a.login, (c) => ({ ...keep(c), outcome: `in tests: #${pull.number}` }));
 }
 
-interface Pull { number: number; title: string; user: { login: string }; draft: boolean; head: { sha: string; ref: string; repo: { full_name: string } | null }; base: { repo: { full_name: string } }; labels: { name: string }[]; mergeable?: boolean | null }
+export interface Pull { number: number; title: string; user: { login: string }; draft: boolean; head: { sha: string; ref: string; repo: { full_name: string } | null }; base: { repo: { full_name: string } }; labels: { name: string }[]; mergeable?: boolean | null }
 interface Run { id: number; name: string; path: string; status: string; run_attempt: number }
 interface Job { id: number; name: string; conclusion: string | null; steps?: { name: string; conclusion: string | null }[] }
 interface CheckRun { id: number; name: string; conclusion: string | null; completed_at: string | null; app: { slug: string } }
 
-async function all<T>(call: Call, path: string, list: (page: unknown) => T[] = (p) => p as T[]): Promise<T[]> {
+export async function all<T>(call: Call, path: string, list: (page: unknown) => T[] = (p) => p as T[]): Promise<T[]> {
   const found: T[] = [];
   for (let page = 1; ; page++) {
     const part = list(await call<unknown>('GET', `${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`));
@@ -226,7 +227,7 @@ async function all<T>(call: Call, path: string, list: (page: unknown) => T[] = (
   }
 }
 
-interface RawFile { filename: string; status: string; previous_filename?: string; changes: number; sha?: string }
+export interface RawFile { filename: string; status: string; previous_filename?: string; changes: number; sha?: string }
 const toChange = (f: RawFile): FileChange => ({
   path: f.filename, oldPath: f.previous_filename,
   status: f.status === 'added' ? 'added' : f.status === 'removed' ? 'deleted' : f.status === 'renamed' ? 'renamed' : 'modified',
@@ -244,7 +245,7 @@ async function testSteps(a: App, head: string): Promise<{ steps: Map<string, str
   return { steps, run: mine, ...(job ? { job } : {}) };
 }
 
-async function productChecks(a: App, head: string): Promise<{ found: Map<string, string | null>; ids: Map<string, number>; running: string[] }> {
+export async function productChecks(a: App, head: string): Promise<{ found: Map<string, string | null>; ids: Map<string, number>; running: string[] }> {
   const runs = (await all<CheckRun>(a.call, `/commits/${head}/check-runs?filter=latest`, (p) => (p as { check_runs: CheckRun[] }).check_runs)).sort((x, y) => x.id - y.id);
   const { workflow_runs: flows } = await a.call<{ workflow_runs: Run[] }>('GET', `/actions/runs?head_sha=${head}&event=pull_request&per_page=100`);
   const running = flows.filter((r) => r.status !== 'completed' && !r.path.startsWith('.github/workflows/line.yml')).map((r) => r.name);
@@ -272,7 +273,7 @@ async function sendBack(a: App, issue: Issue, head: string, text: string, count:
 }
 
 /** The version the owner saw, and the ones that only took in the main branch since: nobody but GitHub writes such a merge here. */
-async function sameChange(a: App, branch: string, head: string): Promise<string[]> {
+export async function sameChange(a: App, branch: string, head: string): Promise<string[]> {
   const same = [head];
   for (;;) {
     const { message, parents } = await a.call<{ message: string; parents: { sha: string }[] }>('GET', `/git/commits/${same.at(-1)!}`);
@@ -390,7 +391,7 @@ export async function lostLiveCheck(a: App): Promise<Merged | undefined> {
   return issue && { issue: issue.number, merge: await mergeOf(a, issue.number), undone: false };
 }
 
-async function halt(a: App, issue: Issue, why: string): Promise<void> {
+export async function halt(a: App, issue: Issue, why: string): Promise<void> {
   if (issue.labels.includes(HALT)) return;
   await a.gh.addComment(issue.number, `@${a.accounts.owner} The live product may be broken and the line stopped. ${why}\n\nWhen it is repaired, take the label "${HALT}" away.`);
   await a.gh.setLabels(issue.number, [...issue.labels, HALT]);

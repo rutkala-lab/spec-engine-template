@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { HttpError, type Call } from '../src/github.js';
 import { fakeGitHub, issue } from './helpers.js';
 
-interface Pull { number: number; title: string; ref: string; login: string; open: boolean; merge?: string; reviews: { user: { login: string }; state: string; commit_id: string; body: string }[] }
+interface Pull { number: number; title: string; body: string; ref: string; login: string; open: boolean; merge?: string; reviews: { user: { login: string }; state: string; commit_id: string; body: string }[] }
 
 /**
  * A GitHub that keeps its code in a real git repository, so that a whole run can be tried without a network: trees,
@@ -33,11 +33,12 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
   /** by commit: the steps of the line's test job, and the product's own check */
   const steps = new Map<string, { name: string; conclusion: string }[]>();
   const checks = new Map<string, string>();
+  const lineTests = new Map<string, string>();
   const logs: string[] = [];
   const reruns: string[] = [];
   const attempt = { n: 1 };
   const sha = (ref: string) => git('rev-parse', ref);
-  const closes = (message: string) => [...message.matchAll(/Closes #(\d+)/g)].forEach((m) => github.closed.push(Number(m[1])));
+  const closes = (message: string) => [...message.matchAll(/Closes #(\d+)/g)].forEach((m) => void github.gh.close(Number(m[1])));
   let made = 0;
 
   // Like GitHub: a file that only moved is one entry with no changed line.
@@ -86,7 +87,7 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
       return Number(q.get('page') ?? 1) > 1 ? [] : pulls.filter((x) => x.open === (q.get('state') === 'open') && (!ref || x.ref === ref)).map(show);
     }
     if (method === 'POST' && where === '/pulls') {
-      pulls.push({ number: 100 + pulls.length, title: body.title, ref: body.head, login: 'line[bot]', open: true, reviews: [] });
+      pulls.push({ number: 100 + pulls.length, title: body.title, body: body.body ?? '', ref: body.head, login: 'line[bot]', open: true, reviews: [] });
       return show(pulls.at(-1)!);
     }
     const pull = pulls.find((x) => p[0] === 'pulls' && x.number === Number(p[1]));
@@ -98,16 +99,17 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
       const merge = git('commit-tree', `${pull.ref}^{tree}`, '-p', sha('main'), '-m', message);
       git('update-ref', 'refs/heads/main', merge);
       Object.assign(pull, { open: false, merge });
-      closes(message);
+      closes(`${message}\n${pull.body}`);
       return { sha: merge };
     }
+    if (pull && method === 'PATCH') return void Object.assign(pull, { open: body.state !== 'closed' });
     if (pull && p[2] === 'update-branch') {
       const tree = git('merge-tree', '--write-tree', sha(pull.ref), 'main');
       return void git('update-ref', `refs/heads/${pull.ref}`, git('commit-tree', tree, '-p', sha(pull.ref), '-p', 'main', '-m', `Merge branch 'main' into ${pull.ref}`));
     }
     if (pull) return show(pull);
     if (p[0] === 'compare') return { behind_by: Number(git('rev-list', '--count', `${p[1]!.split('...')[1]}..main`)) };
-    if (p[0] === 'commits' && p[2] === 'check-runs') return { check_runs: checks.has(p[1]!) ? [{ id: 5, name: 'check', status: 'completed', conclusion: checks.get(p[1]!), app: { slug: 'github-actions' } }] : [] };
+    if (p[0] === 'commits' && p[2] === 'check-runs') return { check_runs: checks.has(p[1]!) ? [{ id: 5, name: 'check', status: 'completed', conclusion: checks.get(p[1]!), app: { slug: 'github-actions' } }, ...(lineTests.has(p[1]!) ? [{ id: 6, name: 'line / tests', status: 'completed', conclusion: lineTests.get(p[1]!), app: { slug: 'github-actions' } }] : [])] : [] };
     if (p[0] === 'commits') return { sha: p[1], parents: [{ sha: sha(`${p[1]}^`) }], files: filesOf(`${p[1]}^`, p[1]!) };
     if (where === '/actions/runs') {
       const found = steps.get(q.get('head_sha')!);
@@ -124,5 +126,5 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
     throw new Error(`the pretend GitHub does not know ${method} ${path}`);
   };
   const call: Call = async <T>(method: string, path: string, body?: unknown): Promise<T> => answer(method, path, body) as T;
-  return { ...github, call, folder, git, pulls, starts, steps, checks, logs, reruns, attempt, sha };
+  return { ...github, call, folder, git, pulls, starts, steps, checks, lineTests, logs, reruns, attempt, sha };
 }

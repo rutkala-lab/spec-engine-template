@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import type { App } from '../src/app.js';
+import { TESTS } from '../src/check.js';
+import type { Net } from '../src/model.js';
+import { git as gitIn } from '../src/product.js';
+import { land, units, type World } from '../src/round/land.js';
+import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from '../src/round/round.js';
+import { readCounters, stateOf } from '../src/state.js';
+import { pullTests } from '../src/stations.js';
+import { renderTicket, type Ticket } from '../src/ticket/format.js';
+import { fakeServer } from './fake-server.js';
+import { config } from './helpers.js';
+
+const names = ['a', 'b', 'c', 'd'];
+const design = { modules: [{ name: 'home', paths: ['src', 'ops/proof/home'], mayImport: [] }], uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: ['src/stored.mjs'], generated: [] };
+const proof = (n: string, word = 'new') => `import { word } from '../../../src/${n}.mjs';\nconst ok = word === '${word}';\nconsole.log(\`\${ok ? 'ok' : 'FAILED'} S-N-1 the word\\n\${ok ? '' : \`  found \${word}\\n\`}1 cases, \${ok ? 0 : 1} failed\`);\nprocess.exit(ok ? 0 : 1);\n`;
+const ticket = (n: string, over: Partial<Ticket> = {}): string => renderTicket({
+  goal: `The word of ${n} is new.`, module: 'home', feature: 'Word', requirements: ['FR-001'], change: [`src/${n}.mjs`], create: [`ops/proof/home/${n}.mjs`], startedBy: [], remove: [], divide: [], read: [], uses: [],
+  scenarios: [{ id: 'S-N-1', given: 'the product', when: 'the word is read', then: 'it is new', examples: [{ input: 'word', result: 'new' }] }], severity: 'none', blockedBy: [], ...over,
+});
+const files = (over: object = {}, commands: object = {}) => ({
+  ...Object.fromEntries(names.flatMap((n) => [[`src/${n}.mjs`, `export const word = 'old';\n`], [`.assembly/proof/ops/proof/home/${n}.mjs`, proof(n)]])),
+  'src/stored.mjs': 'export const s = 1;\n',
+  '.assembly/config.json': JSON.stringify({ ...config, commands: { test: 'true', preview: 'true', e2e: 'true', ...commands }, pullRequest: { labels: ['merge:check'], checks: ['check'], workflows: ['check'] }, live: { paths: ['src/**'], deploy: 'check', pages: [{ url: 'https://example.org', text: 'x' }] }, ...over }),
+  '.assembly/design.json': JSON.stringify(design), '.assembly/context.md': 'A small product.\n', '.assembly/01_SRS.md': '- `FR-001`: The page says the word.\n',
+});
+
+type Server = ReturnType<typeof fakeServer>;
+let run = 0;
+const appOf = (s: Server): App => ({ gh: s.gh, call: s.call, actions: s.call, owner: 'o', accounts: { owner: 'rutkala', agents: [] }, login: 'line[bot]', switches: { paused: false, stopped: false }, run: `https://example.org/run/${++run}` });
+const checkout = (s: Server, ref = 'origin/main') => {
+  const folder = join(mkdtempSync(join(tmpdir(), 'job-')), 'product');
+  execFileSync('git', ['clone', '-q', s.folder, folder]);
+  gitIn(folder, 'checkout', '-q', '--detach', ref);
+  return folder;
+};
+const travel = (b: Batch) => JSON.parse(JSON.stringify(b)) as Batch;
+
+/** A model that writes the text named for a file; it answers every question about that file with the next one of its list. */
+function modelOf(answers: Record<string, (string | 429)[]>): Net {
+  return { key: 'k', wait: async () => {}, fetch: (async (_: string, init: RequestInit) => {
+    const asked = String(init.body);
+    const n = Object.keys(answers).find((x) => asked.includes(`The word of ${x} is new.`))!;
+    const a = answers[n]!.shift();
+    if (a === undefined) throw new Error(`asked once too often about ${n}`);
+    if (a === 429) return new Response('limit', { status: 429 });
+    return Response.json({ usage: { total_tokens: 100 }, steps: [{ type: 'model_output', content: [{ text: JSON.stringify({ [`src/${n}.mjs`]: `export const word = '${a}';\n`, cannotDo: '' }) }] }] });
+  }) as unknown as typeof fetch };
+}
+
+/** The jobs of one round as round.yml orders them. */
+async function round(s: Server, wanted: number[], net: Net) {
+  const { batch, held } = await openRound(appOf(s), checkout(s), wanted);
+  if (!batch.starts.length) return { held, written: [], left: [] };
+  const workers = 2;
+  const split = async (work: (folder: string, b: Batch) => Promise<Batch>, b: Batch) => latest([b, ...(await Promise.all([0, 1].map((w) => work(checkout(s, b.base), part(travel(b), w, workers)))))].map(travel));
+  let b = await split(reviewAll, travel(batch));
+  for (let i = 0; i < 5; i++) {
+    const { batch: coded, quota } = await codeAll(checkout(s, b.base), b, net, 0);
+    assert.equal(quota, false);
+    b = coded.starts.some((x) => x.answer && x.result === 'reviewed') ? await split(testAll, coded) : coded;
+  }
+  b = testGroup(checkout(s, b.base), b);
+  return { held, ...(await closeRound(appOf(s), checkout(s), travel(b))) };
+}
+
+/** While a pull request waits for its checks, the pretend GitHub runs them. */
+function world(s: Server, live: () => string[] = () => []): World & { tested: string[] } {
+  const tested: string[] = [];
+  return {
+    tested, minutes: 5, pages: async () => live(),
+    wait: async () => {
+      for (const p of s.pulls.filter((x) => x.open && !s.lineTests.has(s.sha(x.ref)))) {
+        const bodies = [...p.body.matchAll(/^Closes #(\d+)$/gm)].map((m) => s.issues[Number(m[1]) - 1]!.body);
+        const found = pullTests(checkout(s, s.sha(p.ref)), bodies, p.ref.includes('back'), TESTS);
+        const red = found.find((r) => r.result === 'failed');
+        tested.push(`${p.title}: ${red ? red.name : 'green'}`);
+        s.lineTests.set(s.sha(p.ref), red ? 'failure' : 'success');
+        s.checks.set(s.sha(p.ref), 'success');
+        if (red) s.logs.push(red.log);
+      }
+      s.checks.set(s.sha('main'), 'success'); // the deploy
+    },
+  };
+}
+const states = (s: Server) => s.issues.map((i) => stateOf(i.labels));
+const word = (s: Server, n: string) => /'(.*)'/.exec(s.git('show', `main:src/${n}.mjs`))![1];
+
+test('S-PLN-001 a round writes several issues side by side, and they go live as one group', async () => {
+  const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }, { title: 'N-003: c after b', body: ticket('c', { blockedBy: [2] }) }, { title: 'N-004: b again', body: ticket('b', { blockedBy: [2] }) }]);
+  const first = await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], b: ['wrong', 'new'], c: ['new'] }));
+  assert.deepEqual(first.written.sort(), [1, 2, 3]); // c only has to go live after b, so it is written at the same time
+  assert.match(first.held[0]!.why, /needs what #2 writes/);
+  assert.deepEqual(states(s), ['written', 'written', 'written', 'inbox']);
+  assert.equal(word(s, 'a'), 'old');
+  const w = world(s);
+  const done = await land(appOf(s), checkout(s), w);
+  assert.deepEqual(done.live.sort(), [1, 2, 3]);
+  assert.equal(w.tested.length, 1);
+  assert.deepEqual([word(s, 'a'), word(s, 'b'), word(s, 'c')], ['new', 'new', 'new']);
+  assert.deepEqual(states(s), ['live', 'live', 'live', 'inbox']);
+  assert.equal(s.git('ls-tree', '-r', '--name-only', 'main', '.assembly/proof').split('\n').length, 1);
+  const counters = readCounters(await s.gh.listComments(2), 'line[bot]');
+  assert.deepEqual([counters.requests, counters.fixTries, counters.outcome], [2, 1, 'live']);
+  assert.deepEqual((await report(appOf(s), checkout(s), [1, 2, 3, 4])).open.map((o) => o.issue), [4]);
+});
+
+test('S-PLN-002 one bad issue in a group is found by halving, the others go live without it', async () => {
+  // The product's unit tests run only for the group, and they refuse the new word of c.
+  const s = fakeServer(files({}, { test: "! grep -q \"'new'\" src/c.mjs" }), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n) })));
+  const done = await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], b: ['new'], c: ['new'], d: ['new'] }));
+  assert.deepEqual([done.written.sort(), done.left], [[1, 2, 4], [3]]);
+  assert.equal(stateOf(s.issues[2]!.labels), 'working');
+  // The next round gets the text that failed and what broke.
+  const again = await openRound(appOf(s), checkout(s), [1, 2, 3, 4]);
+  assert.deepEqual(again.batch.starts.map((x) => x.issue), [3]);
+  assert.match(again.batch.starts[0]!.last!.files[0]![1], /'new'/);
+  assert.equal(again.batch.starts[0]!.counters.tries, 1);
+});
+
+test('S-PLN-003 a group that breaks the live product comes back whole, and only the issue that broke it stays out', async () => {
+  const s = fakeServer(files({ group: 4 }), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n) })));
+  await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], b: ['new'], c: ['new'], d: ['new'] }));
+  const done = await land(appOf(s), checkout(s), world(s, () => (word(s, 'b') === 'new' ? ['the page is empty'] : [])));
+  assert.deepEqual([done.live.sort(), done.back], [[1, 3, 4], [2]]);
+  assert.deepEqual([word(s, 'a'), word(s, 'b'), word(s, 'c'), word(s, 'd')], ['new', 'old', 'new', 'new']);
+  assert.deepEqual(states(s), ['live', 'working', 'live', 'live']);
+  assert.equal(s.issues[1]!.closed, false);
+  assert.ok((await s.gh.listComments(2)).some((c) => c.body.includes('the page is empty')));
+});
+
+test('S-PLN-004 a used up limit stops the coder, and the answers it has are not asked again', async () => {
+  const s = fakeServer(files(), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n) })));
+  const { batch } = await openRound(appOf(s), checkout(s), [1, 2, 3, 4]);
+  const reviewed = await reviewAll(checkout(s), batch);
+  const net = modelOf({ a: ['new'], b: [429, 'new'], c: ['new', 'new'], d: ['new', 'new'] });
+  const one = await codeAll(checkout(s), reviewed, net, 0);
+  assert.equal(one.quota, true);
+  assert.ok(one.batch.starts[0]!.answer);
+  const two = await codeAll(checkout(s), travel(one.batch), net, 0);
+  assert.equal(two.quota, false);
+  assert.ok(two.batch.starts.every((x) => x.answer));
+  assert.deepEqual(two.batch.starts.map((x) => x.counters.requests), [1, 1, 1, 1]);
+});
+
+test('S-PLN-005 stored data and settings: no cheap model changes a setting, and stored data waits for a copy', async () => {
+  const s = fakeServer({ ...files({ releaseFiles: ['src/a.mjs'] }), '.assembly/design.json': JSON.stringify({ ...design, storedData: ['src/b.mjs'] }) }, names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n, n === 'd' ? { blockedBy: [2] } : {}) })));
+  const done = await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], c: ['new'], d: ['new'] }));
+  assert.match(done.held[0]!.why, /touches stored data/);
+  assert.deepEqual([done.written.sort(), done.left], [[3, 4], [1]]);
+  assert.equal(stateOf(s.issues[0]!.labels), 'for-architect');
+  const landed = await land(appOf(s), checkout(s), world(s));
+  assert.deepEqual([landed.live, landed.waits], [[3], [{ issue: 4, why: 'needs #2' }]]);
+});
+
+test('issues that need each other stay together, and every other one stands after what it needs', () => {
+  const needs: Record<number, number[]> = { 1: [3], 2: [1, 4], 3: [], 4: [2] };
+  assert.deepEqual(units([1, 2, 3, 4].map((issue) => ({ issue, commit: '', files: [] })), (n) => needs[n]!).map((u) => u.map((w) => w.issue)), [[3], [1], [2, 4]]);
+});

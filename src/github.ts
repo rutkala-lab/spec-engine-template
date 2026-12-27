@@ -47,6 +47,17 @@ export class HttpError extends Error {
   }
 }
 
+/** A round writes many labels and comments, and GitHub allows only so many an hour. This one waits instead of breaking. */
+export const patientFetch = (fetchFn: typeof fetch = fetch, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): typeof fetch => async (url, init) => {
+  for (let tries = 0; ; tries++) {
+    const res = await fetchFn(url, init);
+    const after = Number(res.headers.get('retry-after') ?? 0);
+    const reset = res.headers.get('x-ratelimit-remaining') === '0' ? Number(res.headers.get('x-ratelimit-reset') ?? 0) - Date.now() / 1000 : 0;
+    if (tries === 20 || !(res.status === 429 || (res.status === 403 && (after || reset > 0)))) return res;
+    await wait(Math.min(3600, Math.max(after, reset, 30)) * 1000);
+  }
+};
+
 export function restCall(repo: string, token: string, fetchFn: typeof fetch = fetch): Call {
   return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const res = await fetchFn(`https://api.github.com/repos/${repo}${path}`, {
