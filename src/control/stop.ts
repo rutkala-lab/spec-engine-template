@@ -3,13 +3,15 @@ import { HttpError, restCall, type Call } from '../github.js';
 const LINE = '/actions/workflows/line.yml';
 
 interface Run { id: number; path: string; event: string; status: string; conclusion: string | null }
-const runs = async (call: Call, query = '') => (await call<{ workflow_runs: Run[] }>('GET', `/actions/runs?per_page=100${query}`)).workflow_runs;
+const runs = async (call: Call, query: string) => (await call<{ workflow_runs: Run[] }>('GET', `/actions/runs?per_page=100${query}`)).workflow_runs;
 
 /** GitHub starts nothing of the line while its workflow is switched off. A deploy on its way is held as well. */
 async function stop(call: Call): Promise<void> {
   await call('PUT', `${LINE}/disable`);
-  for (const r of await runs(call)) {
-    if (r.status === 'completed' || !(r.path.startsWith('.github/workflows/line.yml') || r.event === 'push')) continue;
+  // Asked by state, so that an old run behind a hundred newer ones is found too.
+  const active = await Promise.all(['in_progress', 'queued', 'pending', 'waiting'].map((state) => runs(call, `&status=${state}`)));
+  for (const r of active.flat()) {
+    if (!(r.path.startsWith('.github/workflows/line.yml') || r.event === 'push')) continue;
     await call('POST', `/actions/runs/${r.id}/cancel`).catch((e: unknown) => {
       if (!(e instanceof HttpError) || e.status !== 409) throw e; // it ended meanwhile
     });

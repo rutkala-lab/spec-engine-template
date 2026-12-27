@@ -16,6 +16,7 @@ function fakeRepo() {
     calls.push({ method, path, body });
     const reply = (): unknown => {
       if (path.startsWith('/git/trees/')) return { truncated: false, tree: [['src/a.py', '100755', 's1'], ['.assembly/proof/ops/proof/a/b.py', '100644', 's2'], ['src/old/x.py', '100644', 's3'], ['src/older.py', '100644', 's4']].map(([p, mode, sha]) => ({ path: p, mode, sha, type: 'blob' })) };
+      if (path === '/git/commits/base') return { tree: { sha: 'tree of base' } };
       if (path === '/git/trees') return { sha: 'tree' };
       if (path === '/git/commits') return { sha: `commit${calls.length}` };
       if (method === 'PATCH' && path.startsWith('/git/refs') && !state.branch) throw new HttpError(422, 'no such reference');
@@ -32,6 +33,7 @@ function fakeRepo() {
 test('S-COD-004-1 one pull request opens and the product\'s check starts', async () => {
   const { call, calls } = fakeRepo();
   assert.equal((await publish(call, 'o', change())).number, 9);
+  assert.equal(calls.find((c) => c.path === '/git/trees')!.body.base_tree, 'tree of base');
   assert.deepEqual(calls.find((c) => c.path === '/git/trees')!.body.tree, [
     { path: 'src/a.py', mode: '100755', type: 'blob', content: 'a = 2\n' },
     { path: 'src/b.py', mode: '100644', type: 'blob', content: 'b = 1\n' },

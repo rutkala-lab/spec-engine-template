@@ -141,6 +141,7 @@ test('an undo that does not repair the live product stops the line and calls the
   await afterLive(appOf(s), { issue: 1, merge: 'x', undone: true }, ['the page is gone']);
   assert.ok(s.issues[0]!.labels.includes(HALT));
   assert.match(s.comments.at(-1)!.body, /@rutkala .*the page is gone/);
+  assert.equal(await pick(appOf(s), 1), undefined);
   assert.equal(await pick(appOf(s)), undefined);
 });
 
@@ -225,6 +226,11 @@ test('S-CTL-101-1 to -3 a used up limit waits without a word to the owner and go
   assert.equal((await counters(s)).fixTries, 0);
 });
 
+test('a named ticket still waits for the one before it', async () => {
+  const s = fakeServer(files, [{ title: 'N-001: New word', body: good }, { title: 'N-002: x', body: renderTicket({ ...ticket, blockedBy: [1] }) }]);
+  await assert.rejects(pick(appOf(s), 2), /#2 cannot start: it waits for #1/);
+});
+
 test('a run that breaks is tried once more, and then the architect gets it', async () => {
   const s = fakeServer(files, [{ title: 'N-001: New word', body: good }]);
   await pick(appOf(s));
@@ -241,15 +247,21 @@ test('tests that never ran are started again and are no fault of the change', as
   s.steps.set(s.sha('line/1'), TESTS.map((name) => ({ name, conclusion: 'skipped' })));
   assert.equal(await lookAtPulls(appOf(s), () => undefined), undefined);
   assert.deepEqual([s.reruns.length, (await counters(s)).fixTries], [1, 0]);
+  s.attempt.n = 3;
+  await lookAtPulls(appOf(s), () => undefined);
+  assert.deepEqual([state(s), s.reruns.length, (await counters(s)).fixTries], ['for-architect', 1, 0]);
 });
 
 test('an issue waits for its scenario check, and one with stored data for the comparison of its tables', () => {
   const has = (p: string) => p === '.assembly/proof/ops/proof/home/n.mjs';
-  assert.equal(notReady(good, has, design.storedData, false), undefined);
-  assert.match(notReady(good, () => false, [], true)!, /not written yet/);
+  assert.equal(notReady(good, has, design.storedData, config), undefined);
+  assert.match(notReady(good, () => false, [], config)!, /not written yet/);
   const stored = renderTicket({ ...ticket, change: ['src/stored.mjs'] });
-  assert.match(notReady(stored, has, design.storedData, false)!, /stored data/);
-  assert.equal(notReady(stored, has, design.storedData, true), undefined);
+  assert.match(notReady(stored, has, design.storedData, config)!, /stored data/);
+  const data = { ...config, kind: 'data' as const, data: { storeEnv: { A: 'b' }, sourcePaths: ['src/<source>.mjs'], deletingPaths: [], allowedWorkflows: [] } };
+  assert.match(notReady(good, has, [], data)!, /no throwaway store/);
+  const able = { ...data, commands: { ...config.commands, data: 'true', tables: 'true' } };
+  assert.equal(notReady(stored, has, design.storedData, able), undefined);
 });
 
 test('the log of a job is cut at its first error', () => {
@@ -277,10 +289,10 @@ test('S-RUN-101-3 no job that runs product code holds a key', () => {
 });
 
 test('S-RUN-101-4 one start at a time, and every action is pinned to a commit', () => {
-  const product = lineWorkflow('a'.repeat(40), ['check']);
+  const product = lineWorkflow('a'.repeat(40), ['Dev · check']);
   assert.match(product, /concurrency:\n {2}group: line-\$\{\{ github\.event_name == 'schedule' && 'start'/);
   assert.match(product, /cancel-in-progress: false/);
-  assert.match(product, /workflows: \['check'\]/);
+  assert.match(product, /workflows: \['Dev · check'\]/);
   assert.throws(() => lineWorkflow('a'.repeat(40), ["x']\njobs:"]), /not a name/);
   const text = ['line', 'try'].map((f) => readFileSync(`.github/workflows/${f}.yml`, 'utf8')).join() + product;
   for (const [, used] of text.matchAll(/uses: (?!\.\/)(\S+)/g)) assert.match(used!, /@[0-9a-f]{40}$/);

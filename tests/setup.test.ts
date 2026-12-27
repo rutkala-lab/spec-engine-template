@@ -27,6 +27,6 @@ test('S-RUL-002-3 a product type without scripted tests is refused', () => {
 
 test('S-RUL-002-4 the workflow of an allowed repository names a fixed version', () => {
   const version = 'a'.repeat(40);
-  assert.match(lineWorkflow(version), new RegExp(`line\\.yml@${version}\\n`));
+  assert.match(lineWorkflow(version), new RegExp(`line\\.yml@${version}  # version`));
   assert.throws(() => lineWorkflow('main'), /full commit/);
 });

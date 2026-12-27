@@ -22,7 +22,7 @@ export async function undo(call: Call, owner: string, issue: number, merge: stri
   const paths = [...new Set(files.flatMap((f) => (f.previous_filename ? [f.filename, f.previous_filename] : [f.filename])))];
   const main = (await call<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
   const [before, merged, now] = [await filesAt(call, parent), await filesAt(call, merge), await filesAt(call, main)];
-  const later = paths.filter((p) => merged.get(p)?.sha !== now.get(p)?.sha);
+  const later = paths.filter((p) => merged.get(p)?.sha !== now.get(p)?.sha || merged.get(p)?.mode !== now.get(p)?.mode);
   if (later.length) throw new UndoConflict(`changed again since then: ${later.join(', ')}`);
   const tree = paths.flatMap((path): Entry[] => {
     const old = before.get(path);

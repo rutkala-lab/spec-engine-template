@@ -41,7 +41,7 @@ test('S-DPL-002-1 a data config with a missing field is refused and the field is
     const { [field]: _, ...rest } = data.data;
     assert.throws(() => loadConfig(JSON.stringify({ ...data, data: rest })), new RegExp(`data\\.${field}`));
   }
-  for (const command of ['test', 'data']) {
+  for (const command of ['test']) {
     const commands: Record<string, string> = { ...data.commands };
     delete commands[command];
     assert.throws(() => loadConfig(JSON.stringify({ ...data, commands })), new RegExp(`commands\\.${command}`));

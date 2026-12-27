@@ -35,6 +35,7 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
   const checks = new Map<string, string>();
   const logs: string[] = [];
   const reruns: string[] = [];
+  const attempt = { n: 1 };
   const sha = (ref: string) => git('rev-parse', ref);
   const closes = (message: string) => [...message.matchAll(/Closes #(\d+)/g)].forEach((m) => github.closed.push(Number(m[1])));
   let made = 0;
@@ -71,6 +72,7 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
       }
       return { sha: run(['write-tree'], undefined, env).trim() };
     }
+    if (method === 'GET' && where.startsWith('/git/commits/')) return { tree: { sha: sha(`${p[2]}^{tree}`) } };
     if (where === '/git/commits') return { sha: git('commit-tree', body.tree, ...body.parents.flatMap((x: string) => ['-p', x]), '-m', body.message) };
     if (method === 'PATCH' && where.startsWith('/git/refs/heads/')) {
       const ref = p.slice(1).join('/');
@@ -109,7 +111,7 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
     if (p[0] === 'commits') return { sha: p[1], parents: [{ sha: sha(`${p[1]}^`) }], files: filesOf(`${p[1]}^`, p[1]!) };
     if (where === '/actions/runs') {
       const found = steps.get(q.get('head_sha')!);
-      return { workflow_runs: found ? [{ id: 7, name: 'line', path: '.github/workflows/line.yml', status: 'completed', run_attempt: 1, head: q.get('head_sha') }] : [] };
+      return { workflow_runs: found ? [{ id: 7, name: 'line', path: '.github/workflows/line.yml', status: 'completed', run_attempt: attempt.n, head: q.get('head_sha') }] : [] };
     }
     if (/^\/actions\/runs\/\d+\/jobs$/.test(where)) {
       const found = [...steps.values()].at(-1)!;
@@ -122,5 +124,5 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
     throw new Error(`the pretend GitHub does not know ${method} ${path}`);
   };
   const call: Call = async <T>(method: string, path: string, body?: unknown): Promise<T> => answer(method, path, body) as T;
-  return { ...github, call, folder, git, pulls, starts, steps, checks, logs, reruns, sha };
+  return { ...github, call, folder, git, pulls, starts, steps, checks, logs, reruns, attempt, sha };
 }

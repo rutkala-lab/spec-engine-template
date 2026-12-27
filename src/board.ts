@@ -27,6 +27,7 @@ export function render(issues: Issue[], rows: Row[], repository: string): string
   return [
     `Written by script after every step. ${of('live').length} of ${mine.length} issues are live.`,
     now.join('\n\n') || 'Nothing is at work.',
+    `**Waits for its turn:** ${of('inbox').length + of('ready').length}`,
     '## By module', table(['Module', 'Live', 'All'], modules.map((m) => [m, mine.filter((i) => i.module === m && i.state === 'live').length, mine.filter((i) => i.module === m).length])),
     `## Numbers of the ${rows.length} finished issues`,
     table(['What', 'Number'], [

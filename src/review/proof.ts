@@ -29,7 +29,9 @@ export const proofEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEn
 export function runProof(folder: string, path: string, more: Record<string, string> = {}, seconds = 300): ProofRun {
   const command = path.endsWith('.py') ? 'python3' : 'node';
   const done = spawnSync(command, [path], { cwd: folder, env: { ...proofEnv(), ...more }, encoding: 'utf8', timeout: seconds * 1000, maxBuffer: 1 << 26 });
-  return readRun(`${done.stderr ?? ''}${done.stdout ?? ''}`, done.status);
+  const run = readRun(`${done.stderr ?? ''}${done.stdout ?? ''}`, done.status);
+  // A check may print its last line and break after it; the exit code 1 then looks like a failed case.
+  return done.status && /^Traceback \(most recent call last\)|^Node\.js v\d/m.test(done.stderr ?? '') ? { ...run, crashed: true } : run;
 }
 
 /** Puts a waiting check into its place in a throwaway copy of the product; its text, or undefined when there is none. */

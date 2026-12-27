@@ -59,6 +59,9 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 - **One start at a time.** GitHub keeps only the newest of the waiting ones; any of them goes on with the ticket in work, so none is lost.
 - **Waiting checks are no checks.** Files in `.assembly/proof` are left out when the finished checks run. Without this rule the check of the second ticket would fail the first one.
 
+- **What cannot be tested waits.** An issue that changes data waits until the product names a command that tests data in a throwaway store (`commands.data`), and one that touches stored data until its tables can be compared (`commands.tables`). Other issues do not wait for that.
+- **The label `stops the line` and `Blocked by` also hold a ticket the owner starts by name.**
+
 **L-25. Stop switches the workflow off** (CTL-102). One button in any product stops the line in every repository of the organisation: it disables `line.yml` there, cancels its runs and holds a deploy on its way. Restart turns it on, starts the held deploy again and lets the line go on. Reason: a switched-off workflow cannot start by any event, so nothing depends on a program that reads a setting. A cancelled run writes nothing on its way out.
 
 **L-26. The board is an issue, not a GitHub project** (OBS-101). It shows what is at work, what waits and for whom, live issues by module, and the numbers of LFR-014. Reason: a project needs one more key with wide rights and a second place for the state; an issue needs neither and opens on a phone. The state itself stays the label of each issue.

@@ -11,6 +11,10 @@ on:
         description: Path of the backlog file in the product repo
         required: true
         type: string
+      issue-type:
+        description: Type of the new issues, when the organisation uses types (for example Task)
+        type: string
+        default: ''
     secrets:
       APP_ID:
         required: true
@@ -49,3 +53,4 @@ jobs:
           LINE_PAUSED: ${{ vars.LINE_PAUSED }}
           LINE_STOPPED: ${{ vars.LINE_STOPPED }}
           BACKLOG: ${{ inputs.backlog }}
+          ISSUE_TYPE: ${{ inputs.issue-type }}

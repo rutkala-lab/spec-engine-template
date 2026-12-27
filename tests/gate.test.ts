@@ -97,6 +97,7 @@ function repo(later: Record<string, string> = {}) {
       if (path === '/git/ref/heads/main') return { object: { sha: 'main' } };
       const at = /^\/git\/trees\/(\w+)\?/.exec(path)?.[1];
       if (at) return { truncated: false, tree: Object.entries(trees[at]!).map(([p, sha]) => ({ path: p, sha, mode: '100644', type: 'blob' })) };
+      if (path === '/git/commits/main') return { tree: { sha: 't' } };
       if (path === '/git/trees') tree = (body as { tree: unknown }).tree;
       if (method === 'PATCH') throw new HttpError(422, 'none');
       if (path.startsWith('/pulls?')) return [];

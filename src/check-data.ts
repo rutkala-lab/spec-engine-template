@@ -4,7 +4,7 @@ import { proofEnv } from './review/proof.js';
 import { matches, type FileChange } from './merge/classify.js';
 
 /** Does the change touch stored data or what makes it? */
-export const touchesData = (changes: FileChange[], config: Config): boolean =>
+export const touchesData = (changes: (Partial<FileChange> & { path: string })[], config: Config): boolean =>
   config.kind === 'data' && changes.some((c) => [c.path, c.oldPath ?? c.path].some((p) => [...config.dataPaths, ...(config.data?.sourcePaths.map((s) => s.replaceAll('<source>', '*')) ?? [])].some((x) => matches(p, x))));
 
 /** Names of the tests that failed, as dbt prints them; the last lines when it stopped for another reason. */
