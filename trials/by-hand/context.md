@@ -12,8 +12,8 @@ Layers in order, each reads only the one before it: Landing (original files), Br
 - Every module starts with a docstring that says what it does. Every function has type hints on all parameters and on the result, and a docstring of one line when other modules may call it. Write what a container holds: `dict[str, Any]`, never a bare `dict`; `errors: list[str] = []`.
 - `.get()` may give nothing. Check a value first, for example `if not isinstance(days, int) or days < 1:`, and use it only after that; never `int(entry.get(...))`. After a check elsewhere read it as `entry["key"]`.
 - All imports stand at the top of the module, never inside a function.
-- Lines up to 120 characters, double quotes, imports sorted by module name. `from __future__ import annotations` first.
-- A function stays under 40 lines and does one thing. A value someone may want to adjust stands at the top of the module with a name.
+- Lines up to 120 characters, double quotes, imports sorted by module name. The order of a module: its docstring, `from __future__ import annotations`, the other imports, constants, functions. The docstring and the comments of an existing file stay, unless they are no longer true.
+- A function stays under 40 lines and does one thing; `main` only reads the options and calls one function for each command. A value someone may want to adjust stands at the top of the module with a name.
 - Read YAML with `yaml.safe_load`, files with `encoding="utf-8"`. Never catch an error without naming it. Never hide a fault.
 - JSON is made only by `json.dumps(value, separators=(",", ":"))`, never by hand and never by printing a dict.
 - A new command starts with `argparse`; look at `main` of `ops/source_status.py` for how.
