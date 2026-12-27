@@ -77,6 +77,11 @@ On the line the three reviews stay, as a recheck by the same scripts. LFR-004 is
 
 Unchanged: free quota only, pause and stop.
 
+**LFR-020 One run builds the whole backlog, by a plan** (Owner, 27 Dec 2026: "Lets think of all issues as elements of whole product or sql query plan"; "one assembly line run should be one gothub action, the same as one sql query"; "one run is done once all issues ar completed/closed").
+- After the import a script makes the plan of the backlog: which issues really need each other, what is written side by side, what goes live together. The plan is made before anything runs, and the owner can look at it.
+- From the plan a script writes the product's own workflow. It holds all issues. One run of it works through all of them and ends when every issue is closed.
+- This replaces one run for each issue (LFR-019). Unchanged: two issues that change the same file are written one after the other; free quota only; pause and stop.
+
 **LFR-018 Development phase: production is also UAT** (Owner, 26 Dec 2026: "prod is also uat"). It holds for every product until the owner names its first official release. Until then:
 - LFR-008: a change that passes all tests merges and goes live the way the product deploys today. Where a requirement says UAT, read the live product. There is no second environment and no release approval per change.
 - LFR-009: a merged data change runs on production. Changes that delete or rewrite stored data still wait for the owner, because undoing code does not bring data back (P).

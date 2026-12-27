@@ -111,3 +111,9 @@ export async function importBacklog(
   }
   return { map, created, remaining: tickets.filter((t) => map[t.ticket_id] === undefined).map((t) => t.ticket_id) };
 }
+
+/** Entries of the backlog whose issue is closed: they are live, so no plan holds them. */
+export async function doneTickets(gh: GitHub, appLogin: string): Promise<Set<string>> {
+  const closed = (await gh.listIssues()).filter((i) => i.closed && i.author === appLogin);
+  return new Set(closed.flatMap((i) => MARKER.exec(i.body)?.[1] ?? []));
+}
