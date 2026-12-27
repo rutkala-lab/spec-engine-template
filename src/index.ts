@@ -9,7 +9,7 @@ import { switchesFrom } from './control/pause.js';
 import { patientFetch, restCall, restGitHub } from './github.js';
 import { doneTickets, importBacklog, taskOf, type BacklogTicket } from './import.js';
 import { reviewWaiting } from './waiting.js';
-import { agreedOf, planOf, renderPlan } from './plan.js';
+import { isAgreed, planOf, renderPlan } from './plan.js';
 import { intake } from './intake.js';
 import { checkLive, deploys, deployState, pageFaults } from './live/check.js';
 import { net } from './model.js';
@@ -191,7 +191,7 @@ export async function main([command = '', arg]: string[]) {
   } else if (command === 'plan') {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
     const backlog = JSON.parse(readFileSync(arg!, 'utf8')) as { tickets: BacklogTicket[] };
-    const plan = planOf(backlog.tickets, { done: await doneTickets(gh, login), first: config.first ?? [], agreed: (path) => existsSync(agreedOf(path)) });
+    const plan = planOf(backlog.tickets, { done: await doneTickets(gh, login), first: config.first ?? [], agreed: (path) => isAgreed(path, existsSync) });
     save('work/plan.json', `${JSON.stringify(plan, null, 1)}\n`);
     console.log(renderPlan(plan));
   } else if (command === 'workflow') {
@@ -204,7 +204,7 @@ export async function main([command = '', arg]: string[]) {
     for (const t of whole) if (!tickets.includes(t)) done.add(t.ticket_id); // the round itself holds an issue that waits for one of these
     const missing = missingTests(tickets, done, existsSync);
     if (missing.length) throw new Error(`${missing.length} tests are not written yet:\n${missing.join('\n')}`);
-    const plan = planOf(whole, { done, first: config.first ?? [], agreed: (path) => existsSync(agreedOf(path)) });
+    const plan = planOf(whole, { done, first: config.first ?? [], agreed: (path) => isAgreed(path, existsSync) });
     const numbers = Object.fromEntries((await gh.listIssues()).filter((i) => i.author === login && taskOf(i.body)).map((i) => [taskOf(i.body)!, i.number]));
     const python = existsSync('.python-version') ? readFileSync('.python-version', 'utf8').trim() : undefined;
     save('.github/workflows/build.yml', buildWorkflow(need('LINE_VERSION'), plan, numbers, python));

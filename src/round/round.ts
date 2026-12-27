@@ -7,7 +7,7 @@ import type { Issue } from '../github.js';
 import { taskOf } from '../import.js';
 import { classify, matches } from '../merge/classify.js';
 import { ModelError, type Net } from '../model.js';
-import { agreedOf, linkKind } from '../plan.js';
+import { isAgreed, linkKind } from '../plan.js';
 import { git, openProduct } from '../product.js';
 import { toQueue } from '../queue.js';
 import { isProof } from '../review/proof.js';
@@ -71,7 +71,7 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
         if (written.has(b) || (before && isDone(before))) continue;
         if (!before) return `it waits for #${b}, which is no issue of the line`;
         const first = (config.first ?? []).includes(taskOf(before.body) ?? '');
-        if (first || linkKind(writesOf(tickets.get(b)!), writesOf(ticket), ticket.read, (p) => paths.has(agreedOf(p))) !== 'order') return `it needs what #${b} writes`;
+        if (first || linkKind(writesOf(tickets.get(b)!), writesOf(ticket), ticket.read, (p) => isAgreed(p, (x) => paths.has(x))) !== 'order') return `it needs what #${b} writes`;
       }
       const missing = notReady(issue.body, (p) => paths.has(p), config.stored ? [] : design.storedData, config);
       if (missing) return missing;

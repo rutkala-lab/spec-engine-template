@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { isAgreed } from '../src/plan.js';
 import { filesFor, type Product } from '../src/product.js';
 import { formalReview } from '../src/review/formal.js';
 import type { BacklogTicket } from '../src/import.js';
@@ -29,6 +30,14 @@ test('the coder gets the agreed names of its new file and of a file another issu
 test('a file that exists is shown itself, without the agreed names', () => {
   const p = folder({ '.assembly/agreed/ops/other.py': 'names', 'ops/other.py': 'the program' });
   assert.deepEqual([...filesFor(p, ticket({ read: ['ops/other.py'] }), (f) => f)], [['ops/other.py', 'the program']]);
+});
+
+test('a finished list that waits is agreed: another issue sees its first rows and needs no second copy', () => {
+  const waits = '.assembly/proof/ops/places.csv';
+  const p = folder({ [waits]: 'id,name\n1,a\n2,b\n3,c\n4,d\n5,e\n6,f\n', '.assembly/proof/ops/tool.py': 'x' });
+  assert.deepEqual([...filesFor(p, ticket({ read: ['ops/places.csv', 'ops/tool.py'] }), (f) => f)], [['ops/places.csv', 'id,name\n1,a\n2,b\n3,c\n4,d\n5,e\n[6 rows in all]\n']]);
+  const has = (path: string) => existsSync(join(p.folder, path));
+  assert.deepEqual([isAgreed('ops/places.csv', has), isAgreed('ops/tool.py', has)], [true, false]);
 });
 
 test('F-05 a file to read may be missing when its names are agreed', () => {

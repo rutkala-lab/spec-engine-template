@@ -1,5 +1,5 @@
 import type { BacklogTicket } from './import.js';
-import { isProof } from './review/proof.js';
+import { isList, isProof, pendingOf } from './review/proof.js';
 
 /**
  * The execution plan of a backlog (design, L-30). It is made before anything runs, as a database makes the plan of a
@@ -36,6 +36,9 @@ export interface PlanFacts {
 
 /** Where the agreed names of a file stand until the file itself is written. */
 export const agreedOf = (path: string) => `.assembly/agreed/${path}`;
+
+/** Are its names fixed? A finished list that waits says them itself. */
+export const isAgreed = (path: string, has: (path: string) => boolean): boolean => has(agreedOf(path)) || (isList(path) && has(pendingOf(path)));
 
 export class PlanError extends Error {}
 

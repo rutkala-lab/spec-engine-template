@@ -16,6 +16,9 @@ export function isNeeded(path: string, text: string, changed: string[]): boolean
   return changed.some((c) => files.some((f) => f.test(c)));
 }
 
+/** A file that holds facts and no code. When it waits finished, no model writes it. */
+export const isList = (path: string) => /\.(csv|json|ya?ml)$/.test(path);
+
 /** Where a check waits until its ticket is coded, so that the main branch never holds a check that fails. */
 export const pendingOf = (path: string) => `.assembly/proof/${path}`;
 
