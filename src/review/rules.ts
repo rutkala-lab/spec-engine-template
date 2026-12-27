@@ -27,7 +27,7 @@ export const RULES = {
   'F-14': 'A new program says what starts it: a file of this issue, a file it reads, a later issue, or a command run by hand. A document or the new program itself is no answer.',
   'F-15': 'Every issue it waits for is merged. Until then it waits; this is not a rework.',
 
-  'T-01': `It changes and creates at most ${LIMITS.files} files. Removed files, and files only a tool writes, do not count.`,
+  'T-01': `It changes and creates at most ${LIMITS.files} files. Removed files, and files only a tool writes, do not count; nor does the check of an issue that divides a file.`,
   'T-02': `It has at most ${LIMITS.scenarios} scenarios.`,
   'T-03': `The coder reads at most ${LIMITS.readBytes.toLocaleString('en-US')} bytes. The one file to divide, and files only a tool writes, do not count.`,
 

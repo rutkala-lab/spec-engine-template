@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dataTests, touchesData } from './check-data.js';
 import { fileFaults } from './check/files.js';
@@ -7,7 +7,7 @@ import { addedLines, leaks } from './check/scan.js';
 import type { Config } from './config.js';
 import type { Design } from './design.js';
 import { joinChecks, type FileChange } from './merge/classify.js';
-import { isProof, proofEnv, runProof, type ProofRun } from './review/proof.js';
+import { isNeeded, isProof, proofEnv, runProof, type ProofRun } from './review/proof.js';
 import { newRuleFaults } from './rules/check.js';
 import type { Ticket } from './ticket/format.js';
 
@@ -63,7 +63,9 @@ export function proofFaults(path: string, run: ProofRun): string {
 }
 
 function scenarios(c: Change): { ok: boolean; log: string } {
-  const all = git(c.head, 'ls-files').split('\n').filter(isProof);
+  const changed = c.changes.flatMap((x) => [x.path, x.oldPath ?? x.path]);
+  const text = (p: string) => (existsSync(join(c.head, p)) ? readFileSync(join(c.head, p), 'utf8') : '');
+  const all = git(c.head, 'ls-files').split('\n').filter((p) => isProof(p) && isNeeded(p, text(p), changed));
   const mine = [...c.ticket.create, ...c.ticket.change].filter(isProof);
   const faults: string[] = [];
   let count = 0;
@@ -86,7 +88,7 @@ const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefi
     return { ok: !faults.length, log: faults.join('\n') };
   },
   rules: (c) => {
-    const faults = newRuleFaults(c.base, c.head, c.changes.filter((x) => x.status !== 'deleted').map((x) => x.path), c.design, c.ruff);
+    const faults = newRuleFaults(c.base, c.head, c.changes.filter((x) => x.status !== 'deleted').map((x) => x.path), c.design, c.ruff, c.ticket.divide.length ? [...c.ticket.divide, ...c.ticket.create] : []);
     if (faults.length) return { ok: false, log: faults.join('\n') };
     // A product of several parts can look at CHANGED_FILES and check only the part that changed.
     for (const command of [c.config.commands.lint, c.config.commands.typecheck]) {

@@ -5,6 +5,17 @@ import { dirname, join } from 'node:path';
 /** A scenario check written by the architect: a file in `proof` or in one of its subfolders. Stored samples are data, and one that still waits for its ticket is no check yet. */
 export const isProof = (path: string) => !path.startsWith('.assembly/') && /(^|\/)proof\/(?!samples\/)(?:[^/]+\/)?[^/]+\.(py|mjs)$/.test(path);
 
+/**
+ * Must this check run after these files changed? It names what it proves, `PROVES = ["app/*.py"]`, where `*` also covers
+ * subfolders. One without that line always runs; directly in the folder `proof` such a file is a tool of the checks.
+ */
+export function isNeeded(path: string, text: string, changed: string[]): boolean {
+  const named = /^(?:export )?(?:const )?PROVES = \[([^\]]*)\]/m.exec(text)?.[1];
+  if (named === undefined) return !/(^|\/)proof\/[^/]+$/.test(path);
+  const files = [path, ...[...named.matchAll(/(["'])(.+?)\1/g)].map((m) => m[2]!)].map((f) => new RegExp(`^${f.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*')}$`));
+  return changed.some((c) => files.some((f) => f.test(c)));
+}
+
 /** Where a check waits until its ticket is coded, so that the main branch never holds a check that fails. */
 export const pendingOf = (path: string) => `.assembly/proof/${path}`;
 

@@ -4,14 +4,19 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import ts from 'typescript';
 import { loadDesign, type Design } from '../design.js';
-import { boundaryFindings, type Finding } from './boundaries.js';
+import { BORDER, boundaryFindings, type Finding } from './boundaries.js';
 
 /**
  * What a change made worse. A changed file may keep the faults it had, but no rule may have more of them than before,
- * so an old product can join the line without a clean-up first. A new file has no faults to keep.
+ * so an old product can join the line without a clean-up first. A new file has no faults to keep, except the parts of a
+ * divided file (`parts` holds it and them): what the old file did wrong moves with its lines, and they count as one file.
  */
-export function newFindings(before: Finding[], after: Finding[]): Finding[] {
-  const key = (f: Finding) => `${f.file}|${f.rule}`;
+export function newFindings(before: Finding[], after: Finding[], parts: string[] = []): Finding[] {
+  if (parts.length) {
+    const kept = new Set(before.filter((f) => f.rule === BORDER && parts.includes(f.file)).map((f) => f.message));
+    [before, after] = [before, after].map((list) => list.filter((f) => !(f.rule === BORDER && parts.includes(f.file) && kept.has(f.message)))) as [Finding[], Finding[]];
+  }
+  const key = (f: Finding) => `${parts.includes(f.file) ? parts[0] : f.file}|${f.rule}`;
   const count = (list: Finding[]) => list.reduce((m, f) => m.set(key(f), (m.get(key(f)) ?? 0) + 1), new Map<string, number>());
   const was = count(before);
   const is = count(after);
@@ -63,8 +68,8 @@ const ADVICE: Record<string, string> = {
 };
 
 /** New faults with the line, its text and what to do. At most four, so that the coder corrects the first ones first. */
-export function newRuleFaults(base: string, head: string, changed: string[], design: Design, ruffConfig?: string): string[] {
-  const worse = newFindings(findings(base, changed, design, ruffConfig), findings(head, changed, design, ruffConfig));
+export function newRuleFaults(base: string, head: string, changed: string[], design: Design, ruffConfig?: string, parts: string[] = []): string[] {
+  const worse = newFindings(findings(base, changed, design, ruffConfig), findings(head, changed, design, ruffConfig), parts);
   return worse.slice(0, 4).map((f) => {
     const shown = f.line ? readFileSync(join(head, f.file), 'utf8').split('\n')[f.line - 1]?.trim() : undefined;
     return `${f.file}${f.line ? `, line ${f.line}` : ''}: ${f.rule}: ${f.message}${shown ? `\n    ${shown}` : ''}${ADVICE[f.rule] ? `\n    To do: ${ADVICE[f.rule]}` : ''}`;

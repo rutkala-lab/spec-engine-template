@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { pendingOf, placeProof, readRun, runProof } from '../src/review/proof.js';
+import { isNeeded, pendingOf, placeProof, readRun, runProof } from '../src/review/proof.js';
 import { checkReview } from '../src/review/technical.js';
 import type { Ticket } from '../src/ticket/format.js';
 
@@ -54,4 +54,14 @@ test('S-REV-102-6 a check sees no secret of the job, and runs in its own place',
 test('S-REV-102-7 a check without the result of the example is refused', () => {
   const log = 'FAILED S-A-1 x\nFAILED S-A-2 z\n2 cases, 2 failed';
   assert.deepEqual(review(log, 1, 'refused'), ['C-02 the check of S-A-1 does not hold the result: {"a": 1}']);
+});
+
+test('only the checks of the changed files run again', () => {
+  const py = 'PROVES = [\n    "app/load/*",\n    "app/run.py",\n]\n';
+  assert.equal(isNeeded('ops/proof/app/a.py', py, ['app/load/deep/x.py']), true);
+  assert.equal(isNeeded('ops/proof/app/a.py', py, ['app/run.pyc', 'app/loader.py']), false);
+  assert.equal(isNeeded('ops/proof/app/a.py', py, ['ops/proof/app/a.py']), true);
+  assert.equal(isNeeded('web/proof/a.mjs', "const PROVES = ['web/a.ts'];", ['web/a.ts']), true);
+  assert.equal(isNeeded('ops/proof/app/a.py', 'no line', ['x']), true);
+  assert.equal(isNeeded('ops/proof/cases.py', 'no line', ['x']), false);
 });

@@ -3,6 +3,7 @@ import { moduleOf, type Design } from '../design.js';
 
 export interface Finding { file: string; rule: string; message: string; line?: number }
 
+export const BORDER = 'module-boundary';
 const TS_ENDINGS = ['', '.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx', '/index.js'];
 
 function python(file: string, text: string): string[][] {
@@ -74,6 +75,6 @@ export function boundaryFindings(design: Design, file: string, text: string, fil
   return importsOf(file, text, files, read).flatMap((target) => {
     const to = moduleOf(design, target);
     if (!to || to === from.name || from.mayImport.includes(to)) return [];
-    return [{ file, rule: 'module-boundary', message: `${from.name} may not import ${to}: ${target}` }];
+    return [{ file, rule: BORDER, message: `${from.name} may not import ${to}: ${target}` }];
   });
 }

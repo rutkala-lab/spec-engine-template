@@ -47,6 +47,17 @@ test('an old fault may stay, one more of the same rule may not', () => {
   assert.deepEqual(newFindings([], [f('new', 'b.py')]), [f('new', 'b.py')]);
 });
 
+test('what a divided file did wrong moves with its lines, and nothing is added', () => {
+  const f = (message: string, file = 'a.py') => ({ file, rule: 'C901', message });
+  const border = (file: string, message: string) => ({ file, rule: 'module-boundary', message });
+  const parts = ['a.py', 'b.py', 'c.py'];
+  assert.deepEqual(newFindings([f('old')], [f('old', 'b.py')], parts), []);
+  assert.deepEqual(newFindings([f('old')], [f('old', 'b.py'), f('old', 'c.py')], parts).length, 2);
+  assert.deepEqual(newFindings([border('a.py', 'x')], [border('b.py', 'x'), border('c.py', 'x')], parts), []);
+  assert.deepEqual(newFindings([border('a.py', 'x')], [border('b.py', 'y')], parts), [border('b.py', 'y')]);
+  assert.deepEqual(newFindings([f('old')], [f('old', 'd.py')], parts), [f('old', 'd.py')]);
+});
+
 function repo(content: Record<string, string>): string {
   const folder = mkdtempSync(join(tmpdir(), 'rules-'));
   for (const [path, body] of Object.entries(content)) {
