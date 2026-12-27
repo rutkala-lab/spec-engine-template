@@ -61,6 +61,7 @@ test('S-PLN-010: the workflow of a backlog holds every issue once and may start 
   const own = [...text.matchAll(/^ {6}issues: '(.*)'$/gm)].map((m) => m[1]);
   assert.deepEqual(own.at(-1)!.split(' ').sort(), ['11', '12', '13']);
   assert.match(text, /^ {2}actions: write/m);
+  assert.match(text, /^run-name: 'Full run, 3 issues'$/m);
   assert.throws(() => buildWorkflow('a'.repeat(40), plan, { A: 11 }), /is no issue yet/);
   assert.deepEqual(missingTests([{ ...ticket('A', ['ops/proof/app/a.py']), target_files: ['ops/proof/app/a.py'] }], new Set(), () => false), ['A: ops/proof/app/a.py']);
 });
