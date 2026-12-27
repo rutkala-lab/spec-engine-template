@@ -29,4 +29,6 @@ A product names the exact version of the line it runs: the commit in its `.githu
 
 It tries the product's install command first, the way the line does: only ready-built packages, so that no package runs code of its own while it installs. Run it in an empty Python environment, or a package that is already there hides the fault. A package that exists only as source is named in the install command with `--no-binary <package>`; its hash in the requirements file fixes what is built.
 
+Before a first start, and after a change of the stations, rehearse one issue whose texts all wait: `tools/rehearse.sh <folder of the product> <owner/name> <issue> <empty Python environment>`. It runs every command with the folders as GitHub lays them out and sends nothing.
+
 It checks that nothing is missing in the product and writes `line.yml` and `line-stop.yml`. The change is a pull request in the product, and because it is a workflow, the owner merges it.

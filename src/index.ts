@@ -1,5 +1,5 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { afterLive, changesAt, corrected, failedFile, finish, lookAtPulls, lostLiveCheck, mergeOf, pick, undoTicket, type App, type Merged } from './app.js';
 import { updateBoard } from './board.js';
 import { productCommand, TESTS, type TestName } from './check.js';
@@ -28,8 +28,9 @@ function output(line: string) {
   if (file) appendFileSync(file, `${line}\n`);
 }
 
-/** The folder with the product, and the file that travels from job to job. */
-const PRODUCT = process.env['PRODUCT'] ?? 'product';
+/** The folder with the product, as a full path: a command that runs inside it would look for a short one inside it again. */
+const PRODUCT = resolve(process.env['PRODUCT'] ?? 'product');
+/** The file that travels from job to job. */
 const START = process.env['START'] ?? 'work/start.json';
 const FAILED = 'work/failed.txt';
 
