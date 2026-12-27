@@ -1,0 +1,60 @@
+/** Every request to a model goes through here: one place for the limits, the waiting and the counting. */
+const BASE = process.env['GEMINI_BASE'] ?? 'https://generativelanguage.googleapis.com/v1beta';
+const REVISION = '2026-05-20';
+const TIMES_BUSY = 4;
+
+export class ModelError extends Error {}
+/** The free limit is used up. The ticket waits as `waiting-quota`, nobody is notified and no try is counted. */
+export class QuotaError extends ModelError {}
+
+export interface Usage { requests: number; tokens: number }
+export interface Reply extends Usage { text: string }
+export interface Question { model: string; input: string; schema: object; thinking?: 'low' | 'medium' | 'high' }
+
+export interface Net { fetch: typeof fetch; wait: (ms: number) => Promise<void>; key: string }
+export const net = (key: string): Net => ({ fetch, wait: (ms) => new Promise((r) => setTimeout(r, ms)), key });
+
+export interface Interaction {
+  id?: string;
+  status?: string;
+  environment_id?: string;
+  usage?: { total_tokens?: number };
+  steps?: { type?: string; content?: { text?: string }[] }[];
+}
+
+/** One HTTP call. A busy model (503) is asked again after a wait, at most four times; every other error stops the step. */
+export async function request(n: Net, path: string, body?: unknown): Promise<Response> {
+  if (!n.key) throw new ModelError('no key for the model');
+  for (let busy = 0; ; busy++) {
+    const res = await n.fetch(`${BASE}/${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': n.key, 'api-revision': REVISION },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(280_000),
+    });
+    if (res.ok) return res;
+    const why = `HTTP ${res.status}: ${(await res.text()).slice(0, 600)}`;
+    if (res.status === 429) throw new QuotaError(why);
+    if (res.status !== 503 || busy === TIMES_BUSY) throw new ModelError(why);
+    await n.wait(20_000 * (busy + 1));
+  }
+}
+
+/** The text of the last answer; the steps before it are the model's thinking. */
+export const lastText = (raw: Interaction): string =>
+  (raw.steps ?? []).filter((s) => s.type === 'model_output').at(-1)?.content?.map((c) => c.text ?? '').join('') ?? '';
+
+export async function ask(q: Question, n: Net): Promise<Reply> {
+  if (!q.model.trim()) throw new ModelError('no model is set');
+  const res = await request(n, 'interactions', {
+    model: q.model,
+    input: q.input,
+    generation_config: { thinking_level: q.thinking ?? 'low' },
+    response_format: { type: 'text', mime_type: 'application/json', schema: q.schema },
+  });
+  const raw = (await res.json()) as Interaction;
+  return { text: lastText(raw), requests: 1, tokens: raw.usage?.total_tokens ?? 0 };
+}
+
+/** Adds what a step used to the ticket's counters. */
+export const spend = <C extends Usage>(counters: C, used: Usage): C => ({ ...counters, requests: counters.requests + used.requests, tokens: counters.tokens + used.tokens });
