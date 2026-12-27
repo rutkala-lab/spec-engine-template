@@ -4,7 +4,9 @@ import { isProof } from './review/proof.js';
 import { renderTicket, type Ticket } from './ticket/format.js';
 
 /** Level 1 of the coder (design L-8 and L-20): one request, whole files back. It runs nothing. */
-export const MODELS = { first: 'gemini-3.5-flash-lite', stronger: 'gemini-3.8-flash' };
+export const MODELS = { first: 'gemini-3.5-flash-lite', second: 'gemini-3.1-flash-lite' };
+/** Tries of one model before the other one starts anew. */
+const CHAIN = 3;
 
 /** Above this a file comes back as edits; a long document is shown in part. */
 const LONG = 8000;
@@ -39,7 +41,7 @@ function excerpt(lines: string[], names: string[]): (string | undefined)[] {
 function show(path: string, text: string, mine: string[]): string {
   const lines = text.split('\n');
   const long = text.length > LONG;
-  if (mine.includes(path)) return `--- ${path}${long ? ' (long: answer with find and replace)' : ''}\n${text}`;
+  if (mine.includes(path)) return `--- ${path}\n${text}`;
   const kept = long && path.endsWith('.md') ? excerpt(lines, mine) : lines;
   return `--- ${path}\n${kept.flatMap((l, i) => (l !== undefined ? [l] : kept[i - 1] !== undefined ? ['[lines left out]'] : [])).join('\n')}`;
 }
@@ -52,21 +54,34 @@ export function question(work: Work, model: string, thinking: Question['thinking
   const shown = new Map([...work.files, ...(work.last?.files ?? [])]);
   const others = [...work.ticket.change, ...work.ticket.create].filter((f) => !mine.includes(f));
   const files = [...mine, ...[...shown.keys()].filter((p) => !mine.includes(p))].flatMap((p) => (shown.has(p) ? [show(p, shown.get(p)!, mine)] : []));
-  const again = work.last ? `\n\n# What to correct\nThe files above hold your last try. It failed these tests:\n\n${work.last.failed}\nCorrect it.` : '';
+  const long = mine.filter((p) => (shown.get(p)?.length ?? 0) > LONG);
+  const again = work.last && !work.last.files.size ? `\n\n# What to correct\nYour last answer could not be used: ${work.last.failed}` : work.last ? `\n\n# What to correct\nThe files above hold your last try. It failed these tests:\n\n${work.last.failed}\nCorrect it.` : '';
   return {
     model, thinking,
     input: [
       prompt().trim(), work.context.trim(), `# Issue\n\n${renderTicket(work.ticket).trim()}`,
-      `# Files\nYou write: ${mine.join(', ')}.${others.length ? ` Already written by the architect, not by you: ${others.join(', ')}.` : ''}\n\n${files.join('\n')}`,
+      `# Files\nYou write: ${mine.join(', ')}.${others.length ? ` Already written by the architect, not by you: ${others.join(', ')}.` : ''}${long.length ? ` Long, so change it with find and replace: ${long.join(', ')}.` : ''}\n\n${files.join('\n')}`,
     ].join('\n\n') + again,
   };
 }
 
 interface Edit { find: string[]; replace: string[] }
 
-/** The places where these lines stand in the file. Spaces at the end of a line do not count. */
-const placesOf = (lines: string[], find: string[]): number[] =>
-  lines.flatMap((_, i) => (i + find.length <= lines.length && find.every((l, k) => lines[i + k]!.trimEnd() === l.trimEnd()) ? [i] : []));
+const depth = (line: string) => line.length - line.trimStart().length;
+/** How much deeper the lines stand in the file than in the edit, or undefined when these are not the same lines. */
+function deeper(there: string[], find: string[]): number | undefined {
+  if (there.length !== find.length || !find.every((l, k) => l.trim() === there[k]!.trim())) return undefined;
+  const steps = new Set(find.flatMap((l, k) => (l.trim() ? [depth(there[k]!) - depth(l)] : [])));
+  return steps.size === 1 ? [...steps][0] : undefined;
+}
+
+/** The places where these lines stand in the file: exactly, or else all of them equally deeper or less deep. */
+function placesOf(lines: string[], find: string[]): { at: number; by: number }[] {
+  const all = lines.flatMap((_, at) => { const by = deeper(lines.slice(at, at + find.length), find); return by === undefined ? [] : [{ at, by }]; });
+  const exact = all.filter((p) => !p.by);
+  return exact.length ? exact : all;
+}
+const shift = (line: string, by: number) => (!line.trim() ? line : by > 0 ? ' '.repeat(by) + line : line.slice(Math.min(-by, depth(line))));
 
 /** An edit names its place by the lines themselves: a small model miscounts line numbers (third trial, 27 Dec 2026). */
 function applyEdits(path: string, before: string, edits: Edit[]): string {
@@ -78,12 +93,13 @@ function applyEdits(path: string, before: string, edits: Edit[]): string {
       const quoted = e.find.slice(0, 6).map((l) => `    ${l}`).join('\n');
       throw new TryFailed(`${path}: these lines of a part "find" stand ${at.length ? `${at.length} times in the file; add lines before or after them until the place is the only one` : 'nowhere in the file; copy them exactly as they are, with their spaces'}:\n${quoted}`);
     }
-    lines = [...lines.slice(0, at[0]), ...e.replace, ...lines.slice(at[0]! + e.find.length)];
+    const [{ at: first, by }] = at as [{ at: number; by: number }];
+    lines = [...lines.slice(0, first), ...e.replace.map((l) => shift(l, by)), ...lines.slice(first + e.find.length)];
   }
   return lines.join('\n');
 }
 
-const MARK = /^@@@ (.+?)( find)?\s*$/;
+const MARK = /^@@@ (?:\S+ (?=replace\s*$))?(.+?)(?: \(long\b[^)]*\))?( find)?\s*$/;
 /** Empty lines around a part are not meant. */
 const inner = (lines: string[]): string[] => {
   const at = lines.findIndex((l) => l.trim());
@@ -129,19 +145,28 @@ export function readAnswer(answer: string, work: Work): Files {
 
 export interface Tried extends Usage { files?: Files; failed?: string; cannotDo?: string }
 
-/** One try of level 1. `tries` counts the failed ones: a first answer, a repair of it, and a fresh start with the stronger model. */
-export async function code(work: Work, tries: number, net: Net): Promise<Tried> {
-  const fresh = tries >= 2 ? { ...work, last: undefined } : work;
+/**
+ * One try of level 1. `tries` counts the failed ones: a first answer and two repairs of it, then the other model starts anew
+ * and has two repairs too. `issue` decides who begins, so that both free limits are used evenly. Whoever has no limit left
+ * or gives no answer is replaced by the other.
+ */
+export async function code(work: Work, tries: number, net: Net, issue = 0): Promise<Tried> {
+  const both = issue % 2 ? [MODELS.second, MODELS.first] : [MODELS.first, MODELS.second];
+  const turn = Math.floor(tries / CHAIN) % 2;
+  const fresh = tries && tries % CHAIN === 0 ? { ...work, last: undefined } : work;
   // The first answer is quick. With a fault to repair a small model repeats itself unless it thinks longer.
-  const run = (model: string) => ask(question(fresh, model, tries && model === MODELS.first ? 'high' : 'low'), net);
-  const reply = await (tries >= 2
-    // Its free limit is 20 requests a day, and at busy hours it does not answer in time. The first model with a fresh start is better than waiting for tomorrow.
-    ? (net.spent?.has(MODELS.stronger) ? run(MODELS.first) : run(MODELS.stronger).catch((e: unknown) => {
-      if (!(e instanceof ModelError)) throw e;
-      if (e instanceof QuotaError) (net.spent ??= new Set()).add(MODELS.stronger);
-      return run(MODELS.first);
-    }))
-    : run(MODELS.first));
+  const run = async (model: string) => {
+    if (net.spent?.has(model)) throw new QuotaError(`the free limit of ${model} is used up`);
+    return ask(question(fresh, model, tries ? 'high' : 'low'), net).catch((e: unknown) => {
+      if (e instanceof QuotaError) (net.spent ??= new Set()).add(model);
+      throw e;
+    });
+  };
+  const reply = await run(both[turn]!).catch((e: unknown) => {
+    if (!(e instanceof ModelError)) throw e;
+    console.log(`${both[turn]}: ${e.message.replace(/\s+/g, ' ').slice(0, 300)}`);
+    return run(both[1 - turn]!);
+  });
   const used = { requests: reply.requests, tokens: reply.tokens };
   try {
     return { ...used, files: readAnswer(reply.text, fresh) };

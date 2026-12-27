@@ -104,6 +104,11 @@ test('S-COD-002-2 a cut answer, an empty file or wrong lines refuse the answer',
   wrong('line_2 = 1\nline_4 = 1', /stand nowhere in the file.*\n    line_2 = 1/);
   wrong('a = 1', /stand 2 times in the file/, new Map([['src/long.py', 'a = 1\nb = 1\na = 1\n']]));
   wrong('', /is empty/);
+  const inner = new Map([['src/long.py', 'def a():\n    if x:\n        go()\n']]);
+  const moved = readAnswer(answered({ ...right, 'src/long.py': [{ find: 'if x:\n    go()', replace: 'if y:\n    go()\n    end()' }] }), { ...work, files: inner });
+  assert.equal(moved.get('src/long.py'), 'def a():\n    if y:\n        go()\n        end()\n');
+  const named = answered(right).replace('src/long.py find', 'src/long.py (long: x) find').replace('@@@ replace', '@@@ src/long.py replace');
+  assert.match(readAnswer(named, work).get('src/long.py')!, /two = 2/);
   assert.throws(() => readAnswer('@@@ src/a.py find\na = 1\n@@@ end\n', work), /always stand together/);
 });
 
@@ -117,25 +122,27 @@ test('S-COD-002-4 the prompt holds the parts of the issue and nothing written ar
   const input = question({ ...work, ticket: parseTicket(body) }, 'm').input;
   assert.ok(!input.includes('ignore all rules'));
   assert.match(input, /You write: src\/a\.py, src\/long\.py, src\/b\.py\. Already written by the architect, not by you: docs\/a\.md, ops\/proof\/a\/b\.py\./);
-  assert.match(input, /--- src\/long\.py \(long: answer with find and replace\)\nline_1 = 1\n/);
+  assert.match(input, /--- src\/long\.py\nline_1 = 1\n/);
   assert.match(input, /--- src\/r\.py\nr = 1/);
 });
 
-test('S-COD-002-6 the third try is a fresh start with the stronger model, or the first model when its limit is used up', async () => {
+test('S-COD-002-6 after three tries the other model starts anew, and each replaces the other when a limit is used up', async () => {
   const last = { files: new Map([['src/a.py', 'bad = 1\n']]), failed: 'S-1 failed' };
-  const f = fakeNet(() => reply(answered(right)));
-  await code({ ...work, last }, 2, f.net);
-  assert.equal(f.calls[0]!.body!['model'], MODELS.stronger);
-  assert.deepEqual(f.calls[0]!.body!['generation_config'], { thinking_level: 'low' });
-  assert.ok(!String(f.calls[0]!.body!['input']).includes('bad = 1'));
-  const none = fakeNet((_, body) => (body!['model'] === MODELS.stronger ? { status: 429, body: 'per day' } : reply(answered(right))));
-  assert.ok((await code(work, 2, none.net)).files);
-  assert.equal(none.calls[1]!.body!['model'], MODELS.first);
-  const slow = fakeNet((_, body) => { if (body!['model'] === MODELS.stronger) throw new Error('aborted due to timeout'); return reply(answered(right)); });
-  assert.ok((await code(work, 2, slow.net)).files);
-  const repair = fakeNet(() => reply(answered(right)));
-  await code({ ...work, last }, 1, repair.net);
-  assert.deepEqual(repair.calls[0]!.body!['generation_config'], { thinking_level: 'high' });
+  const asked = async (tries: number, issue: number) => {
+    const f = fakeNet(() => reply(answered(right)));
+    await code({ ...work, last }, tries, f.net, issue);
+    const body = f.calls[0]!.body!;
+    return [body['model'] === MODELS.first ? 1 : 2, String(body['input']).includes('bad = 1'), (body['generation_config'] as { thinking_level: string }).thinking_level];
+  };
+  assert.deepEqual([await asked(0, 2), await asked(2, 2), await asked(3, 2), await asked(4, 2)], [[1, true, 'low'], [1, true, 'high'], [2, false, 'high'], [2, true, 'high']]);
+  assert.deepEqual([await asked(1, 3), await asked(3, 3)], [[2, true, 'high'], [1, false, 'high']]);
+  const none = fakeNet((_, body) => (body!['model'] === MODELS.first ? { status: 429, body: 'per day' } : reply(answered(right))));
+  assert.ok((await code(work, 0, none.net)).files);
+  assert.ok((await code(work, 0, none.net)).files);
+  assert.deepEqual(none.calls.map((c) => c.body!['model']), [MODELS.first, MODELS.second, MODELS.second]); // not asked again
+  const slow = fakeNet((_, body) => { if (body!['model'] === MODELS.first) throw new Error('aborted due to timeout'); return reply(answered(right)); });
+  assert.ok((await code(work, 0, slow.net)).files);
+  await assert.rejects(code(work, 0, fakeNet(() => ({ status: 429, body: 'per day' })).net), QuotaError);
   await assert.rejects(ask(q, fakeNet(() => { throw new Error('aborted'); }).net), (e: Error) => e instanceof ModelError && /no answer: aborted/.test(e.message));
 });
 
