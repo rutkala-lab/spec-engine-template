@@ -30,7 +30,7 @@ export function missingTests(tickets: BacklogTicket[], done: Set<string>, has: (
  * The product's own workflow, written from the plan of its backlog: one run holds every issue. A round takes its own
  * issues and those the round before left open.
  */
-export function buildWorkflow(version: string, plan: Plan, numbers: Record<string, number>, python = '3.12'): string {
+export function buildWorkflow(version: string, plan: Plan, numbers: Record<string, number>, python = '3.12', kind = 'Full run'): string {
   if (!/^[0-9a-f]{40}$/.test(version)) throw new Error(`the version of the line is a full commit, not "${version}"`);
   if (!/^[\d.]+$/.test(python)) throw new Error(`not a version of Python: ${python}`);
   const number = (id: string) => {
@@ -57,6 +57,7 @@ ${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result
   return `# Written by the assembly line from the plan of the backlog (src/round/workflow.ts there). One run builds all of it:
 # ${all.length} issues in ${own.length} rounds. It is done when every issue is closed. A change of the backlog writes this file again.
 name: build the backlog
+run-name: '${kind}, ${all.length} issues'
 on:
   workflow_dispatch:
 permissions:
