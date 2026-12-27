@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import ts from 'typescript';
 import { loadDesign, type Design } from '../design.js';
 import { boundaryFindings, type Finding } from './boundaries.js';
 
@@ -33,12 +34,22 @@ function ruff(repo: string, files: string[], config: string): Finding[] {
   }));
 }
 
+/** Node says of a broken module only that it has no such export, which sends the coder the wrong way. */
+export function syntaxFaults(file: string, text: string): Finding[] {
+  if (!/\.[cm]?[jt]sx?$/.test(file) || /\.d\.[cm]?ts$/.test(file)) return []; // a file of types alone cannot be read this way
+  const { diagnostics = [] } = ts.transpileModule(text, { fileName: file, reportDiagnostics: true, compilerOptions: { allowJs: true, jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } });
+  return diagnostics.filter((d) => d.file && d.start !== undefined).map((d) => ({
+    file, rule: 'syntax-error', message: ts.flattenDiagnosticMessageText(d.messageText, ' '), line: d.file!.getLineAndCharacterOfPosition(d.start!).line + 1,
+  }));
+}
+
 function findings(repo: string, changed: string[], design: Design, ruffConfig?: string): Finding[] {
   const files = new Set(execFileSync('git', ['-C', repo, 'ls-files', '-co', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean));
   const here = changed.filter((f) => existsSync(join(repo, f)));
   const read = (f: string) => (existsSync(join(repo, f)) ? readFileSync(join(repo, f), 'utf8') : undefined);
   return [
     ...here.flatMap((f) => boundaryFindings(design, f, read(f)!, files, read)),
+    ...here.flatMap((f) => syntaxFaults(f, read(f)!)),
     ...(ruffConfig ? ruff(repo, here, resolve(ruffConfig)) : []),
   ];
 }
@@ -48,7 +59,7 @@ const ADVICE: Record<string, string> = {
   E402: 'put this import among the imports at the top of the file and delete it here',
   PLC0415: 'put this import among the imports at the top of the file and delete it here',
   F401: 'use it or delete the import',
-  'syntax-error': 'the line is not valid Python; look at its quotes and brackets',
+  'syntax-error': 'the line is not valid code; look at its quotes and brackets',
 };
 
 /** New faults with the line, its text and what to do. At most four, so that the coder corrects the first ones first. */

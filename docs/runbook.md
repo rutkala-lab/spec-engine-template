@@ -14,7 +14,7 @@ In the product's repository: Actions, `line`, Run workflow.
 
 To stop everything: Actions, `line stop`, Run workflow, `stop`. It works for every repository of the organisation at once, from any product. `restart` lets them go on. If one could not be stopped, the run is red and names it.
 
-An undo brings back the code only. Stored data stays as the change left it.
+An undo brings back the code only. Stored data stays as the change left it. The issue then waits with the label `line:waiting-owner`; to build it again, change that label to `line:ready`.
 
 ## When it needs the owner
 Only where a mention says so: an approval on a pull request, or the label `stops the line`. That label means the live product may be broken and could not be repaired by script. Take it away when it is repaired, and the line goes on.
