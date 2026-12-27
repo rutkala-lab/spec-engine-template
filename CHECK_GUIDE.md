@@ -1,0 +1,27 @@
+# How the architect writes a scenario check
+
+Every issue gets its check before the run of the assembly line. The check decides alone whether the work of a cheap model is good, so a weak check lets wrong work through. This is the method; the rules C-01 to C-03 in `ISSUE_RULES.md` say what a script refuses.
+
+## Steps for one issue
+
+1. Read the issue in `03_BACKLOG.json`, the files it changes and reads, and the agreed names in `.assembly/agreed/`.
+2. Look for what the issue leaves open: a name another issue calls, a number, a column, a fact about the world. Settle it from the repository, the specification or the research; for a fact about the world open the source. Never let the coder guess. A name that a second issue uses goes into `.assembly/agreed/`; everything else into the text at the top of the check, because the coder reads the check.
+3. Write the check to `.assembly/proof/<path of the check>`. Its texts of documents go to `.assembly/proof/<path>.patch`.
+4. Judge it: `node <framework>/dist/src/index.js tests <change>/03_BACKLOG.json:<ID>` in the folder of the product must say `ready`.
+5. Prove it: write the shortest solution you can in a throwaway copy, and see every case pass. Then break that solution once per scenario and see a case fail. The solution is never committed. Leave it out only when it would take longer than the check, and say so in the pull request.
+
+## What a good check does
+
+- It starts the program from outside and compares the result. It does not search the source text, except where the issue is about the text itself.
+- Each scenario has a case of its own, and every example of the issue stands in it with its exact result as one piece of text.
+- It tries more than the examples: the border (day 14 and day 15), the empty input, the other order, and that the normal case still works. A program that only returns the examples must fail.
+- It names the reason it expects, not only that something fails: an error for another cause must not pass.
+- Each case goes through a function (`found=lambda: ...`), so that a file that is not there yet gives FAILED and no crash.
+- It rests on three things only: files of its own issue, what is on the main branch today, and agreed names. For a file another issue writes it uses a stand-in with the agreed names; that both fit together is tested when the group is put together.
+- `PROVES` names the files it proves, as narrow as is true. It runs again whenever one of them changes.
+- It needs no network, no key and no clock of today; days are given.
+- It ends in a few seconds; one that starts the temporary store may take a minute.
+
+## When the issue is wrong
+
+An issue that cannot be checked as it stands is corrected first: the text in the backlog and in the issue on GitHub are kept the same, by the one who keeps the backlog. Never bend the check around a wrong sentence.
