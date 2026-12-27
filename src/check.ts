@@ -6,7 +6,7 @@ import { fileFaults } from './check/files.js';
 import { addedLines, leaks } from './check/scan.js';
 import type { Config } from './config.js';
 import type { Design } from './design.js';
-import type { FileChange } from './merge/classify.js';
+import { joinChecks, type FileChange } from './merge/classify.js';
 import { isProof, proofEnv, runProof, type ProofRun } from './review/proof.js';
 import { newRuleFaults } from './rules/check.js';
 import type { Ticket } from './ticket/format.js';
@@ -37,14 +37,14 @@ const git = (folder: string, ...args: string[]) => execFileSync('git', ['-C', fo
 
 /** What a commit changed. Only an exact move counts as a move; everything else is a removal and a new file. */
 export function changesOf(folder: string, base: string, head = 'HEAD'): { changes: FileChange[]; diff: string } {
-  const fields = git(folder, 'diff', '--name-status', '-M100%', '-z', base, head).split('\0').filter(Boolean);
+  const fields = git(folder, 'diff', '--raw', '--no-abbrev', '-M100%', '-z', base, head).split('\0').filter(Boolean);
   const changes: FileChange[] = [];
   for (let i = 0; i < fields.length;) {
-    const kind = fields[i++]!;
+    const [, , was, is, kind = ''] = fields[i++]!.split(' ');
     if (kind.startsWith('R')) changes.push({ status: 'renamed', oldPath: fields[i++]!, path: fields[i++]!, exact: true });
-    else changes.push({ status: kind === 'A' ? 'added' : kind === 'D' ? 'deleted' : 'modified', path: fields[i++]! });
+    else changes.push({ status: kind === 'A' ? 'added' : kind === 'D' ? 'deleted' : 'modified', path: fields[i++]!, blob: kind === 'D' ? was : is });
   }
-  return { changes, diff: git(folder, 'diff', '-U0', '-M100%', '--no-color', '--no-ext-diff', base, head) };
+  return { changes: joinChecks(changes), diff: git(folder, 'diff', '-U0', '-M100%', '--no-color', '--no-ext-diff', base, head) };
 }
 
 /** A command of the product. It sees no key of the job, and packages install without running their scripts. */
