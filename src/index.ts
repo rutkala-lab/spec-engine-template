@@ -16,6 +16,7 @@ import { net } from './model.js';
 import { notifyOwner } from './notify.js';
 import { openProduct } from './product.js';
 import { reading } from './reading.js';
+import { breakIt } from './breaks.js';
 import { applyStep, codeStep, pullTests, review, reworkStep, testStep, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from './round/round.js';
@@ -119,6 +120,10 @@ async function withoutKey(command: string, arg = ''): Promise<boolean> {
     const judged = reviewWaiting('.', tickets.filter((t) => !ids || ids.split(',').includes(t.ticket_id)));
     for (const [id, faults] of judged) console.log(faults.length ? faults.map((f) => `${id}: ${f}`).join('\n') : `${id}: ready`);
     if ([...judged.values()].some((f) => f.length)) process.exitCode = 1;
+  } else if (command === 'breaks') {
+    // `breaks <check>`, started in the product with a solution as the last commit: which faults does the check not notice?
+    const { tried, missed } = breakIt('.', 'HEAD~1', { create: [arg], change: [], divide: [] }, 60, 10);
+    console.log(`${missed.map((m) => `not noticed: ${m}\n`).join('')}${tried} faults made, ${missed.length} not noticed`);
   } else if (command === 'pr-test') {
     pullTest(arg);
   } else if (command === 'pr-ticket') {
