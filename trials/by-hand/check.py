@@ -119,7 +119,7 @@ def scenarios(folder: Path) -> tuple[bool, str]:
 
 def tests(folder: Path) -> list[tuple[str, bool, str]]:
     python = [p for p in PLAN["change"] + PLAN["create"] if p.endswith(".py") and (folder / p).exists()]
-    run(folder, sys.executable, str(Path(__file__).with_name("tidy.py").resolve()), *python)
+    run(folder, sys.executable, str(Path(__file__).resolve().parents[2] / "tools" / "tidy.py"), *python)
     missing = [p for p in PLAN["change"] + PLAN["create"] if not run(folder, "git", "status", "--porcelain", p)[1]]
     return [
         (

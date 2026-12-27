@@ -1,0 +1,119 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { dataTests, touchesData } from './check-data.js';
+import { fileFaults } from './check/files.js';
+import { addedLines, leaks } from './check/scan.js';
+import type { Config } from './config.js';
+import type { Design } from './design.js';
+import type { FileChange } from './merge/classify.js';
+import { isProof, proofEnv, runProof, type ProofRun } from './review/proof.js';
+import { newRuleFaults } from './rules/check.js';
+import type { Ticket } from './ticket/format.js';
+
+/** The tests of a pull request, in this order; the first failure stops the run (design, section 6). */
+export const TESTS = ['files', 'rules', 'unit', 'scenarios', 'accessibility', 'data', 'keys'] as const;
+export type TestName = (typeof TESTS)[number];
+
+/** The tests that run at once after each answer. The slow ones of the product run in the pull request. */
+export const QUICK: TestName[] = ['files', 'rules', 'scenarios', 'keys'];
+
+export interface Change {
+  ticket: Ticket;
+  config: Config;
+  design: Design;
+  /** two folders of the product: before the change, and with it */
+  base: string;
+  head: string;
+  changes: FileChange[];
+  /** `git diff -U0` between the two */
+  diff: string;
+  ruff: string;
+}
+
+export interface TestResult { name: TestName; result: 'passed' | 'failed' | 'not applicable'; log: string }
+
+const git = (folder: string, ...args: string[]) => execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
+
+/** What a commit changed. Only an exact move counts as a move; everything else is a removal and a new file. */
+export function changesOf(folder: string, base: string, head = 'HEAD'): { changes: FileChange[]; diff: string } {
+  const fields = git(folder, 'diff', '--name-status', '-M100%', '-z', base, head).split('\0').filter(Boolean);
+  const changes: FileChange[] = [];
+  for (let i = 0; i < fields.length;) {
+    const kind = fields[i++]!;
+    if (kind.startsWith('R')) changes.push({ status: 'renamed', oldPath: fields[i++]!, path: fields[i++]!, exact: true });
+    else changes.push({ status: kind === 'A' ? 'added' : kind === 'D' ? 'deleted' : 'modified', path: fields[i++]! });
+  }
+  return { changes, diff: git(folder, 'diff', '-U0', '-M100%', '--no-color', '--no-ext-diff', base, head) };
+}
+
+/** A command of the product. It sees no key of the job, and packages install without running their scripts. */
+export function productCommand(folder: string, command: string, minutes = 25): { ok: boolean; log: string } {
+  const env = { ...proofEnv(), npm_config_ignore_scripts: 'true', PIP_ONLY_BINARY: ':all:', PIP_DISABLE_PIP_VERSION_CHECK: '1', PYTHONPATH: '.' };
+  const done = spawnSync('bash', ['-c', command], { cwd: folder, env, encoding: 'utf8', timeout: minutes * 60_000, maxBuffer: 1 << 28 });
+  const log = `${done.stdout ?? ''}${done.stderr ?? ''}`.trim();
+  return { ok: done.status === 0, log: log.split('\n').slice(-80).join('\n') };
+}
+
+/** What helps the coder: the failed cases, without those that passed and without the inside of a crash. */
+export function proofFaults(path: string, run: ProofRun): string {
+  if (run.crashed) return `${path} did not run to its end:\n${run.log.trim().split('\n').slice(-6).join('\n')}`;
+  const failed = run.log.split('\n').filter((l) => !/^(ok |\d+ cases, )/.test(l)).join('\n').trim();
+  return `${path}\n${failed.replace(/\['Traceback.*?'([^']+)'\]/g, 'the program crashed: $1')}`;
+}
+
+function scenarios(c: Change): { ok: boolean; log: string } {
+  const all = git(c.head, 'ls-files').split('\n').filter(isProof);
+  const mine = [...c.ticket.create, ...c.ticket.change].filter(isProof);
+  const faults: string[] = [];
+  let count = 0;
+  for (const path of [...mine, ...all.filter((p) => !mine.includes(p))]) {
+    if (!existsSync(join(c.head, path))) {
+      faults.push(`the scenario check is missing: ${path}`);
+      continue;
+    }
+    const run = runProof(c.head, path, { PYTHONPATH: c.head });
+    count += run.cases.length;
+    const bad = run.crashed || run.cases.some((x) => x.result !== 'ok');
+    if (bad) faults.push(`${mine.includes(path) ? '' : 'The change broke something finished earlier. '}${proofFaults(path, run)}`);
+  }
+  return { ok: !faults.length, log: faults.join('\n\n') || `${count} cases passed` };
+}
+
+const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefined> = {
+  files: (c) => {
+    const faults = fileFaults(c.ticket, c.changes);
+    return { ok: !faults.length, log: faults.join('\n') };
+  },
+  rules: (c) => {
+    const faults = newRuleFaults(c.base, c.head, c.changes.filter((x) => x.status !== 'deleted').map((x) => x.path), c.design, c.ruff);
+    if (faults.length) return { ok: false, log: faults.join('\n') };
+    for (const command of [c.config.commands.lint, c.config.commands.typecheck]) {
+      const done = command ? productCommand(c.head, command) : undefined;
+      if (done && !done.ok) return done;
+    }
+    return { ok: true, log: '' };
+  },
+  unit: (c) => productCommand(c.head, c.config.commands.test),
+  scenarios,
+  // axe runs inside the browser tests of a web product.
+  accessibility: (c) => (c.config.commands.e2e ? productCommand(c.head, c.config.commands.e2e) : undefined),
+  data: (c) => (touchesData(c.changes, c.config) ? dataTests(c.head, c.config) : undefined),
+  keys: (c) => {
+    const faults = leaks(addedLines(c.diff));
+    return { ok: !faults.length, log: faults.join('\n') };
+  },
+};
+
+export function runTests(c: Change, names: readonly TestName[] = TESTS): TestResult[] {
+  const results: TestResult[] = [];
+  for (const name of TESTS.filter((t) => names.includes(t))) {
+    const done = RUN[name](c);
+    results.push(done ? { name, result: done.ok ? 'passed' : 'failed', log: done.log } : { name, result: 'not applicable', log: '' });
+    if (done && !done.ok) break;
+  }
+  return results;
+}
+
+/** The part of a failed run that goes back to the coder. */
+export const failureText = (results: TestResult[]) => results.filter((r) => r.result === 'failed').map((r) => `[${r.name}]\n${r.log}`).join('\n\n');

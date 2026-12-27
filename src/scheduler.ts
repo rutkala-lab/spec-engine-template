@@ -8,6 +8,8 @@ export interface Queued {
   /** owner's priority label P1..P3; lower goes first */
   priority?: number;
   blockedBy: number[];
+  /** an undo that failed: the live product may be broken, so nothing starts until the owner takes the label away */
+  halts?: boolean;
 }
 
 export interface Switches { paused: boolean; stopped: boolean }
@@ -23,7 +25,7 @@ function compare(a: Queued, b: Queued): number {
 /** One ticket per repo. Returns the number to start, or undefined. */
 export function pickNext(tickets: Queued[], switches: Switches): number | undefined {
   if (switches.paused || switches.stopped) return undefined;
-  if (tickets.some((t) => t.state === 'working')) return undefined;
+  if (tickets.some((t) => t.state === 'working' || t.halts)) return undefined;
   // A merged ticket is part of the code, so what waits for it may start before it is live.
   const merged = new Set(tickets.filter((t) => t.state === 'merged' || t.state === 'live').map((t) => t.number));
   return tickets

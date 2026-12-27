@@ -66,3 +66,13 @@ test('the undo needs a date and a link', () => {
   assert.throws(undo({ on: 'soon', proof: 'https://example.org/1' }), /undoTried/);
   assert.throws(undo({ on: '2026-12-27', proof: 'yes' }), /undoTried/);
 });
+
+test('the settings of the merge and of the live check are complete or refused', () => {
+  const load = (over: object) => () => loadConfig(JSON.stringify({ ...config, ...over }));
+  const live = { paths: ['web/**'], deploy: 'Pages', pages: [{ url: 'https://example.org', text: 'Hello' }] };
+  assert.doesNotThrow(load({ live, pullRequest: { labels: ['merge:check'], checks: ['check'] } }));
+  assert.throws(load({ live: { ...live, pages: [] } }), /live\.pages/);
+  assert.throws(load({ live: { ...live, pages: [{ url: 'http://example.org', text: 'x' }] } }), /https/);
+  assert.throws(load({ live: { ...live, page: 1 } }), /unknown field: live\.page/);
+  assert.throws(load({ pullRequest: { labels: [] } }), /pullRequest\.checks/);
+});

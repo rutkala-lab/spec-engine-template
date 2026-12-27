@@ -1479,7 +1479,7 @@
    "ticket_id": "TST-001",
    "release": "2 From issue to live",
    "title": "Tests of a pull request",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "RUL-003",
@@ -1497,7 +1497,9 @@
    "target_files": [
     "src/check.ts",
     "src/check/files.ts",
-    "tests/check.test.ts"
+    "tests/check.test.ts",
+    "src/rules/check.ts",
+    "tools/tidy.py"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1541,7 +1543,7 @@
    "ticket_id": "TST-003",
    "release": "2 From issue to live",
    "title": "Keys, licences and personal data",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "TST-001"
@@ -1555,7 +1557,7 @@
    "objective": "A change that publishes a key or personal data is stopped; an unknown licence waits.",
    "target_files": [
     "src/check/scan.ts",
-    "tests/scan.test.ts"
+    "tests/check.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1593,7 +1595,7 @@
    "ticket_id": "DAT-002",
    "release": "2 From issue to live",
    "title": "Test job with the throwaway storage",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "TST-001"
@@ -1608,7 +1610,7 @@
    "objective": "Data changes run against samples before the merge.",
    "target_files": [
     "src/check-data.ts",
-    "tests/check-data.test.ts"
+    "tests/check.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1744,7 +1746,7 @@
    "ticket_id": "MRG-102",
    "release": "2 From issue to live",
    "title": "Merge gate",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "TST-001",
@@ -1763,7 +1765,8 @@
    "objective": "A change that passed every test merges; a sensitive one waits for the owner.",
    "target_files": [
     "src/merge/gate.ts",
-    "tests/gate.test.ts"
+    "tests/gate.test.ts",
+    "src/merge/updates.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1807,7 +1810,7 @@
    "ticket_id": "DAT-003",
    "release": "2 From issue to live",
    "title": "Ask the owner when data would be lost",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "DAT-002",
@@ -1823,7 +1826,7 @@
    "objective": "A change that drops or rewrites stored data waits for the owner.",
    "target_files": [
     "src/merge/compare.ts",
-    "tests/compare.test.ts"
+    "tests/check.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1849,7 +1852,7 @@
    "ticket_id": "LIV-001",
    "release": "2 From issue to live",
    "title": "Check the live product after a merge",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "MRG-102"
@@ -1864,7 +1867,7 @@
    "objective": "After the product's own deploy a script opens every main page.",
    "target_files": [
     "src/live/check.ts",
-    "tests/live-check.test.ts"
+    "tests/gate.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -1902,7 +1905,7 @@
    "ticket_id": "LIV-002",
    "release": "2 From issue to live",
    "title": "Undo a change that broke the live product",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "LIV-001",
@@ -1917,7 +1920,8 @@
    "objective": "The merge is reverted, the previous version is live again and the coder gets one more try.",
    "target_files": [
     "src/live/undo.ts",
-    "tests/live-undo.test.ts"
+    "tests/gate.test.ts",
+    "src/publish.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",

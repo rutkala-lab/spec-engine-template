@@ -12,7 +12,7 @@ export interface DataSettings {
 export interface Config {
   /** Absent means a web app. */
   kind?: 'web' | 'data';
-  commands: { test: string; preview?: string; e2e?: string; data?: string; typecheck?: string; lint?: string; build?: string };
+  commands: { test: string; install?: string; preview?: string; e2e?: string; data?: string; typecheck?: string; lint?: string; build?: string };
   data?: DataSettings;
   dataPaths: string[];
   releaseFiles: string[];
@@ -21,13 +21,26 @@ export interface Config {
   auditedAreas: string[];
   /** the day the undo was tried once on the live product, with the link to the run that shows it */
   undoTried?: { on: string; proof: string };
+  pullRequest?: {
+    /** labels that start the product's own check */
+    labels: string[];
+    /** names of the checks of the product that must be green before a merge */
+    checks: string[];
+  };
+  live?: {
+    /** a change goes live by a deploy only when it touches these; any other counts from the next normal run */
+    paths: string[];
+    /** name of the check on the merge commit that says how the deploy ended */
+    deploy: string;
+    pages: { url: string; text: string }[];
+  };
 }
 
 export class ConfigError extends Error {}
 
 const COMMANDS = {
-  web: { required: ['test', 'preview', 'e2e'], optional: ['typecheck', 'lint', 'build'] },
-  data: { required: ['test', 'data'], optional: ['typecheck', 'lint', 'build'] },
+  web: { required: ['test', 'preview', 'e2e'], optional: ['install', 'typecheck', 'lint', 'build'] },
+  data: { required: ['test', 'data'], optional: ['install', 'typecheck', 'lint', 'build'] },
 };
 const DATA_LISTS = ['sourcePaths', 'deletingPaths', 'allowedWorkflows'] as const;
 const LISTS = ['dataPaths', 'releaseFiles', 'testPaths', 'auditedAreas'] as const;
@@ -67,7 +80,7 @@ export function loadConfig(json: string): Config {
   if (kind !== 'web' && kind !== 'data') throw new ConfigError('kind must be "web" or "data"');
   for (const key of Object.keys(root)) {
     if (key === 'data' && kind === 'data') continue;
-    if (key !== 'undoTried' && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
+    if (!['undoTried', 'pullRequest', 'live'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
   }
   const commands = object(root['commands'], 'commands');
   for (const [key, value] of Object.entries(commands)) {
@@ -79,6 +92,26 @@ export function loadConfig(json: string): Config {
   }
   for (const key of LISTS) strings(root[key], key);
   if (kind === 'data') dataSettings(root['data']);
+  const known = (name: string, value: Record<string, unknown>, keys: string[]) => {
+    for (const key of Object.keys(value)) if (!keys.includes(key)) throw new ConfigError(`unknown field: ${name}.${key}`);
+  };
+  if ('pullRequest' in root) {
+    const p = object(root['pullRequest'], 'pullRequest');
+    known('pullRequest', p, ['labels', 'checks']);
+    strings(p['labels'], 'pullRequest.labels');
+    strings(p['checks'], 'pullRequest.checks');
+  }
+  if ('live' in root) {
+    const l = object(root['live'], 'live');
+    known('live', l, ['paths', 'deploy', 'pages']);
+    strings(l['paths'], 'live.paths');
+    if (typeof l['deploy'] !== 'string' || !l['deploy'].trim()) throw new ConfigError('live.deploy must name a check');
+    if (!Array.isArray(l['pages']) || !l['pages'].length) throw new ConfigError('live.pages must name the main pages');
+    for (const page of l['pages']) {
+      const { url, text } = object(page, 'live.pages');
+      if (!/^https:\/\/\S+$/.test(String(url)) || typeof text !== 'string' || !text.trim()) throw new ConfigError('live.pages: every page needs an https address and a text it shows');
+    }
+  }
   if ('undoTried' in root) {
     const undo = object(root['undoTried'], 'undoTried');
     if (Object.keys(undo).some((k) => k !== 'on' && k !== 'proof') || typeof undo['on'] !== 'string' || Number.isNaN(Date.parse(undo['on'])) || !/^https:\/\/\S+$/.test(String(undo['proof']))) throw new ConfigError('undoTried needs a date in "on" and a link in "proof"');

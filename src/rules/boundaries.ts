@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import { moduleOf, type Design } from '../design.js';
 
-export interface Finding { file: string; rule: string; message: string }
+export interface Finding { file: string; rule: string; message: string; line?: number }
 
 const TS_ENDINGS = ['', '.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx', '/index.js'];
 
