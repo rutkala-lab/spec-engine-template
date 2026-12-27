@@ -9,6 +9,7 @@ import ast
 from collections.abc import Iterable
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -64,13 +65,42 @@ KNOWN = {
 }
 
 
+def own_modules(text: str, name: str) -> set[str]:
+    """The modules of the product that the file uses as `name.part.function` without an import."""
+    found = set()
+    for used in re.findall(rf"(?<![\w.]){re.escape(name)}(?:\.\w+)+", text):
+        parts = used.split(".")
+        for i in range(len(parts), 1, -1):
+            path = "/".join(parts[:i]) + ".py"
+            if Path(path).exists() or Path(".assembly/agreed", path).exists():
+                found.add(".".join(parts[:i]))
+                break
+    return found
+
+
+def passed_on(text: str) -> str:
+    """In an `__init__.py` an import that is only passed on says so: `from a import b as b`."""
+    tree = ast.parse(text)
+    used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    if "__all__" in used:
+        return text
+    lines = text.split("\n")
+    for node in reversed(tree.body):
+        if isinstance(node, ast.ImportFrom) and node.module != "__future__":
+            for a in node.names:
+                if a.asname is None and a.name not in used and a.name != "*":
+                    a.asname = a.name
+            lines[node.lineno - 1 : node.end_lineno] = [ast.unparse(node)]
+    return "\n".join(lines)
+
+
 def with_imports(text: str, names: Iterable[str]) -> str:
-    """Adds the import of a name that everyone knows and the coder forgot."""
+    """Adds the import of a name that everyone knows, or of a module of the product, that the coder forgot."""
     lines = [
         f"from {KNOWN[n]} import {n}" if n in KNOWN else f"import {n}"
         for n in sorted(set(names))
         if n in KNOWN or n in ("json", "re", "os", "sys", "time", "math", "io", "ast", "shutil", "subprocess", "tempfile")
-    ]
+    ] + [f"import {m}" for n in sorted(set(names)) if n not in KNOWN for m in sorted(own_modules(text, n))]
     if not lines:
         return text
     tree = ast.parse(text)
@@ -108,6 +138,11 @@ def main() -> int:
         path.write_text(imports_to_top(path.read_text(encoding="utf-8"), before(name)), encoding="utf-8")
         if names := missing(name):
             path.write_text(with_imports(path.read_text(encoding="utf-8"), names), encoding="utf-8")
+        if path.name == "__init__.py" and missing(name) == []:
+            try:
+                path.write_text(passed_on(path.read_text(encoding="utf-8")), encoding="utf-8")
+            except SyntaxError:
+                pass  # the tests report it
     subprocess.run(["ruff", "check", "-q", "--fix", *files], check=False)
     subprocess.run(["ruff", "check", "-q", "--fix", "--unsafe-fixes", "--select", "SIM,B007,F841,RUF", *files], check=False)
     subprocess.run(["ruff", "check", "-q", "--fix", *files], check=False)  # the line above may add an import
