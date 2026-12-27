@@ -21,6 +21,8 @@ export interface Config {
   auditedAreas: string[];
   /** the day the undo was tried once on the live product, with the link to the run that shows it */
   undoTried?: { on: string; proof: string };
+  /** how many issues are in work at the same time; one, when it is not named */
+  atOnce?: number;
   /** folder of the approved specification and design, when they do not stand in `.assembly/` */
   spec?: string;
   pullRequest?: {
@@ -84,7 +86,7 @@ export function loadConfig(json: string): Config {
   if (kind !== 'web' && kind !== 'data') throw new ConfigError('kind must be "web" or "data"');
   for (const key of Object.keys(root)) {
     if (key === 'data' && kind === 'data') continue;
-    if (!['undoTried', 'spec', 'pullRequest', 'live'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
+    if (!['undoTried', 'atOnce', 'spec', 'pullRequest', 'live'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
   }
   const commands = object(root['commands'], 'commands');
   for (const [key, value] of Object.entries(commands)) {
@@ -118,6 +120,7 @@ export function loadConfig(json: string): Config {
       if (!/^https:\/\/\S+$/.test(String(url)) || typeof text !== 'string' || !text.trim()) throw new ConfigError('live.pages: every page needs an https address and a text it shows');
     }
   }
+  if ('atOnce' in root && !(Number.isInteger(root['atOnce']) && Number(root['atOnce']) >= 1 && Number(root['atOnce']) <= 20)) throw new ConfigError('atOnce must be a whole number from 1 to 20');
   if ('undoTried' in root) {
     const undo = object(root['undoTried'], 'undoTried');
     if (Object.keys(undo).some((k) => k !== 'on' && k !== 'proof') || typeof undo['on'] !== 'string' || Number.isNaN(Date.parse(undo['on'])) || !/^https:\/\/\S+$/.test(String(undo['proof']))) throw new ConfigError('undoTried needs a date in "on" and a link in "proof"');

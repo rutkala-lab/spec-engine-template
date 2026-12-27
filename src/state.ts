@@ -17,6 +17,9 @@ const MOVES: Record<State, readonly State[]> = {
   ignored: ['inbox'],
 };
 
+/** Label of an issue whose undo failed. */
+export const HALT = 'stops the line';
+
 export class StateError extends Error {}
 
 export const stateLabel = (s: State) => (s === 'for-architect' ? s : `line:${s}`);

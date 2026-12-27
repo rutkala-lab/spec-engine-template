@@ -27,6 +27,7 @@ jobs:
   pick:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' && inputs.do == 'start'
     runs-on: ubuntu-24.04
+    permissions: { contents: read, actions: write } # starts a run for every issue it hands out
     timeout-minutes: 10
     outputs:
       ticket: ${{ steps.pick.outputs.ticket }}

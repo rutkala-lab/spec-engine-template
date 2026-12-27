@@ -42,7 +42,7 @@ export function render(issues: Issue[], rows: Row[], repository: string): string
 /** Rewrites the one issue. A failure here never stops a ticket: it is only in the log. */
 export async function updateBoard(a: App, repository: string): Promise<void> {
   try {
-    const issues = await a.gh.listIssues();
+    const issues = await a.gh.listTickets();
     const board = issues.find((i) => i.title === TITLE && i.author === a.login);
     const rows = JSON.parse(DATA.exec(board?.body ?? '')?.[1] ?? '[]') as Row[];
     const live = issues.filter((i) => stateOf(i.labels) === 'live');

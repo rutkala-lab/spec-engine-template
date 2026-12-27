@@ -14,7 +14,7 @@ interface Note { quote: string; note: string }
  * comment: the gate looks only at tests, and a coder gets only the issue and the last failure.
  */
 export async function reading(a: App, pull: number, net: Net): Promise<'read' | 'not needed'> {
-  const finished = (await a.gh.listIssues()).filter((i) => ['merged', 'live'].includes(stateOf(i.labels) ?? '')).length;
+  const finished = (await a.gh.listTickets()).filter((i) => ['merged', 'live'].includes(stateOf(i.labels) ?? '')).length;
   if (finished >= READ_FIRST || (await a.gh.listComments(pull)).some((c) => c.author === a.login && c.body.startsWith(MARK))) return 'not needed';
   const { head } = await a.call<{ head: { ref: string } }>('GET', `/pulls/${pull}`);
   const number = /^line\/(\d+)$/.exec(head.ref)?.[1];

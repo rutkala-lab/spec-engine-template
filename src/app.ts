@@ -13,11 +13,11 @@ import { TESTS } from './check.js';
 import { notifyOwner } from './notify.js';
 import { designPath } from './product.js';
 import { branchOf, publish, startCheck } from './publish.js';
-import { HALT, toQueue } from './queue.js';
+import { toQueue } from './queue.js';
 import { afterFailedReview } from './rework.js';
 import { isProof } from './review/proof.js';
 import { pickNext, type Switches } from './scheduler.js';
-import { readCounters, setState, stateOf, type Comment, type Counters, type State } from './state.js';
+import { HALT, readCounters, setState, stateOf, type Comment, type Counters, type State } from './state.js';
 import { notReady, type Start } from './stations.js';
 import { updateSummary } from './summary.js';
 import { readTicket, type Ticket } from './ticket/format.js';
@@ -86,10 +86,39 @@ async function lastFailure(a: App, issue: Issue, ticket: Ticket): Promise<Pick<S
   return { last: { files, failed }, failures: [{ level, failed, files }] };
 }
 
+/** Marks the ticket as being in work. */
+async function take(a: App, issue: Issue): Promise<Issue> {
+  for (const state of ['ready', 'working'] as const) {
+    const from = stateOf(issue.labels);
+    if (from !== 'working' && !(from === 'waiting-quota' && state === 'ready') && from !== state) {
+      await setState(a.gh, issue, state);
+      issue = await a.gh.getIssue(issue.number);
+    }
+  }
+  return issue;
+}
+
+/** It has an open pull request, or an open undo, whose tests did not fail yet. */
+async function inTests(a: App, issue: Issue): Promise<boolean> {
+  const open = new Map((await all<Pull>(a.call, '/pulls?state=open&base=main')).map((p) => [p.head.ref, p.head.sha]));
+  const head = open.get(branchOf(issue.number));
+  return open.has(`line/undo-${issue.number}`) || (head !== undefined && !counted(await a.gh.listComments(issue.number), a.login, head));
+}
+
+const JUST_STARTED = 15 * 60_000;
+
+/** Somebody works on this ticket: a run that began or was ordered a moment ago, or the tests of its pull request. */
+async function busy(a: App, issue: Issue): Promise<boolean> {
+  if (issue.updatedAt && Date.now() - Date.parse(issue.updatedAt) < JUST_STARTED) return true;
+  if (await inTests(a, issue)) return true;
+  const run = /\/actions\/runs\/(\d+)$/.exec(readCounters(await a.gh.listComments(issue.number), a.login).runs?.at(-1) ?? '')?.[1];
+  return run !== undefined && !a.run.endsWith(`/${run}`) && (await a.call<Run>('GET', `/actions/runs/${run}`)).status !== 'completed';
+}
+
 /** Chooses the next ticket, or takes the one named, and gives everything the other jobs need. */
 export async function pick(a: App, wanted?: number): Promise<Start | undefined> {
   if (a.switches.stopped || (a.switches.paused && !wanted)) return undefined;
-  const issues = await a.gh.listIssues();
+  const issues = await a.gh.listTickets();
   if (issues.some((i) => i.labels.includes(HALT))) return undefined; // also for a ticket the owner named
   const base = await mainHead(a.call);
   const { config, design } = await settings(a, base);
@@ -106,30 +135,31 @@ export async function pick(a: App, wanted?: number): Promise<Start | undefined> 
     const waits = open.length ? `it waits for ${open.map((n) => `#${n}`).join(', ')}` : held(issue);
     const why = state === 'inbox' || state === 'ready' ? waits : undefined;
     if (why) throw new Error(`#${wanted} cannot start: ${why}`);
+    if (state === 'working' && (await inTests(a, issue))) return undefined; // started twice
   } else {
+    const places = config.atOnce ?? 1;
+    const mine = issues.filter((i) => toQueue([i], a.accounts, a.login).length);
+    const at = (state: State) => mine.filter((i) => stateOf(i.labels) === state);
+    const lost: Issue[] = [];
+    for (const i of at('working')) if (!(await busy(a, i))) lost.push(i);
+    // A ticket whose start was lost, or that waited for the free limit, goes on before a new one begins.
+    const waited = at('waiting-quota').slice(0, Math.max(0, places - at('working').length));
     // An issue of the approved backlog is ready as soon as the architect's scenario check for it is on the main branch.
-    const at = (state: State) => issues.filter((i) => stateOf(i.labels) === state && toQueue([i], a.accounts, a.login).length);
-    // A ticket whose start was lost, or that waited for the free limit, goes on before a new one begins. One with an
-    // open pull request waits for its tests, unless they failed and were counted already.
-    const open = new Map((await all<Pull>(a.call, '/pulls?state=open&base=main')).map((p) => [p.head.ref, p.head.sha]));
-    const working = at('working');
-    for (const i of working) {
-      const head = open.get(branchOf(i.number));
-      if (open.has(`line/undo-${i.number}`) || (head && !counted(await a.gh.listComments(i.number), a.login, head))) return undefined;
-    }
-    issue = working[0] ?? at('waiting-quota')[0];
     const queue = toQueue(issues, a.accounts, a.login).map((q) => (q.state === 'inbox' && !held(issues.find((i) => i.number === q.number)!) ? { ...q, state: 'ready' as const } : q));
-    const next = issue ? undefined : pickNext(queue, a.switches);
-    issue ??= issues.find((i) => i.number === next);
+    const next = pickNext(queue, a.switches, places - waited.length);
+    const chosen = [...lost, ...waited, ...next.map((n) => issues.find((i) => i.number === n)!)];
+    if (places === 1) issue = chosen[0];
+    else {
+      // This run only hands out the work, so that the next hand-out never waits for a ticket. Every ticket gets a run of its own.
+      for (const i of chosen) {
+        await take(a, i);
+        await again(a, String(i.number));
+      }
+      console.log(`started: ${chosen.map((i) => `#${i.number}`).join(', ') || 'none'}`);
+    }
     if (!issue) return undefined;
   }
-  for (const state of ['ready', 'working'] as const) {
-    const from = stateOf(issue.labels);
-    if (from !== 'working' && !(from === 'waiting-quota' && state === 'ready') && from !== state) {
-      await setState(a.gh, issue, state);
-      issue = await a.gh.getIssue(issue.number);
-    }
-  }
+  issue = await take(a, issue);
   await a.gh.reopen(issue.number); // the merge of an undo closes it, and a pull request may only name an open issue
   const { ticket } = readTicket(issue.body);
   const counters = await updateSummary(a.gh, issue.number, a.login, (c) => ({
@@ -238,6 +268,16 @@ async function sendBack(a: App, issue: Issue, head: string, text: string, count:
   if (state === 'working') await again(a, String(issue.number));
 }
 
+/** The version the owner saw, and the ones that only took in the main branch since: nobody but GitHub writes such a merge here. */
+async function sameChange(a: App, branch: string, head: string): Promise<string[]> {
+  const same = [head];
+  for (;;) {
+    const { message, parents } = await a.call<{ message: string; parents: { sha: string }[] }>('GET', `/git/commits/${same.at(-1)!}`);
+    if (parents.length !== 2 || !message.startsWith(`Merge branch 'main' into ${branch}`)) return same;
+    same.push(parents[0]!.sha);
+  }
+}
+
 export interface Merged { issue: number; merge: string; undone: boolean }
 
 /**
@@ -248,6 +288,8 @@ export async function lookAtPulls(a: App, failedText: (head: string) => string |
   const pulls = (await all<Pull>(a.call, '/pulls?state=open&base=main')).filter((p) => !p.draft && p.head.repo?.full_name === p.base.repo.full_name);
   const main = await mainHead(a.call);
   const { config, design } = await settings(a, main);
+  const outdated: (() => Promise<void>)[] = [];
+  let testing = false;
   let merged: Merged | undefined;
   for (const p of pulls) {
     const mine = /^line\/(undo-)?(\d+)$/.exec(p.head.ref);
@@ -287,7 +329,7 @@ export async function lookAtPulls(a: App, failedText: (head: string) => string |
     const stored = changes.filter((c) => [c.path, c.oldPath ?? c.path].some((f) => [...design.storedData].some((d) => inside(f, d)))).map((c) => `stored data: ${c.path}`);
     // An undo brings back files that were on the main branch before, so nobody has to judge them again.
     const reasons = undone ? [] : [...classify(changes, config, packages).reasons, ...stored, ...(await licenceReasons(changes, (path, when) => textAt(a.call, path, when === 'before' ? main : head)))];
-    const { word, text } = ownersWord(await all<Review>(a.call, `/pulls/${p.number}/reviews`), a.accounts.owner, head);
+    const { word, text } = ownersWord(await all<Review>(a.call, `/pulls/${p.number}/reviews`), a.accounts.owner, reasons.length ? await sameChange(a, p.head.ref, head) : [head]);
     const { steps, run, job } = await testSteps(a, head);
     if (job?.conclusion === 'failure' && ![...steps.values()].includes('failure') && run!.status === 'completed' && run!.run_attempt < 3) {
       // Something around the tests broke, such as a download. That says nothing about the change, so it is tested again.
@@ -302,7 +344,8 @@ export async function lookAtPulls(a: App, failedText: (head: string) => string |
     }
     const verdict = gate({ tests: steps, checks: { wanted, found: checks.found }, behind, reasons, owner: word, stopped: a.switches.stopped });
     console.log(`#${p.number}: ${verdict.do}${'why' in verdict ? `, ${verdict.why}` : ''}`);
-    if (verdict.do === 'test again') await upToDate();
+    if (verdict.do === 'test again') outdated.push(upToDate);
+    if (verdict.do === 'wait' && !behind) testing = true;
     if (verdict.do === 'ask the owner' && stateOf(issue.labels) === 'working') {
       await a.gh.addComment(number, `Every test passed. The owner decides, because of: ${verdict.why}. Approve or decline [the change](https://github.com/${p.base.repo.full_name}/pull/${p.number}) there.`);
       await to(a, issue, 'waiting-owner');
@@ -329,15 +372,18 @@ export async function lookAtPulls(a: App, failedText: (head: string) => string |
       const sha = await merge(p.title);
       if (!undone) await to(a, { ...issue, labels: issue.labels }, 'merged');
       merged = { issue: number, merge: sha, undone };
-      break;
+      testing = false; // what is in tests now is behind as well
+      if (!undone) await again(a); // a ticket that waited for this one may start
     }
   }
+  // One after the other: each merge makes all the others old again. The oldest pull request comes last in the list.
+  if (!testing && !a.switches.stopped) await outdated.at(-1)?.();
   return merged;
 }
 
 /** The hourly run looks for a merged ticket whose live check never ended, for example because the line was stopped. */
 export async function lostLiveCheck(a: App): Promise<Merged | undefined> {
-  const issue = a.switches.stopped ? undefined : (await a.gh.listIssues()).find((i) => stateOf(i.labels) === 'merged' && toQueue([i], a.accounts, a.login).length);
+  const issue = a.switches.stopped ? undefined : (await a.gh.listTickets()).find((i) => stateOf(i.labels) === 'merged' && toQueue([i], a.accounts, a.login).length);
   return issue && { issue: issue.number, merge: await mergeOf(a, issue.number), undone: false };
 }
 
@@ -362,7 +408,6 @@ export async function afterLive(a: App, m: Merged, faults: string[]): Promise<vo
   }
   if (!faults.length) {
     await to(a, issue, 'live');
-    await again(a);
     return;
   }
   await undoTicket(a, issue, m.merge, `The live check failed: ${faults.join('; ')}`, true);

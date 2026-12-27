@@ -1,3 +1,5 @@
+import { HALT, stateLabel, STATES } from './state.js';
+
 export interface Issue {
   number: number;
   title: string;
@@ -5,12 +7,15 @@ export interface Issue {
   author: string;
   labels: string[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 /** The only GitHub calls the line needs so far. */
 export interface GitHub {
   getIssue(number: number): Promise<Issue>;
   listIssues(): Promise<Issue[]>;
+  /** Only the issues of the line: those with the label of a state, or with the one that stops it. */
+  listTickets(): Promise<Issue[]>;
   /** `type` is a type of the organisation, for example Task; a repository of a person has none. */
   createIssue(title: string, body: string, labels: string[], type?: string): Promise<number>;
   setLabels(number: number, labels: string[]): Promise<void>;
@@ -28,9 +33,9 @@ export class RateLimited extends Error {
   }
 }
 
-interface RawIssue { number: number; title: string; body: string | null; user: { login: string }; labels: { name: string }[]; created_at: string; pull_request?: unknown }
+interface RawIssue { number: number; title: string; body: string | null; user: { login: string }; labels: { name: string }[]; created_at: string; updated_at: string; pull_request?: unknown }
 
-const toIssue = (r: RawIssue): Issue => ({ number: r.number, title: r.title, body: r.body ?? '', author: r.user.login, labels: r.labels.map((l) => l.name), createdAt: r.created_at });
+const toIssue = (r: RawIssue): Issue => ({ number: r.number, title: r.title, body: r.body ?? '', author: r.user.login, labels: r.labels.map((l) => l.name), createdAt: r.created_at, updatedAt: r.updated_at });
 
 /** Any call to the repository; `path` starts after `/repos/<owner>/<name>`. */
 export type Call = <T>(method: string, path: string, body?: unknown) => Promise<T>;
@@ -70,6 +75,11 @@ export function restGitHub(repo: string, token: string, fetchFn: typeof fetch = 
   return {
     getIssue: async (n) => toIssue(await call<RawIssue>('GET', `/issues/${n}`)),
     listIssues: async () => (await pages<RawIssue>('/issues?state=all')).filter((r) => !r.pull_request).map(toIssue),
+    listTickets: async () => {
+      const labels = [...STATES.map(stateLabel), HALT];
+      const found = (await Promise.all(labels.map((l) => pages<RawIssue>(`/issues?state=all&labels=${encodeURIComponent(l)}`)))).flat();
+      return [...new Map(found.filter((r) => !r.pull_request).map((r) => [r.number, toIssue(r)])).values()];
+    },
     createIssue: async (title, body, labels, type) => (await call<{ number: number }>('POST', '/issues', { title, body, labels, ...(type ? { type } : {}) })).number,
     setLabels: async (n, labels) => void (await call('PUT', `/issues/${n}/labels`, { labels })),
     close: async (n) => void (await call('PATCH', `/issues/${n}`, { state: 'closed', state_reason: 'completed' })),

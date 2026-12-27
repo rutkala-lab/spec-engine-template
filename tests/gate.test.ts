@@ -31,9 +31,9 @@ test('S-MRG-102-3 and S-DAT-003 a sensitive change asks the owner; his approval 
   assert.equal(gate(facts({ reasons, owner: 'approved' })).do, 'merge');
   assert.equal(gate(facts({ reasons, owner: 'approved', tests: new Map() })).do, 'wait', 'an approval replaces no test');
   const review = (state: string, commit_id: string, login = 'Rutkala') => ({ user: { login }, state, commit_id, body: 'no' });
-  assert.equal(ownersWord([review('APPROVED', 'old')], 'rutkala', 'new').word, undefined);
-  assert.equal(ownersWord([review('APPROVED', 'new', 'stranger')], 'rutkala', 'new').word, undefined);
-  assert.deepEqual(ownersWord([review('APPROVED', 'new'), review('CHANGES_REQUESTED', 'new')], 'rutkala', 'new'), { word: 'declined', text: 'no' });
+  assert.equal(ownersWord([review('APPROVED', 'old')], 'rutkala', ['new']).word, undefined);
+  assert.equal(ownersWord([review('APPROVED', 'new', 'stranger')], 'rutkala', ['new']).word, undefined);
+  assert.deepEqual(ownersWord([review('APPROVED', 'new'), review('CHANGES_REQUESTED', 'new')], 'rutkala', ['new']), { word: 'declined', text: 'no' });
 });
 
 test('S-MRG-102-4 the second decline goes to the architect', () => {
@@ -116,6 +116,6 @@ test('S-LIV-002-1 and S-REL-102-1 the undo brings back every file of the merge, 
 
 test('S-LIV-002-2 an undo over a later change stops, and then no ticket starts', async () => {
   await assert.rejects(undo(repo({ 'a.ts': 'a3' }).call, 'o', 7, 'merge', [], 'x'), (e: Error) => e instanceof UndoConflict && /a\.ts/.test(e.message));
-  const q = { severity: 'none', blockedBy: [] } as const;
-  assert.equal(pickNext([{ ...q, number: 1, state: 'waiting-owner', blockedBy: [], halts: true }, { ...q, number: 2, state: 'ready', blockedBy: [] }], { paused: false, stopped: false }), undefined);
+  const q = { severity: 'none', blockedBy: [], files: [] } as const;
+  assert.deepEqual(pickNext([{ ...q, number: 1, state: 'waiting-owner', blockedBy: [], files: [], halts: true }, { ...q, number: 2, state: 'ready', blockedBy: [], files: [] }], { paused: false, stopped: false }), []);
 });

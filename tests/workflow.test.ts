@@ -8,8 +8,7 @@ import { afterLive, corrected, finish, lookAtPulls, logTail, lostLiveCheck, merg
 import { TESTS } from '../src/check.js';
 import type { Net } from '../src/model.js';
 import { git as gitIn } from '../src/product.js';
-import { HALT } from '../src/queue.js';
-import { stateOf, readCounters } from '../src/state.js';
+import { HALT, stateOf, readCounters } from '../src/state.js';
 import { applyStep, codeStep, notReady, review, pullTests, reworkStep, testStep, type Start } from '../src/stations.js';
 import { renderTicket, type Ticket } from '../src/ticket/format.js';
 import { lineWorkflow } from '../src/setup.js';
@@ -76,8 +75,8 @@ async function start(s: Server, net: Net, wanted?: number): Promise<Start | unde
 }
 
 /** The test job of the newest pull request, and the product's own check. */
-function testPull(s: Server, check = 'success'): string {
-  const pull = s.pulls.filter((p) => p.open).at(-1)!;
+function testPull(s: Server, check = 'success', n?: number): string {
+  const pull = s.pulls.filter((p) => p.open && (!n || p.ref === `line/${n}`)).at(-1)!;
   const head = s.sha(pull.ref);
   const folder = checkout(s, head);
   const number = Number(/\d+$/.exec(pull.ref)![0]);
@@ -115,11 +114,33 @@ test('S-RUN-101-1 and -2 an issue with one rework and one failed try goes live, 
   assert.match((await s.gh.listComments(1))[0]!.body, /Starts: \[1\]\(https.*\), \[2\]\(https/);
 });
 
+test('several issues at once: each gets its own run, and they merge one after the other', async () => {
+  const many = { ...files, '.assembly/config.json': files['.assembly/config.json'].replace('{', '{"atOnce":3,') };
+  const second = renderTicket({ ...ticket, change: ['src/b.mjs'], create: ['ops/proof/home/m.mjs'] });
+  const s = fakeServer({ ...many, '.assembly/proof/ops/proof/home/m.mjs': proof.replaceAll('word }', 'other }').replaceAll('a.mjs', 'b.mjs').replaceAll('word =', 'other =').replaceAll('word ===', 'other ===').replaceAll('${word}', '${other}') },
+    [{ title: 'N-001: New word', body: good }, { title: 'N-002: The same file', body: good }, { title: 'N-003: Another file', body: second }]);
+  assert.equal(await pick(appOf(s)), undefined); // it only hands out the work
+  assert.deepEqual([s.starts.splice(0), state(s, 1), state(s, 2), state(s, 3)], [['1', '3'], 'working', 'inbox', 'working']);
+  await start(s, fakeModel([answerOf('new')]).net, 1);
+  await start(s, fakeModel([{ 'src/b.mjs': "export const other = 'new';\n", cannotDo: '' }]).net, 3);
+  assert.equal(await pick(appOf(s), 1), undefined); // ordered twice
+  await pick(appOf(s));
+  assert.deepEqual(s.starts, []);
+  testPull(s, 'success', 1);
+  testPull(s, 'success', 3);
+  assert.equal((await lookAtPulls(appOf(s), () => undefined))!.issue, 1);
+  assert.deepEqual([s.starts.splice(0), state(s, 1), state(s, 3)], [[''], 'merged', 'working']);
+  testPull(s, 'success', 3); // it took in the first change by itself
+  assert.equal((await lookAtPulls(appOf(s), () => undefined))!.issue, 3);
+  assert.equal(s.git('show', 'main:src/a.mjs') + s.git('show', 'main:src/b.mjs'), "export const word = 'new';export const other = 'new';");
+});
+
 test('a failed live check brings the version before back, and the coder starts again with the reason', async () => {
   const s = fakeServer(files, [{ title: 'N-001: New word', body: good }]);
   await start(s, fakeModel([answerOf('new')]).net);
   testPull(s);
   const merged = await lookAtPulls(appOf(s), () => undefined);
+  assert.deepEqual(s.starts.splice(0), ['']); // what waited for it may start as soon as it is merged
   await afterLive(appOf(s), merged!, ['https://example.org/ answers 500']);
   assert.equal(state(s), 'working');
   assert.deepEqual(s.starts, []); // it waits for the undo
@@ -161,13 +182,15 @@ test('a change the owner has to see waits for the word on exactly this version',
   const model = fakeModel([answerOf('new')]);
   await start(s, model.net, 1);
   assert.match(model.asked[0]!, /a shorter word/);
-  // Somebody changes the main branch: the tests did not see it, so they run again before anything else.
-  s.git('commit', '-q', '--allow-empty', '-m', 'other');
-  testPull(s);
-  assert.equal(await lookAtPulls(appOf(s), () => undefined), undefined);
   testPull(s);
   await lookAtPulls(appOf(s), () => undefined);
+  assert.equal(state(s), 'waiting-owner');
+  // Somebody changes the main branch after the owner's word: the tests run again, and the word stays good.
   review('APPROVED');
+  s.git('commit', '-q', '--allow-empty', '-m', 'other');
+  assert.equal(await lookAtPulls(appOf(s), () => undefined), undefined);
+  assert.notEqual(s.pulls[0]!.reviews.at(-1)!.commit_id, s.sha('line/1'));
+  testPull(s);
   assert.equal((await lookAtPulls(appOf(s), () => undefined))!.issue, 1);
   assert.equal(state(s), 'merged');
 });
@@ -288,9 +311,9 @@ test('S-RUN-101-3 no job that runs product code holds a key', () => {
   assert.ok(steps.every((m) => m[1] === m[2]));
 });
 
-test('S-RUN-101-4 one start at a time, and every action is pinned to a commit', () => {
+test('S-RUN-101-4 one run at a time for each issue, and every action is pinned to a commit', () => {
   const product = lineWorkflow('a'.repeat(40), ['Dev · check']);
-  assert.match(product, /concurrency:\n {2}group: line-\$\{\{ github\.event_name == 'schedule' && 'start'/);
+  assert.match(product, /concurrency:\n {2}group: line-\$\{\{ github\.event_name == 'schedule' && 'start-' \|\| github\.event_name == 'workflow_dispatch' && format\('\{0\}-\{1\}', inputs\.do, inputs\.ticket\)/);
   assert.match(product, /cancel-in-progress: false/);
   assert.match(product, /workflows: \['Dev · check'\]/);
   assert.throws(() => lineWorkflow('a'.repeat(40), ["x']\njobs:"]), /not a name/);

@@ -72,7 +72,7 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
       }
       return { sha: run(['write-tree'], undefined, env).trim() };
     }
-    if (method === 'GET' && where.startsWith('/git/commits/')) return { tree: { sha: sha(`${p[2]}^{tree}`) } };
+    if (method === 'GET' && where.startsWith('/git/commits/')) return { tree: { sha: sha(`${p[2]}^{tree}`) }, message: git('log', '-1', '--format=%B', p[2]!), parents: git('log', '-1', '--format=%P', p[2]!).split(' ').map((x) => ({ sha: x })) };
     if (where === '/git/commits') return { sha: git('commit-tree', body.tree, ...body.parents.flatMap((x: string) => ['-p', x]), '-m', body.message) };
     if (method === 'PATCH' && where.startsWith('/git/refs/heads/')) {
       const ref = p.slice(1).join('/');
@@ -90,7 +90,7 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
       return show(pulls.at(-1)!);
     }
     const pull = pulls.find((x) => p[0] === 'pulls' && x.number === Number(p[1]));
-    if (pull && p[2] === 'files') return filesOf('main', sha(pull.ref));
+    if (pull && p[2] === 'files') return filesOf(git('merge-base', 'main', pull.ref), sha(pull.ref)); // like GitHub: only what the branch changed
     if (pull && p[2] === 'reviews') return pull.reviews;
     if (pull && p[2] === 'merge') {
       if (body.sha !== sha(pull.ref)) throw new HttpError(409, 'the head moved');
@@ -103,7 +103,7 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
     }
     if (pull && p[2] === 'update-branch') {
       const tree = git('merge-tree', '--write-tree', sha(pull.ref), 'main');
-      return void git('update-ref', `refs/heads/${pull.ref}`, git('commit-tree', tree, '-p', sha(pull.ref), '-p', 'main', '-m', 'merge'));
+      return void git('update-ref', `refs/heads/${pull.ref}`, git('commit-tree', tree, '-p', sha(pull.ref), '-p', 'main', '-m', `Merge branch 'main' into ${pull.ref}`));
     }
     if (pull) return show(pull);
     if (p[0] === 'compare') return { behind_by: Number(git('rev-list', '--count', `${p[1]!.split('...')[1]}..main`)) };
