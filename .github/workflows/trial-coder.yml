@@ -5,7 +5,7 @@ on:
     inputs:
       coder:
         type: choice
-        options: [antigravity, script]
+        options: [antigravity, script, by-hand]
         required: true
       model:
         description: Model name in the Gemini API
@@ -25,7 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node trials/coder/run.ts "$CODER" "$MODEL" result
+      - run: |
+          if [ "$CODER" = by-hand ]; then node trials/by-hand/run.ts result; else node trials/coder/run.ts "$CODER" "$MODEL" result; fi
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CODER: ${{ inputs.coder }}
@@ -49,6 +50,17 @@ jobs:
         with:
           name: result
           path: result
-      - run: |
+      - if: inputs.coder != 'by-hand'
+        run: |
           set -o pipefail
           node trials/coder/check.ts result | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: inputs.coder == 'by-hand'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: inputs.coder == 'by-hand'
+        run: |
+          python -m pip install -q ruff==0.16.8 mypy==2.3.1 PyYAML==6.0.3 types-PyYAML
+          git clone -q "https://github.com/$(jq -r .repository trials/by-hand/plan.json)" product
+          git -C product checkout -q "$(jq -r .commit trials/by-hand/plan.json)"
+          python trials/by-hand/check.py result product

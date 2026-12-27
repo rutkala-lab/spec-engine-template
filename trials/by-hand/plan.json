@@ -1,0 +1,40 @@
+{
+  "repository": "zohelo/zohelo-data",
+  "commit": "22839697ad7e4e77f31ad5efe7e0d8960b971958",
+  "issue": "SRC-001.md",
+  "proof": "ops.proof.register.rhythm",
+  "change": [
+    "ingestion/common/register.py",
+    "docs/source-registration.md"
+  ],
+  "create": [
+    "ingestion/common/rhythm.py"
+  ],
+  "read": [
+    "ops/source_status.py",
+    "ops/proof/register/rhythm.py"
+  ],
+  "cases": [
+    {
+      "name": "level 1, whole files",
+      "model": "gemini-3.5-flash-lite",
+      "thinking": "low",
+      "way": "whole",
+      "times": 4
+    },
+    {
+      "name": "level 1, edits",
+      "model": "gemini-3.5-flash-lite",
+      "thinking": "low",
+      "way": "edits",
+      "times": 6
+    },
+    {
+      "name": "try 3, edits",
+      "model": "gemini-3.8-flash",
+      "thinking": "low",
+      "way": "edits",
+      "times": 2
+    }
+  ]
+}
