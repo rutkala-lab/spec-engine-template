@@ -100,7 +100,7 @@ async function through(a: App, repo: string, branch: string, head: string, title
 /** Something else was merged meanwhile, so the tests saw another product, unless it only brought texts that wait for other issues. */
 function onlyWaiting(repo: string, base: string, main: string): boolean {
   fetchAll(repo);
-  return git(repo, 'diff', '--name-only', '--no-renames', '-z', base, main).split('\0').filter(Boolean).every((f) => /^\.assembly\/(proof|agreed)\//.test(f));
+  return git(repo, 'diff', '--name-only', '--no-renames', '-z', base, main).split('\0').filter(Boolean).every((f) => /^\.assembly\/(proof|agreed|solved)\//.test(f));
 }
 
 /** Did the merge arrive on the live product? */

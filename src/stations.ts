@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { changesOf, failureText, productCommand, QUICK, runTests, type TestName, type TestResult } from './check.js';
 import { codeWithAgent } from './coder-agent.js';
 import { code, coderFiles, type Files, type Tried, type Work } from './coder.js';
@@ -36,6 +36,8 @@ export interface Start {
   answer?: [string, string][];
   /** the answer was made by tools/divide.py: its text is the old one and only its form is made */
   divided?: true;
+  /** the answer is Claude's own from `.assembly/solved/`: its imports stand where they stand for a reason */
+  solved?: true;
   /** an answer without a model was tried in this round: a division by script, or the files of level 3 */
   given3?: true;
   /** lists the architect has finished; they move from their waiting place into the product, as the checks do */
@@ -117,7 +119,7 @@ export function keepBest(last: Start['last'], reason: string, files: [string, st
 
 function failed(s: Start, reason: string, files: [string, string][]): Start {
   const { counters, state } = countFailure(s.counters);
-  const { answer: _, files: __, divided: ___, ...rest } = s;
+  const { answer: _, files: __, divided: ___, solved: ____, ...rest } = s;
   const last = keepBest(s.last, reason, files);
   return { ...rest, counters, last, failures: [...s.failures, { level: s.counters.level, failed: reason, files }], result: state === 'working' ? 'reviewed' : 'for-architect', why: state === 'working' ? [] : ['every try of the first two levels is used'] };
 }
@@ -148,7 +150,7 @@ export function withoutModel(folder: string, s: Start): Start | undefined {
   const place = ticket.task ? join(folder, solvedOf(ticket.task)) : '';
   if (place && existsSync(place)) {
     const answer = coderFiles(ticket, givenOf(folder, ticket)).filter((f) => existsSync(join(place, f))).map((f): [string, string] => [f, readFileSync(join(place, f), 'utf8')]);
-    if (answer.length) return { ...s, answer, given3: true };
+    if (answer.length) return { ...s, answer, solved: true, given3: true, ...(ticket.divide.length ? { divided: true as const } : {}) };
   }
   const parts = divideByScript(folder, ticket);
   return parts ? { ...s, answer: [...parts], divided: true, given3: true } : undefined;
@@ -160,6 +162,23 @@ export function fullFunctions(w: Work): string[] {
   if (!texts.length) return [];
   const done = spawnSync('python3', ['-I', tool('limits.py')], { input: JSON.stringify(Object.fromEntries(texts)), encoding: 'utf8', maxBuffer: 1 << 24 });
   return done.status === 0 ? (JSON.parse(done.stdout) as string[]).slice(0, 12) : [];
+}
+
+/**
+ * The columns of the lists that the issue and its checks name, by folder or by file. A check often builds such a list
+ * itself, and a coder who does not see the columns makes them up (KPI-005, 27 Dec 2026). The architect's waiting lists
+ * and the samples of the checks are left out.
+ */
+export function listsNamed(folder: string, texts: string[]): string[] {
+  const words = new Set(texts.join('\n').match(/[\w-]{3,}/g));
+  const all = git(folder, 'ls-files', '-z', '--', '*.csv').split('\0').filter((f) => f && !/^\.assembly\/|\/(samples|proof)\//.test(f));
+  const parts = new Set(all.filter((f) => basename(f).startsWith('_')).map(dirname)); // a list kept in parts, one file for each source
+  const first = new Map<string, string>(); // one file stands for its folder
+  for (const path of all) {
+    const name = parts.has(dirname(path)) ? basename(dirname(path)) : basename(path, '.csv');
+    if (words.has(name) && !first.has(name)) first.set(name, path);
+  }
+  return [...first.values()].slice(0, 8).map((path) => `--- ${path}\n${readFileSync(join(folder, path), 'utf8').split('\n').slice(0, 2).map((l) => l.slice(0, 600)).join('\n')}`);
 }
 
 /** One try of the coder. Holds the model key and runs nothing. */
@@ -174,6 +193,7 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   let tried: Tried;
   const w = work(p, s, ticket, given);
   w.full = fullFunctions(w);
+  w.lists = listsNamed(folder, [s.body, ...[...w.files].filter(([f]) => isProof(f)).map(([, text]) => text)]);
   try {
     tried = s.counters.level === 1 ? await code(w, s.counters.tries, net, s.issue) : await codeWithAgent(w, net);
   } catch (e) {
@@ -205,7 +225,7 @@ export function applyStep(folder: string, s: Start): Start {
   write(folder, s.answer.map(([p, text]): [string, string] => [p, p.endsWith('.sql') ? text.replace(/[ \t]+$/gm, '') : text]));
   const python = s.answer.map(([p]) => p).filter((p) => p.endsWith('.py'));
   if (python.length) {
-    const tidy = spawnSync('python3', [tool('tidy.py'), ...(s.divided ? ['--moved'] : []), ...python], { cwd: folder, encoding: 'utf8' });
+    const tidy = spawnSync('python3', [tool('tidy.py'), ...(s.divided || s.solved ? ['--moved'] : []), ...python], { cwd: folder, encoding: 'utf8' });
     if (tidy.status !== 0) throw new Error(`the form could not be made: ${tidy.stderr}`);
   }
   const named = [...ticket.change, ...ticket.create];

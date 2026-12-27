@@ -12,7 +12,7 @@ import { git as gitIn } from '../src/product.js';
 import { land, named, units, type World } from '../src/round/land.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from '../src/round/round.js';
 import { readCounters, stateOf } from '../src/state.js';
-import { distance, keepBest, pullTests } from '../src/stations.js';
+import { listsNamed, distance, keepBest, pullTests } from '../src/stations.js';
 import { renderTicket, type Ticket } from '../src/ticket/format.js';
 import { fakeServer } from './fake-server.js';
 import { config } from './helpers.js';
@@ -324,4 +324,16 @@ test('S-COD-005 what Claude wrote at level 3 is tested and lands like any answer
   s.issues[1]!.labels = ['for-architect'];
   const done = await round(s, [1, 2], modelOf({ a: ['new'] }));
   assert.deepEqual([done.written.sort(), done.left], [[1, 2], []]);
+
+  // A shared test program is changed by the architect only, and these files are the architect's.
+  const own = fakeServer({ ...files({ testPaths: ['src/b.mjs'] }), '.assembly/solved/N-002/src/b.mjs': `export const word = 'new';\n` }, list);
+  own.issues[1]!.labels = ['for-architect'];
+  assert.deepEqual((await round(own, [2], modelOf({}))).written, [2]);
+  const models = fakeServer(files({ testPaths: ['src/b.mjs'] }), list);
+  assert.deepEqual((await round(models, [2], modelOf({ b: ['new'] }))).written, []);
+});
+
+test('the coder sees the columns of the lists that a check names', () => {
+  const s = fakeServer({ ...files(), 'lists/kpi/_shared.csv': 'kpi_key,name_en\n', 'lists/kpi/nbp.csv': 'kpi_key,name_en\nrate,Rate\n', 'seeds/age.csv': 'age_key,sort\n_T,1\n', 'seeds/sex.csv': 'sex_key\n' }, []);
+  assert.deepEqual(listsNamed(checkout(s), ['lists({"kpi": []}) for nbp, and age.csv']), ['--- lists/kpi/_shared.csv\nkpi_key,name_en\n', '--- seeds/age.csv\nage_key,sort\n_T,1']);
 });

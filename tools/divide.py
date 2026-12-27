@@ -198,7 +198,7 @@ def taken(root: Path, old: str, names: set[str]) -> tuple[set[str], set[str]]:
                 # getattr, setattr, mock.patch.object: the names stand as texts, perhaps in a list elsewhere in the file.
                 texts = {c.value for c in ast.walk(tree) if isinstance(c, ast.Constant) and isinstance(c.value, str)} & names
                 asked |= texts
-                if ast.unparse(n.func).endswith(("setattr", "object")):
+                if ast.unparse(n.func).endswith(("setattr", "object")) and "/proof/" not in f"/{near}":
                     changed |= texts
     return asked, changed
 

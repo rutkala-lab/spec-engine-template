@@ -93,6 +93,9 @@ test('a division that would change what the program does is refused with the rea
   assert.match(refused({ '.assembly/agreed/app/reading.py': plan('gone') }), /has no gone/);
   assert.match(refused({ '.assembly/agreed/app/reading.py': plan('LIMIT'), 'app/other.py': 'from app import old\n\nold.LIMIT = 5\n' }), /another program gives LIMIT a new value/);
   assert.doesNotMatch(refused({ '.assembly/agreed/app/reading.py': plan('LIMIT, ROOT'), 'ops/proof/app/other.py': 'from app import old\n\nold.LIMIT = 5\n' }), /another program/, 'a check may put a stand-in there');
+  const patched = 'from unittest import mock\nfrom app import old\n\nmock.patch.object(old, "LIMIT", 5)\n';
+  assert.match(refused({ '.assembly/agreed/app/reading.py': plan('LIMIT, ROOT'), 'app/other.py': patched }), /another program gives LIMIT/);
+  assert.doesNotMatch(refused({ '.assembly/agreed/app/reading.py': plan('LIMIT, ROOT'), 'ops/proof/app/other.py': patched }), /another program/, 'written with mock.patch it is the same');
 });
 
 test('a path that a new file states for itself is not moved, and without agreed names no script divides', () => {
