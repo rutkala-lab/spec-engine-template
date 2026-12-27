@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { loadConfig, type Config } from './config.js';
 import { loadDesign, type Design } from './design.js';
 import type { Files } from './coder.js';
+import { agreedOf } from './plan.js';
 import { isProof } from './review/proof.js';
 import type { RepoFacts } from './review/formal.js';
 import { requirementIds } from './review/tree.js';
@@ -28,6 +29,7 @@ export function openProduct(folder: string): Product {
     folder, config, design: loadDesign(read(designPath(config))), context: read('.assembly/context.md'),
     facts: {
       fileExists: (p) => existsSync(join(folder, p)),
+      agreed: (p) => existsSync(join(folder, agreedOf(p))),
       specIds: new Set([spec, ...baseline].flatMap((f) => requirementIds(read(f)))),
       isMerged: () => true, // the scheduler starts only what waits for nothing
       hasSample: (source) => existsSync(join(folder, '.assembly/samples', source)),
@@ -37,10 +39,16 @@ export function openProduct(folder: string): Product {
 
 export const sizeIn = (folder: string) => (path: string): number => (existsSync(join(folder, path)) ? statSync(join(folder, path)).size : 0);
 
-/** What a coder sees of the product: the ticket's files that exist, and its scenario checks, which wait in their own place. */
+/**
+ * What a coder sees of the product: the ticket's files that exist, its scenario checks, which wait in their own place,
+ * and the agreed names of the files it makes and of those another issue makes.
+ */
 export function filesFor(p: Product, ticket: Ticket, waiting: (path: string) => string): Files {
   const files: Files = new Map();
   for (const path of [...ticket.change, ...ticket.read]) if (existsSync(join(p.folder, path))) files.set(path, readFileSync(join(p.folder, path), 'utf8'));
+  for (const path of [...ticket.create, ...ticket.read].filter((f) => !files.has(f)).map(agreedOf)) {
+    if (existsSync(join(p.folder, path))) files.set(path, readFileSync(join(p.folder, path), 'utf8'));
+  }
   for (const path of [...ticket.create, ...ticket.change].filter(isProof)) {
     const from = join(p.folder, waiting(path));
     if (existsSync(from)) files.set(path, readFileSync(from, 'utf8'));

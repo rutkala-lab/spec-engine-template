@@ -8,6 +8,7 @@ import { loadConfig } from './config.js';
 import { switchesFrom } from './control/pause.js';
 import { patientFetch, restCall, restGitHub } from './github.js';
 import { doneTickets, importBacklog, taskOf, type BacklogTicket } from './import.js';
+import { reviewWaiting } from './waiting.js';
 import { agreedOf, planOf, renderPlan } from './plan.js';
 import { intake } from './intake.js';
 import { checkLive, deploys, deployState, pageFaults } from './live/check.js';
@@ -111,6 +112,13 @@ async function withoutKey(command: string, arg = ''): Promise<boolean> {
     const done = install ? productCommand(PRODUCT, install) : { ok: true, log: 'nothing to install' };
     console.log(done.log.split('\n').slice(-5).join('\n'));
     if (!done.ok) throw new Error('the product does not install');
+  } else if (command === 'tests') {
+    // `tests <backlog.json>[:ID,ID]`, started in the product: may the waiting tests decide on the work of the coder?
+    const [path, ids] = arg.split(':');
+    const { tickets } = JSON.parse(readFileSync(path!, 'utf8')) as { tickets: BacklogTicket[] };
+    const judged = reviewWaiting('.', tickets.filter((t) => !ids || ids.split(',').includes(t.ticket_id)));
+    for (const [id, faults] of judged) console.log(faults.length ? faults.map((f) => `${id}: ${f}`).join('\n') : `${id}: ready`);
+    if ([...judged.values()].some((f) => f.length)) process.exitCode = 1;
   } else if (command === 'pr-test') {
     pullTest(arg);
   } else if (command === 'pr-ticket') {
