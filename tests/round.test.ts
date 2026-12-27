@@ -12,7 +12,7 @@ import { git as gitIn } from '../src/product.js';
 import { land, units, type World } from '../src/round/land.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from '../src/round/round.js';
 import { readCounters, stateOf } from '../src/state.js';
-import { pullTests } from '../src/stations.js';
+import { distance, keepBest, pullTests } from '../src/stations.js';
 import { renderTicket, type Ticket } from '../src/ticket/format.js';
 import { fakeServer } from './fake-server.js';
 import { config } from './helpers.js';
@@ -184,6 +184,18 @@ test('S-PLN-004 a used up limit stops the coder, and the answers it has are not 
   assert.equal(two.quota, false);
   assert.ok(two.batch.starts.every((x) => x.answer));
   assert.deepEqual(two.batch.starts.map((x) => x.counters.requests), [1, 1, 1, 1]);
+});
+
+test('a repair that breaks more than it mends is not the one that is repaired next', () => {
+  assert.equal(distance('[scenarios]\nx.py\nFAILED S-1 a\nFAILED S-2 b'), 2);
+  assert.equal(distance('[rules]\na.py, line 3: C901: too complex\n\n[scenarios]\nx.py\nFAILED S-1 a'), 1.5);
+  assert.ok(distance('[scenarios]\nx.py did not run to its end:\n') > 40);
+  const near = { files: [['a', 'near']] as [string, string][], failed: '[scenarios]\nFAILED S-1 a' };
+  const worse = keepBest(near, '[scenarios]\nFAILED S-1 a\nFAILED S-2 b', [['a', 'far']]);
+  assert.deepEqual(worse.files, near.files);
+  assert.match(worse.failed, /^\[scenarios\]\nFAILED S-1 a\n\nThe answer after it was worse/);
+  assert.equal(keepBest(worse, 'cut off', []).failed, '[scenarios]\nFAILED S-1 a\n\nThe answer after it could not be used: cut off');
+  assert.deepEqual(keepBest(worse, '[scenarios]\nFAILED S-2 b', [['a', 'same']]).files, [['a', 'same']]);
 });
 
 test('the agent starts only when the quick models have nothing more to do, or at the last try', async () => {

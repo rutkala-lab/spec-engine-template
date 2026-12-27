@@ -95,11 +95,28 @@ export async function reworkStep(folder: string, s: Start, net: Net): Promise<St
   }
 }
 
+const AFTER = '\n\nThe answer after it ';
+
+/** How far a try is from done, from the text of its faults: a failed case counts one, a fault of a rule a half. */
+export function distance(failed: string): number {
+  const count = (what: RegExp) => [...failed.matchAll(what)].length;
+  const broken = /did not run to its end|syntax-error|^\[files\]/m.test(failed) ? 50 : 0;
+  return broken + count(/^FAILED /gm) + (count(/^\S+, line \d+: |^ +--> |error TS\d+/gm) || (failed.includes('[rules]') ? 1 : 0)) / 2;
+}
+
+/** The best try so far is the one that is repaired. A repair that made more wrong than right is thrown away, and the next one hears of it. */
+export function keepBest(last: Start['last'], reason: string, files: [string, string][]): NonNullable<Start['last']> {
+  if (!last?.files.length) return { files, failed: reason };
+  const own = last.failed.split(AFTER)[0]!;
+  if (!files.length) return { files: last.files, failed: `${own}${AFTER}could not be used: ${reason}` };
+  if (distance(reason) <= distance(own)) return { files, failed: reason };
+  return { files: last.files, failed: `${own}${AFTER}was worse and is thrown away. Do not repeat it. It failed with:\n${reason.slice(0, 1500)}` };
+}
+
 function failed(s: Start, reason: string, files: [string, string][]): Start {
   const { counters, state } = countFailure(s.counters);
   const { answer: _, files: __, divided: ___, ...rest } = s;
-  // An answer that could not be read leaves no files to repair: the next try starts from the same files and hears why.
-  const last = { files: files.length ? files : (s.last?.files ?? []), failed: files.length || !s.last?.files.length ? reason : `${s.last.failed}\n\nThe answer after it could not be used: ${reason}` };
+  const last = keepBest(s.last, reason, files);
   return { ...rest, counters, last, failures: [...s.failures, { level: s.counters.level, failed: reason, files }], result: state === 'working' ? 'reviewed' : 'for-architect', why: state === 'working' ? [] : ['every try of the first two levels is used'] };
 }
 
