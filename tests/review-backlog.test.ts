@@ -138,7 +138,8 @@ test('several specification files give one tree', () => {
 test('core before modules inside a release, and it never waits for a module', () => {
   assert.deepEqual(faults(whole(api('B'), ticket('A'))), ['A: B-05 core stands after module ticket B of the same release']);
   assert.deepEqual(faults(whole(api('B'), ticket('A', { release: 2 }))), []);
-  assert.deepEqual(faults(whole(api('B'), ticket('A', { release: 2, depends_on: ['B'] }))), ['A: B-05 core waits for module ticket B']);
+  assert.deepEqual(faults(whole(api('B'), ticket('A', { release: 2, depends_on: ['B'] }))), [], 'an earlier release is there already');
+  assert.deepEqual(faults(whole(api('B'), ticket('A', { depends_on: ['B'] }))), ['A: B-05 core stands after module ticket B of the same release', 'A: B-05 core waits for module ticket B']);
   assert.deepEqual(faults(whole(ticket('A', { release: 2 }), api('B'))), ['B: B-04 release 1 stands after release 2']);
 });
 

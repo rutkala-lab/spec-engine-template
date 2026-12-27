@@ -96,7 +96,7 @@ export function orderFaults(tickets: BacklogTicket[], tree: Tree): { ticket: str
       if (module) add.push(fault('B-05', `core stands after module ticket ${module.ticket_id} of the same release`));
       for (const d of t.depends_on) {
         const other = tickets.find((x) => x.ticket_id === d);
-        if (other && !isCore(other)) add.push(fault('B-05', `core waits for module ticket ${d}`));
+        if (other && !isCore(other) && other.release >= t.release) add.push(fault('B-05', `core waits for module ticket ${d}`));
       }
     }
     return add.map((text) => ({ ticket: t.ticket_id, fault: text }));
