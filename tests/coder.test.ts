@@ -119,6 +119,9 @@ test('S-COD-002-6 the third try is a fresh start with the stronger model, or the
   const none = fakeNet((_, body) => (body!['model'] === MODELS.stronger ? { status: 429, body: '' } : reply(answered(right))));
   assert.ok((await code(work, 2, none.net)).files);
   assert.equal(none.calls[1]!.body!['model'], MODELS.first);
+  const slow = fakeNet((_, body) => { if (body!['model'] === MODELS.stronger) throw new Error('aborted due to timeout'); return reply(answered(right)); });
+  assert.ok((await code(work, 2, slow.net)).files);
+  await assert.rejects(ask(q, fakeNet(() => { throw new Error('aborted'); }).net), (e: Error) => e instanceof ModelError && /no answer: aborted/.test(e.message));
 });
 
 test('S-COD-002-7 a repair gets the last answer and only what failed', async () => {

@@ -31,6 +31,8 @@ export async function request(n: Net, path: string, body?: unknown): Promise<Res
       headers: { 'content-type': 'application/json', 'x-goog-api-key': n.key, 'api-revision': REVISION },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(280_000),
+    }).catch((e: unknown) => {
+      throw new ModelError(`no answer: ${(e as Error).message}`); // too slow, or the line was cut
     });
     if (res.ok) return res;
     const why = `HTTP ${res.status}: ${(await res.text()).slice(0, 600)}`;
