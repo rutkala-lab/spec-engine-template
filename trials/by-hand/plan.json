@@ -1,6 +1,6 @@
 {
   "repository": "zohelo/zohelo-data",
-  "commit": "f33c87d07511353a71ada21fc1f371308b6a8625",
+  "commit": "c7fb7120ebc900c77022f69dff55b95e663b979f",
   "issue": "SRC-001.md",
   "proof": "ops.proof.register.rhythm",
   "change": [
@@ -16,66 +16,30 @@
   ],
   "cases": [
     {
-      "name": "try 1",
+      "name": "fresh try",
       "model": "gemini-3.5-flash-lite",
       "thinking": "low",
       "way": "lines",
       "excerpt": true,
-      "times": 6
+      "times": 10
     },
     {
-      "name": "try 2 after 01",
+      "name": "repair of a small fault",
       "model": "gemini-3.5-flash-lite",
       "thinking": "low",
       "way": "lines",
       "excerpt": true,
-      "times": 3,
-      "start": "t2-01"
+      "times": 4,
+      "start": "t4-03"
     },
     {
-      "name": "try 2 after 05",
+      "name": "repair of an unfinished answer",
       "model": "gemini-3.5-flash-lite",
       "thinking": "low",
       "way": "lines",
       "excerpt": true,
-      "times": 3,
-      "start": "t2-05"
-    },
-    {
-      "name": "try 2 after 11",
-      "model": "gemini-3.5-flash-lite",
-      "thinking": "low",
-      "way": "lines",
-      "excerpt": true,
-      "times": 3,
-      "start": "t2-11"
-    },
-    {
-      "name": "try 3 after 01",
-      "model": "gemini-3.8-flash",
-      "thinking": "low",
-      "way": "lines",
-      "excerpt": true,
-      "times": 1,
-      "start": "t2-01"
-    },
-    {
-      "name": "try 3 after 05",
-      "model": "gemini-3.8-flash",
-      "thinking": "low",
-      "way": "lines",
-      "excerpt": true,
-      "times": 1,
-      "start": "t2-05"
-    },
-    {
-      "name": "try 3 after 11",
-      "model": "gemini-3.8-flash",
-      "thinking": "low",
-      "way": "lines",
-      "excerpt": true,
-      "times": 1,
-      "start": "t2-11"
+      "times": 4,
+      "start": "t4-04"
     }
   ]
 }

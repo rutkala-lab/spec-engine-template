@@ -1,0 +1,3 @@
+[types]
+ingestion/common/rhythm.py, line 53: error: Argument 1 to "int" has incompatible type "Any | None"; expected "str | Buffer | SupportsInt | SupportsIndex | SupportsTrunc"  [arg-type]
+    silence = int(entry.get("longest_silence_days"))
