@@ -24,9 +24,9 @@ function show([path, body]: [string, string], c: Case): string {
   const lines = body.split('\n');
   const names = [...plan.change, ...plan.create].filter((p) => p !== path);
   const near = lines.map((l) => names.some((n) => l.includes(n)));
-  const cut = c.excerpt === true && path.endsWith('.md') && body.length > 8000;
+  const cut = c.excerpt === true && path.endsWith('.md') && body.length > LONG;
   const kept = lines.map((l, i) => !cut || i < 8 || l.startsWith('#') || near.slice(Math.max(0, i - 2), i + 3).some(Boolean));
-  const numbered = (c.way === 'lines' || c.way === 'slots') && (plan.change.includes(path) || (c.start !== undefined && plan.create.includes(path)));
+  const numbered = (c.way === 'slots' ? body.length > LONG && plan.change.includes(path) : c.way === 'lines') && (plan.change.includes(path) || (c.start !== undefined && plan.create.includes(path)));
   const out = lines.flatMap((l, i) => (kept[i] ? [numbered ? `${i + 1}| ${l}` : l] : kept[i - 1] ? ['[lines left out]'] : []));
   return `--- ${path}\n${out.join('\n')}`;
 }
@@ -40,18 +40,18 @@ const schemas = {
 };
 const piece = { type: 'object', properties: { first: { type: 'integer' }, last: { type: 'integer' }, replace: text }, required: ['first', 'last', 'replace'] };
 /** One place in the answer for every file of the issue: none can be forgotten, none can be added. */
-const slots = (created: string[], first: boolean) => ({
+const LONG = 8000;
+const slots = (long: string[]) => ({
   type: 'object',
   properties: {
-    ...Object.fromEntries([...plan.change, ...created].map((p) => [p, { type: 'array', items: piece, ...(first ? { minItems: 1 } : {}) }])),
-    ...Object.fromEntries(plan.create.filter((p) => !created.includes(p)).map((p) => [p, text])),
+    ...Object.fromEntries([...plan.change, ...plan.create].map((p) => [p, long.includes(p) ? { type: 'array', items: piece, minItems: 1 } : text])),
     cannotDo: text,
   },
   required: [...plan.change, ...plan.create, 'cannotDo'],
 });
 const ways = {
   whole: `Return the whole content of every file you change or create in \`files\`. Allowed paths: ${[...plan.change, ...plan.create].join(', ')}.`,
-  slots: `The answer has one place for every file of the issue, named by its path. Fill every one: a file that does not exist yet as its whole text, a file that exists as a list of edits. The number before \`|\` is the number of the line and is not part of the file. An edit replaces the lines \`first\` to \`last\` by \`replace\`. To insert without replacing, give \`last\` one less than \`first\`; the text then stands before line \`first\`. All numbers are those of the file as shown. Edits of one file may not overlap.`,
+  slots: `The answer has one place for every file of the issue, named by its path. Fill every one with the whole text of the file as it shall be. Only a file shown with numbered lines is answered by a list of edits: the number before \`|\` is not part of the file, an edit replaces the lines \`first\` to \`last\` by \`replace\`, and all numbers are those shown.`,
   lines: `Return new files whole in \`files\`; allowed paths: ${plan.create.join(', ')}. Change an existing file only by \`edits\`; allowed paths: ${plan.change.join(', ')}, and a new file once it exists. The number before \`|\` is the number of the line and is not part of the file. An edit replaces the lines \`first\` to \`last\` by \`replace\`. To insert without replacing, give \`last\` one less than \`first\`; the text then stands before line \`first\`. All numbers are those of the file as shown.`,
   edits: `Return new files whole in \`files\`; allowed paths: ${plan.create.join(', ')}. Change an existing file only by \`edits\`; allowed paths: ${plan.change.join(', ')}. \`find\` is text copied exactly from the file, long enough to occur there once, and \`replace\` is what stands there afterwards.`,
 };
@@ -63,7 +63,7 @@ async function attempt(c: Case, input: string, name: string, out: string): Promi
     const ask = () => fetch(`${BASE}/interactions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env['GEMINI_API_KEY'] ?? '', 'Api-Revision': '2026-05-20' },
-      body: JSON.stringify({ model: c.model, input, generation_config: { thinking_level: c.thinking }, response_format: { type: 'text', mime_type: 'application/json', schema: c.way === 'slots' ? slots(plan.create.filter((p) => c.start !== undefined && existsSync(join(HERE, 'tries', c.start, 'files', p))), c.start === undefined) : schemas[c.way] } }),
+      body: JSON.stringify({ model: c.model, input, generation_config: { thinking_level: c.thinking }, response_format: { type: 'text', mime_type: 'application/json', schema: c.way === 'slots' ? slots(long) : schemas[c.way] } }),
       signal: AbortSignal.timeout(280_000),
     });
     let res = await ask();
@@ -93,6 +93,7 @@ async function attempt(c: Case, input: string, name: string, out: string): Promi
 const out = process.argv[2] ?? 'result';
 mkdirSync(out, { recursive: true });
 const files = await Promise.all([...plan.change, ...plan.read].map(source));
+const long = files.filter(([p, body]) => plan.change.includes(p) && body.length > LONG).map(([p]) => p);
 const waiting: Promise<void>[] = [];
 let n = 0;
 for (const c of plan.cases) {
@@ -100,7 +101,7 @@ for (const c of plan.cases) {
   const last = (path: string) => join('tries', c.start ?? '', 'files', path);
   const given = files.map(([p, body]): [string, string] => [p, c.start && existsSync(join(HERE, last(p))) ? here(last(p)) : body]);
   if (c.start) given.splice(plan.change.length, 0, ...plan.create.filter((p) => existsSync(join(HERE, last(p)))).map((p): [string, string] => [p, here(last(p))]));
-  const again = c.start ? `\n\n# What to correct\nThe files above hold your last try. It failed these tests:\n\n${here(join('tries', c.start, 'failure.txt'))}\nCorrect it. Return only what has to change.` : '';
+  const again = c.start ? `\n\n# What to correct\nThe files above hold your last try. It failed these tests:\n\n${here(join('tries', c.start, 'failure.txt'))}\nCorrect it.` : '';
   const input = `${here('context.md')}\n\n# Issue\n\n${here(plan.issue)}\n\n# Files\n${given.map((f) => show(f, c)).join('\n')}\n\n${ways[c.way]} If the issue cannot be done, return no files and say why in cannotDo; otherwise cannotDo is empty.${again}`;
   for (let i = 0; i < c.times; i++) {
     waiting.push(attempt(c, input, String(++n).padStart(2, '0'), out));
