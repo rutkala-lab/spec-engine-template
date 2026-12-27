@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { ConfigError, loadConfig } from './config.js';
+import { productCommand } from './check.js';
 import { DesignError, loadDesign } from './design.js';
 
 export interface Repository {
@@ -146,6 +147,13 @@ async function main([folder = '', name = '', version = '']: string[]): Promise<v
   const missing = missingParts({ private: !res.ok || ((await res.json()) as { private: boolean }).private, config: read('.assembly/config.json'), design: read('.assembly/design.json') });
   if (missing.length) {
     console.log(`refused:\n${missing.map((m) => `- ${m}`).join('\n')}`);
+    process.exitCode = 1;
+    return;
+  }
+  const { commands } = loadConfig(read('.assembly/config.json')!);
+  const installed = commands.install ? productCommand(folder, commands.install) : { ok: true, log: '' };
+  if (!installed.ok) {
+    console.log(`refused:\n- the product does not install the way the line does it (ready-built packages only):\n${installed.log}`);
     process.exitCode = 1;
     return;
   }
