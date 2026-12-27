@@ -26,6 +26,8 @@ export interface Work {
   last?: { files: Files; failed: string };
   /** files the architect has finished; the coder reads them and never writes them */
   given?: string[];
+  /** functions that may hardly grow any more (tools/limits.py) */
+  full?: string[];
 }
 
 /** What the coder writes. The scenario checks, the text of documents and finished lists are the architect's. */
@@ -59,6 +61,7 @@ export function question(work: Work, model: string, thinking: Question['thinking
     input: [
       prompt().trim(), work.context.trim(), `# Issue\n\n${renderTicket(work.ticket).trim()}`,
       `# Files\nYou write: ${mine.join(', ')}.${others.length ? ` Already written by the architect, not by you: ${others.join(', ')}.` : ''}${long.length ? ` Long, so change it with find and replace: ${long.join(', ')}.` : ''}\n\n${files.join('\n')}`,
+      ...(work.full?.length ? [`# Functions that are full\nA function may not grow past the limit. Put new steps into new functions, and add to these at most one line that calls them.\n${work.full.map((l) => `- ${l}`).join('\n')}`] : []),
     ].join('\n\n') + again,
   };
 }

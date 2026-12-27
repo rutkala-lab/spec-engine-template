@@ -136,6 +136,14 @@ export function divideByScript(folder: string, ticket: Ticket): Files | undefine
   return undefined;
 }
 
+/** The functions in the coder's own files that may hardly grow any more. Only a help: without it the try goes on. */
+export function fullFunctions(w: Work): string[] {
+  const texts = coderFiles(w.ticket, w.given).filter((f) => f.endsWith('.py')).flatMap((f) => { const text = w.last?.files.get(f) ?? w.files.get(f); return text ? [[f, text]] : []; });
+  if (!texts.length) return [];
+  const done = spawnSync('python3', ['-I', tool('limits.py')], { input: JSON.stringify(Object.fromEntries(texts)), encoding: 'utf8', maxBuffer: 1 << 24 });
+  return done.status === 0 ? (JSON.parse(done.stdout) as string[]).slice(0, 12) : [];
+}
+
 /** One try of the coder. Holds the model key and runs nothing. */
 export async function codeStep(folder: string, s: Start, net: Net): Promise<Start> {
   const p = openProduct(folder);
@@ -146,8 +154,10 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   const parts = s.failures.length || s.last ? undefined : divideByScript(folder, ticket);
   if (parts) return { ...s, answer: [...parts], divided: true };
   let tried: Tried;
+  const w = work(p, s, ticket, given);
+  w.full = fullFunctions(w);
   try {
-    tried = s.counters.level === 1 ? await code(work(p, s, ticket, given), s.counters.tries, net, s.issue) : await codeWithAgent(work(p, s, ticket, given), net);
+    tried = s.counters.level === 1 ? await code(w, s.counters.tries, net, s.issue) : await codeWithAgent(w, net);
   } catch (e) {
     if (e instanceof QuotaError) return { ...s, result: 'waiting-quota', why: [e.message] };
     if (e instanceof ModelError) throw new ModelError(`the model did not answer: ${e.message}`);
