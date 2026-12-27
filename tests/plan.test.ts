@@ -64,3 +64,8 @@ test('S-PLN-010: the workflow of a backlog holds every issue once and may start 
   assert.throws(() => buildWorkflow('a'.repeat(40), plan, { A: 11 }), /is no issue yet/);
   assert.deepEqual(missingTests([{ ...ticket('A', ['ops/proof/a.py']), target_files: ['ops/proof/a.py'] }], new Set(), () => false), ['A: ops/proof/a.py']);
 });
+
+test('S-PLN-011: a trial run of some issues counts the rest of the backlog as done', () => {
+  const plan = planOf([ticket('A', ['a']), ticket('B', ['b'], ['A']), ticket('C', ['c'], ['A'])], facts({ done: new Set(['A', 'C']) }));
+  assert.deepEqual(plan.rounds.map((r) => r.write), [['B']]);
+});
