@@ -2,8 +2,15 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-/** A scenario check written by the architect: a file in `proof` or in one of its subfolders. Stored samples are data, and one that still waits for its ticket is no check yet. */
-export const isProof = (path: string) => !path.startsWith('.assembly/') && /(^|\/)proof\/(?!samples\/)(?:[^/]+\/)?[^/]+\.(py|mjs)$/.test(path);
+/**
+ * A scenario check written by the architect: a file in a subfolder of `proof`. A Python file directly in `proof` is a tool
+ * of the checks, which a ticket may change like any program. Stored samples are data, and a waiting check is none yet.
+ */
+export const isProof = (path: string) => !path.startsWith('.assembly/') && /(^|\/)proof\/(?!samples\/)(?:[^/]+\/[^/]+\.(py|mjs)|[^/]+\.mjs)$/.test(path);
+
+/** Files no coder touches: rules and workflows are the architect's. A ticket may remove what else lies in `.github`. */
+export const isOurs = (path: string, gone = false) => /^\.(github|assembly|spec-engine)(\/|$)/i.test(path)
+  && !(gone && /^\.github\/(?!workflows|actions|codeowners)[^/]/i.test(path));
 
 /**
  * Must this check run after these files changed? It names what it proves, `PROVES = ["app/*.py"]`, where `*` also covers

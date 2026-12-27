@@ -1,5 +1,5 @@
 import { inside } from '../design.js';
-import { isProof, waitsFor } from '../review/proof.js';
+import { isOurs, isProof, waitsFor } from '../review/proof.js';
 import { isSpent, type FileChange } from '../merge/classify.js';
 import type { Ticket } from '../ticket/format.js';
 
@@ -17,7 +17,7 @@ export function fileFaults(ticket: Ticket, changes: FileChange[]): string[] {
     const paths = c.status === 'renamed' ? [{ path: c.oldPath!, gone: true }, { path: c.path, gone: false }] : [{ path: c.path, gone: c.status === 'deleted' }];
     for (const { path, gone } of paths) {
       touched.add(path);
-      if (/^\.(github|assembly|spec-engine)\//.test(path)) faults.push(`a coder may not touch ${path}`);
+      if (isOurs(path, gone)) faults.push(`a coder may not touch ${path}`);
       else if (isProof(path)) faults.push(`a scenario check is the architect's: ${path}`);
       else if (gone ? !ticket.remove.some((r) => inside(path, r)) : !named.includes(path)) faults.push(gone ? `the issue does not remove ${path}` : `the issue does not name ${path}`);
     }
