@@ -20,5 +20,8 @@ Counted on zohelo-data, 27 December 2026: three trials and round 1 of the full r
 | `test: the program ends with ImportError` | The same. | 5 tries, 3 issues |
 | `rule: the file is no valid Python` | An answer names the lines to change by their text and is plain text, no longer line numbers inside JSON (PR 62 and 67). | 9 tries, 6 issues |
 | `rule F821` | Forgotten imports of the product's own modules are added by a script (PR 68). | 5 tries, 4 issues |
+| `test: wrong result`, group "nothing arrives" | The code asked GitHub or the storage in a way the test does not answer (`urllib` instead of `requests`), and hid the refusal as an empty list. The product's page for coders names the one way for each. | OPER-005, 12 tries |
+| `test: wrong result`, group "dbt macros" | dbt reads a macro twice and gives it no files. The product's page for coders says what is empty when, and which modules exist. | OPER-030, 035, 036 and CLEAN-001, 48 tries |
+| `test: wrong result`, group "hard by nature" | A state that is kept over many runs, or a rule that has to say the same in Python and in SQL. Level 3 wrote them (OPER-006, CLEAN-001). In a new backlog such an issue starts at level 2. | 2 issues, 24 tries |
 
-Without an answer yet, in the order of the issues they hit: `test: wrong result` (27 issues; the largest group, it needs a reading of the issues and their examples), `test: the program ends with AttributeError` (6), `rule PLR0913` (5), `test: the program ends with TypeError` (4), `rule B007` (3).
+Without an answer yet, in the order of the issues they hit: `test: wrong result` (27 issues; six of them are answered above, the others are not read yet), `test: the program ends with AttributeError` (6), `rule PLR0913` (5), `test: the program ends with TypeError` (4), `rule B007` (3).

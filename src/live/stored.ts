@@ -7,7 +7,7 @@ export type Action = 'save' | 'check' | 'restore' | 'end';
 type Run = { status: string; conclusion: string | null; html_url: string };
 type Job = { id: number; conclusion: string | null };
 
-const MINUTES = 300; // a full build of the first product took two hours (27 Dec 2026)
+const MINUTES = 210; // a full build of the first product takes two and a half hours (27 Dec 2026); the undo has to fit into the same job of six
 
 /** Starts a workflow of the product on the main branch and waits for its end; what went wrong, or undefined. */
 export async function runWorkflow(a: App, workflow: string, inputs: Record<string, string>, wait: (ms: number) => Promise<void>): Promise<string | undefined> {
