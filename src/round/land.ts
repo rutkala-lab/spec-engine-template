@@ -105,7 +105,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   const size = config.group ?? 20;
   const stores = await storesData(a);
   const out: Landed = { live: [], back: [], waits: [] };
-  let limit = size;
+  let limit = size; // for what stores nothing; the stored tables are built rarely, so everything that needs them goes together
   /** issues that wait for another day, with the reason */
   const late = new Map<number, string>();
   // The tables are built at most once a day, so how far a red group was halved is kept as a mark in git.
@@ -136,7 +136,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     for (const unit of all) if (unit.some((w) => stores(ticket(w.issue)) || needs(w.issue).some((n) => heavy.has(n)))) for (const w of unit) heavy.add(w.issue);
     const light = all.filter((unit) => !unit.some((w) => heavy.has(w.issue)));
     for (const unit of light.length ? light : all) {
-      if (part.length && part.length + unit.length > (light.length ? limit : Math.min(limit, small()))) break;
+      if (part.length && part.length + unit.length > (light.length ? limit : small())) break;
       part.push(...unit);
       knots++;
     }

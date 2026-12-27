@@ -56,6 +56,8 @@ export interface Counters {
   level: Level;
   /** failed tries at this level; back to 0 at the next one */
   tries: number;
+  /** the quick models had their tries a second time */
+  second?: true;
   /** failed tries at all levels */
   fixTries: number;
   /** times the architect corrected the ticket after the coders failed */
