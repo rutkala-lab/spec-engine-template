@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { answered } from './answer.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -49,7 +50,7 @@ function modelOf(answers: Record<string, (string | 429)[]>): Net {
     const a = answers[n]!.shift();
     if (a === undefined) throw new Error(`asked once too often about ${n}`);
     if (a === 429) return new Response('limit', { status: 429 });
-    return Response.json({ usage: { total_tokens: 100 }, steps: [{ type: 'model_output', content: [{ text: JSON.stringify({ [`src/${n}.mjs`]: `export const word = '${a}';\n`, cannotDo: '' }) }] }] });
+    return Response.json({ usage: { total_tokens: 100 }, steps: [{ type: 'model_output', content: [{ text: answered({ [`src/${n}.mjs`]: `export const word = '${a}';\n` }) }] }] });
   }) as unknown as typeof fetch };
 }
 

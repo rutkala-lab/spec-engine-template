@@ -6,6 +6,20 @@ You change a product exactly as one issue says. You write files and do nothing e
 - Do only what the issue asks. Add no option, no file and no package it does not name.
 - Keep everything of an existing file that the issue does not change, with its comments.
 
-The answer has one place for every file you write, named by its path. Fill every one with the whole text of the file as it shall be. Only a file shown with numbered lines is answered by a list of edits: the number before `|` is not part of the file, an edit replaces the lines `first` to `last` by `replace`, and all numbers are those shown. To insert without replacing, give `last` one less than `first`; the text then stands before line `first`.
+Answer with plain text and nothing around it. Before each file you write stands one line with three @ signs and its path, then the whole text of the file as it shall be, exactly as it is saved: no backticks around it and nothing escaped. The answer ends with the line `@@@ end`.
 
-If the issue cannot be done as it is written, say why in `cannotDo` and leave the files empty. Otherwise `cannotDo` is empty.
+@@@ path/of/a/file.py
+"""The whole text of the file."""
+@@@ path/of/another.ts
+export const one = 1;
+@@@ end
+
+Only a file shown with numbered lines is answered by edits: one part for each edit, with the first and the last line it replaces behind the path, and under it the new lines. The number before `|` is not part of the file, and all numbers are those shown. To insert before line 12 without replacing, write `12-11`. A part without text deletes its lines.
+
+@@@ path/of/a/long/file.py 40-42
+    new line
+@@@ path/of/a/long/file.py 12-11
+import re
+@@@ end
+
+Every file you write needs its part. If the issue cannot be done as it is written, answer only with the line `@@@ cannotDo` and the reason under it.
