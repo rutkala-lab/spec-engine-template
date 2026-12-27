@@ -37,6 +37,13 @@ export interface Config {
     /** names of the workflows those checks belong to, and of one that runs by a dependable clock: the line looks again when one of them ends */
     workflows: string[];
   };
+  /** how the product marks its stored tables, checks them and brings them back, and how it builds them after a change */
+  stored?: {
+    /** a workflow of the product that does `<action>` (save, check, restore or end) for the copy `<name>` */
+    workflow: string;
+    inputs: Record<string, string>;
+    build: { workflow: string; inputs: Record<string, string> };
+  };
   live?: {
     /** a change goes live by a deploy only when it touches these; any other counts from the next normal run */
     paths: string[];
@@ -90,7 +97,7 @@ export function loadConfig(json: string): Config {
   if (kind !== 'web' && kind !== 'data') throw new ConfigError('kind must be "web" or "data"');
   for (const key of Object.keys(root)) {
     if (key === 'data' && kind === 'data') continue;
-    if (!['undoTried', 'atOnce', 'first', 'group', 'spec', 'pullRequest', 'live'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
+    if (!['undoTried', 'atOnce', 'first', 'group', 'spec', 'pullRequest', 'live', 'stored'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
   }
   const commands = object(root['commands'], 'commands');
   for (const [key, value] of Object.entries(commands)) {
@@ -123,6 +130,18 @@ export function loadConfig(json: string): Config {
       const { url, text } = object(page, 'live.pages');
       if (!/^https:\/\/\S+$/.test(String(url)) || typeof text !== 'string' || !text.trim()) throw new ConfigError('live.pages: every page needs an https address and a text it shows');
     }
+  }
+  if ('stored' in root) {
+    const s = object(root['stored'], 'stored');
+    known('stored', s, ['workflow', 'inputs', 'build']);
+    const b = object(s['build'], 'stored.build');
+    known('stored.build', b, ['workflow', 'inputs']);
+    for (const [name, x] of [['stored', s], ['stored.build', b]] as const) {
+      if (!/^[\w-]+\.ya?ml$/.test(String(x['workflow']))) throw new ConfigError(`${name}.workflow must name a workflow file`);
+      if (Object.values(object(x['inputs'], `${name}.inputs`)).some((v) => typeof v !== 'string')) throw new ConfigError(`${name}.inputs must hold texts`);
+    }
+    const said = Object.values(s['inputs'] as Record<string, string>).join(' ');
+    if (!said.includes('<action>') || !said.includes('<name>')) throw new ConfigError('stored.inputs must hold <action> and <name>');
   }
   if ('first' in root) strings(root['first'], 'first');
   if ('group' in root && !(Number.isInteger(root['group']) && Number(root['group']) >= 1 && Number(root['group']) <= 100)) throw new ConfigError('group must be a whole number from 1 to 100');

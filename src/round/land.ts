@@ -2,6 +2,7 @@ import { halt, logTail, productChecks, settings, type App, type Failed, type Pul
 import { countFailure } from '../fix.js';
 import type { Issue } from '../github.js';
 import { checkLive, deploys, deployState, pageFaults } from '../live/check.js';
+import { buildTables, storedStep, type Action } from '../live/stored.js';
 import { redChecks } from '../merge/gate.js';
 import { wholeGroup } from '../plan.js';
 import { git } from '../product.js';
@@ -93,6 +94,11 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   const stores = await storesData(a);
   const out: Landed = { live: [], back: [], waits: [] };
   let limit = size;
+  /** issues that wait for another day, with the reason */
+  const late = new Map<number, string>();
+  // The tables are built at most once a day, so how far a red group was halved is kept as a mark in git.
+  const halves = 'refs/line/stored-limit/';
+  const small = () => Math.min(...git(repo, 'ls-remote', 'origin', `${halves}*`).split('\n').filter(Boolean).map((x) => Number(x.split(halves)[1])));
   for (let turn = 1; ; turn++) {
     const issues = new Map((await a.gh.listTickets()).map((i) => [i.number, i]));
     if (a.switches.stopped || [...issues.values()].some((i) => i.labels.includes(HALT))) throw new Error('the line is stopped');
@@ -106,14 +112,19 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     }
     const ticket = (n: number) => readTicket(issues.get(n)!.body).ticket;
     const needs = (n: number) => [...new Set([...before.get(n)!, ...ticket(n).blockedBy.filter((b) => !issues.has(b) || !isDone(issues.get(b)!))])];
-    const free = alive.filter((w) => config.commands.tables || !stores(ticket(w.issue)));
+    const free = alive.filter((w) => !late.has(w.issue) && (config.stored || !stores(ticket(w.issue))));
     const group = wholeGroup(free.map((w) => w.issue), needs);
-    out.waits = alive.filter((w) => !group.has(w.issue)).map((w) => ({ issue: w.issue, why: free.includes(w) ? `needs ${needs(w.issue).filter((x) => !group.has(x)).map((x) => `#${x}`).join(', ')}` : 'it changes stored data, and the product cannot save a copy yet' }));
+    out.waits = alive.filter((w) => !group.has(w.issue)).map((w) => ({ issue: w.issue, why: late.get(w.issue) ?? (free.includes(w) ? `needs ${needs(w.issue).filter((x) => !group.has(x)).map((x) => `#${x}`).join(', ')}` : 'it changes stored data, and the product cannot save a copy yet') }));
     if (!group.size) return out;
     const part: Written[] = [];
     let knots = 0;
-    for (const unit of units(alive.filter((w) => group.has(w.issue)), needs)) {
-      if (part.length && part.length + unit.length > limit) break;
+    const all = units(alive.filter((w) => group.has(w.issue)), needs);
+    // Building the stored tables takes long, so what stores nothing and waits for nothing that does goes live first.
+    const heavy = new Set<number>();
+    for (const unit of all) if (unit.some((w) => stores(ticket(w.issue)) || needs(w.issue).some((n) => heavy.has(n)))) for (const w of unit) heavy.add(w.issue);
+    const light = all.filter((unit) => !unit.some((w) => heavy.has(w.issue)));
+    for (const unit of light.length ? light : all) {
+      if (part.length && part.length + unit.length > (light.length ? limit : Math.min(limit, small()))) break;
       part.push(...unit);
       knots++;
     }
@@ -123,13 +134,27 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     if (left.length) throw new Error(`these commits do not fit together: ${left.map((w) => `#${w.issue}`).join(', ')}`);
     const title = numbers.length === 1 ? issues.get(numbers[0]!)!.title : `${numbers.length} issues of the backlog, ${issues.get(numbers[0]!)!.title.split(':')[0]} and others`;
     console.log(`part ${turn}: ${numbers.map((n) => `#${n}`).join(' ')}`);
+    const copy = `run-${a.run.split('/').at(-1)}-${turn}`;
+    const tables = (action: Action) => storedStep(a, config.stored!, action, copy, world.wait);
+    if (!light.length) {
+      const refused = await tables('save');
+      if (refused) {
+        // Nothing was merged. The next run of the day after tries again.
+        for (const n of heavy) late.set(n, `the stored tables could not be marked, so nothing was changed: ${refused}`);
+        await tables('end');
+        continue;
+      }
+    }
     const done = await through(a, repo, `line/group-${a.run.split('/').at(-1)}-${turn}`, head, title, numbers, 'Written and tested by the run of the backlog', world);
     let fault = done.ok ? undefined : done.why;
+    if (!light.length && !done.merge) await tables('end');
     if (done.behind) continue;
     if (done.merge) {
       fetchAll(repo);
       const faults = await liveFaults(a, done.merge, repo, world);
+      if (!light.length && !faults.length) faults.push(...[(await buildTables(a, config.stored!, world.wait)) ?? (await tables('check'))].filter((f) => f !== undefined));
       if (!faults.length) {
+        if (!light.length) await tables('end');
         for (const n of numbers) await mark(a, issues.get(n)!, 'live');
         keep(repo, alive.filter((w) => !numbers.includes(w.issue)));
         out.live.push(...numbers);
@@ -138,9 +163,18 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
       }
       fault = `The live check failed: ${faults.join('; ')}`;
       if (!(await takeBack(a, repo, done.merge, issues.get(numbers[0]!)!, numbers, fault, world))) throw new Error('the version before could not be brought back');
+      if (!light.length) {
+        const lost = await tables('restore');
+        if (lost) {
+          await halt(a, issues.get(numbers[0]!)!, `The code is back, but the stored tables are not: ${lost}\nThe copy ${copy} is still there.`);
+          throw new Error('the stored tables could not be brought back');
+        }
+        await tables('end');
+      }
     }
     if (knots > 1) {
       limit = Math.ceil(part.length / 2);
+      if (!light.length) push(repo, `${halves}${limit}`, git(repo, 'rev-parse', 'origin/main'));
       continue;
     }
     // The commit stays reachable, so that the next round repairs this text.

@@ -36,6 +36,9 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
   const lineTests = new Map<string, string>();
   const logs: string[] = [];
   const reruns: string[] = [];
+  /** workflows of the product that the line started and waited for, and which of them fail */
+  const flows: string[] = [];
+  const flowRed = { is: (_: string): boolean => false };
   const attempt = { n: 1 };
   const sha = (ref: string) => git('rev-parse', ref);
   const closes = (message: string) => [...message.matchAll(/Closes #(\d+)/g)].forEach((m) => void github.gh.close(Number(m[1])));
@@ -111,6 +114,10 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
     if (p[0] === 'compare') return { behind_by: Number(git('rev-list', '--count', `${p[1]!.split('...')[1]}..main`)) };
     if (p[0] === 'commits' && p[2] === 'check-runs') return { check_runs: checks.has(p[1]!) ? [{ id: 5, name: 'check', status: 'completed', conclusion: checks.get(p[1]!), app: { slug: 'github-actions' } }, ...(lineTests.has(p[1]!) ? [{ id: 6, name: 'line / tests', status: 'completed', conclusion: lineTests.get(p[1]!), app: { slug: 'github-actions' } }] : [])] : [] };
     if (p[0] === 'commits') return { sha: p[1], parents: [{ sha: sha(`${p[1]}^`) }], files: filesOf(`${p[1]}^`, p[1]!) };
+    if (/^\/actions\/runs\/9\d{3}/.test(where)) {
+      const red = flowRed.is(flows[Number(p[2]) - 9001]!);
+      return p[3] ? { jobs: [{ id: 8, conclusion: red ? 'failure' : 'success' }] } : { status: 'completed', conclusion: red ? 'failure' : 'success', html_url: `https://example.org/${p[2]}` };
+    }
     if (where === '/actions/runs') {
       const found = steps.get(q.get('head_sha')!);
       return { workflow_runs: found ? [{ id: 7, name: 'line', path: '.github/workflows/line.yml', status: 'completed', run_attempt: attempt.n, head: q.get('head_sha') }] : [] };
@@ -121,10 +128,14 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
     }
     if (where.endsWith('/rerun-failed-jobs')) return void reruns.push(where);
     if (/^\/actions\/jobs\/\d+\/logs$/.test(where)) return logs.at(-1) ?? '';
+    if (where.endsWith('/dispatches') && body.return_run_details) {
+      flows.push(`${where.split('/')[3]} ${Object.values(body.inputs).join(' ')}`);
+      return { workflow_run_id: 9000 + flows.length };
+    }
     if (where.endsWith('/dispatches')) return void starts.push(body.inputs.ticket);
     if (/^\/issues\/\d+\/labels/.test(where)) return {};
     throw new Error(`the pretend GitHub does not know ${method} ${path}`);
   };
   const call: Call = async <T>(method: string, path: string, body?: unknown): Promise<T> => answer(method, path, body) as T;
-  return { ...github, call, folder, git, pulls, starts, steps, checks, lineTests, logs, reruns, attempt, sha };
+  return { ...github, call, folder, git, pulls, starts, steps, checks, lineTests, logs, reruns, flows, flowRed, attempt, sha };
 }
