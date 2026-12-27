@@ -181,3 +181,25 @@ test('a ticket may remove files and folders of its module, and they count agains
   assert.match(faults(there(backlog(removes({}), ticket('B', { read: ['src/home/old/x.ts'] })))).join(), /B: B-07 src\/home\/old\/x.ts is removed by A, and neither waits/);
   assert.match(faults(there(backlog(removes({}), ticket('B', { read: ['src/home/old/x.ts'], depends_on: ['A'] })))).join(), /B: F-05 file to read does not exist/);
 });
+
+test('a finished ticket is not compared with the repository, and its files count for the others', () => {
+  const a = ticket('A', { target_files: ['src/home/n.ts', 'src/home/gone.ts'], new_files: ['src/home/n.ts'], started_by: ['by hand: x'], remove: ['src/home/old'], read: ['src/home/big.ts'] });
+  const later = [ticket('B', { target_files: ['src/home/n.ts'] }), ticket('C', { read: ['src/home/old/x.ts'] })];
+  const merged = (...more: [string, number][]): Backlog => {
+    const now = new Map([...files, ['src/home/n.ts', 100], ...more]);
+    return { ...backlog(a, ...later), fileExists: (p) => now.has(p), size: (p) => now.get(p) ?? 0, readers: () => ['src/api/a.ts'], finished: new Set(['A']) };
+  };
+  assert.deepEqual(faults(merged()), ['C: F-05 file to read does not exist: src/home/old/x.ts']);
+  assert.deepEqual(faults(merged(['src/home/old/x.ts', 100])), [], 'made again after it was removed');
+  assert.match(faults({ ...merged(), finished: new Set() }).join('\n'), /A: F-06 new file already exists: src\/home\/n.ts/);
+  const again = { ...merged(), tickets: [a, ticket('D', { target_files: ['src/home/n.ts'], new_files: ['src/home/n.ts'], started_by: ['by hand: x'], depends_on: ['A'] })] };
+  assert.deepEqual(faults(again), ['D: F-06 new file already exists: src/home/n.ts']);
+});
+
+test('what a finished ticket should have cleaned up is still named', () => {
+  const a = ticket('A');
+  const b = ticket('B', { depends_on: ['A'], target_files: [], remove: ['src/home/big.ts'] });
+  const there = { ...backlog(a, b), readers: () => ['src/home/a.ts'] };
+  assert.deepEqual(faults(there), []);
+  assert.deepEqual(faults({ ...there, finished: new Set(['A']) }), ['B: B-08 src/home/a.ts still names src/home/big.ts, which is removed here']);
+});

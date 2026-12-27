@@ -13,6 +13,7 @@ Issue SRC-001 of zohelo-data ([3926](https://github.com/zohelo/zohelo-data/issue
 | Tests of the answer | Refused 99 of 116 answers | Form that a script can make cost tries. A script now makes it (L-20) |
 | Document | Of the 7 answers that passed in the last round, 3 wrote something untrue and 4 only named the two new fields without saying what they mean | No script can see an untrue sentence. The architect writes the text of a document together with the checks (L-20) |
 | Pull request | Opened with the unchanged code of the model | The table "Coding" shows how it was made |
+| Merge and live | Merged on 27 December by the owner's yes. It changes no page, so it was live with the merge | The review of the whole backlog then refused every change, because the new files of a finished issue existed. It now gets the list of finished issues |
 
 ## Coding, round by round
 All answers by `gemini-3.5-flash-lite`, thinking low, except where noted. "Passed" means the tests of that round; they became stricter in round 5.
