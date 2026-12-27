@@ -107,6 +107,26 @@ test('S-PLN-012 two issues that change the same check and the same document each
   assert.doesNotMatch(s.git('ls-tree', '-r', '--name-only', 'main', '.assembly/proof'), /words|a\.mjs/);
 });
 
+test('S-PLN-013 a merge of others that only brings waiting texts does not make a tested group begin anew', async () => {
+  for (const [path, tested] of [['.assembly/proof/ops/proof/home/z.mjs', 1], ['src/z.mjs', 2]] as const) {
+    const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }]);
+    await round(s, [1], modelOf({ a: ['new'] }));
+    const w = world(s);
+    let merged = false;
+    const meanwhile = async (ms: number) => {
+      await w.wait(ms);
+      if (merged) return;
+      merged = true;
+      const blob = s.git('rev-parse', 'main:src/a.mjs');
+      const { sha } = await s.call<{ sha: string }>('POST', '/git/trees', { base_tree: 'main', tree: [{ path, mode: '100644', type: 'blob', sha: blob }] });
+      s.git('update-ref', 'refs/heads/main', s.git('commit-tree', sha, '-p', 'main', '-m', 'of others'));
+    };
+    assert.deepEqual((await land(appOf(s), checkout(s), { ...w, wait: meanwhile })).live, [1]);
+    assert.equal(w.tested.length, tested, path);
+    assert.deepEqual([word(s, 'a'), s.git('ls-tree', '--name-only', 'main', path)], ['new', path]);
+  }
+});
+
 test('S-PLN-001 a round writes several issues side by side, and they go live as one group', async () => {
   const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }, { title: 'N-003: c after b', body: ticket('c', { blockedBy: [2] }) }, { title: 'N-004: b again', body: ticket('b', { blockedBy: [2] }) }]);
   const first = await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], b: ['wrong', 'new'], c: ['new'] }));

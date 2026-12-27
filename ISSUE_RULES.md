@@ -69,7 +69,7 @@ By script. One issue against all others, the specification and the repository.
 | B-05 | Inside a release the core comes before the modules, and the core never waits for a module or depends on one. |
 | B-06 | Every requirement that is not built yet has an issue. |
 | B-07 | When one issue creates or removes a file and another uses it, one of them waits for the other. |
-| B-08 | After a file is removed, no file that stays still names it. Specifications and designs may, because they tell the history. |
+| B-08 | After a file is removed, no file that stays still names it. Specifications and designs may, because they tell the history. A workflow that names it is reported to the architect, who changes it before the run. |
 | B-09 | A file named in its text and made by another issue exists by then: it waits for that issue. |
 | B-10 | When its text speaks of another issue, it gives the number of that issue. |
 | B-11 | The design has exactly the modules of the specification. |

@@ -113,6 +113,12 @@ test('B-08 is met when this issue or an earlier one changes the reader', () => {
   assert.deepEqual(faults([ticket('A-001', { target_files: ['src/home/b.ts'] }), ticket('A-002', { depends_on: ['A-001'], remove: ['src/home/old.ts'] }), api('B-001')]), []);
 });
 
+test('B-08 a workflow that names the removed file is reported to the architect, not refused', () => {
+  const workflows: string[] = [];
+  assert.deepEqual(faults([ticket('A-001', { remove: ['src/home/old.ts'] }), api('B-001')], { readers: () => ['.github/workflows/x.yml'], workflows }), []);
+  assert.deepEqual(workflows, ['A-001: .github/workflows/x.yml still names src/home/old.ts, which is removed here']);
+});
+
 test('B-10 is met by the number of the other issue, and quoted words are data', () => {
   assert.deepEqual(faults([ticket('A-001', { objective: 'Another issue, A-002, does the rest' }), ticket('A-002'), api('B-001')]), []);
   assert.deepEqual(faults([ticket('A-001', { objective: 'It answers "see the next issue" and "if needed"' }), api('B-001')]), []);

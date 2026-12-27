@@ -1,6 +1,6 @@
 import { halt, logTail, productChecks, settings, type App, type Failed, type Pull } from '../app.js';
 import { countFailure } from '../fix.js';
-import type { Issue } from '../github.js';
+import { HttpError, type Issue } from '../github.js';
 import { checkLive, deploys, deployState, pageFaults } from '../live/check.js';
 import { buildTables, storedStep, type Action } from '../live/stored.js';
 import { redChecks } from '../merge/gate.js';
@@ -68,9 +68,21 @@ async function through(a: App, repo: string, branch: string, head: string, title
     await world.wait(30_000);
   }
   const main = (await a.call<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
-  if (main !== base) return end({ ok: true, behind: true }); // something else was merged meanwhile, so the tests saw another product
-  const { sha } = await a.call<{ sha: string }>('PUT', `/pulls/${pull.number}/merge`, { merge_method: 'squash', sha: head, commit_title: `${title} (#${pull.number})` });
-  return end({ ok: true, merge: sha });
+  if (main !== base && !onlyWaiting(repo, base, main)) return end({ ok: true, behind: true });
+  try {
+    const { sha } = await a.call<{ sha: string }>('PUT', `/pulls/${pull.number}/merge`, { merge_method: 'squash', sha: head, commit_title: `${title} (#${pull.number})` });
+    return end({ ok: true, merge: sha });
+  } catch (e) {
+    // GitHub refuses a branch that does not fit the newest main or must be up to date with it.
+    if (main !== base && e instanceof HttpError && [405, 409].includes(e.status)) return end({ ok: true, behind: true });
+    throw e;
+  }
+}
+
+/** Something else was merged meanwhile, so the tests saw another product, unless it only brought texts that wait for other issues. */
+function onlyWaiting(repo: string, base: string, main: string): boolean {
+  fetchAll(repo);
+  return git(repo, 'diff', '--name-only', '--no-renames', '-z', base, main).split('\0').filter(Boolean).every((f) => /^\.assembly\/(proof|agreed)\//.test(f));
 }
 
 /** Did the merge arrive on the live product? */
