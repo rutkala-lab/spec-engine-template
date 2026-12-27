@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { loadDesign } from '../src/design.js';
 import { boundaryFindings, importsOf } from '../src/rules/boundaries.js';
-import { main, newFindings, syntaxFaults } from '../src/rules/check.js';
+import { isAgreed, main, newFindings, syntaxFaults } from '../src/rules/check.js';
 
 const text = JSON.stringify({
   modules: [
@@ -83,4 +83,13 @@ test('a broken bracket in a module is named with its line, whole modules and typ
   assert.deepEqual(syntaxFaults('a.tsx', 'export const A = (p: { n: number }) => <b>{p.n}</b>;\n'), []);
   assert.deepEqual(syntaxFaults('a.d.ts', 'declare const a: number;\n'), []);
   assert.deepEqual(syntaxFaults('a.py', 'x = (\n'), []);
+});
+
+test('a function with the agreed names may take as many values as was agreed', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'agreed-'));
+  const put = (path: string, text: string) => { mkdirSync(dirname(join(repo, path)), { recursive: true }); writeFileSync(join(repo, path), text); };
+  put('ops/a.py', 'def record(a, b, c, d, e, f):\n    pass\ndef other(a, b, c, d, e, f):\n    pass\n');
+  put('.assembly/agreed/ops/a.py.OPER-004', 'def record(a, b, c, d, e, f): ...\n');
+  const at = (line: number, rule = 'PLR0913') => isAgreed(repo, { file: 'ops/a.py', rule, message: '', line });
+  assert.deepEqual([at(1), at(3), at(1, 'C901')], [true, false, false]);
 });
