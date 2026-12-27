@@ -94,13 +94,19 @@ test('an answer becomes whole files; a long file comes back as edits', () => {
 
 test('S-COD-002-1 a file the issue does not name refuses the answer', () => {
   assert.throws(() => readAnswer(answered({ ...right, 'src/x.py': 'x' }), work), /outside the issue: src\/x.py/);
-  assert.throws(() => readAnswer(answered({ ...right, 'ops/proof/a/b.py': 'x' }), work), TryFailed);
+});
+
+test('a check of the architect in an answer is left out, and the rest counts', () => {
+  const files = readAnswer(answered({ ...right, 'ops/proof/a/b.py': 'x' }), work);
+  assert.deepEqual([files.has('src/a.py'), files.has('ops/proof/a/b.py')], [true, false]);
 });
 
 test('S-COD-002-2 a cut answer, an empty file or wrong lines refuse the answer', () => {
   assert.throws(() => readAnswer(answered(right).slice(0, -9), work), /cut off/);
   assert.throws(() => readAnswer(answered({ ...right, 'src/b.py': '' }), work), /no content for src\/b.py/);
   const wrong = (find: string, why: RegExp, files = work.files) => assert.throws(() => readAnswer(answered({ ...right, 'src/long.py': [{ find, replace: 'x' }] }), { ...work, files }), why);
+  const near = readAnswer(answered({ ...right, 'src/long.py': [{ find: 'line_5 = 1\nline_6 = 9\nline_7 = 1', replace: 'near = 1' }] }), work);
+  assert.match(near.get('src/long.py')!, /line_4 = 1\nnear = 1\nline_8 = 1/);
   wrong('line_2 = 1\nline_4 = 1', /stand nowhere in the file.*\n    line_2 = 1/);
   wrong('a = 1', /stand 2 times in the file/, new Map([['src/long.py', 'a = 1\nb = 1\na = 1\n']]));
   wrong('', /is empty/);
@@ -126,7 +132,7 @@ test('S-COD-002-4 the prompt holds the parts of the issue and nothing written ar
   assert.match(input, /--- src\/r\.py\nr = 1/);
 });
 
-test('S-COD-002-6 after three tries the other model starts anew, and each replaces the other when a limit is used up', async () => {
+test('S-COD-002-6 the two models take turns on the best try, and each replaces the other when a limit is used up', async () => {
   const last = { files: new Map([['src/a.py', 'bad = 1\n']]), failed: 'S-1 failed' };
   const asked = async (tries: number, issue: number) => {
     const f = fakeNet(() => reply(answered(right)));
@@ -134,8 +140,8 @@ test('S-COD-002-6 after three tries the other model starts anew, and each replac
     const body = f.calls[0]!.body!;
     return [body['model'] === MODELS.first ? 1 : 2, String(body['input']).includes('bad = 1'), (body['generation_config'] as { thinking_level: string }).thinking_level];
   };
-  assert.deepEqual([await asked(0, 2), await asked(2, 2), await asked(3, 2), await asked(4, 2)], [[1, true, 'low'], [1, true, 'high'], [2, false, 'high'], [2, true, 'high']]);
-  assert.deepEqual([await asked(1, 3), await asked(3, 3)], [[2, true, 'high'], [1, false, 'high']]);
+  assert.deepEqual([await asked(0, 2), await asked(2, 2), await asked(3, 2), await asked(4, 2)], [[1, true, 'low'], [1, true, 'high'], [2, true, 'high'], [1, true, 'high']]);
+  assert.deepEqual([await asked(1, 3), await asked(3, 3)], [[1, true, 'high'], [1, true, 'high']]);
   const none = fakeNet((_, body) => (body!['model'] === MODELS.first ? { status: 429, body: 'per day' } : reply(answered(right))));
   assert.ok((await code(work, 0, none.net)).files);
   assert.ok((await code(work, 0, none.net)).files);
@@ -151,7 +157,7 @@ test('S-COD-002-7 a repair gets the last answer and only what failed', async () 
   const f = fakeNet(() => reply(answered(right)));
   await code({ ...work, last }, 1, f.net);
   const input = String(f.calls[0]!.body!['input']);
-  assert.equal(f.calls[0]!.body!['model'], MODELS.first);
+  assert.equal(f.calls[0]!.body!['model'], MODELS.second);
   for (const part of ['bad = 1', 'b = 9', 'FAILED S-1 found 2']) assert.ok(input.includes(part), part);
   assert.ok(!input.includes('--- src/a.py\na = 1'));
 });

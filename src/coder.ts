@@ -5,8 +5,6 @@ import { renderTicket, type Ticket } from './ticket/format.js';
 
 /** Level 1 of the coder (design L-8 and L-20): one request, whole files back. It runs nothing. */
 export const MODELS = { first: 'gemini-3.5-flash-lite', second: 'gemini-3.1-flash-lite' };
-/** Tries of one model before the other one starts anew. */
-const CHAIN = 3;
 
 /** Above this a file comes back as edits; a long document is shown in part. */
 const LONG = 8000;
@@ -81,13 +79,25 @@ function placesOf(lines: string[], find: string[]): { at: number; by: number }[]
   const exact = all.filter((p) => !p.by);
   return exact.length ? exact : all;
 }
+/** The one place that differs from a part "find" in few lines only: a small model changes a word while it copies. The tests decide. */
+function nearly(lines: string[], find: string[]): { at: number; by: number }[] {
+  const real = find.filter((l) => l.trim()).length;
+  if (real < 3) return [];
+  const same = lines.slice(0, Math.max(0, lines.length - find.length + 1)).map((_, at) => find.filter((l, k) => l.trim() && l.trim() === lines[at + k]!.trim()).length);
+  const most = Math.max(0, ...same);
+  const at = same.indexOf(most);
+  if (most < real * 0.6 || same.lastIndexOf(most) !== at) return [];
+  const k = find.findIndex((l, i) => l.trim() && l.trim() === lines[at + i]!.trim());
+  return [{ at, by: depth(lines[at + k]!) - depth(find[k]!) }];
+}
 const shift = (line: string, by: number) => (!line.trim() ? line : by > 0 ? ' '.repeat(by) + line : line.slice(Math.min(-by, depth(line))));
 
 /** An edit names its place by the lines themselves: a small model miscounts line numbers (third trial, 27 Dec 2026). */
 function applyEdits(path: string, before: string, edits: Edit[]): string {
   let lines = before.split('\n');
   for (const e of edits) {
-    const at = placesOf(lines, e.find);
+    const there = placesOf(lines, e.find);
+    const at = there.length ? there : nearly(lines, e.find);
     if (!e.find.some((l) => l.trim())) throw new TryFailed(`${path}: a part "find" is empty`);
     if (at.length !== 1) {
       const quoted = e.find.slice(0, 6).map((l) => `    ${l}`).join('\n');
@@ -135,7 +145,8 @@ export function readAnswer(answer: string, work: Work): Files {
   }
   const found = parts.filter((p) => !['end', 'cannotDo', 'replace'].includes(p.name));
   const outside = [...new Set(found.map((p) => p.name).filter((n) => !mine.includes(n)))];
-  if (outside.length) throw new TryFailed(`files outside the issue: ${outside.join(', ')}`);
+  // A list or a check that the architect has written already is left as it is. Any other file is a misunderstanding.
+  if (outside.some((f) => ![...work.ticket.change, ...work.ticket.create].includes(f)) || !found.some((p) => mine.includes(p.name))) throw new TryFailed(`files outside the issue: ${outside.join(', ')}`);
   return new Map(mine.map((path): [string, string] => {
     const own = found.filter((p) => p.name === path);
     const before = work.last?.files.get(path) ?? work.files.get(path) ?? '';
@@ -151,18 +162,18 @@ export function readAnswer(answer: string, work: Work): Files {
 export interface Tried extends Usage { files?: Files; failed?: string; cannotDo?: string }
 
 /**
- * One try of level 1. `tries` counts the failed ones: a first answer and two repairs of it, then the other model starts anew
- * and has two repairs too. `issue` decides who begins, so that both free limits are used evenly. Whoever has no limit left
- * or gives no answer is replaced by the other.
+ * One try of level 1. The two models take turns and repair the best try so far: what one does not see, the other often does.
+ * (In the first round of the first full run a new start after three tries lost work with a single fault left.) `issue`
+ * decides who begins, so that both free limits are used evenly. Whoever has no limit left or gives no answer is replaced
+ * by the other.
  */
 export async function code(work: Work, tries: number, net: Net, issue = 0): Promise<Tried> {
   const both = issue % 2 ? [MODELS.second, MODELS.first] : [MODELS.first, MODELS.second];
-  const turn = Math.floor(tries / CHAIN) % 2;
-  const fresh = tries && tries % CHAIN === 0 ? { ...work, last: undefined } : work;
+  const turn = tries % 2;
   // The first answer is quick. With a fault to repair a small model repeats itself unless it thinks longer.
   const run = async (model: string) => {
     if (net.spent?.has(model)) throw new QuotaError(`the free limit of ${model} is used up`);
-    return ask(question(fresh, model, tries ? 'high' : 'low'), net).catch((e: unknown) => {
+    return ask(question(work, model, tries ? 'high' : 'low'), net).catch((e: unknown) => {
       if (e instanceof QuotaError) (net.spent ??= new Set()).add(model);
       throw e;
     });
@@ -174,7 +185,7 @@ export async function code(work: Work, tries: number, net: Net, issue = 0): Prom
   });
   const used = { requests: reply.requests, tokens: reply.tokens };
   try {
-    return { ...used, files: readAnswer(reply.text, fresh) };
+    return { ...used, files: readAnswer(reply.text, work) };
   } catch (e) {
     if (e instanceof CannotDo) return { ...used, cannotDo: e.message };
     if (e instanceof TryFailed) return { ...used, failed: e.message };
