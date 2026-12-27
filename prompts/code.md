@@ -14,7 +14,7 @@ Answer with plain text and nothing around it. Before each file you write stands 
 export const one = 1;
 @@@ end
 
-A file marked `(long: answer with find and replace)` is answered by its changes: for each change a part `find` with the lines that go, copied exactly from the file, and a part `replace` with the lines that come. Copy enough lines that they stand only once in the file. To insert, find the line before the place and repeat it in `replace`. A `replace` without lines deletes.
+A long file is answered by its changes. The part "Files" of the issue names the long ones. In their place stand, for each change a part `find` with the lines that go, copied exactly from the file, and a part `replace` with the lines that come. Copy enough lines that they stand only once in the file. To insert, find the line before the place and repeat it in `replace`. A `replace` without lines deletes.
 
 @@@ path/of/a/long/file.py find
 def total(rows: list[int]) -> int:

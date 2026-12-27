@@ -18,8 +18,8 @@ test('S-TST-004-1 level 1 has a third try', () => {
   assert.deepEqual([counters.level, counters.tries, counters.fixTries, state], [1, 2, 1, 'working']);
 });
 
-test('S-TST-004-2 after three tries level 2 starts and nobody is notified', () => {
-  const { counters, state } = at(1, 2);
+test('S-TST-004-2 after six tries level 2 starts and nobody is notified', () => {
+  const { counters, state } = at(1, 5);
   assert.deepEqual([counters.level, counters.tries, state], [2, 0, 'working']);
 });
 

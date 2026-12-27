@@ -1,4 +1,4 @@
-# One round of the run of a backlog (design, L-31): open, review, five tries, group test, commits, live. The product's own
+# One round of the run of a backlog (design, L-31): open, review, six tries, group test, commits, live. The product's own
 # build.yml calls it once for every round of the plan. No job that holds a key runs anything of the product.
 name: round
 on:
@@ -173,8 +173,22 @@ jobs:
       python: ${{ inputs.python }}
     secrets:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  try6:
+    needs: [open, try5]
+    if: needs.try5.outputs.answered == 'true'
+    uses: ./.github/workflows/round-try.yml
+    with:
+      line-ref: ${{ inputs.line-ref }}
+      round: ${{ inputs.round }}
+      try: '6'
+      base: ${{ needs.open.outputs.base }}
+      workers: ${{ needs.open.outputs.workers }}
+      list: ${{ needs.open.outputs.list }}
+      python: ${{ inputs.python }}
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   group:
-    needs: [open, review, try1, try2, try3, try4, try5]
+    needs: [open, review, try1, try2, try3, try4, try5, try6]
     if: ${{ !cancelled() && !failure() && needs.open.outputs.workers != '0' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 350
@@ -191,7 +205,7 @@ jobs:
         run: node .line/dist/src/index.js round-group
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: round-${{ inputs.round }}-6-a
+          name: round-${{ inputs.round }}-7-a
           path: out/batch.json
           overwrite: true
   close:

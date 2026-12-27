@@ -1,8 +1,11 @@
 import type { Counters, Level, State } from './state.js';
 import type { Ticket } from './ticket/format.js';
 
-/** Tries of each level (owner, 26 Dec 2026: script about three times, then Antigravity, then Claude). */
-export const TRIES: Record<Level, number> = { 1: 3, 2: 2, 3: 1 };
+/**
+ * Tries of each level (owner, 26 Dec 2026: script, then Antigravity, then Claude). Level 1 has two models with a free limit
+ * of 500 requests a day each, the agent only 100 tasks: three tries of one, three of the other (27 Dec 2026).
+ */
+export const TRIES: Record<Level, number> = { 1: 6, 2: 2, 3: 1 };
 
 /** Level 1 would have to send a file above the size limit and get it back, so a division starts at level 2. */
 export const startLevel = (ticket: Ticket): Level => (ticket.divide.length ? 2 : 1);

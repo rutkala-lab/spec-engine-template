@@ -22,7 +22,7 @@ flowchart TB
   F & T & A -->|fails| R[Rework by the lower model, at most 2] --> F
   R -->|third failure| X[To architect]
   A --> C[Coder] --> P[Pull request] --> K[Tests by script]
-  K -->|fails: script 3 tries, Antigravity 2| C
+  K -->|fails: script 6 tries, Antigravity 2| C
   K -->|still fails| CL[Claude]
   CL -->|issue was wrong, corrected| F
   CL -->|issue is hard, coded| P
@@ -91,7 +91,7 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 - **Weak points:** that two issues without a common file can be written apart is read from the backlog, not proven; the group test finds where it is wrong. A run keeps the workflow it began with, so after a repair of the line a new run is planned from the issues that are still open.
 
 **L-31. The run of a backlog** (LFR-020, LFR-021). `src/round/`, `round.yml`; the command `workflow <backlog.json>` writes the product's own `build.yml`.
-- **One round:** open, review, five tries, group test, commits, live. Between the jobs many issues travel as one file. A job that holds a key runs nothing of the product, as before.
+- **One round:** open, review, six tries, group test, commits, live. Between the jobs many issues travel as one file. A job that holds a key runs nothing of the product, as before.
 - **The branch of the run** (`line/build`) is the main branch and one commit for each issue that is written and not live. Git holds the whole state, so a run that broke goes on where it stopped. New label: `line:written`.
 - **Every round looks at the facts again.** The plan says which issues belong to a round. What really can be written is decided when the round opens, from what is written by then. What is left goes to the next round, and three more rounds stand at the end.
 - **Live in groups of 20** (`group`). Reason: one bad issue takes its whole group back, and every group costs one deploy. A red group is halved, and only the issue that breaks it stays out.
@@ -158,7 +158,7 @@ With the network off, the Antigravity agent cannot install packages, so it may o
 - **The architect writes the text of a document**, together with the scenario checks. The coder does not get the document. Reason: of 7 answers that passed every test, 3 wrote something untrue there and none explained the change, and no script can see that.
 - A script makes the form before the tests: order and place of imports, unused imports, layout, simplifications ruff knows. No try is spent on it.
 - A failed test tells the coder the line, its text and what to do. A name of a rule alone was not repaired.
-- The three tries of level 1: a first answer, a repair of it, and a fresh start. The fresh start uses the stronger model when its daily limit (20 requests) allows, otherwise the first model again.
+- The six tries of level 1: a first answer and two repairs, then a fresh start by the other model with two repairs. The two models, Flash-Lite 3.5 and 3.1, have a free limit of 500 requests a day each and take turns in who begins. Reason (27 Dec 2026): the fourth trial showed that repairs come closer with each try, the stronger Flash has 20 requests a day and often no time, and the agent has 100 tasks a day, too few for a backlog of 300. The agent gets only what both models could not do.
 - **A used-up free limit** holds back only the issues of that level: what is finished is tested together and goes live, the last try of the others is kept, and `build-go-on.yml` starts the next run when the limit is free again (tried three times a day). A limit of the minute is waited for. Google's agent works on one issue at a time, because one task uses more than the limit of a minute. Reason: in the third trial (27 Dec 2026) one refused request stopped the round, and five finished issues did not land.
 - **One start runs all tries of a level.** After each answer the quick tests run at once, in a job without a key: files, form, code rules, scenario checks. Only an answer that passes them is published. Reason: the product's own check takes about 9 minutes in zohelo-data and would run for every wrong answer. A failure of the pull request's tests counts as a failed try and starts the coder again.
 - **Documents:** the architect's text of a document waits as a patch in `.assembly/proof/<path>.patch` and is applied by script. When it no longer fits, the ticket goes back to the architect.

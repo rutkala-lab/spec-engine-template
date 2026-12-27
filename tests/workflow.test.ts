@@ -272,9 +272,9 @@ test('five failed tries go to the architect with every failure, and a correction
 
 test('S-CTL-101-1 to -3 a used up limit waits without a word to the owner and goes on by itself', async () => {
   const s = fakeServer(files, [{ title: 'N-001: New word', body: good }, { title: 'N-002: x', body: good }]);
-  await start(s, fakeModel([429]).net);
+  await start(s, fakeModel([429, 429]).net);
   assert.equal(state(s), 'waiting-quota');
-  await start(s, fakeModel([429]).net);
+  await start(s, fakeModel([429, 429]).net);
   assert.equal(state(s), 'waiting-quota');
   assert.ok(!s.comments.some((c) => c.body.includes('@rutkala')));
   assert.equal(await pick(appOf(s, true)), undefined);

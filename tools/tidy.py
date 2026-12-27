@@ -6,6 +6,8 @@ tidy.py [--moved] FILE...   --moved: the files were divided by divide.py, so onl
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterable
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -53,6 +55,48 @@ def imports_to_top(text: str, old: str = "") -> str:
     return "\n".join(lines)
 
 
+KNOWN = {
+    **dict.fromkeys(["Callable", "Iterable", "Iterator", "Mapping", "Sequence"], "collections.abc"),
+    **dict.fromkeys(["Any", "NamedTuple"], "typing"),
+    **dict.fromkeys(["date", "datetime", "timedelta"], "datetime"),
+    "Path": "pathlib",
+    "dataclass": "dataclasses",
+}
+
+
+def with_imports(text: str, names: Iterable[str]) -> str:
+    """Adds the import of a name that everyone knows and the coder forgot."""
+    lines = [
+        f"from {KNOWN[n]} import {n}" if n in KNOWN else f"import {n}"
+        for n in sorted(set(names))
+        if n in KNOWN or n in ("json", "re", "os", "sys", "time", "math", "io", "ast", "shutil", "subprocess", "tempfile")
+    ]
+    if not lines:
+        return text
+    tree = ast.parse(text)
+    place = 0
+    for node in tree.body:
+        text_first = node is tree.body[0] and ast.get_docstring(tree) is not None
+        if not text_first and not (isinstance(node, ast.ImportFrom) and node.module == "__future__"):
+            break
+        place = node.end_lineno or 0
+    rows = text.split("\n")
+    rows[place:place] = lines
+    return "\n".join(rows)
+
+
+def missing(name: str) -> list[str]:
+    """Names that the file uses and nobody defines."""
+    done = subprocess.run(
+        ["ruff", "check", "--isolated", "--select", "F821", "--output-format", "json", name],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    found = json.loads(done.stdout) if done.returncode in (0, 1) and done.stdout else []
+    return [f["message"].split("`")[1] for f in found if f["code"] == "F821"]
+
+
 def main() -> int:
     files = [a for a in sys.argv[1:] if a != "--moved"]
     if len(files) < len(sys.argv) - 1:
@@ -62,8 +106,11 @@ def main() -> int:
     for name in files:
         path = Path(name)
         path.write_text(imports_to_top(path.read_text(encoding="utf-8"), before(name)), encoding="utf-8")
+        if names := missing(name):
+            path.write_text(with_imports(path.read_text(encoding="utf-8"), names), encoding="utf-8")
     subprocess.run(["ruff", "check", "-q", "--fix", *files], check=False)
-    subprocess.run(["ruff", "check", "-q", "--fix", "--unsafe-fixes", "--select", "SIM", *files], check=False)
+    subprocess.run(["ruff", "check", "-q", "--fix", "--unsafe-fixes", "--select", "SIM,B007,F841,RUF", *files], check=False)
+    subprocess.run(["ruff", "check", "-q", "--fix", *files], check=False)  # the line above may add an import
     subprocess.run(["ruff", "format", "-q", *files], check=False)
     return 0
 

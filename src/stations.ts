@@ -98,9 +98,9 @@ export async function reworkStep(folder: string, s: Start, net: Net): Promise<St
 function failed(s: Start, reason: string, files: [string, string][]): Start {
   const { counters, state } = countFailure(s.counters);
   const { answer: _, files: __, divided: ___, ...rest } = s;
-  // An answer that could not be read leaves nothing to repair, so the next try starts from the same files as this one.
-  const last = files.length ? { files, failed: reason } : s.last;
-  return { ...rest, counters, ...(last ? { last } : {}), failures: [...s.failures, { level: s.counters.level, failed: reason, files }], result: state === 'working' ? 'reviewed' : 'for-architect', why: state === 'working' ? [] : ['every try of the first two levels is used'] };
+  // An answer that could not be read leaves no files to repair: the next try starts from the same files and hears why.
+  const last = { files: files.length ? files : (s.last?.files ?? []), failed: files.length || !s.last?.files.length ? reason : `${s.last.failed}\n\nThe answer after it could not be used: ${reason}` };
+  return { ...rest, counters, last, failures: [...s.failures, { level: s.counters.level, failed: reason, files }], result: state === 'working' ? 'reviewed' : 'for-architect', why: state === 'working' ? [] : ['every try of the first two levels is used'] };
 }
 
 const tool = (name: string) => new URL(`../../tools/${name}`, import.meta.url).pathname;
@@ -130,7 +130,7 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   if (parts) return { ...s, answer: [...parts], divided: true };
   let tried: Tried;
   try {
-    tried = s.counters.level === 1 ? await code(work(p, s, ticket, given), s.counters.tries, net) : await codeWithAgent(work(p, s, ticket, given), net);
+    tried = s.counters.level === 1 ? await code(work(p, s, ticket, given), s.counters.tries, net, s.issue) : await codeWithAgent(work(p, s, ticket, given), net);
   } catch (e) {
     if (e instanceof QuotaError) return { ...s, result: 'waiting-quota', why: [e.message] };
     if (e instanceof ModelError) throw new ModelError(`the model did not answer: ${e.message}`);
@@ -157,7 +157,7 @@ const write = (folder: string, files: Files | [string, string][]) => {
 export function applyStep(folder: string, s: Start): Start {
   if (!s.answer) return s;
   const ticket = parseTicket(s.body);
-  write(folder, s.answer);
+  write(folder, s.answer.map(([p, text]): [string, string] => [p, p.endsWith('.sql') ? text.replace(/[ \t]+$/gm, '') : text]));
   const python = s.answer.map(([p]) => p).filter((p) => p.endsWith('.py'));
   if (python.length) {
     const tidy = spawnSync('python3', [tool('tidy.py'), ...(s.divided ? ['--moved'] : []), ...python], { cwd: folder, encoding: 'utf8' });

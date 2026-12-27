@@ -1,5 +1,5 @@
 # One try for every issue of a round that still needs one: a job that holds the model's key and runs nothing of the
-# product, then workers that run it and hold no key. Called by round.yml, five times in a row.
+# product, then workers that run it and hold no key. Called by round.yml, six times in a row.
 name: round try
 on:
   workflow_call:

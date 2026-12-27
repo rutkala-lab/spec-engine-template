@@ -61,7 +61,7 @@ async function round(s: Server, wanted: number[], net: Net, limited = false) {
   const workers = 2;
   const split = async (work: (folder: string, b: Batch) => Promise<Batch>, b: Batch) => latest([b, ...(await Promise.all([0, 1].map((w) => work(checkout(s, b.base), part(travel(b), w, workers)))))].map(travel));
   let b = await split(reviewAll, travel(batch));
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const { batch: coded, quota } = await codeAll(checkout(s, b.base), b, net, 0);
     assert.ok(!quota || limited);
     b = coded.starts.some((x) => x.answer && x.result === 'reviewed') ? await split(testAll, coded) : coded;
@@ -175,8 +175,9 @@ test('S-PLN-004 a used up limit stops the coder, and the answers it has are not 
   const s = fakeServer(files(), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n) })));
   const { batch } = await openRound(appOf(s), checkout(s), [1, 2, 3, 4]);
   const reviewed = await reviewAll(checkout(s), batch);
-  const net = modelOf({ a: ['new'], b: [429, 'new'], c: ['new', 'new'], d: ['new', 'new'] });
+  const net = modelOf({ a: ['new'], b: [429, 429, 'new'], c: ['new', 'new'], d: ['new', 'new'] });
   const one = await codeAll(checkout(s), reviewed, net, 0);
+  delete net.spent; // the next job asks again
   assert.equal(one.quota, true);
   assert.ok(one.batch.starts[0]!.answer);
   const two = await codeAll(checkout(s), travel(one.batch), net, 0);
@@ -187,16 +188,17 @@ test('S-PLN-004 a used up limit stops the coder, and the answers it has are not 
 
 test('a used up limit of the agent holds back only its own issues, and the last try is kept for the next run', async () => {
   const s = fakeServer(files(), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n) })));
-  const net = modelOf({ a: ['new'], b: ['bad', 'worse', 'wrong', 429, 429], c: ['new'], d: ['bad', 'new'] });
-  const done = await round(s, [1, 2, 3, 4], net, true);
+  const net = modelOf({ a: ['new'], b: ['bad', 'worse', 'bad', 'worse', 'bad', 'wrong'], c: ['new'], d: ['bad', 'new'] });
+  const done = await round(s, [1, 2, 3, 4], net);
   assert.deepEqual([done.written.sort(), done.left], [[1, 3, 4], [2]]);
-  assert.equal(stateOf(s.issues[1]!.labels), 'waiting-quota');
-  const kept = () => s.comments.filter((c) => c.issue === 2 && c.body.includes('goes on by itself')).length;
+  assert.equal(stateOf(s.issues[1]!.labels), 'working');
+  const kept = () => s.comments.filter((c) => c.issue === 2 && c.body.includes('goes on with it')).length;
   assert.equal(kept(), 1);
   const next = await openRound(appOf(s), checkout(s), [2]);
   assert.match(next.batch.starts[0]!.last!.files[0]![1], /wrong/);
   assert.equal(next.batch.starts[0]!.counters.level, 2);
-  await round(s, [2], modelOf({ b: [429, 429, 429, 429, 429] }), true);
+  await round(s, [2], modelOf({ b: [429, 429, 429, 429, 429, 429] }), true);
+  assert.equal(stateOf(s.issues[1]!.labels), 'waiting-quota');
   assert.equal(kept(), 1);
 });
 

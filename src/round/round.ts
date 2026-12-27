@@ -142,6 +142,7 @@ export const reviewAll = (folder: string, b: Batch): Promise<Batch> => each(b, (
 
 /** A job may run for six hours. What is not asked by then is asked at the next try. */
 const HOURS = 4.5;
+const AGENT_MINUTES = 20;
 
 /**
  * One try for every issue that still needs one. Holds the model's key and runs nothing. A used up free limit ends the try
@@ -154,8 +155,9 @@ export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000
   const starts = b.starts.map((s): Start => (s.result === 'waiting-quota' ? { ...s, result: 'reviewed', why: [] } : s));
   fresh(folder, b.base);
   const open = starts.map((s, i) => ({ s, i })).filter(({ s }) => s.result === 'reviewed' && !s.answer);
-  const worker = async (work: typeof open) => {
-    for (let next = work.shift(); next && now() < end; next = work.shift()) {
+  const worker = async (work: typeof open, until = end) => {
+    for (let next = work.shift(); next; next = work.shift()) {
+      if (now() > until) return;
       const { level } = next.s.counters;
       if (used.has(level)) {
         starts[next.i] = { ...next.s, result: 'waiting-quota', why: ['the free limit is used up'] };
@@ -167,14 +169,17 @@ export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000
         return { ...s, why: [e.message] }; // no answer is no failed try: the next try asks again
       }));
       const done = batch.starts[0]!;
-      if (done.result === 'waiting-quota') used.add(level);
+      if (done.result === 'waiting-quota') {
+        console.log(`level ${level}: ${done.why.join(' ').replace(/\s+/g, ' ')}`);
+        used.add(level);
+      }
       starts[next.i] = done;
     }
   };
-  // Google's agent uses so much of the limit of a minute that only one works at a time.
+  // Google's agent uses so much of the limit of a minute that only one works at a time, and it must not hold up the others.
   const quick = open.filter(({ s }) => s.counters.level === 1);
   const agent = open.filter(({ s }) => s.counters.level !== 1);
-  await Promise.all([worker(quick), worker(quick), worker(quick), worker(quick), worker(agent)]);
+  await Promise.all([worker(quick), worker(quick), worker(quick), worker(quick), worker(agent, now() + AGENT_MINUTES * 60_000)]);
   return { batch: { ...b, starts }, quota: used.size > 0 };
 }
 
@@ -289,8 +294,8 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
       left.push(s.issue); // the architect changed it meanwhile
       continue;
     }
-    /** The free limit is used up. The last try is kept once, so that the next run repairs it and does not start anew. */
-    const waits = async () => {
+    /** Not finished in this round. The last try is kept once, so that the next one repairs it and does not start anew. */
+    const goesOn = async (state: 'waiting-quota' | 'working') => {
       left.push(s.issue);
       const { fixTries } = readCounters(await a.gh.listComments(s.issue), a.login);
       if (s.last?.files.length && s.counters.fixTries !== fixTries) {
@@ -299,9 +304,9 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
         push(repo, `refs/line/left/${s.issue}`, commit);
         git(repo, 'checkout', '-q', '-f', '--detach', before);
         const failed: Failed = { head: commit, level: s.failures.at(-1)?.level ?? s.counters.level };
-        await a.gh.addComment(s.issue, `<!-- assembly-line:failed ${JSON.stringify(failed)} -->\n**The free limit of the model is used up; the line goes on by itself**\n${s.last.failed}`.slice(0, 60_000));
+        await a.gh.addComment(s.issue, `<!-- assembly-line:failed ${JSON.stringify(failed)} -->\n**${state === 'working' ? 'The next round goes on with it' : 'The free limit of the model is used up; the line goes on by itself'}**\n${s.last.failed}`.slice(0, 60_000));
       }
-      await mark(a, issue, 'waiting-quota', s.counters);
+      await mark(a, issue, state, s.counters);
     };
     const note = async (state: 'working' | 'for-architect', why: string[], head = '') => {
       left.push(s.issue);
@@ -311,8 +316,7 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
     };
     if (!s.files) {
       if (s.result === 'for-architect') await note('for-architect', s.why);
-      else if (s.result === 'waiting-quota') await waits();
-      else left.push(s.issue);
+      else await goesOn(s.result === 'waiting-quota' ? 'waiting-quota' : 'working');
       continue;
     }
     const before = git(repo, 'rev-parse', 'HEAD');

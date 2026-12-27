@@ -113,7 +113,8 @@ export function runTests(c: Change, names: readonly TestName[] = TESTS): TestRes
   for (const name of TESTS.filter((t) => names.includes(t))) {
     const done = RUN[name](c);
     results.push(done ? { name, result: done.ok ? 'passed' : 'failed', log: done.log } : { name, result: 'not applicable', log: '' });
-    if (done && !done.ok) break;
+    // After an answer the coder hears about its rules and its scenarios together, so that one try can mend both.
+    if (done && !done.ok && !(names === QUICK && name !== 'files' && !done.log.includes('syntax-error'))) break;
   }
   return results;
 }
