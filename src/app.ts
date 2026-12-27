@@ -207,7 +207,7 @@ export async function finish(a: App, s: Start | undefined, number: number): Prom
   const { ticket } = readTicket(s.body);
   const { config } = await settings(a, s.base);
   const pull = await publish(a.call, a.owner, {
-    issue: number, title: s.title, ticket, base: s.base, files: new Map(s.files), proofs: [...ticket.change, ...ticket.create].filter(isProof),
+    issue: number, title: s.title, ticket, base: s.base, files: new Map(s.files), proofs: [...[...ticket.change, ...ticket.create].filter(isProof), ...(s.given ?? [])],
     labels: config.pullRequest?.labels ?? [], run: a.run,
   });
   await updateSummary(a.gh, number, a.login, (c) => ({ ...keep(c), outcome: `in tests: #${pull.number}` }));

@@ -17,7 +17,7 @@ export const settings = () => ({
 
 /** The same ticket, files and checks as level 1, and the last try with its failed tests. */
 export function task(work: Work) {
-  const mine = coderFiles(work.ticket);
+  const mine = coderFiles(work.ticket, work.given);
   const files = new Map([...work.files, ...(work.last?.files ?? [])]);
   const again = work.last ? `\n\nThe files hold the last try of another coder. It failed these tests:\n\n${work.last.failed}` : '';
   return {
@@ -32,7 +32,7 @@ export function task(work: Work) {
 
 export async function codeWithAgent(work: Work, net: Net, now: () => number = Date.now): Promise<Tried> {
   const { files, body } = task(work);
-  const mine = coderFiles(work.ticket);
+  const mine = coderFiles(work.ticket, work.given);
   let raw = (await (await request(net, 'interactions', body)).json()) as Interaction;
   const used = () => ({ requests: 1, tokens: raw.usage?.total_tokens ?? 0 });
   const end = now() + LIMITS.minutes * 60_000;

@@ -17,6 +17,7 @@ import { config } from './helpers.js';
 
 const design = { modules: [{ name: 'home', paths: ['src', 'ops/proof/home'], mayImport: [] }], uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: ['src/stored.mjs'], generated: [] };
 const proof = "import { word } from '../../../src/a.mjs';\nconst ok = word === 'new';\nconsole.log(`${ok ? 'ok' : 'FAILED'} S-N-1 the word\\n${ok ? '' : `  found ${word}\\n`}1 cases, ${ok ? 0 : 1} failed`);\nprocess.exit(ok ? 0 : 1);\n";
+const LIST = `// S-N-1 word new\nimport { readFileSync } from 'node:fs';\nconst ok = readFileSync('src/old.csv', 'utf8').includes('new');\nconsole.log((ok ? 'ok' : 'FAILED') + ' S-N-1 the list says new');\nconsole.log('1 cases, ' + (ok ? 0 : 1) + ' failed');\nprocess.exitCode = ok ? 0 : 1;\n`;
 const files = {
   'src/a.mjs': "export const word = 'old';\n", 'src/b.mjs': "export const other = 'b';\n", 'src/stored.mjs': 'export const s = 1;\n',
   '.assembly/config.json': JSON.stringify({ ...config, commands: { test: 'true', preview: 'true', e2e: 'true' }, pullRequest: { labels: ['merge:check'], checks: ['check'], workflows: ['check'] } }),
@@ -112,6 +113,30 @@ test('S-RUN-101-1 and -2 an issue with one rework and one failed try goes live, 
   const c = await counters(s);
   assert.deepEqual([c.runs!.length, c.reworks, c.fixTries, c.tokens, c.outcome], [2, 1, 1, 300, 'live']);
   assert.match((await s.gh.listComments(1))[0]!.body, /Starts: \[1\]\(https.*\), \[2\]\(https/);
+});
+
+test('a finished list of facts moves into the product, and the coder only sees its first rows', async () => {
+  const rows = Array.from({ length: 40 }, (_, i) => `c${i},name ${i}`).join('\n');
+  const list = `code,name\n${rows}\n`;
+  const lists = { ...files, 'src/old.csv': 'code,name\n', '.assembly/proof/src/codes.csv': list, '.assembly/proof/src/old.csv': list };
+  const s = fakeServer(lists, [{ title: 'N-001: New word', body: renderTicket({ ...ticket, create: ['src/codes.csv', ...ticket.create] }) }]);
+  const model = fakeModel([{ ...answerOf('new') }]);
+  assert.equal((await start(s, model.net))!.result, 'passed');
+  assert.match(model.asked[0]!, /c4,name 4\\n\[40 rows in all\]/);
+  assert.ok(!model.asked[0]!.includes('c5,name 5'));
+  const log = testPull(s);
+  assert.ok(!log.includes('failed '), log);
+  await lookAtPulls(appOf(s), () => undefined);
+  assert.equal(`${s.git('show', 'main:src/codes.csv')}\n`, list);
+  assert.equal(s.git('ls-tree', '-r', '--name-only', 'main', '.assembly/proof'), '.assembly/proof/src/old.csv');
+});
+
+test('an issue whose files are all finished lists asks no model', async () => {
+  const body = renderTicket({ ...ticket, change: ['src/old.csv'], create: ['ops/proof/home/n.mjs'] });
+  const s = fakeServer({ ...files, 'src/old.csv': 'code,name\n', '.assembly/proof/src/old.csv': 'code,name\nnew,x\n', '.assembly/proof/ops/proof/home/n.mjs': LIST }, [{ title: 'N-001: New list', body }]);
+  assert.equal((await start(s, fakeModel([]).net))!.result, 'passed');
+  const log = testPull(s);
+  assert.ok(!log.includes('failed '), log);
 });
 
 test('several issues at once: each gets its own run, and they merge one after the other', async () => {

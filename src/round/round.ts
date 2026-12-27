@@ -204,7 +204,8 @@ function install(folder: string): void {
   if (!done.ok) throw new Error(`the product does not install:\n${done.log}`);
 }
 
-const proofsOf = (t: Ticket) => [...t.change, ...t.create].filter(isProof);
+/** What moves from its waiting place into the product: the checks, and the lists the architect finished. */
+const movedOf = (s: Start, t: Ticket) => [...[...t.change, ...t.create].filter(isProof), ...(s.given ?? [])];
 const passed = (s: Start) => s.result === 'passed' && s.files !== undefined;
 const GROUP: TestName[] = ['files', 'rules', 'unit', 'scenarios', 'keys'];
 
@@ -215,7 +216,7 @@ export function testGroup(folder: string, b: Batch, tests: readonly TestName[] =
     fresh(folder, b.base);
     for (const s of list) {
       const { ticket } = readTicket(s.body);
-      commitIssue(folder, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: proofsOf(ticket) });
+      commitIssue(folder, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: movedOf(s, ticket) });
     }
     install(folder);
     return failureText(testsOf(folder, b.base, unite(list.map((s) => readTicket(s.body).ticket)), tests)) || undefined;
@@ -285,7 +286,7 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
       continue;
     }
     const before = git(repo, 'rev-parse', 'HEAD');
-    const commit = commitIssue(repo, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: proofsOf(ticket) });
+    const commit = commitIssue(repo, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: movedOf(s, ticket) });
     if (passed(s)) {
       const mine = await architects(a, repo, commit);
       if (!mine.length) {
