@@ -14,7 +14,6 @@
         "test": { "type": "string" },
         "preview": { "type": "string" },
         "e2e": { "type": "string" },
-        "scenario": { "type": "string" },
         "data": { "type": "string" },
         "typecheck": { "type": "string" },
         "lint": { "type": "string" },
@@ -26,6 +25,12 @@
     "testPaths": { "type": "array", "items": { "type": "string" } },
     "lineEnabledAt": { "type": "string", "format": "date-time" },
     "auditedAreas": { "type": "array", "items": { "type": "string" } },
+    "undoTried": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["on", "proof"],
+      "properties": { "on": { "type": "string", "format": "date" }, "proof": { "type": "string", "pattern": "^https://" } }
+    },
     "data": {
       "type": "object",
       "additionalProperties": false,
@@ -39,8 +44,8 @@
     }
   },
   "if": { "required": ["kind"], "properties": { "kind": { "const": "data" } } },
-  "then": { "required": ["data"], "properties": { "commands": { "required": ["scenario", "data"] } } },
+  "then": { "required": ["data"], "properties": { "commands": { "required": ["data"] } } },
   "else": {
-    "properties": { "data": false, "commands": { "required": ["preview", "e2e"], "properties": { "scenario": false, "data": false } } }
+    "properties": { "data": false, "commands": { "required": ["preview", "e2e"], "properties": { "data": false } } }
   }
 }

@@ -185,7 +185,7 @@
    "ticket_id": "FMT-002",
    "release": "1 Reviews and rules",
    "title": "States and counters for the new flow",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [],
    "requirements": [
@@ -202,7 +202,12 @@
     "src/summary.ts",
     "tests/state.test.ts",
     "tests/scheduler.test.ts",
-    "tests/summary.test.ts"
+    "tests/summary.test.ts",
+    "src/github.ts",
+    "src/index.ts",
+    "src/notify.ts",
+    "tests/helpers.ts",
+    "tests/pause.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -377,7 +382,7 @@
    "ticket_id": "REV-102",
    "release": "1 Reviews and rules",
    "title": "Technical review on the line: scenario checks",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "REV-105"
@@ -389,7 +394,11 @@
    "objective": "Scenario checks run and fail for the right reason.",
    "target_files": [
     "src/review/technical.ts",
-    "tests/review-technical.test.ts"
+    "tests/review-technical.test.ts",
+    "src/review/proof.ts",
+    "src/review/rules.ts",
+    "ISSUE_RULES.md",
+    "tests/issue-rules.test.ts"
    ],
    "forbidden_files": [
     ".spec-engine/**",
@@ -934,7 +943,7 @@
    "ticket_id": "RUL-002",
    "release": "1 Reviews and rules",
    "title": "Repository settings and eligibility",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [
     "FMT-003",
@@ -992,7 +1001,7 @@
    "ticket_id": "MRG-101",
    "release": "1 Reviews and rules",
    "title": "Protect the workflow file and the scenario checks",
-   "status": "PENDING",
+   "status": "DONE",
    "done_by": "architect",
    "depends_on": [],
    "requirements": [

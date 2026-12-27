@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { pendingOf, placeProof, readRun, runProof } from '../src/review/proof.js';
+import { checkReview } from '../src/review/technical.js';
+import type { Ticket } from '../src/ticket/format.js';
+
+const PATH = 'ops/proof/register/rhythm.py';
+const scenario = (id: string, result: string) => ({ id, given: 'g', when: 'w', then: 't', examples: [{ input: 'i', result }] });
+const ticket = { divide: [], change: [], create: [PATH, 'ops/a.py'], scenarios: [scenario('S-A-1', '{"a": 1}'), scenario('S-A-2', 'refused')] } as unknown as Ticket;
+const text = 'expected = "{\\"a\\":\n 1}", "refused"';
+const review = (log: string, exit: number, source = text) => checkReview(ticket, () => ({ text: source, run: readRun(log, exit) }));
+
+test('S-REV-102-1 a check that fails on its assertion passes the review', () => {
+  assert.deepEqual(review('FAILED S-A-1 x\n  found 2\nok S-A-1 y\nFAILED S-A-2 z\n3 cases, 2 failed\n', 1), []);
+});
+
+test('S-REV-102-2 a check that crashes, is skipped or already passes is refused', () => {
+  assert.match(review('Traceback\nNameError: a', 1).join(), /C-03 .* did not run to its end: .*NameError/);
+  assert.match(review('FAILED S-A-1 x\nFAILED S-A-2 z\nTraceback', 1).join(), /did not run to its end/);
+  assert.match(review('FAILED S-A-1 x\nFAILED S-A-2 z\n2 cases, 2 failed', 0).join(), /did not run to its end/);
+  assert.match(review('skipped S-A-1 x\nFAILED S-A-2 z\n2 cases, 1 failed', 1).join(), /C-03 a case of S-A-1 is skipped/);
+  assert.deepEqual(review('ok S-A-1 x\nFAILED S-A-2 z\n2 cases, 1 failed', 1), ['C-03 S-A-1 passes before anything is coded']);
+});
+
+test('S-REV-102-3 a scenario without a check is named', () => {
+  assert.deepEqual(review('FAILED S-A-1 x\n1 cases, 1 failed', 1), ['C-01 scenario without a check: S-A-2']);
+  assert.deepEqual(checkReview(ticket, () => undefined), [`C-01 the check is not written: ${PATH}`]);
+  assert.equal(checkReview({ ...ticket, create: [] }, () => undefined).length, 2);
+});
+
+test('an issue that divides a file may rely on the tests that exist', () => {
+  assert.deepEqual(checkReview({ ...ticket, create: ['ops/a.py'], divide: ['ops/b.py'] }, () => undefined), []);
+});
+
+test('S-REV-102-6 a check sees no secret of the job, and runs in its own place', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'proof-'));
+  mkdirSync(join(folder, '.assembly/proof/ops/proof/register'), { recursive: true });
+  writeFileSync(join(folder, pendingOf(PATH)), "import os\nprint('FAILED S-A-1', sorted(set(os.environ) - {'LC_CTYPE'}), __file__)\nprint('1 cases, 1 failed')\nraise SystemExit(1)\n");
+  process.env['GEMINI_API_KEY'] = 'secret';
+  assert.equal(placeProof(folder, 'ops/proof/register/other.py'), undefined);
+  assert.ok(placeProof(folder, PATH));
+  const run = runProof(folder, PATH);
+  delete process.env['GEMINI_API_KEY'];
+  assert.equal(run.crashed, false, run.log);
+  assert.match(run.cases[0]!.name, /^\['HOME', 'LANG', 'PATH'\] .*ops\/proof\/register\/rhythm\.py$/);
+});
+
+test('S-REV-102-7 a check without the result of the example is refused', () => {
+  const log = 'FAILED S-A-1 x\nFAILED S-A-2 z\n2 cases, 2 failed';
+  assert.deepEqual(review(log, 1, 'refused'), ['C-02 the check of S-A-1 does not hold the result: {"a": 1}']);
+});

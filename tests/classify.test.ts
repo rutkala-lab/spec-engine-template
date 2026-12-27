@@ -26,3 +26,18 @@ test('package.json is sensitive for scripts, not for a new dependency', () => {
   assert.equal(classify(changes, config, { 'package.json': { before, after: '{"scripts":{"test":"true"}}' } }).sensitive, true);
   assert.equal(classify(changes, config).sensitive, true);
 });
+
+test('S-MRG-101-1 the lifecycle waits for the owner', () => assert.equal(one('LIFECYCLE.md'), true));
+test('S-MRG-101-2 an existing scenario check waits for the owner', () => {
+  for (const p of ['checks/HOME-001/a.mjs', 'ops/proof/register/rhythm.py', 'portal/app/proof/search/box.mjs']) {
+    assert.equal(one(p), true, p);
+    assert.equal(one(p, 'deleted'), true, p);
+  }
+});
+test('S-MRG-101-3 the design file waits for the owner', () => assert.equal(one('.assembly/design.json'), true));
+test('a waiting check may move to its place only unchanged', () => {
+  const move = (exact: boolean, path = 'ops/proof/a/b.py') => classify([{ path, oldPath: '.assembly/proof/ops/proof/a/b.py', status: 'renamed', exact }], config).sensitive;
+  assert.equal(move(true), false);
+  assert.equal(move(false), true);
+  assert.equal(move(true, 'ops/proof/a/c.py'), true);
+});

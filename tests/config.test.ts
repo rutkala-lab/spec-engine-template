@@ -21,7 +21,7 @@ test('S-CORE-002-3 a misspelled field fails and is named', () => {
 
 const data = {
   kind: 'data',
-  commands: { test: 'python -m ops.repo_check', scenario: 'python -m ops.scenarios', data: 'dbt build' },
+  commands: { test: 'python -m ops.repo_check', data: 'dbt build' },
   dataPaths: ['warehouse/entity/**'],
   releaseFiles: ['.github/workflows/**'],
   testPaths: ['.assembly/samples/**'],
@@ -41,7 +41,7 @@ test('S-DPL-002-1 a data config with a missing field is refused and the field is
     const { [field]: _, ...rest } = data.data;
     assert.throws(() => loadConfig(JSON.stringify({ ...data, data: rest })), new RegExp(`data\\.${field}`));
   }
-  for (const command of ['test', 'scenario', 'data']) {
+  for (const command of ['test', 'data']) {
     const commands: Record<string, string> = { ...data.commands };
     delete commands[command];
     assert.throws(() => loadConfig(JSON.stringify({ ...data, commands })), new RegExp(`commands\\.${command}`));
@@ -58,4 +58,11 @@ test('S-DPL-002-2 wrong values and unknown fields in a data config are refused',
   assert.throws(bad({ allowList: [] }), /unknown field: data\.allowList/);
   assert.throws(() => loadConfig(JSON.stringify({ ...data, kind: 'app' })), /kind/);
   assert.throws(() => loadConfig(JSON.stringify({ ...config, data: data.data })), /unknown field: data/);
+});
+
+test('the undo needs a date and a link', () => {
+  const undo = (undoTried: unknown) => () => loadConfig(JSON.stringify({ ...config, undoTried }));
+  assert.doesNotThrow(undo({ on: '2026-12-27', proof: 'https://example.org/1' }));
+  assert.throws(undo({ on: 'soon', proof: 'https://example.org/1' }), /undoTried/);
+  assert.throws(undo({ on: '2026-12-27', proof: 'yes' }), /undoTried/);
 });

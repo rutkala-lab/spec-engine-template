@@ -6,7 +6,9 @@ import type { BacklogTicket } from '../src/import.js';
 import { reviewBacklog, reviewNotes, type Backlog } from '../src/review/backlog.js';
 import { formalReview } from '../src/review/formal.js';
 import { findReaders } from '../src/review/readers.js';
+import { readRun } from '../src/review/proof.js';
 import { renderRules, RULES, type RuleId } from '../src/review/rules.js';
+import { checkReview } from '../src/review/technical.js';
 import { readTree } from '../src/review/tree.js';
 import { renderTicket } from '../src/ticket/format.js';
 import { toTicket } from '../src/import.js';
@@ -32,6 +34,12 @@ const rules = (found: string[]) => new Set(found.map((f) => f.split(' ')[0]!));
 const one = (over: Partial<BacklogTicket>) => () => faults([ticket('A-001', over), api('B-001')]);
 const fresh = (f: string, by: string[]): Partial<BacklogTicket> => ({ target_files: ['src/home/a.ts', f], new_files: [f], started_by: by });
 
+/** The check of issue A-001 printed this; its text does not hold the result of the example. */
+const check = (line: string, last: string) => {
+  const log = `${line}\n${last}`;
+  return checkReview(toTicket(ticket('A-001', { target_files: ['ops/proof/home/a.py'], new_files: ['ops/proof/home/a.py'] }), []), () => ({ text: '', run: readRun(log, line.startsWith('ok') ? 0 : 1) }));
+};
+
 /** One issue that breaks the rule, for every rule a script checks. */
 const BROKEN: Record<Exclude<RuleId, `R-${string}` | 'B-12' | 'F-15'>, () => string[]> = {
   'F-01': one({ objective: '' }),
@@ -51,6 +59,9 @@ const BROKEN: Record<Exclude<RuleId, `R-${string}` | 'B-12' | 'F-15'>, () => str
   'T-01': one({ target_files: ['1', '2', '3', '4', '5', '6'].map((n) => `src/home/${n}.md`), new_files: ['1', '2', '3', '4', '5', '6'].map((n) => `src/home/${n}.md`) }),
   'T-02': one({ acceptance_criteria_gherkin: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...scenario, id: `S-${n}` })) }),
   'T-03': () => faults([ticket('A-001'), api('B-001')], { size: () => 60_001 }),
+  'C-01': () => check('FAILED S-X-9', '1 cases, 1 failed'),
+  'C-02': () => check('FAILED S-A-001', '1 cases, 1 failed'),
+  'C-03': () => check('ok S-A-001', '1 cases, 0 failed'),
   'A-01': one({ module: 'shop' }),
   'A-02': one({ target_files: ['src/api/a.ts'] }),
   'A-03': one({ uses: ['package: left-pad'] }),

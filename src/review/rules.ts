@@ -31,6 +31,10 @@ export const RULES = {
   'T-02': `It has at most ${LIMITS.scenarios} scenarios.`,
   'T-03': `The coder reads at most ${LIMITS.readBytes.toLocaleString('en-US')} bytes. The one file to divide, and files only a tool writes, do not count.`,
 
+  'C-01': 'Every scenario has its own case in the check of the issue. The architect writes the check, never the coder. An issue that divides a file may leave it out: it changes no behaviour, so the tests that exist are the proof.',
+  'C-02': 'The check holds the exact result of every example.',
+  'C-03': 'Before the coding, the check runs to its end and at least one case of every scenario fails. A check that crashes or passes already proves nothing.',
+
   'A-01': 'Its module is in the approved design.',
   'A-02': 'Every file it changes, creates or removes lies inside its module.',
   'A-03': 'Every table, tool, package, key and data format it uses is in the approved design.',
@@ -65,6 +69,7 @@ export const fault = (id: RuleId, detail: string): string => `${id} ${detail}`;
 const GROUPS: [letter: string, title: string, about: string][] = [
   ['F', 'Formal review', 'By script. Before the owner approves the backlog, and again when the issue enters the line.'],
   ['T', 'Technical review', 'By script. Is the issue small enough for a cheap model?'],
+  ['C', 'Scenario checks', 'By script, when the issue enters the line. A fault goes to the architect at once, because a rework may not touch a check.'],
   ['A', 'Architectural review', 'By script. Does the issue stay inside the approved design?'],
   ['B', 'Review of the whole backlog', 'By script. One issue against all others, the specification and the repository.'],
   ['R', 'What no script can see', 'By one AI session that did not write the issues, once, before the owner approves the backlog. It only writes notes. The architect corrects the issue or answers the note; an open note stops the backlog (B-13).'],
@@ -80,7 +85,6 @@ export function renderRules(): string {
     lines.push('', `## ${title}`, '', about, '', '| Rule | Mandatory |', '| :--- | :--- |');
     for (const [id, text] of Object.entries(RULES)) if (id.startsWith(letter)) lines.push(`| ${id} | ${text} |`);
   }
-  lines.push('', '## Not checked yet', '', 'Every scenario has its own check, which runs and fails before the coding (`LIFECYCLE.md`, section 3, technical review). It comes with the coding station of the line.');
   return `${lines.join('\n')}\n`;
 }
 

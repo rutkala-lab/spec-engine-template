@@ -14,6 +14,7 @@ export interface GitHub {
   /** `type` is a type of the organisation, for example Task; a repository of a person has none. */
   createIssue(title: string, body: string, labels: string[], type?: string): Promise<number>;
   setLabels(number: number, labels: string[]): Promise<void>;
+  close(number: number): Promise<void>;
   listComments(number: number): Promise<{ id: number; author: string; body: string }[]>;
   addComment(number: number, body: string): Promise<void>;
   updateComment(id: number, body: string): Promise<void>;
@@ -54,6 +55,7 @@ export function restGitHub(repo: string, token: string, fetchFn: typeof fetch = 
     listIssues: async () => (await pages<RawIssue>('/issues?state=all')).filter((r) => !r.pull_request).map(toIssue),
     createIssue: async (title, body, labels, type) => (await call<{ number: number }>('POST', '/issues', { title, body, labels, ...(type ? { type } : {}) })).number,
     setLabels: async (n, labels) => void (await call('PUT', `/issues/${n}/labels`, { labels })),
+    close: async (n) => void (await call('PATCH', `/issues/${n}`, { state: 'closed', state_reason: 'completed' })),
     listComments: async (n) => (await pages<{ id: number; body: string; user: { login: string } }>(`/issues/${n}/comments`)).map((c) => ({ id: c.id, author: c.user.login, body: c.body })),
     addComment: async (n, body) => void (await call('POST', `/issues/${n}/comments`, { body })),
     updateComment: async (id, body) => void (await call('PATCH', `/issues/comments/${id}`, { body })),

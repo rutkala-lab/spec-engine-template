@@ -7,7 +7,7 @@ import { intake } from './intake.js';
 import { notifyOwner } from './notify.js';
 import { toQueue } from './queue.js';
 import { pickNext } from './scheduler.js';
-import { move } from './state.js';
+import { setState } from './state.js';
 import { loadAccounts } from './trust.js';
 
 function need(name: string): string {
@@ -36,7 +36,7 @@ export async function main([command, arg]: string[]) {
     const issues = await gh.listIssues();
     const next = pickNext(toQueue(issues, accounts, app), switchesFrom(process.env));
     const issue = issues.find((i) => i.number === next);
-    if (issue) await gh.setLabels(issue.number, move(issue.labels, 'working'));
+    if (issue) await setState(gh, issue, 'working');
     output(`ticket=${next ?? ''}`);
   } else if (command === 'import' && arg) {
     const backlog = JSON.parse(readFileSync(arg, 'utf8')) as { tickets: BacklogTicket[] };

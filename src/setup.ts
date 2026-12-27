@@ -1,0 +1,102 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { ConfigError, loadConfig } from './config.js';
+import { DesignError, loadDesign } from './design.js';
+
+export interface Repository {
+  private: boolean;
+  /** text of `.assembly/config.json` and `.assembly/design.json`; undefined when the file is missing */
+  config?: string;
+  design?: string;
+}
+
+/** Product types whose tests are all scripted. The others wait until theirs are built. */
+const TESTED = ['web', 'data'];
+
+interface Raw { kind?: unknown; commands?: { test?: unknown }; undoTried?: unknown }
+
+/** The settings as they stand; undefined when they cannot be read, and then loadConfig says why. */
+function readable(json: string): Raw | undefined {
+  try {
+    const value = JSON.parse(json) as unknown;
+    return typeof value === 'object' && value !== null ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Everything that keeps a repository off the line, not only the first thing. Empty means it may join. */
+export function missingParts(repo: Repository): string[] {
+  const missing: string[] = [];
+  // Free runs, environments with protection and required checks need a public repository.
+  if (repo.private) missing.push('the repository is private');
+  if (repo.design === undefined) missing.push('no design file: .assembly/design.json');
+  else {
+    try {
+      loadDesign(repo.design);
+    } catch (e) {
+      if (!(e instanceof DesignError)) throw e;
+      missing.push(e.message);
+    }
+  }
+  if (repo.config === undefined) return [...missing, 'no settings: .assembly/config.json, so no test command and no undo'];
+  const raw = readable(repo.config);
+  const known = missing.length;
+  if (raw) {
+    if (raw.kind !== undefined && !TESTED.includes(String(raw.kind))) missing.push(`no scripted tests for this type of product: ${String(raw.kind)}`);
+    if (!raw.commands?.test) missing.push('no test command: commands.test');
+    if (!raw.undoTried) missing.push('the undo was never tried: undoTried');
+  }
+  if (missing.length === known) {
+    try {
+      loadConfig(repo.config);
+    } catch (e) {
+      if (!(e instanceof ConfigError)) throw e;
+      missing.push(e.message);
+    }
+  }
+  return missing;
+}
+
+/** The product's one workflow file. It names a commit, because a branch or a tag can change after the owner has seen it. */
+export function lineWorkflow(version: string): string {
+  if (!/^[0-9a-f]{40}$/.test(version)) throw new Error(`the version of the line is a full commit, not "${version}"`);
+  return `# Written by the setup of the assembly line. Change the version there, not here.
+name: line
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Number of the issue
+        required: true
+jobs:
+  line:
+    uses: rutkala/spec-engine-template/.github/workflows/line.yml@${version}
+    with:
+      ticket: \${{ inputs.ticket }}
+      line-ref: ${version}
+    secrets:
+      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
+      ORG_BOT_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
+`;
+}
+
+/** `node dist/src/setup.js <folder of the product> <owner/name> <commit of the line>` */
+async function main([folder = '', name = '', version = '']: string[]): Promise<void> {
+  const read = (file: string) => (existsSync(join(folder, file)) ? readFileSync(join(folder, file), 'utf8') : undefined);
+  const token = process.env['GITHUB_TOKEN'];
+  const res = await fetch(`https://api.github.com/repos/${name}`, { headers: { 'user-agent': 'assembly-line', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  if (!res.ok && res.status !== 404) throw new Error(`GitHub answered ${res.status}`);
+  const missing = missingParts({ private: !res.ok || ((await res.json()) as { private: boolean }).private, config: read('.assembly/config.json'), design: read('.assembly/design.json') });
+  if (missing.length) {
+    console.log(`refused:\n${missing.map((m) => `- ${m}`).join('\n')}`);
+    process.exitCode = 1;
+    return;
+  }
+  const file = join(folder, '.github/workflows/line.yml');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, lineWorkflow(version));
+  console.log(`allowed: ${file} names ${version}`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) await main(process.argv.slice(2));
