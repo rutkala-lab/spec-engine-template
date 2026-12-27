@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { dataTests, touchesData } from './check-data.js';
 import { fileFaults } from './check/files.js';
@@ -83,6 +83,16 @@ function withAgreed<T>(c: Change, work: () => T): T {
 /** The program looked for a file that is not there. */
 const MISSING = /No module named|cannot import name|Could not resolve|Cannot find module|Failed to resolve/;
 
+/** The coder made up a module of the product: what does its folder really hold? */
+function madeUp(head: string, log: string): string {
+  const names = [...new Set([...log.matchAll(/No module named '([\w.]+)'/g)].map((m) => m[1]!))];
+  return names.flatMap((name) => {
+    const folder = name.split('.').slice(0, -1).join('/');
+    if (!folder || !existsSync(join(head, folder)) || existsSync(join(head, agreedOf(`${name.replaceAll('.', '/')}.py`)))) return [];
+    return [`\nTo do: there is no module ${name}, and none may be made up or replaced by a stand-in. Do its work in your own file, or use one of these of ${folder}/: ${readdirSync(join(head, folder)).filter((f) => f.endsWith('.py')).join(', ')}`];
+  }).join('');
+}
+
 function scenarios(c: Change): { ok: boolean; log: string } {
   const changed = c.changes.flatMap((x) => [x.path, x.oldPath ?? x.path]);
   const text = (p: string) => (existsSync(join(c.head, p)) ? readFileSync(join(c.head, p), 'utf8') : '');
@@ -100,7 +110,7 @@ function scenarios(c: Change): { ok: boolean; log: string } {
     const run = mine.includes(path) && MISSING.test(first.log) ? withAgreed(c, alone) : first;
     count += run.cases.length;
     const bad = run.crashed || run.cases.some((x) => x.result !== 'ok');
-    if (bad) faults.push(`${mine.includes(path) ? '' : 'The change broke something finished earlier. '}${proofFaults(path, run)}`);
+    if (bad) faults.push(`${mine.includes(path) ? '' : 'The change broke something finished earlier. '}${proofFaults(path, run)}${madeUp(c.head, run.log)}`);
   }
   return { ok: !faults.length, log: faults.join('\n\n') || `${count} cases passed` };
 }
