@@ -11,7 +11,7 @@ export interface Usage { requests: number; tokens: number }
 export interface Reply extends Usage { text: string }
 export interface Question { model: string; input: string; /** without one the answer is plain text */ schema?: object; thinking?: 'low' | 'medium' | 'high' }
 
-export interface Net { fetch: typeof fetch; wait: (ms: number) => Promise<void>; key: string }
+export interface Net { fetch: typeof fetch; wait: (ms: number) => Promise<void>; key: string; /** models whose limit of the day is used up; they are not asked again by this job */ spent?: Set<string> }
 export const net = (key: string): Net => ({ fetch, wait: (ms) => new Promise((r) => setTimeout(r, ms)), key });
 
 export interface Interaction {
@@ -22,10 +22,17 @@ export interface Interaction {
   steps?: { type?: string; content?: { text?: string }[] }[];
 }
 
-/** One HTTP call. A busy model (503) is asked again after a wait, at most four times, and then the ticket waits for the next hour. */
+/** How long a used up limit of the minute lasts, or undefined when it is the limit of the day. */
+function restOfMinute(answer: string): number | undefined {
+  if (/per ?day|daily/i.test(answer)) return undefined;
+  const seconds = Number(/retry in ([\d.]+) ?s|"retryDelay": ?"([\d.]+)s/i.exec(answer)?.slice(1).find(Boolean) ?? 60);
+  return seconds <= 300 ? seconds * 1000 + 1000 : undefined;
+}
+
+/** One HTTP call. A busy model (503) and a used up limit of the minute (429) are asked again after a wait, at most four times each; then the ticket waits. */
 export async function request(n: Net, path: string, body?: unknown): Promise<Response> {
   if (!n.key) throw new ModelError('no key for the model');
-  for (let busy = 0; ; busy++) {
+  for (let busy = 0, full = 0; ; ) {
     const res = await n.fetch(`${BASE}/${path}`, {
       method: body === undefined ? 'GET' : 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': n.key, 'api-revision': REVISION },
@@ -35,11 +42,17 @@ export async function request(n: Net, path: string, body?: unknown): Promise<Res
       throw new ModelError(`no answer: ${(e as Error).message}`); // too slow, or the line was cut
     });
     if (res.ok) return res;
-    const why = `HTTP ${res.status}: ${(await res.text()).slice(0, 600)}`;
-    if (res.status === 429) throw new QuotaError(why);
+    const answer = await res.text();
+    const why = `HTTP ${res.status}: ${answer.slice(0, 600)}`;
+    if (res.status === 429) {
+      const rest = restOfMinute(answer);
+      if (rest === undefined || full++ === TIMES_BUSY) throw new QuotaError(why);
+      await n.wait(rest);
+      continue;
+    }
     if (res.status !== 503) throw new ModelError(why);
     if (busy === TIMES_BUSY) throw new QuotaError(why);
-    await n.wait(20_000 * (busy + 1));
+    await n.wait(20_000 * ++busy);
   }
 }
 
