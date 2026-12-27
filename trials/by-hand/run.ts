@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-interface Case { name: string; model: string; thinking: string; way: 'whole' | 'edits'; times: number; repair?: string }
+interface Case { name: string; model: string; thinking: string; way: 'whole' | 'edits' | 'lines'; excerpt?: boolean; times: number; repair?: string }
 interface Plan { repository: string; commit: string; issue: string; change: string[]; create: string[]; read: string[]; cases: Case[] }
 interface Raw { usage?: Record<string, number>; steps?: { type?: string; content?: { text?: string }[] }[] }
 
@@ -13,20 +13,34 @@ const GAP = Number(process.env['GAP_MS'] ?? 6000);
 const plan = JSON.parse(readFileSync(join(HERE, 'plan.json'), 'utf8')) as Plan;
 const here = (path: string) => readFileSync(join(HERE, path), 'utf8');
 
-async function source(path: string): Promise<string> {
+async function source(path: string): Promise<[string, string]> {
   const res = await fetch(`${RAW}/${plan.repository}/${plan.commit}/${path}`);
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  return `--- ${path}\n${await res.text()}`;
+  return [path, await res.text()];
+}
+
+/** A long document costs most of the tokens. Only its headings and the lines around the names of the issue's files are sent. */
+function show([path, body]: [string, string], c: Case): string {
+  const lines = body.split('\n');
+  const names = [...plan.change, ...plan.create].filter((p) => p !== path);
+  const near = lines.map((l) => names.some((n) => l.includes(n)));
+  const cut = c.excerpt === true && path.endsWith('.md') && body.length > 8000;
+  const kept = lines.map((l, i) => !cut || i < 8 || l.startsWith('#') || near.slice(Math.max(0, i - 2), i + 3).some(Boolean));
+  const numbered = c.way === 'lines' && plan.change.includes(path);
+  const out = lines.flatMap((l, i) => (kept[i] ? [numbered ? `${i + 1}| ${l}` : l] : kept[i - 1] ? ['[lines left out]'] : []));
+  return `--- ${path}\n${out.join('\n')}`;
 }
 
 const text = { type: 'string' };
 const list = (names: string[]) => ({ type: 'array', items: { type: 'object', properties: Object.fromEntries(names.map((n) => [n, text])), required: names } });
 const schemas = {
   whole: { type: 'object', properties: { files: list(['path', 'content']), cannotDo: text }, required: ['files', 'cannotDo'] },
+  lines: { type: 'object', properties: { edits: { type: 'array', items: { type: 'object', properties: { path: text, first: { type: 'integer' }, last: { type: 'integer' }, replace: text }, required: ['path', 'first', 'last', 'replace'] } }, files: list(['path', 'content']), cannotDo: text }, required: ['edits', 'files', 'cannotDo'] },
   edits: { type: 'object', properties: { edits: list(['path', 'find', 'replace']), files: list(['path', 'content']), cannotDo: text }, required: ['edits', 'files', 'cannotDo'] },
 };
 const ways = {
   whole: `Return the whole content of every file you change or create in \`files\`. Allowed paths: ${[...plan.change, ...plan.create].join(', ')}.`,
+  lines: `Return new files whole in \`files\`; allowed paths: ${plan.create.join(', ')}. Change an existing file only by \`edits\`; allowed paths: ${plan.change.join(', ')}. The number before \`|\` is the number of the line and is not part of the file. An edit replaces the lines \`first\` to \`last\` by \`replace\`. To insert without replacing, give \`last\` one less than \`first\`; the text then stands before line \`first\`. All numbers are those of the file as shown.`,
   edits: `Return new files whole in \`files\`; allowed paths: ${plan.create.join(', ')}. Change an existing file only by \`edits\`; allowed paths: ${plan.change.join(', ')}. \`find\` is text copied exactly from the file, long enough to occur there once, and \`replace\` is what stands there afterwards.`,
 };
 
@@ -61,12 +75,12 @@ async function attempt(c: Case, input: string, name: string, out: string): Promi
 
 const out = process.argv[2] ?? 'result';
 mkdirSync(out, { recursive: true });
-const files = (await Promise.all([...plan.change, ...plan.read].map(source))).join('\n');
+const files = await Promise.all([...plan.change, ...plan.read].map(source));
 const waiting: Promise<void>[] = [];
 let n = 0;
 for (const c of plan.cases) {
   const again = c.repair ? `\n\n# Your last answer and the checks it failed\n${here(c.repair)}\nCorrect it.` : '';
-  const input = `${here('context.md')}\n\n# Issue\n\n${here(plan.issue)}\n\n# Files\n${files}\n\n${ways[c.way]} If the issue cannot be done, return no files and say why in cannotDo; otherwise cannotDo is empty.${again}`;
+  const input = `${here('context.md')}\n\n# Issue\n\n${here(plan.issue)}\n\n# Files\n${files.map((f) => show(f, c)).join('\n')}\n\n${ways[c.way]} If the issue cannot be done, return no files and say why in cannotDo; otherwise cannotDo is empty.${again}`;
   for (let i = 0; i < c.times; i++) {
     waiting.push(attempt(c, input, String(++n).padStart(2, '0'), out));
     await new Promise((r) => setTimeout(r, GAP));

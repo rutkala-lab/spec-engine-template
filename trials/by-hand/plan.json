@@ -1,6 +1,6 @@
 {
   "repository": "zohelo/zohelo-data",
-  "commit": "22839697ad7e4e77f31ad5efe7e0d8960b971958",
+  "commit": "f33c87d07511353a71ada21fc1f371308b6a8625",
   "issue": "SRC-001.md",
   "proof": "ops.proof.register.rhythm",
   "change": [
@@ -16,25 +16,20 @@
   ],
   "cases": [
     {
-      "name": "level 1, whole files",
-      "model": "gemini-3.5-flash-lite",
-      "thinking": "low",
-      "way": "whole",
-      "times": 4
-    },
-    {
-      "name": "level 1, edits",
+      "name": "level 1, excerpt, edits by text",
       "model": "gemini-3.5-flash-lite",
       "thinking": "low",
       "way": "edits",
+      "excerpt": true,
       "times": 6
     },
     {
-      "name": "try 3, edits",
-      "model": "gemini-3.8-flash",
+      "name": "level 1, excerpt, edits by line number",
+      "model": "gemini-3.5-flash-lite",
       "thinking": "low",
-      "way": "edits",
-      "times": 2
+      "way": "lines",
+      "excerpt": true,
+      "times": 6
     }
   ]
 }

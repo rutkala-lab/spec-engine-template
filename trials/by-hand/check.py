@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 PLAN = json.loads((Path(__file__).parent / "plan.json").read_text(encoding="utf-8"))
-RULES = "ANN,BLE,C90,PLR09,S,T10,ERA"
+RULES = "PLC0415,ANN,BLE,C90,PLR09,S,T10,ERA"
 
 
 def run(folder: Path, *command: str) -> tuple[bool, str]:
@@ -26,7 +26,19 @@ def put(folder: Path, answer: dict) -> str:
     if answer.get("cannotDo"):
         return f"cannot be done: {answer['cannotDo']}"
     texts: dict[str, str] = {}
-    for edit in answer.get("edits", []):
+    by_line = sorted((e for e in answer.get("edits", []) if "first" in e), key=lambda e: e["first"], reverse=True)
+    below: dict[str, int] = {}
+    for edit in by_line:  # from the end of the file, so that the numbers stay true
+        path = edit["path"]
+        if path not in PLAN["change"]:
+            return f"file outside the issue: {path}"
+        lines = (texts.get(path) or (folder / path).read_text(encoding="utf-8")).split("\n")
+        if not 1 <= edit["first"] <= len(lines) + 1 or not edit["first"] - 1 <= edit["last"] < below.get(path, 10**9):
+            return f"{path}: wrong or overlapping lines {edit['first']} to {edit['last']}"
+        below[path] = edit["first"]
+        lines[edit["first"] - 1 : edit["last"]] = edit["replace"].removesuffix("\n").split("\n")
+        texts[path] = "\n".join(lines)
+    for edit in (e for e in answer.get("edits", []) if "find" in e):
         path = edit["path"]
         if path not in PLAN["change"]:
             return f"file outside the issue: {path}"
@@ -71,7 +83,7 @@ def new_faults(folder: Path) -> list[tuple[str, bool, str]]:
 def tests(folder: Path) -> list[tuple[str, bool, str]]:
     python = [p for p in PLAN["change"] + PLAN["create"] if p.endswith(".py") and (folder / p).exists()]
     run(folder, "ruff", "format", *python)  # layout is a script's work, no try is spent on it
-    run(folder, "ruff", "check", "--fix", "--select", "I", *python)
+    run(folder, "ruff", "check", "--fix", *python)
     missing = [p for p in PLAN["change"] + PLAN["create"] if not run(folder, "git", "status", "--porcelain", p)[1]]
     return [
         ("every named file changed", not missing, ", ".join(missing)),
