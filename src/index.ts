@@ -91,7 +91,7 @@ async function roundStation(command: string): Promise<boolean> {
   else if (command === 'round-test') saveBatch(await testAll(PRODUCT, mine(readBatch())));
   else if (command === 'round-group') saveBatch(testGroup(PRODUCT, readBatch()));
   else if (command === 'round-code') {
-    const { batch, quota } = await codeAll(PRODUCT, readBatch(), net(need('GEMINI_API_KEY')));
+    const { batch, quota } = await codeAll(PRODUCT, readBatch(), net(need('GEMINI_API_KEY')), 5000, need('TRY') === '6');
     saveBatch(batch);
     output(`answered=${batch.starts.some((s) => s.result === 'reviewed' && s.answer !== undefined)}`);
     if (quota) {

@@ -62,7 +62,7 @@ async function round(s: Server, wanted: number[], net: Net, limited = false) {
   const split = async (work: (folder: string, b: Batch) => Promise<Batch>, b: Batch) => latest([b, ...(await Promise.all([0, 1].map((w) => work(checkout(s, b.base), part(travel(b), w, workers)))))].map(travel));
   let b = await split(reviewAll, travel(batch));
   for (let i = 0; i < 6; i++) {
-    const { batch: coded, quota } = await codeAll(checkout(s, b.base), b, net, 0);
+    const { batch: coded, quota } = await codeAll(checkout(s, b.base), b, net, 0, i === 5);
     assert.ok(!quota || limited);
     b = coded.starts.some((x) => x.answer && x.result === 'reviewed') ? await split(testAll, coded) : coded;
   }
@@ -184,6 +184,28 @@ test('S-PLN-004 a used up limit stops the coder, and the answers it has are not 
   assert.equal(two.quota, false);
   assert.ok(two.batch.starts.every((x) => x.answer));
   assert.deepEqual(two.batch.starts.map((x) => x.counters.requests), [1, 1, 1, 1]);
+});
+
+test('the agent starts only when the quick models have nothing more to do, or at the last try', async () => {
+  const s = fakeServer(files(), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n) })));
+  const { batch } = await openRound(appOf(s), checkout(s), [1, 2]);
+  const reviewed = await reviewAll(checkout(s), batch);
+  const hard = { ...reviewed, starts: reviewed.starts.map((x) => (x.issue === 1 ? { ...x, counters: { ...x.counters, level: 2 as const } } : x)) };
+  const asked = async (b: typeof hard, last: boolean) => {
+    const seen = new Set<number>();
+    const net = modelOf({ a: ['new', 'new', 'new'], b: ['new'] });
+    const fetch = net.fetch;
+    net.fetch = (url, init) => {
+      const n = ['a', 'b'].findIndex((x) => String(init?.body).includes(`The word of ${x} is new.`));
+      if (n >= 0) seen.add(n + 1);
+      return fetch(url, init);
+    };
+    await codeAll(checkout(s), travel(b) as typeof hard, net, 0, last);
+    return [...seen].sort();
+  };
+  assert.deepEqual(await asked(hard, false), [2]);
+  assert.deepEqual(await asked(hard, true), [1, 2]);
+  assert.deepEqual(await asked({ ...hard, starts: hard.starts.slice(0, 1) }, false), [1]);
 });
 
 test('a used up limit of the agent holds back only its own issues, and the last try is kept for the next run', async () => {
