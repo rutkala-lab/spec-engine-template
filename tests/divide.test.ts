@@ -92,6 +92,7 @@ test('a division that would change what the program does is refused with the rea
   assert.match(refused({ '.assembly/agreed/app/reading.py': plan('ROOT') }), /ROOT uses __file__, which depends on the place/);
   assert.match(refused({ '.assembly/agreed/app/reading.py': plan('gone') }), /has no gone/);
   assert.match(refused({ '.assembly/agreed/app/reading.py': plan('LIMIT'), 'app/other.py': 'from app import old\n\nold.LIMIT = 5\n' }), /another program gives LIMIT a new value/);
+  assert.doesNotMatch(refused({ '.assembly/agreed/app/reading.py': plan('LIMIT, ROOT'), 'ops/proof/app/other.py': 'from app import old\n\nold.LIMIT = 5\n' }), /another program/, 'a check may put a stand-in there');
 });
 
 test('a path that a new file states for itself is not moved, and without agreed names no script divides', () => {

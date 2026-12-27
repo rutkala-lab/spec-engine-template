@@ -191,7 +191,8 @@ def taken(root: Path, old: str, names: set[str]) -> tuple[set[str], set[str]]:
         for n in ast.walk(tree):
             if isinstance(n, ast.Attribute) and ast.unparse(n.value) in aliases and n.attr in names:
                 asked.add(n.attr)
-                if isinstance(n.ctx, ast.Store):
+                # A check that puts a stand-in there runs after the division and shows itself whether it still works.
+                if isinstance(n.ctx, ast.Store) and "/proof/" not in f"/{near}":
                     changed.add(n.attr)
             elif isinstance(n, ast.Call) and any(ast.unparse(a) in aliases for a in n.args[:1]):
                 # getattr, setattr, mock.patch.object: the names stand as texts, perhaps in a list elsewhere in the file.

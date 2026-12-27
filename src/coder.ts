@@ -86,6 +86,10 @@ function applyEdits(path: string, before: string, edits: Edit[]): string {
   return lines.join('\n');
 }
 
+/** The model sometimes escapes a whole file twice: one line that holds the signs `\\n` instead of new lines. */
+export const unescaped = (value: string): string => (value.length < 200 || value.trimEnd().includes('\n') || value.split('\\n').length < 4 ? value
+  : value.replace(/\\([nrt"'\\])/g, (_, c: string) => ({ n: '\n', r: '\r', t: '\t' })[c] ?? c));
+
 /** The files of an answer. All or nothing: one wrong place refuses the whole answer. */
 export function readAnswer(answer: string, work: Work): Files {
   const mine = coderFiles(work.ticket, work.given);
@@ -100,7 +104,7 @@ export function readAnswer(answer: string, work: Work): Files {
   const outside = Object.keys(raw).filter((p) => p !== 'cannotDo' && !mine.includes(p));
   if (outside.length) throw new TryFailed(`files outside the issue: ${outside.join(', ')}`);
   return new Map(mine.map((path): [string, string] => {
-    const value = raw[path];
+    const value = typeof raw[path] === 'string' ? unescaped(raw[path]) : raw[path];
     if (Array.isArray(value) && value.length) return [path, applyEdits(path, work.last?.files.get(path) ?? work.files.get(path) ?? '', value as Edit[])];
     if (typeof value !== 'string' || !value.trim()) throw new TryFailed(`no content for ${path}`);
     return [path, value.endsWith('\n') ? value : `${value}\n`];
