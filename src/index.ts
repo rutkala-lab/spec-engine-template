@@ -138,7 +138,7 @@ export async function main([command = '', arg]: string[]) {
   } else if (command === 'reading') {
     console.log(await reading(app, Number(arg), net(need('GEMINI_API_KEY'))));
   } else if (command === 'undo') {
-    await undoTicket(app, await gh.getIssue(Number(arg)), await mergeOf(app, Number(arg)), 'The owner pressed undo.', false);
+    await undoTicket(app, await gh.getIssue(Number(arg)), await mergeOf(app, Number(arg)), `Undo was started by hand: ${app.run}`, false);
   } else if (command === 'corrected') {
     await corrected(app, Number(arg));
   } else if (command === 'import' && arg) {

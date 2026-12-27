@@ -177,7 +177,7 @@ test('S-REL-102-1 the owner\'s undo brings the version before back and the issue
   await start(s, fakeModel([answerOf('new')]).net);
   testPull(s);
   await afterLive(appOf(s), (await lookAtPulls(appOf(s), () => undefined))!, []);
-  await undoTicket(appOf(s), s.issues[0]!, await mergeOf(appOf(s), 1), 'The owner pressed undo.', false);
+  await undoTicket(appOf(s), s.issues[0]!, await mergeOf(appOf(s), 1), 'Undo was started by hand: https://example.org/run', false);
   assert.equal(state(s), 'waiting-owner');
   testPull(s);
   await afterLive(appOf(s), (await lookAtPulls(appOf(s), () => undefined))!, []);
