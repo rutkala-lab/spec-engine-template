@@ -76,6 +76,11 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 - **Merges stay one after the other, each tested with the newest main branch.** Only the oldest finished pull request takes in the main branch, because each merge makes all others old again. Next step, when this is the slowest station: GitHub's merge queue, which tests several together.
 - **The owner's word stays good** when a pull request only takes in the main branch after it. Otherwise he would be asked again after every merge.
 
+**L-29. Any red check stops a merge** (found on 27 December). Issue 4011 of zohelo-data merged with a type error: the product's `check` was green, its `check-portal` was red, and the settings named only the first. The deploy refused the build, the line undid the change, and the old portal kept running. So:
+- A failed check of the product sends the change back to the coder, also when the settings do not name it. A workflow of the product that still runs holds the merge, because a later job of it may fail.
+- The type check runs already after each answer of the model (`commands.typecheck`), so it learns about the fault before a pull request exists. The command finds the changed files in `CHANGED_FILES`, so that a product of several parts checks only the part that changed.
+- The architect names under `Read` the file that declares the types a coder needs. The model had guessed two fields that do not exist.
+
 ## 4. Reviews by script (LFR-002, LFR-003)
 **L-2. The approved design is also machine-readable.** Gate 2 of every product ends with `.assembly/design.json`: its modules (name, folders, which modules it may import), the tools and packages allowed, the names of keys, the tables and data formats. The architectural review compares the ticket with it. Reason: a script cannot compare a ticket with prose.
 
