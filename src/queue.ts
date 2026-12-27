@@ -4,6 +4,9 @@ import { stateOf } from './state.js';
 import { parseTicket, TicketError } from './ticket/format.js';
 import { isTrusted, type Accounts } from './trust.js';
 
+/** Label of an issue whose undo failed. */
+export const HALT = 'stops the line';
+
 /** Turns issues into queue entries. An unreadable ticket still counts if it is in work. */
 export function toQueue(issues: Issue[], accounts: Accounts, appLogin: string): Queued[] {
   return issues.flatMap((issue) => {
@@ -18,6 +21,6 @@ export function toQueue(issues: Issue[], accounts: Accounts, appLogin: string): 
       if (!(e instanceof TicketError)) throw e;
       if (state === 'ready') return [];
     }
-    return [{ number: issue.number, state, severity, blockedBy, priority: priorityOf(issue.labels) }];
+    return [{ number: issue.number, state, severity, blockedBy, priority: priorityOf(issue.labels), halts: issue.labels.includes(HALT) }];
   });
 }

@@ -26,9 +26,9 @@ export function readRun(log: string, exit: number | null): ProofRun {
 /** What a check may see. Nothing of the job is passed on, so a key in it cannot leak (S-REV-102-6). */
 export const proofEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => ({ PATH: env['PATH'], HOME: env['HOME'], LANG: 'C.UTF-8' });
 
-export function runProof(folder: string, path: string, seconds = 300): ProofRun {
+export function runProof(folder: string, path: string, more: Record<string, string> = {}, seconds = 300): ProofRun {
   const command = path.endsWith('.py') ? 'python3' : 'node';
-  const done = spawnSync(command, [path], { cwd: folder, env: proofEnv(), encoding: 'utf8', timeout: seconds * 1000, maxBuffer: 1 << 26 });
+  const done = spawnSync(command, [path], { cwd: folder, env: { ...proofEnv(), ...more }, encoding: 'utf8', timeout: seconds * 1000, maxBuffer: 1 << 26 });
   return readRun(`${done.stderr ?? ''}${done.stdout ?? ''}`, done.status);
 }
 

@@ -28,8 +28,8 @@ function ruff(repo: string, files: string[], config: string): Finding[] {
   const run = spawnSync('ruff', ['check', '--config', config, '--output-format', 'json', '--no-cache', '--force-exclude', ...python], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
   // 0: clean, 1: findings. Anything else means the rules did not run.
   if (run.error || (run.status !== 0 && run.status !== 1)) throw new Error(`ruff did not run: ${run.error?.message ?? run.stderr}`);
-  return (JSON.parse(run.stdout) as { filename: string; code: string | null; message: string }[]).map((r) => ({
-    file: r.filename.slice(resolve(repo).length + 1), rule: r.code ?? 'syntax-error', message: r.message,
+  return (JSON.parse(run.stdout) as { filename: string; code: string | null; message: string; location: { row: number } }[]).map((r) => ({
+    file: r.filename.slice(resolve(repo).length + 1), rule: r.code ?? 'syntax-error', message: r.message, line: r.location.row,
   }));
 }
 
@@ -41,6 +41,23 @@ function findings(repo: string, changed: string[], design: Design, ruffConfig?: 
     ...here.flatMap((f) => boundaryFindings(design, f, read(f)!, files, read)),
     ...(ruffConfig ? ruff(repo, here, resolve(ruffConfig)) : []),
   ];
+}
+
+/** What to do, where the name of the rule alone does not tell a cheap model (trials/by-hand/RESULT.md). */
+const ADVICE: Record<string, string> = {
+  E402: 'put this import among the imports at the top of the file and delete it here',
+  PLC0415: 'put this import among the imports at the top of the file and delete it here',
+  F401: 'use it or delete the import',
+  'syntax-error': 'the line is not valid Python; look at its quotes and brackets',
+};
+
+/** New faults with the line, its text and what to do. At most four, so that the coder corrects the first ones first. */
+export function newRuleFaults(base: string, head: string, changed: string[], design: Design, ruffConfig?: string): string[] {
+  const worse = newFindings(findings(base, changed, design, ruffConfig), findings(head, changed, design, ruffConfig));
+  return worse.slice(0, 4).map((f) => {
+    const shown = f.line ? readFileSync(join(head, f.file), 'utf8').split('\n')[f.line - 1]?.trim() : undefined;
+    return `${f.file}${f.line ? `, line ${f.line}` : ''}: ${f.rule}: ${f.message}${shown ? `\n    ${shown}` : ''}${ADVICE[f.rule] ? `\n    To do: ${ADVICE[f.rule]}` : ''}`;
+  });
 }
 
 export function main(args: string[]): number {

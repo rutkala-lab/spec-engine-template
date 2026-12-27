@@ -133,6 +133,10 @@ In this order; the first failure stops the run. Code written by a model runs onl
 
 The merge gate then proves that every test in the list ran on this exact version and none was skipped; a test that does not apply is listed as "not applicable" by product type. `LIFECYCLE.md` and `checks/` join the sensitive paths.
 
+**L-22. The merge gate** (`src/merge/gate.ts`) gets facts and answers with one word; no AI. Each test is a step of one job, and the gate reads how GitHub says the step ended, not a file the tested code could have written. The product's own checks named in its settings count as well. The owner answers a waiting change with a review of the pull request; a review of an earlier version does not count.
+
+**L-23. Library updates** (owner, 27 Dec 2026: what passes every automatic test merges by itself). The gate also looks at the pull requests of Dependabot: it starts the product's check, brings the branch up to date and merges when the check is green. It leaves those that change anything but lists of packages, such as workflows, to the owner. Reason: in zohelo-data six of them waited because the check starts only from a label.
+
 **L-10. AI reading for the first twenty tickets** (owner, 26 Dec 2026). One request to a free Gemini model with the diff and the ticket, after the tests. It writes one comment. The merge does not wait for it, the coder never sees it, and the architect uses it to find missing script checks.
 
 ## 7. Live now, UAT later (LFR-008 to LFR-010, LFR-018)

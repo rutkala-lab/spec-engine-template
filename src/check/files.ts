@@ -1,0 +1,26 @@
+import { inside } from '../design.js';
+import { isProof, pendingOf } from '../review/proof.js';
+import type { FileChange } from '../merge/classify.js';
+import type { Ticket } from '../ticket/format.js';
+
+/** Test 1 of a pull request: exactly the named files, and no scenario check, rule or workflow but its own waiting ones. */
+export function fileFaults(ticket: Ticket, changes: FileChange[]): string[] {
+  const named = [...ticket.change, ...ticket.create];
+  const faults: string[] = [];
+  const touched = new Set<string>();
+  for (const c of changes) {
+    if (c.status === 'renamed' && c.exact && c.oldPath === pendingOf(c.path) && named.includes(c.path)) {
+      touched.add(c.path);
+      continue;
+    }
+    const paths = c.status === 'renamed' ? [{ path: c.oldPath!, gone: true }, { path: c.path, gone: false }] : [{ path: c.path, gone: c.status === 'deleted' }];
+    for (const { path, gone } of paths) {
+      touched.add(path);
+      if (/^\.(github|assembly|spec-engine)\//.test(path)) faults.push(`a coder may not touch ${path}`);
+      else if (isProof(path)) faults.push(`a scenario check is the architect's: ${path}`);
+      else if (gone ? !ticket.remove.some((r) => inside(path, r)) : !named.includes(path)) faults.push(gone ? `the issue does not remove ${path}` : `the issue does not name ${path}`);
+    }
+  }
+  for (const f of named) if (!touched.has(f)) faults.push(`the issue names ${f}, but nothing changed there. Write there what the goal makes new.`);
+  return faults;
+}

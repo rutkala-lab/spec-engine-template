@@ -1,4 +1,4 @@
-"""TRY-003: form that needs no judgement is made by script, so that no try is spent on it: tidy.py FILE..."""
+"""Level 1 of the coder: form that needs no judgement is made by script, so that no try is spent on it: tidy.py FILE..."""
 
 from __future__ import annotations
 
