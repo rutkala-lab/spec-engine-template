@@ -14,12 +14,15 @@ Answer with plain text and nothing around it. Before each file you write stands 
 export const one = 1;
 @@@ end
 
-Only a file shown with numbered lines is answered by edits: one part for each edit, with the first and the last line it replaces behind the path, and under it the new lines. The number before `|` is not part of the file, and all numbers are those shown. To insert before line 12 without replacing, write `12-11`. A part without text deletes its lines.
+A file marked `(long: answer with find and replace)` is answered by its changes: for each change a part `find` with the lines that go, copied exactly from the file, and a part `replace` with the lines that come. Copy enough lines that they stand only once in the file. To insert, find the line before the place and repeat it in `replace`. A `replace` without lines deletes.
 
-@@@ path/of/a/long/file.py 40-42
-    new line
-@@@ path/of/a/long/file.py 12-11
-import re
+@@@ path/of/a/long/file.py find
+def total(rows: list[int]) -> int:
+    return 0
+@@@ replace
+def total(rows: list[int]) -> int:
+    """The sum of the rows."""
+    return sum(rows)
 @@@ end
 
 Every file you write needs its part. If the issue cannot be done as it is written, answer only with the line `@@@ cannotDo` and the reason under it.

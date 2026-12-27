@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import ts from 'typescript';
 import { loadDesign, type Design } from '../design.js';
@@ -55,7 +55,7 @@ function findings(repo: string, changed: string[], design: Design, ruffConfig?: 
   return [
     ...here.flatMap((f) => boundaryFindings(design, f, read(f)!, files, read)),
     ...here.flatMap((f) => syntaxFaults(f, read(f)!)),
-    ...(ruffConfig ? ruff(repo, here, resolve(ruffConfig)) : []),
+    ...(ruffConfig ? ruff(repo, here, resolve(ruffConfig)).filter((f) => !isAgreed(repo, f)) : []),
   ];
 }
 
@@ -64,8 +64,24 @@ const ADVICE: Record<string, string> = {
   E402: 'put this import among the imports at the top of the file and delete it here',
   PLC0415: 'put this import among the imports at the top of the file and delete it here',
   F401: 'use it or delete the import',
+  C901: 'cut this function into several: each step becomes a function of its own with a name that says what it does, and this one only calls them',
+  PLR0912: 'cut this function into several: each step becomes a function of its own with a name that says what it does, and this one only calls them',
+  PLR0915: 'cut this function into several: each step becomes a function of its own with a name that says what it does, and this one only calls them',
+  PLR0913: 'put values that belong together into one dataclass, or work one of them out inside the function',
+  BLE001: 'name the errors that the lines under "try" can raise, for example `except (OSError, ValueError) as fault:`; a mistake in the program is not caught',
+  ANN001: 'write the type behind the parameter, for example `rows: list[dict[str, Any]]`',
+  ANN201: 'write the type of the result, for example `-> None`',
   'syntax-error': 'the line is not valid code; look at its quotes and brackets',
 };
+
+/** The names agreed before the coding decide how many values a function takes, not the rule. */
+export function isAgreed(repo: string, f: Finding): boolean {
+  if (f.rule !== 'PLR0913' || !f.line) return false;
+  const name = /\bdef (\w+)\(/.exec(readFileSync(join(repo, f.file), 'utf8').split('\n')[f.line - 1] ?? '')?.[1];
+  const folder = join(repo, '.assembly/agreed', dirname(f.file));
+  if (!name || !existsSync(folder)) return false;
+  return readdirSync(folder).some((n) => (n === basename(f.file) || n.startsWith(`${basename(f.file)}.`)) && new RegExp(`\\bdef ${name}\\(`).test(readFileSync(join(folder, n), 'utf8')));
+}
 
 /** New faults with the line, its text and what to do. At most four, so that the coder corrects the first ones first. */
 export function newRuleFaults(base: string, head: string, changed: string[], design: Design, ruffConfig?: string, parts: string[] = []): string[] {

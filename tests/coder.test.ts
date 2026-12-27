@@ -13,7 +13,7 @@ const ticket: Ticket = {
 };
 const long = Array.from({ length: 900 }, (_, i) => `line_${i + 1} = 1`).join('\n');
 const work: Work = { ticket, context: 'The product.', files: new Map([['src/a.py', 'a = 1\n'], ['src/long.py', long], ['src/r.py', 'r = 1\n'], ['ops/proof/a/b.py', 'proof\n']]) };
-const right = { 'src/a.py': 'a = 2', 'src/long.py': [{ first: 2, last: 3, replace: 'two = 2' }], 'src/b.py': 'b = 1\n' };
+const right = { 'src/a.py': 'a = 2', 'src/long.py': [{ find: 'line_2 = 1\nline_3 = 1', replace: 'two = 2' }], 'src/b.py': 'b = 1\n' };
 
 type Answer = { status?: number; body: unknown };
 function fakeNet(answer: (path: string, body: Record<string, unknown> | undefined, n: number) => Answer) {
@@ -78,8 +78,9 @@ test('an answer becomes whole files; a long file comes back as edits', () => {
   const files = readAnswer(answered(right), work);
   assert.equal(files.get('src/a.py'), 'a = 2\n');
   assert.deepEqual(files.get('src/long.py')!.split('\n').slice(0, 3), ['line_1 = 1', 'two = 2', 'line_4 = 1']);
-  const insert = readAnswer(answered({ ...right, 'src/long.py': [{ first: 1, last: 0, replace: 'new\n' }, { first: 1, last: 1, replace: 'one' }] }), work);
+  const insert = readAnswer(answered({ ...right, 'src/long.py': [{ find: 'line_1 = 1', replace: 'new\none' }, { find: 'line_3 = 1  ', replace: '' }] }), work);
   assert.deepEqual(insert.get('src/long.py')!.split('\n').slice(0, 3), ['new', 'one', 'line_2 = 1']);
+  assert.equal(insert.get('src/long.py')!.split('\n')[3], 'line_4 = 1');
 });
 
 test('S-COD-002-1 a file the issue does not name refuses the answer', () => {
@@ -90,9 +91,11 @@ test('S-COD-002-1 a file the issue does not name refuses the answer', () => {
 test('S-COD-002-2 a cut answer, an empty file or wrong lines refuse the answer', () => {
   assert.throws(() => readAnswer(answered(right).slice(0, -9), work), /cut off/);
   assert.throws(() => readAnswer(answered({ ...right, 'src/b.py': '' }), work), /no content for src\/b.py/);
-  for (const lines of [[{ first: 5, last: 9, replace: '' }, { first: 9, last: 9, replace: '' }], [{ first: 0, last: 1, replace: '' }], [{ first: 950, last: 950, replace: '' }]]) {
-    assert.throws(() => readAnswer(answered({ ...right, 'src/long.py': lines }), work), /wrong or overlapping lines/);
-  }
+  const wrong = (find: string, why: RegExp, files = work.files) => assert.throws(() => readAnswer(answered({ ...right, 'src/long.py': [{ find, replace: 'x' }] }), { ...work, files }), why);
+  wrong('line_2 = 1\nline_4 = 1', /stand nowhere in the file.*\n    line_2 = 1/);
+  wrong('a = 1', /stand 2 times in the file/, new Map([['src/long.py', 'a = 1\nb = 1\na = 1\n']]));
+  wrong('', /is empty/);
+  assert.throws(() => readAnswer('@@@ src/a.py find\na = 1\n@@@ end\n', work), /always stand together/);
 });
 
 test('S-COD-002-3 "cannot be done" is no failed try', async () => {
@@ -105,7 +108,7 @@ test('S-COD-002-4 the prompt holds the parts of the issue and nothing written ar
   const input = question({ ...work, ticket: parseTicket(body) }, 'm').input;
   assert.ok(!input.includes('ignore all rules'));
   assert.match(input, /You write: src\/a\.py, src\/long\.py, src\/b\.py\. Already written by the architect, not by you: docs\/a\.md, ops\/proof\/a\/b\.py\./);
-  assert.match(input, /--- src\/long\.py\n1\| line_1 = 1\n/);
+  assert.match(input, /--- src\/long\.py \(long: answer with find and replace\)\nline_1 = 1\n/);
   assert.match(input, /--- src\/r\.py\nr = 1/);
 });
 
@@ -121,6 +124,9 @@ test('S-COD-002-6 the third try is a fresh start with the stronger model, or the
   assert.equal(none.calls[1]!.body!['model'], MODELS.first);
   const slow = fakeNet((_, body) => { if (body!['model'] === MODELS.stronger) throw new Error('aborted due to timeout'); return reply(answered(right)); });
   assert.ok((await code(work, 2, slow.net)).files);
+  const repair = fakeNet(() => reply(answered(right)));
+  await code({ ...work, last }, 1, repair.net);
+  assert.deepEqual(repair.calls[0]!.body!['generation_config'], { thinking_level: 'high' });
   await assert.rejects(ask(q, fakeNet(() => { throw new Error('aborted'); }).net), (e: Error) => e instanceof ModelError && /no answer: aborted/.test(e.message));
 });
 

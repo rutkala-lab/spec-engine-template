@@ -154,7 +154,7 @@ With the network off, the Antigravity agent cannot install packages, so it may o
 
 **L-20. What the coder gets and gives back** (trial 3, `trials/by-hand/RESULT.md`). Nothing here depends on the product.
 - The answer has one named place for every file of the ticket. So no file can be forgotten and none can be added.
-- A file up to 8 KB comes back whole. A longer one is shown with line numbers and comes back as edits by line number. Of a long document only the headings and the lines around the names of the ticket's files are sent.
+- A file up to 8 KB comes back whole. A longer one comes back as edits, each with the old lines as they stand in the file and the new ones (`find`, `replace`); by line numbers a small model missed the place by a few lines and left broken code (third trial, 27 Dec 2026). Of a long document only the headings and the lines around the names of the ticket's files are sent.
 - **The architect writes the text of a document**, together with the scenario checks. The coder does not get the document. Reason: of 7 answers that passed every test, 3 wrote something untrue there and none explained the change, and no script can see that.
 - A script makes the form before the tests: order and place of imports, unused imports, layout, simplifications ruff knows. No try is spent on it.
 - A failed test tells the coder the line, its text and what to do. A name of a rule alone was not repaired.
