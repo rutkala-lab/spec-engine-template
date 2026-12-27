@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-interface Case { name: string; model: string; thinking: string; way: 'whole' | 'edits' | 'lines'; excerpt?: boolean; times: number; start?: string }
+interface Case { name: string; model: string; thinking: string; way: 'whole' | 'edits' | 'lines' | 'slots'; excerpt?: boolean; times: number; start?: string }
 interface Plan { repository: string; commit: string; issue: string; change: string[]; create: string[]; read: string[]; cases: Case[] }
 interface Raw { usage?: Record<string, number>; steps?: { type?: string; content?: { text?: string }[] }[] }
 
@@ -26,7 +26,7 @@ function show([path, body]: [string, string], c: Case): string {
   const near = lines.map((l) => names.some((n) => l.includes(n)));
   const cut = c.excerpt === true && path.endsWith('.md') && body.length > 8000;
   const kept = lines.map((l, i) => !cut || i < 8 || l.startsWith('#') || near.slice(Math.max(0, i - 2), i + 3).some(Boolean));
-  const numbered = c.way === 'lines' && (plan.change.includes(path) || (c.start !== undefined && plan.create.includes(path)));
+  const numbered = (c.way === 'lines' || c.way === 'slots') && (plan.change.includes(path) || (c.start !== undefined && plan.create.includes(path)));
   const out = lines.flatMap((l, i) => (kept[i] ? [numbered ? `${i + 1}| ${l}` : l] : kept[i - 1] ? ['[lines left out]'] : []));
   return `--- ${path}\n${out.join('\n')}`;
 }
@@ -38,8 +38,20 @@ const schemas = {
   lines: { type: 'object', properties: { edits: { type: 'array', items: { type: 'object', properties: { path: text, first: { type: 'integer' }, last: { type: 'integer' }, replace: text }, required: ['path', 'first', 'last', 'replace'] } }, files: list(['path', 'content']), cannotDo: text }, required: ['edits', 'files', 'cannotDo'] },
   edits: { type: 'object', properties: { edits: list(['path', 'find', 'replace']), files: list(['path', 'content']), cannotDo: text }, required: ['edits', 'files', 'cannotDo'] },
 };
+const piece = { type: 'object', properties: { first: { type: 'integer' }, last: { type: 'integer' }, replace: text }, required: ['first', 'last', 'replace'] };
+/** One place in the answer for every file of the issue: none can be forgotten, none can be added. */
+const slots = (created: string[], first: boolean) => ({
+  type: 'object',
+  properties: {
+    ...Object.fromEntries([...plan.change, ...created].map((p) => [p, { type: 'array', items: piece, ...(first ? { minItems: 1 } : {}) }])),
+    ...Object.fromEntries(plan.create.filter((p) => !created.includes(p)).map((p) => [p, text])),
+    cannotDo: text,
+  },
+  required: [...plan.change, ...plan.create, 'cannotDo'],
+});
 const ways = {
   whole: `Return the whole content of every file you change or create in \`files\`. Allowed paths: ${[...plan.change, ...plan.create].join(', ')}.`,
+  slots: `The answer has one place for every file of the issue, named by its path. Fill every one: a file that does not exist yet as its whole text, a file that exists as a list of edits. The number before \`|\` is the number of the line and is not part of the file. An edit replaces the lines \`first\` to \`last\` by \`replace\`. To insert without replacing, give \`last\` one less than \`first\`; the text then stands before line \`first\`. All numbers are those of the file as shown. Edits of one file may not overlap.`,
   lines: `Return new files whole in \`files\`; allowed paths: ${plan.create.join(', ')}. Change an existing file only by \`edits\`; allowed paths: ${plan.change.join(', ')}, and a new file once it exists. The number before \`|\` is the number of the line and is not part of the file. An edit replaces the lines \`first\` to \`last\` by \`replace\`. To insert without replacing, give \`last\` one less than \`first\`; the text then stands before line \`first\`. All numbers are those of the file as shown.`,
   edits: `Return new files whole in \`files\`; allowed paths: ${plan.create.join(', ')}. Change an existing file only by \`edits\`; allowed paths: ${plan.change.join(', ')}. \`find\` is text copied exactly from the file, long enough to occur there once, and \`replace\` is what stands there afterwards.`,
 };
@@ -51,7 +63,7 @@ async function attempt(c: Case, input: string, name: string, out: string): Promi
     const ask = () => fetch(`${BASE}/interactions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env['GEMINI_API_KEY'] ?? '', 'Api-Revision': '2026-05-20' },
-      body: JSON.stringify({ model: c.model, input, generation_config: { thinking_level: c.thinking }, response_format: { type: 'text', mime_type: 'application/json', schema: schemas[c.way] } }),
+      body: JSON.stringify({ model: c.model, input, generation_config: { thinking_level: c.thinking }, response_format: { type: 'text', mime_type: 'application/json', schema: c.way === 'slots' ? slots(plan.create.filter((p) => c.start !== undefined && existsSync(join(HERE, 'tries', c.start, 'files', p))), c.start === undefined) : schemas[c.way] } }),
       signal: AbortSignal.timeout(280_000),
     });
     let res = await ask();
@@ -64,7 +76,12 @@ async function attempt(c: Case, input: string, name: string, out: string): Promi
     const raw = (await res.json()) as Raw;
     result['tokens'] = raw.usage?.['total_tokens'];
     result['input'] = raw.usage?.['total_input_tokens'];
-    result['answer'] = JSON.parse((raw.steps ?? []).filter((s) => s.type === 'model_output').at(-1)?.content?.map((x) => x.text ?? '').join('') ?? '');
+    const answer = JSON.parse((raw.steps ?? []).filter((s) => s.type === 'model_output').at(-1)?.content?.map((x) => x.text ?? '').join('') ?? '') as Record<string, unknown>;
+    result['answer'] = c.way !== 'slots' ? answer : {
+      cannotDo: answer['cannotDo'],
+      edits: Object.entries(answer).flatMap(([path, v]) => (Array.isArray(v) ? v.map((x: object) => ({ path, ...x })) : [])),
+      files: Object.entries(answer).flatMap(([path, v]) => (typeof v === 'string' && path !== 'cannotDo' ? [{ path, content: v }] : [])),
+    };
   } catch (e) {
     result['error'] = (e as Error).message;
   }

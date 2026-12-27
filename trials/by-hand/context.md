@@ -10,6 +10,7 @@ Layers in order, each reads only the one before it: Landing (original files), Br
 # Code rules
 - Only the files the issue names. No new package.
 - Every module starts with a docstring that says what it does. Every function has type hints on all parameters and on the result, and a docstring of one line when other modules may call it. Write what a container holds: `dict[str, Any]`, never a bare `dict`; `errors: list[str] = []`.
+- `.get()` may give nothing. Check a value first, for example `if not isinstance(days, int) or days < 1:`, and use it only after that; never `int(entry.get(...))`. After a check elsewhere read it as `entry["key"]`.
 - All imports stand at the top of the module, never inside a function.
 - Lines up to 120 characters, double quotes, imports sorted by module name. `from __future__ import annotations` first.
 - A function stays under 40 lines and does one thing. A value someone may want to adjust stands at the top of the module with a name.
