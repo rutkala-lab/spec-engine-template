@@ -4,7 +4,7 @@ import { switchesFrom } from '../src/control/pause.js';
 import { pickNext, type Queued } from '../src/scheduler.js';
 
 const tickets: Queued[] = [{ number: 1, state: 'working', severity: 'none', blockedBy: [] }, { number: 2, state: 'ready', severity: 'none', blockedBy: [] }];
-const finished: Queued[] = [{ ...tickets[0]!, state: 'released' }, tickets[1]!];
+const finished: Queued[] = [{ ...tickets[0]!, state: 'live' }, tickets[1]!];
 
 test('S-CTL-001-1 pause leaves the ticket in work and starts no new one', () => {
   const paused = switchesFrom({ LINE_PAUSED: 'true' });

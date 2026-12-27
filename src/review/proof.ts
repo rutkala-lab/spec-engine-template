@@ -1,0 +1,42 @@
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+/** A scenario check written by the architect: a file in `proof` or in one of its subfolders. Stored samples are data. */
+export const isProof = (path: string) => /(^|\/)proof\/(?!samples\/)(?:[^/]+\/)?[^/]+\.(py|mjs)$/.test(path);
+
+/** Where a check waits until its ticket is coded, so that the main branch never holds a check that fails. */
+export const pendingOf = (path: string) => `.assembly/proof/${path}`;
+
+export interface Case { scenario: string; name: string; result: 'ok' | 'FAILED' | 'skipped' }
+export interface ProofRun { cases: Case[]; crashed: boolean; log: string }
+
+/**
+ * A check prints one line per case, `ok <scenario> <words>` or `FAILED <scenario> <words>`, then `<n> cases, <m> failed`,
+ * and ends with 0 or 1. Anything else is a crash.
+ */
+export function readRun(log: string, exit: number | null): ProofRun {
+  const cases = [...log.matchAll(/^(ok|FAILED|skipped) (\S+) ?(.*)$/gm)].map((m): Case => ({ result: m[1] as Case['result'], scenario: m[2]!, name: m[3]! }));
+  const failed = cases.filter((c) => c.result === 'FAILED').length;
+  const last = log.trimEnd().split('\n').at(-1);
+  const whole = last === `${cases.length} cases, ${failed} failed` && exit === (failed ? 1 : 0);
+  return { cases, crashed: !cases.length || !whole, log };
+}
+
+/** What a check may see. Nothing of the job is passed on, so a key in it cannot leak (S-REV-102-6). */
+export const proofEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => ({ PATH: env['PATH'], HOME: env['HOME'], LANG: 'C.UTF-8' });
+
+export function runProof(folder: string, path: string, seconds = 300): ProofRun {
+  const command = path.endsWith('.py') ? 'python3' : 'node';
+  const done = spawnSync(command, [path], { cwd: folder, env: proofEnv(), encoding: 'utf8', timeout: seconds * 1000, maxBuffer: 1 << 26 });
+  return readRun(`${done.stderr ?? ''}${done.stdout ?? ''}`, done.status);
+}
+
+/** Puts a waiting check into its place in a throwaway copy of the product; its text, or undefined when there is none. */
+export function placeProof(folder: string, path: string): string | undefined {
+  const waiting = join(folder, pendingOf(path));
+  if (!existsSync(waiting)) return undefined;
+  mkdirSync(dirname(join(folder, path)), { recursive: true });
+  cpSync(waiting, join(folder, path));
+  return readFileSync(waiting, 'utf8');
+}

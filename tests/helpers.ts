@@ -15,6 +15,7 @@ export const issue = (over: Partial<Issue> = {}): Issue => ({ number: 1, title: 
 export function fakeGitHub(start: Issue[] = []) {
   const issues = [...start];
   const comments: { id: number; issue: number; author: string; body: string }[] = [];
+  const closed: number[] = [];
   const gh: GitHub = {
     getIssue: async (n) => issues.find((i) => i.number === n)!,
     listIssues: async () => issues,
@@ -24,9 +25,10 @@ export function fakeGitHub(start: Issue[] = []) {
       return number;
     },
     setLabels: async (n, labels) => void (issues.find((i) => i.number === n)!.labels = labels),
+    close: async (n) => void closed.push(n),
     listComments: async (n) => comments.filter((c) => c.issue === n),
     addComment: async (n, body) => void comments.push({ id: comments.length + 1, issue: n, author: 'line[bot]', body }),
     updateComment: async (id, body) => void (comments.find((c) => c.id === id)!.body = body),
   };
-  return { gh, issues, comments };
+  return { gh, issues, comments, closed };
 }

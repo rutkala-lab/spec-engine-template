@@ -1,15 +1,18 @@
-export const STATES = ['inbox', 'ready', 'working', 'merged', 'released', 'waiting-owner', 'waiting-quota', 'hold-architect', 'for-architect', 'ignored'] as const;
+import type { GitHub, Issue } from './github.js';
+
+export const STATES = ['inbox', 'ready', 'working', 'merged', 'live', 'waiting-owner', 'waiting-quota', 'for-architect', 'ignored'] as const;
 export type State = (typeof STATES)[number];
 
+/** `merged` counts for the tickets that wait. `live` is the end: deployed, and its main pages open. */
+
 const MOVES: Record<State, readonly State[]> = {
-  inbox: ['ready', 'hold-architect', 'ignored'],
-  ready: ['working', 'hold-architect'],
+  inbox: ['ready', 'for-architect', 'ignored'],
+  ready: ['working', 'for-architect'],
   working: ['merged', 'ready', 'waiting-owner', 'waiting-quota', 'for-architect'],
-  merged: ['released', 'ready', 'waiting-owner', 'for-architect'],
-  released: [],
+  merged: ['live', 'ready', 'waiting-owner', 'for-architect'],
+  live: [],
   'waiting-owner': ['working', 'ready', 'merged', 'for-architect'],
   'waiting-quota': ['working', 'inbox'],
-  'hold-architect': ['inbox'],
   'for-architect': ['inbox'],
   ignored: ['inbox'],
 };
@@ -19,6 +22,8 @@ export class StateError extends Error {}
 export const stateLabel = (s: State) => (s === 'for-architect' ? s : `line:${s}`);
 
 export function stateOf(labels: string[]): State | undefined {
+  const unknown = labels.find((l) => l.startsWith('line:') && !STATES.some((s) => stateLabel(s) === l));
+  if (unknown) throw new StateError(`unknown state: ${unknown}`);
   const states = STATES.filter((s) => labels.includes(stateLabel(s)));
   if (states.length > 1) throw new StateError(`more than one state: ${states.join(', ')}`);
   return states[0];
@@ -30,16 +35,33 @@ export function move(labels: string[], to: State): string[] {
   return [...labels.filter((l) => !from || l !== stateLabel(from)), stateLabel(to)];
 }
 
+/** Moves the ticket; one that is live is also closed. */
+export async function setState(gh: Pick<GitHub, 'setLabels' | 'close'>, ticket: Pick<Issue, 'number' | 'labels'>, to: State): Promise<void> {
+  await gh.setLabels(ticket.number, move(ticket.labels, to));
+  if (to === 'live') await gh.close(ticket.number);
+}
+
+export type Level = 1 | 2 | 3;
+
 export interface Counters {
   requests: number;
+  tokens: number;
+  /** corrections of the ticket's text after a failed review */
+  reworks: number;
+  /** who codes now: 1 our script, 2 the agent, 3 Claude */
+  level: Level;
+  /** failed tries at this level; back to 0 at the next one */
+  tries: number;
+  /** failed tries at all levels */
   fixTries: number;
+  /** declines by the owner, nothing else */
   rejections: number;
   startedAt?: string;
   finishedAt?: string;
   outcome?: string;
 }
 
-export const emptyCounters = (): Counters => ({ requests: 0, fixTries: 0, rejections: 0 });
+export const emptyCounters = (): Counters => ({ requests: 0, tokens: 0, reworks: 0, level: 1, tries: 0, fixTries: 0, rejections: 0 });
 
 export interface Comment { author: string; body: string }
 
@@ -60,7 +82,10 @@ export function renderCounters(c: Counters): string {
   const minutes = c.startedAt && c.finishedAt ? Math.round((Date.parse(c.finishedAt) - Date.parse(c.startedAt)) / 60000) : undefined;
   const lines = [
     `Requests: ${c.requests}`,
+    `Tokens: ${c.tokens}`,
+    `Coder level: ${c.level}, failed tries at it: ${c.tries}`,
     `Fix tries: ${c.fixTries}`,
+    `Reworks: ${c.reworks}`,
     `Rejections: ${c.rejections}`,
     `Duration: ${minutes === undefined ? 'not finished' : `${minutes} min`}`,
     `Outcome: ${c.outcome ?? 'in progress'}`,

@@ -15,7 +15,6 @@ test("S-RUN-001-2 the owner's priority comes first", () => {
 
 test('S-RUN-001-3 nothing starts while a ticket is in work', () => {
   assert.equal(pickNext([q(1, { state: 'working' }), q(2)], on), undefined);
-  assert.equal(pickNext([q(1, { state: 'merged' }), q(2)], on), undefined);
 });
 
 test('S-RUN-001-4 a ticket behind a stuck one is skipped', () => {
@@ -24,4 +23,10 @@ test('S-RUN-001-4 a ticket behind a stuck one is skipped', () => {
 
 test('S-RUN-001-5 an independent ticket is taken while one waits for the owner', () => {
   assert.equal(pickNext([q(1, { state: 'waiting-owner' }), q(2)], on), 2);
+});
+
+test('S-FMT-002-2 a ticket whose blocker is merged may start', () => {
+  assert.equal(pickNext([q(1, { state: 'merged' }), q(2, { blockedBy: [1] })], on), 2);
+  assert.equal(pickNext([q(1, { state: 'live' }), q(2, { blockedBy: [1] })], on), 2);
+  assert.equal(pickNext([q(1, { state: 'waiting-owner' }), q(2, { blockedBy: [1] })], on), undefined);
 });

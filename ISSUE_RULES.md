@@ -36,6 +36,16 @@ By script. Is the issue small enough for a cheap model?
 | T-02 | It has at most 6 scenarios. |
 | T-03 | The coder reads at most 60,000 bytes. The one file to divide, and files only a tool writes, do not count. |
 
+## Scenario checks
+
+By script, when the issue enters the line. A fault goes to the architect at once, because a rework may not touch a check.
+
+| Rule | Mandatory |
+| :--- | :--- |
+| C-01 | Every scenario has its own case in the check of the issue. The architect writes the check, never the coder. An issue that divides a file may leave it out: it changes no behaviour, so the tests that exist are the proof. |
+| C-02 | The check holds the exact result of every example. |
+| C-03 | Before the coding, the check runs to its end and at least one case of every scenario fails. A check that crashes or passes already proves nothing. |
+
 ## Architectural review
 
 By script. Does the issue stay inside the approved design?
@@ -78,7 +88,3 @@ By one AI session that did not write the issues, once, before the owner approves
 | R-04 | The result in each example follows from its scenario. |
 | R-05 | What it says about the product as it is today is true. |
 | R-06 | When it is done, the change takes effect in a normal run, not only in its own test. |
-
-## Not checked yet
-
-Every scenario has its own check, which runs and fails before the coding (`LIFECYCLE.md`, section 3, technical review). It comes with the coding station of the line.

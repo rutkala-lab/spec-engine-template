@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { lineWorkflow, missingParts } from '../src/setup.js';
+import { config } from './helpers.js';
+
+const design = readFileSync('templates/design.json', 'utf8');
+const settings = { ...config, undoTried: { on: '2026-12-27', proof: 'https://example.org/run/1' } };
+const repo = (over: object = {}, more: object = {}) => ({ private: false, design, config: JSON.stringify({ ...settings, ...over }), ...more });
+
+test('S-RUL-002-1 a private repository is refused', () => {
+  assert.deepEqual(missingParts(repo()), []);
+  assert.deepEqual(missingParts(repo({}, { private: true })), ['the repository is private']);
+});
+
+test('S-RUL-002-2 every missing part is named', () => {
+  const { test: _, ...commands } = settings.commands;
+  const found = missingParts(repo({ commands, undoTried: undefined }, { design: undefined })).join('\n');
+  for (const part of ['design file', 'test command', 'undo']) assert.match(found, new RegExp(part));
+  assert.match(missingParts({ private: false, design }).join(), /no settings/);
+  assert.match(missingParts(repo({ dataPath: [] })).join(), /unknown field: dataPath/);
+});
+
+test('S-RUL-002-3 a product type without scripted tests is refused', () => {
+  assert.deepEqual(missingParts(repo({ kind: 'report' })), ['no scripted tests for this type of product: report']);
+});
+
+test('S-RUL-002-4 the workflow of an allowed repository names a fixed version', () => {
+  const version = 'a'.repeat(40);
+  assert.match(lineWorkflow(version), new RegExp(`line\\.yml@${version}\\n`));
+  assert.throws(() => lineWorkflow('main'), /full commit/);
+});

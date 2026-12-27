@@ -12,20 +12,22 @@ export interface DataSettings {
 export interface Config {
   /** Absent means a web app. */
   kind?: 'web' | 'data';
-  commands: { test: string; preview?: string; e2e?: string; scenario?: string; data?: string; typecheck?: string; lint?: string; build?: string };
+  commands: { test: string; preview?: string; e2e?: string; data?: string; typecheck?: string; lint?: string; build?: string };
   data?: DataSettings;
   dataPaths: string[];
   releaseFiles: string[];
   testPaths: string[];
   lineEnabledAt: string;
   auditedAreas: string[];
+  /** the day the undo was tried once on the live product, with the link to the run that shows it */
+  undoTried?: { on: string; proof: string };
 }
 
 export class ConfigError extends Error {}
 
 const COMMANDS = {
   web: { required: ['test', 'preview', 'e2e'], optional: ['typecheck', 'lint', 'build'] },
-  data: { required: ['test', 'scenario', 'data'], optional: ['typecheck', 'lint', 'build'] },
+  data: { required: ['test', 'data'], optional: ['typecheck', 'lint', 'build'] },
 };
 const DATA_LISTS = ['sourcePaths', 'deletingPaths', 'allowedWorkflows'] as const;
 const LISTS = ['dataPaths', 'releaseFiles', 'testPaths', 'auditedAreas'] as const;
@@ -65,7 +67,7 @@ export function loadConfig(json: string): Config {
   if (kind !== 'web' && kind !== 'data') throw new ConfigError('kind must be "web" or "data"');
   for (const key of Object.keys(root)) {
     if (key === 'data' && kind === 'data') continue;
-    if (key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
+    if (key !== 'undoTried' && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
   }
   const commands = object(root['commands'], 'commands');
   for (const [key, value] of Object.entries(commands)) {
@@ -77,6 +79,10 @@ export function loadConfig(json: string): Config {
   }
   for (const key of LISTS) strings(root[key], key);
   if (kind === 'data') dataSettings(root['data']);
+  if ('undoTried' in root) {
+    const undo = object(root['undoTried'], 'undoTried');
+    if (Object.keys(undo).some((k) => k !== 'on' && k !== 'proof') || typeof undo['on'] !== 'string' || Number.isNaN(Date.parse(undo['on'])) || !/^https:\/\/\S+$/.test(String(undo['proof']))) throw new ConfigError('undoTried needs a date in "on" and a link in "proof"');
+  }
   if (typeof root['lineEnabledAt'] !== 'string' || Number.isNaN(Date.parse(root['lineEnabledAt']))) throw new ConfigError('lineEnabledAt must be a date');
   return root as unknown as Config;
 }

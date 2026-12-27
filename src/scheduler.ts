@@ -23,10 +23,11 @@ function compare(a: Queued, b: Queued): number {
 /** One ticket per repo. Returns the number to start, or undefined. */
 export function pickNext(tickets: Queued[], switches: Switches): number | undefined {
   if (switches.paused || switches.stopped) return undefined;
-  if (tickets.some((t) => t.state === 'working' || t.state === 'merged')) return undefined;
-  const released = new Set(tickets.filter((t) => t.state === 'released').map((t) => t.number));
+  if (tickets.some((t) => t.state === 'working')) return undefined;
+  // A merged ticket is part of the code, so what waits for it may start before it is live.
+  const merged = new Set(tickets.filter((t) => t.state === 'merged' || t.state === 'live').map((t) => t.number));
   return tickets
-    .filter((t) => t.state === 'ready' && t.blockedBy.every((n) => released.has(n)))
+    .filter((t) => t.state === 'ready' && t.blockedBy.every((n) => merged.has(n)))
     .sort(compare)[0]?.number;
 }
 
