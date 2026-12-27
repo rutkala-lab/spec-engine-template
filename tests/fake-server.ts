@@ -99,7 +99,7 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
     if (pull && p[2] === 'merge') {
       if (body.sha !== sha(pull.ref)) throw new HttpError(409, 'the head moved');
       const message = `${body.commit_title}\n\n${git('log', '-1', '--format=%B', pull.ref)}`;
-      const merge = git('commit-tree', `${pull.ref}^{tree}`, '-p', sha('main'), '-m', message);
+      const merge = git('commit-tree', git('merge-tree', '--write-tree', 'main', pull.ref), '-p', sha('main'), '-m', message);
       git('update-ref', 'refs/heads/main', merge);
       Object.assign(pull, { open: false, merge });
       closes(`${message}\n${pull.body}`);

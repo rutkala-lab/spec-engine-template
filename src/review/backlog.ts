@@ -29,6 +29,8 @@ export interface Backlog {
   size(path: string): number;
   /** files of the repository that name this file or folder, or a file in it */
   readers(path: string): string[];
+  /** gets the workflows that still name a removed file: no coder may write them, so the architect takes the lines out */
+  workflows?: string[];
 }
 
 export interface Fault { ticket: string; fault: string }
@@ -106,6 +108,10 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
         if (done.some((x) => x.target_files.includes(f) || x.remove?.some((d) => inside(f, d)))) continue;
         // A document may keep a dead name until an issue removes the document; a program may not.
         if (f.endsWith('.md') && gone(f).length) continue;
+        if (f.startsWith('.github/')) {
+          b.workflows?.push(`${id}: ${f} still names ${r}, which is removed here`);
+          continue;
+        }
         add(fault('B-08', `${f} still names ${r}, which is removed here`));
       }
     }
@@ -177,8 +183,10 @@ export function main(args: string[]): number {
   const design = loadDesign(readFileSync(values.design, 'utf8'));
   const tree = readTree(values.spec.map((f) => readFileSync(f, 'utf8')).join('\n'));
   if (values.tree) writeFileSync(values.tree, renderTree(tree, tickets));
+  const workflows: string[] = [];
   const faults = reviewBacklog({
     tickets,
+    workflows,
     tree,
     design,
     requirements: ids(values.spec),
@@ -197,6 +205,7 @@ export function main(args: string[]): number {
   }
   const stored = tickets.filter((t) => touchesStoredData(design, [...t.target_files, ...(t.remove ?? [])])).map((t) => t.ticket_id);
   console.log(`${stored.length} tickets touch stored data${stored.length ? `: ${stored.join(', ')}` : ''}`);
+  if (workflows.length) console.log(`for the architect, before these files go:\n${workflows.map((w) => `  ${w}`).join('\n')}`);
   for (const f of faults) console.log(`${f.ticket}: ${f.fault}`);
   console.log(`${tickets.length} tickets, ${faults.length} faults`);
   return faults.length ? 1 : 0;
