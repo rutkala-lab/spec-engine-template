@@ -25,6 +25,7 @@ import { buildWorkflow, missingTests, resumeWorkflow } from './round/workflow.js
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
 import { ofRound, sum, writeSpent } from './round/spent.js';
+import { scoreOf, scoreText } from './round/score.js';
 import { answered, LEARN, learn, lessonsText, readRun, tellArchitect } from './lessons.js';
 
 function need(name: string): string {
@@ -208,7 +209,7 @@ export async function main([command = '', arg]: string[]) {
     const { round, tries } = ofRound();
     const all = tries.size ? writeSpent(PRODUCT, `${process.env['GITHUB_RUN_ID'] ?? ''}/${round}`, sum(tries.values())) : undefined;
     const { written, left } = await closeRound(app, PRODUCT, readBatch());
-    summary([...closeText(written, left), ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`])]);
+    summary([...closeText(written, left), ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`]), '', ...scoreText(scoreOf())]);
   } else if (command === 'round-land') {
     const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 60, sparing: process.env['SPARING'] === 'true' });
     summary(landText(done));

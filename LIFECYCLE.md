@@ -123,6 +123,8 @@ From the first official release on, the owner says yes to each release after ope
 
 Every run of every product ends with this step (owner, 27 Dec 2026), so that each next run starts from better rules.
 
+Every round also says on the page of its run how well the coder worked alone: how many issues it got, how many passed at the first try and within three, why the others did not, and which issues held up most others (`src/round/score.ts`). The workflow is improved round by round until these numbers are good enough for the owner; only then do people test the product (owner, 28 Dec 2026).
+
 1. **A script collects** the reason of every failed try of the run and groups them by cause: how many tries, how many issues, whether they passed later, one example.
 2. **The script compares** the groups with `LESSONS.md` of this framework. It writes the new causes, and those that came back although they have an answer, into one issue for the architect.
 3. **The architect answers each group**, not each failure: a script that repairs it, a hint given before the coder writes, a rule for issues, a better test or a better specification. The answer stands in `LESSONS.md` and works for every product.

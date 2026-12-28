@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { ask, ModelError, QuotaError, type Net, type Question, type Usage } from './model.js';
+import { ask, ModelError, QuotaError, type Net, type Question, type Usage, type Reply } from './model.js';
 import { isProof } from './review/proof.js';
 import { renderTicket, type Ticket } from './ticket/format.js';
 
@@ -108,6 +108,15 @@ function applyEdits(path: string, before: string, edits: Edit[]): string {
     const there = placesOf(lines, e.find);
     const at = there.length ? there : nearly(lines, e.find);
     if (!e.find.some((l) => l.trim())) throw new TryFailed(`${path}: a part "find" is empty`);
+    if (!at.length) {
+      // The end of a line, or a piece of it, copied exactly and standing at one place only, is a clear place too.
+      const [text, find] = [lines.join('\n'), e.find.join('\n').trim()];
+      const from = text.indexOf(find);
+      if (find.length >= 12 && from >= 0 && text.indexOf(find, from + 1) < 0) {
+        lines = (text.slice(0, from) + e.replace.join('\n').trim() + text.slice(from + find.length)).split('\n');
+        continue;
+      }
+    }
     if (at.length !== 1) {
       const quoted = e.find.slice(0, 6).map((l) => `    ${l}`).join('\n');
       throw new TryFailed(`${path}: these lines of a part "find" stand ${at.length ? `${at.length} times in the file; add lines before or after them until the place is the only one` : 'nowhere in the file; copy them exactly as they are, with their spaces'}:\n${quoted}`);
@@ -178,6 +187,18 @@ export function readAnswer(answer: string, work: Work): Files {
 export interface Tried extends Usage { files?: Files; failed?: string; cannotDo?: string }
 
 /**
+ * On a hard issue the coder can spend its whole answer on thinking and write nothing, and it does so again at every
+ * try (29 of 112 failed tries in round 1 of 28 Dec 2026). It is asked once more at once, to think little and write.
+ */
+async function askPaid(paid: NonNullable<Net['claude']>, input: string, effort: 'medium' | 'high'): Promise<Reply> {
+  const first = await paid.ask(input, effort);
+  if (first.text.trim()) return first;
+  console.log('the coder spent the whole answer on thinking and wrote nothing; it is asked once more, to think little');
+  const next = await paid.ask(input, 'low');
+  return { ...next, requests: first.requests + next.requests, tokens: first.tokens + next.tokens };
+}
+
+/**
  * One try of level 1. The two models take turns and repair the best try so far: what one does not see, the other often does.
  * (In the first round of the first full run a new start after three tries lost work with a single fault left.) `issue`
  * decides who begins, so that both free limits are used evenly. Whoever has no limit left or gives no answer is replaced
@@ -196,7 +217,7 @@ export async function code(work: Work, tries: number, net: Net, issue = 0): Prom
   const paid = net.claude;
   const q = question(work, paid?.model ?? '');
   if (paid && q.input.length > LARGEST) return { requests: 0, tokens: 0, failed: `the question is too long for this model: ${q.input.length} characters of at most ${LARGEST}. The architect divides the issue` };
-  const reply = await (paid ? paid.ask(q.input, tries ? 'high' : 'medium') : run(both[0]!).catch((e: unknown) => {
+  const reply = await (paid ? askPaid(paid, q.input, tries ? 'high' : 'medium') : run(both[0]!).catch((e: unknown) => {
     if (!(e instanceof ModelError)) throw e;
     console.log(`${both[0]}: ${e.message.replace(/\s+/g, ' ').slice(0, 300)}`);
     return run(both[1]!);

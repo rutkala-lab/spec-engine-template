@@ -107,6 +107,9 @@ test('S-COD-002-2 a cut answer, an empty file or wrong lines refuse the answer',
   const wrong = (find: string, why: RegExp, files = work.files) => assert.throws(() => readAnswer(answered({ ...right, 'src/long.py': [{ find, replace: 'x' }] }), { ...work, files }), why);
   const near = readAnswer(answered({ ...right, 'src/long.py': [{ find: 'line_5 = 1\nline_6 = 9\nline_7 = 1', replace: 'near = 1' }] }), work);
   assert.match(near.get('src/long.py')!, /line_4 = 1\nnear = 1\nline_8 = 1/);
+  const inside = new Map([...work.files, ['src/long.py', 'def f():\n    """It reads all. Nothing is written."""\n']]);
+  const piece = readAnswer(answered({ ...right, 'src/long.py': [{ find: '    Nothing is written.', replace: '    One file is written.' }] }), { ...work, files: inside });
+  assert.equal(piece.get('src/long.py'), 'def f():\n    """It reads all. One file is written."""\n'); // a piece of a line at one place only
   wrong('line_2 = 1\nline_4 = 1', /stand nowhere in the file.*\n    line_2 = 1/);
   wrong('a = 1', /stand 2 times in the file/, new Map([['src/long.py', 'a = 1\nb = 1\na = 1\n']]));
   wrong('', /is empty/);

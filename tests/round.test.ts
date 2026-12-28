@@ -422,6 +422,7 @@ test('a paid coder starts with fresh tries, once, and the money of earlier round
   const asked: string[] = [];
   const paid: Net = { key: '', wait: async () => {}, fetch: (async () => assert.fail('a free model was asked')) as unknown as typeof fetch, claude: { model: 'claude-haiku-5-5', used: { requests: 0, input: 0, output: 0, dollars: 0 }, ready: async () => {}, ask: async (_, effort) => {
     asked.push(effort);
+    if (asked.length === 2) return { text: '', requests: 1, tokens: 10 }; // it only thought
     return { text: answered({ 'src/a.mjs': `export const word = '${asked.length < 2 ? 'wrong' : 'new'}';\n` }), requests: 1, tokens: 10 };
   } } };
   const opened = (await openRound(appOf(s), checkout(s), [a])).batch;
@@ -430,5 +431,5 @@ test('a paid coder starts with fresh tries, once, and the money of earlier round
   assert.deepEqual([coder, level, tries], ['claude-haiku-5-5', 1, 0]);
   assert.equal(latest([opened]).spent, 0);
   assert.deepEqual((await round(s, [a], paid)).written, [a]);
-  assert.deepEqual(asked, ['medium', 'high']);
+  assert.deepEqual(asked, ['medium', 'high', 'low']);
 });
