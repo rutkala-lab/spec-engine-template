@@ -9,9 +9,9 @@ const ROUNDS = 13;
 /** These build the stored tables however few issues wait for them. */
 const LAST = 3;
 
-/** Every test of the backlog that is not written yet. The run does not start while there is one (owner, 27 Dec 2026). */
+/** Every test and every text of a document of the backlog that is not written yet. No coder writes them. The run does not start while there is one (owner, 27 Dec 2026). */
 export function missingTests(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean): string[] {
-  return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => isProof(f) && !has(waitingOf(f, t.ticket_id, has))).map((f) => `${t.ticket_id}: ${f}`));
+  return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => (isProof(f) && !has(waitingOf(f, t.ticket_id, has))) || (f.endsWith('.md') && !has(waitingOf(`${f}.patch`, t.ticket_id, has)))).map((f) => `${t.ticket_id}: ${f}`));
 }
 
 /**

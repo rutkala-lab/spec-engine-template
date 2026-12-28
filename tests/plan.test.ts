@@ -68,6 +68,8 @@ test('S-PLN-010: the workflow of a backlog holds every issue once and may start 
   assert.doesNotMatch(paid, /GEMINI/);
   assert.throws(() => buildWorkflow('a'.repeat(40), plan, { A: 11 }), /is no issue yet/);
   assert.deepEqual(missingTests([{ ...ticket('A', ['ops/proof/app/a.py']), target_files: ['ops/proof/app/a.py'] }], new Set(), () => false), ['A: ops/proof/app/a.py']);
+  const page = { ...ticket('A', ['docs/a.md']), target_files: ['docs/a.md'] };
+  assert.deepEqual([missingTests([page], new Set(), () => false), missingTests([page], new Set(), (p) => p === '.assembly/proof/docs/a.md.patch.A')], [['A: docs/a.md'], []]);
 });
 
 test('S-PLN-011: a trial run of some issues counts the rest of the backlog as done', () => {
