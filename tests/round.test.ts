@@ -371,6 +371,13 @@ test('a program that checks share is never run as a finished check, and a list c
   assert.deepEqual([done.written.sort(), done.left], [[1, 2, 3], []]); // N-003 changes a file that N-002 makes
 });
 
+test('an answer with much more than the check asks goes back to the coder, and to the architect only after its last try', async () => {
+  const more = `new';\nexport const more = (a) => {\n  if (a > 1) return 1;\n  if (a < -9) return 2;\n  if (a === 0) return 3;\n  return a >= 1 && a <= 1 ? 4 : 5;\n};\nexport const x = '`;
+  const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }]);
+  const answers = { a: [more, 'new'] };
+  assert.deepEqual([(await round(s, [1], modelOf(answers))).written, answers.a], [[1], []]);
+});
+
 test('S-COD-005 an answer that Claude corrected after it was written does not go live, the next round takes the new one', async () => {
   const place = '.assembly/solved/N-001/src/a.mjs';
   const answer = (note: string) => `export const word = 'new'; // ${note}\n`;

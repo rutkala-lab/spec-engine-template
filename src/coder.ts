@@ -59,6 +59,12 @@ function show(path: string, text: string, mine: string[]): string {
 
 const prompt = () => readFileSync(new URL('../../prompts/code.md', import.meta.url), 'utf8');
 
+/** A divided issue shares its notes with the other parts, and a small model wrote them all at once (round 2, 28 Dec 2026). */
+function onlyThis(ticket: Ticket): string[] {
+  const part = /\bThis is part (\d+) of (\d+)\b/.exec(ticket.goal);
+  return part ? [`# Only this part\nThis issue is part ${part[1]} of ${part[2]}. The notes at the top of the check and the agreed names describe all parts together. Write only what the cases in the body of the check reach. A function, branch or message that no case reaches belongs to another part: leave it out, even when the notes describe it. Too much code is refused.`] : [];
+}
+
 /** Built only from the ticket's own sections and the product's files. Comments and reports never get here (S-COD-002-4). */
 export function question(work: Work, model: string, thinking: Question['thinking'] = 'low'): Question {
   const mine = coderFiles(work.ticket, work.given);
@@ -76,6 +82,7 @@ export function question(work: Work, model: string, thinking: Question['thinking
       ...(work.around?.length ? [`# Around your files\nOther files of the product that the issue, its checks or your files name. You do not change them. Call their functions as their heads say, and make up no other names.\n\n${work.around.join('\n')}`] : []),
       ...(work.helpers?.length ? [`# Helpers of the check\nThey stand in for the outside while the check runs, and know only what they say here. You do not change or import them.\n\n${work.helpers.join('\n')}`] : []),
       ...(work.full?.length ? [`# Functions that are full\nA function may not grow past the limit. Put new steps into new functions, and add to these at most one line that calls them.\n${work.full.map((l) => `- ${l}`).join('\n')}`] : []),
+      ...onlyThis(work.ticket),
     ].join('\n\n') + again,
   };
 }
