@@ -184,18 +184,25 @@ export function readAnswer(answer: string, work: Work): Files {
   }));
 }
 
-export interface Tried extends Usage { files?: Files; failed?: string; cannotDo?: string }
+export interface Tried extends Usage { files?: Files; failed?: string; cannotDo?: string; /** it once only thought */ long?: true }
+
+const EMPTY = 'it used its whole answer for thinking, twice, and wrote nothing. Something in the issue stays open for it. Its thoughts ended with';
 
 /**
- * On a hard issue the coder can spend its whole answer on thinking and write nothing, and it does so again at every
- * try (29 of 112 failed tries in round 1 of 28 Dec 2026). It is asked once more at once, to think little and write.
+ * On a hard issue the coder can use its whole answer for thinking and write nothing, and it does so again at every try
+ * (29 of 112 failed tries in round 1 of 28 Dec 2026). It is asked once more at once, to think little and write. When
+ * that is empty too, the issue goes to the architect with what the coder could not settle.
  */
-async function askPaid(paid: NonNullable<Net['claude']>, input: string, effort: 'medium' | 'high'): Promise<Reply> {
-  const first = await paid.ask(input, effort);
+async function askPaid(paid: NonNullable<Net['claude']>, input: string, effort: 'low' | 'medium' | 'high', issue: number): Promise<Reply & { long?: true }> {
+  const ask = async (how: 'low' | 'medium' | 'high') => {
+    const r = await paid.ask(input, how);
+    console.log(`#${issue}: ${r.tokens} tokens, ${how} effort${r.text.trim() ? '' : ', and it only thought'}`);
+    return r;
+  };
+  const first = await ask(effort);
   if (first.text.trim()) return first;
-  console.log('the coder spent the whole answer on thinking and wrote nothing; it is asked once more, to think little');
-  const next = await paid.ask(input, 'low');
-  return { ...next, requests: first.requests + next.requests, tokens: first.tokens + next.tokens };
+  const next = await ask('low');
+  return { ...next, requests: first.requests + next.requests, tokens: first.tokens + next.tokens, long: true };
 }
 
 /**
@@ -204,7 +211,7 @@ async function askPaid(paid: NonNullable<Net['claude']>, input: string, effort: 
  * decides who begins, so that both free limits are used evenly. Whoever has no limit left or gives no answer is replaced
  * by the other. A paid coder in the settings makes every try, and no free model is asked.
  */
-export async function code(work: Work, tries: number, net: Net, issue = 0): Promise<Tried> {
+export async function code(work: Work, tries: number, net: Net, issue = 0, thinksLong = false): Promise<Tried> {
   const both = (issue + tries) % 2 ? [MODELS.second, MODELS.first] : [MODELS.first, MODELS.second];
   // The first answer is quick. With a fault to repair a small model repeats itself unless it thinks longer.
   const run = async (model: string) => {
@@ -217,18 +224,19 @@ export async function code(work: Work, tries: number, net: Net, issue = 0): Prom
   const paid = net.claude;
   const q = question(work, paid?.model ?? '');
   if (paid && q.input.length > LARGEST) return { requests: 0, tokens: 0, failed: `the question is too long for this model: ${q.input.length} characters of at most ${LARGEST}. The architect divides the issue` };
-  const reply = await (paid ? askPaid(paid, q.input, tries ? 'high' : 'medium') : run(both[0]!).catch((e: unknown) => {
+  const reply: Reply & { long?: true } = await (paid ? askPaid(paid, q.input, thinksLong ? 'low' : tries ? 'high' : 'medium', issue) : run(both[0]!).catch((e: unknown) => {
     if (!(e instanceof ModelError)) throw e;
     console.log(`${both[0]}: ${e.message.replace(/\s+/g, ' ').slice(0, 300)}`);
     return run(both[1]!);
   }));
-  const used = { requests: reply.requests, tokens: reply.tokens };
+  const used = { requests: reply.requests, tokens: reply.tokens, ...(reply.long ? { long: true as const } : {}) };
+  if (paid && !reply.text.trim()) return { ...used, cannotDo: `${EMPTY}: ${(reply.thoughts ?? '').trim().slice(-1200) || 'nothing it told'}` };
   try {
     return { ...used, files: readAnswer(reply.text, work) };
   } catch (e) {
     if (e instanceof CannotDo) return { ...used, cannotDo: e.message };
     if (e instanceof TryFailed) {
-      console.log(`#${issue}: not usable (${e.message.split('\n')[0]!.slice(0, 120)}). The answer began and ended:\n${reply.text.slice(0, 500)}\n[...]\n${reply.text.slice(-300)}`);
+      console.log(`#${issue}: not usable (${e.message.split('\n')[0]!.slice(0, 120)}). The answer began and ended:\n${reply.text.slice(0, 500)}\n[...]\n${reply.text.slice(-300)}${reply.thoughts ? `\nIts thoughts ended with:\n${reply.thoughts.slice(-1500)}` : ''}`);
       return { ...used, failed: e.message };
     }
     throw e;

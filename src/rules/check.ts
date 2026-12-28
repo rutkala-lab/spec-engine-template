@@ -20,10 +20,11 @@ export function newFindings(before: Finding[], after: Finding[], parts: string[]
   const count = (list: Finding[]) => list.reduce((m, f) => m.set(key(f), (m.get(key(f)) ?? 0) + 1), new Map<string, number>());
   const was = count(before);
   const is = count(after);
-  const known = new Set(before.map((f) => `${key(f)}|${f.message}`));
+  const named = (f: Finding) => `${key(f)}|${f.message}|${f.text ?? ''}`;
+  const known = new Set(before.map(named));
   return after.filter((f) => is.get(key(f))! > (was.get(key(f)) ?? 0)).filter((f, _, worse) => {
     // Name the fault that is new. When every message was there before, name them all.
-    const fresh = worse.filter((w) => key(w) === key(f) && !known.has(`${key(w)}|${w.message}`));
+    const fresh = worse.filter((w) => key(w) === key(f) && !known.has(named(w)));
     return !fresh.length || fresh.includes(f);
   });
 }
@@ -56,7 +57,7 @@ function findings(repo: string, changed: string[], design: Design, ruffConfig?: 
     ...here.flatMap((f) => boundaryFindings(design, f, read(f)!, files, read)),
     ...here.flatMap((f) => syntaxFaults(f, read(f)!)),
     ...(ruffConfig ? ruff(repo, here, resolve(ruffConfig)).filter((f) => !isAgreed(repo, f, checks)) : []),
-  ];
+  ].map((f) => (f.line ? { ...f, text: read(f.file)?.split('\n')[f.line - 1]?.trim() } : f));
 }
 
 /** What to do, where the name of the rule alone does not tell a cheap model (trials/by-hand/RESULT.md). */
@@ -90,7 +91,7 @@ export function newRuleFaults(base: string, head: string, changed: string[], des
   // One broken line gives many syntax faults; the first of a file tells it all.
   const told = worse.filter((f, i) => f.rule !== 'syntax-error' || worse.findIndex((g) => g.rule === f.rule && g.file === f.file) === i);
   return told.slice(0, 4).map((f) => {
-    const shown = f.line ? readFileSync(join(head, f.file), 'utf8').split('\n')[f.line - 1]?.trim() : undefined;
+    const shown = f.text;
     return `${f.file}${f.line ? `, line ${f.line}` : ''}: ${f.rule}: ${f.message}${shown ? `\n    ${shown}` : ''}${ADVICE[f.rule] ? `\n    To do: ${ADVICE[f.rule]}` : ''}`;
   });
 }

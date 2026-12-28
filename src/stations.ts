@@ -213,14 +213,14 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   w.full = fullFunctions(w);
   w.lists = listsNamed(folder, [s.body, ...[...w.files].filter(([f]) => isProof(f)).map(([, text]) => text)]);
   try {
-    tried = s.counters.level === 1 || net.claude ? await code(w, net.claude && s.last ? 1 : s.counters.tries, net, s.issue) : await codeWithAgent(w, net);
+    tried = s.counters.level === 1 || net.claude ? await code(w, net.claude && s.last ? 1 : s.counters.tries, net, s.issue, s.counters.thinksLong) : await codeWithAgent(w, net);
   } catch (e) {
     if (e instanceof QuotaError) return { ...s, result: 'waiting-quota', why: [e.message] };
     if (e instanceof ModelError) throw new ModelError(`the model did not answer: ${e.message}`);
     throw e;
   }
   const { level, levelTokens = {} } = s.counters;
-  const next = { ...s, counters: { ...spend(s.counters, tried), levelTokens: { ...levelTokens, [level]: (levelTokens[level] ?? 0) + tried.tokens } } };
+  const next = { ...s, counters: { ...spend(s.counters, tried), ...(tried.long ? { thinksLong: true as const } : {}), levelTokens: { ...levelTokens, [level]: (levelTokens[level] ?? 0) + tried.tokens } } };
   if (tried.cannotDo) return { ...next, result: 'for-architect', why: [`the coder says it cannot be done: ${tried.cannotDo}`] };
   if (tried.failed) return failed(next, tried.failed, []);
   return { ...next, answer: [...tried.files!] };

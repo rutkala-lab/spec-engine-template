@@ -37,7 +37,7 @@ function world(answers: { status?: number; body?: object; parts?: string }[]) {
 const said = (text: string, input = 1000, output = 500, stop = 'end_turn') => ({ parts: [
   { type: 'message_start', message: { usage: { input_tokens: input, output_tokens: 1 } } },
   { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'x' } },
-  ...text.match(/[^]{1,7}/g)!.map((t) => ({ type: 'content_block_delta', delta: { type: 'text_delta', text: t } })),
+  ...(text.match(/[^]{1,7}/g) ?? []).map((t) => ({ type: 'content_block_delta', delta: { type: 'text_delta', text: t } })),
   { type: 'message_delta', delta: { stop_reason: stop }, usage: { output_tokens: output } }, { type: 'message_stop' },
 ].map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('') });
 
@@ -73,6 +73,19 @@ test('the paid coder makes every try, and no free model is asked when it cannot'
   const net: Net = { key: '', wait: async () => {}, claude: claude('claude-haiku-5-5', sign, github, 1, w.fetchFn, async () => {}), fetch: (async () => assert.fail('a free model was asked')) as unknown as typeof fetch };
   assert.deepEqual([...(await code(work, 0, net)).files!], [['a.py', 'x = 2\n']]);
   await assert.rejects(code(work, 1, net), QuotaError);
+});
+
+test('a coder that only thinks is asked once more to think little, and then the architect gets its thoughts', async () => {
+  const ticket = { goal: 'g', module: 'm', feature: 'f', requirements: [], change: ['a.py'], create: [], startedBy: [], remove: [], divide: [], read: [], uses: [], scenarios: [], severity: 'none', blockedBy: [] } as Ticket;
+  const work = { ticket, context: '', given: [], files: new Map([['a.py', 'x = 1\n']]) };
+  const empty = said('', 1000, 64_000, 'max_tokens');
+  const w = world([empty, said(answered({ 'a.py': 'x = 2\n' })), empty, empty]);
+  const net: Net = { key: '', wait: async () => {}, claude: claude('claude-haiku-5-5', sign, github, 1, w.fetchFn, async () => {}), fetch: (async () => assert.fail('a free model was asked')) as unknown as typeof fetch };
+  const first = await code(work, 0, net);
+  assert.deepEqual([first.long, first.files?.get('a.py'), first.requests], [true, 'x = 2\n', 2]);
+  assert.match((await code(work, 1, net, 1, true)).cannotDo ?? '', /wrote nothing.*ended with: x$/);
+  const efforts = w.asked.flatMap((x) => (x.body['output_config'] ? [(x.body['output_config'] as { effort: string }).effort] : []));
+  assert.deepEqual(efforts, ['medium', 'low', 'low', 'low']);
 });
 
 test('a refused sign-in stops the job before any issue, and its answer is not repeated', async () => {
