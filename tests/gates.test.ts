@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { checkContent, type Facts } from '../src/gates/content.js';
 import { main } from '../src/gates/main.js';
-import { checkOrder, type State } from '../src/gates/steps.js';
+import { checkOrder, seal, type State } from '../src/gates/steps.js';
+import { loadSets } from '../src/review/elements.js';
 
 const RESEARCH = ['product', 'practice', 'standard', 'layout'].map((t, i) => `- R-${i + 1} | loading | ${t} | "words" | https://example.com | 2026-12-26`).join('\n');
 const SKELETON = readFileSync('.spec-engine/01_SRS_ISO29148.md', 'utf8');
@@ -167,4 +169,35 @@ test('the design is compared with the specification when its step closes', () =>
   assert.deepEqual(checkContent('design', facts({ 'design.json': d('loading') })), []);
   assert.match(checkContent('design', facts({ 'design.json': d('other') })).join(), /not in the design: loading.*not in the specification: other/);
   assert.match(checkContent('design', facts({ 'design.json': '{' })).join(), /not valid JSON/);
+});
+
+test('a product that names its sets is refused while a standard element has no line; without sets nothing changes', () => {
+  const p = product();
+  for (const [step, file] of [['input', 'input.md'], ['initial', 'initial-spec.md'], ['research', 'research.md'], ['questions', 'questions.md']] as const) {
+    p.write(file, DOCS[file]!);
+    assert.equal(p.run('close', step), 0, step);
+  }
+  p.write('01_SRS.md', DOCS['01_SRS.md']!);
+  const approval = ['--words', 'Approve', '--link', 'https://example.com/m', '--date', '2026-12-28'];
+  const elements = loadSets([]).flatMap((s) => s.elements);
+  p.write('state.json', JSON.stringify({ ...p.state(), sets: [] }));
+  assert.equal(p.run('close', 'specification', ...approval), 1);
+  const answers = elements.map((e) => `- ${e.id} | not needed | a small loader`).join('\n');
+  p.write('elements.md', answers);
+  assert.equal(p.run('close', 'specification', ...approval), 0);
+  assert.equal(p.run('check'), 0);
+  p.write('elements.md', `${answers}, too small`);
+  assert.equal(p.run('check'), 1, 'a changed answer opens the step');
+  p.write('elements.md', answers);
+  const { sets: _, ...without } = p.state();
+  p.write('state.json', JSON.stringify(without));
+  assert.equal(p.run('check'), 1, 'nobody switches the check off after the approval');
+});
+
+test('the seal of a product without sets is the one it always had', () => {
+  const read = (f: string) => ({ '01_SRS.md': 'spec', 'elements.md': 'x' })[f];
+  const old = createHash('sha256').update('before').update('\0' + '01_SRS.md' + '\0').update('spec').digest('hex');
+  assert.equal(seal('specification', 'before', read), old);
+  assert.notEqual(seal('specification', 'before', read, []), old);
+  assert.equal(seal('design', 'before', read, ['bi']), seal('design', 'before', read));
 });

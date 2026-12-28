@@ -1,0 +1,443 @@
+{
+  "set": "core",
+  "title": "Every product",
+  "checked": "2026-12-28",
+  "note": "A law or an open standard asks for each element, or established practice where neither does. \"when\" says to which products it applies.",
+  "elements": [
+    {
+      "id": "CORE-01",
+      "group": "Security",
+      "name": "Sign-in",
+      "level": "mandatory",
+      "when": "something is not open to everybody",
+      "meaning": "Only known people get in; passwords, if any, follow the rules of the standard.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 6.2.1",
+          "quote": "Verify that user set passwords are at least 8 characters in length although a minimum of 15 characters is strongly recommended.",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x15-V6-Authentication.md"
+        }
+      ]
+    },
+    {
+      "id": "CORE-02",
+      "group": "Security",
+      "name": "End of a session",
+      "level": "mandatory",
+      "when": "something is not open to everybody",
+      "meaning": "Signing out or a removed account ends access at once.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 7.4.2",
+          "quote": "Verify that the application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company).",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x16-V7-Session-Management.md"
+        }
+      ]
+    },
+    {
+      "id": "CORE-03",
+      "group": "Security",
+      "name": "Access rights",
+      "level": "mandatory",
+      "when": "something is not open to everybody",
+      "meaning": "Each function and each part of the data is open only to those who may use it, checked on the server.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 8.2.1",
+          "quote": "Verify that the application ensures that function-level access is restricted to consumers with explicit permissions.",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x17-V8-Authorization.md"
+        }
+      ]
+    },
+    {
+      "id": "CORE-04",
+      "group": "Security",
+      "name": "Input is checked",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "What comes from a person, a file or another program is checked before it is used.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 2.2.1",
+          "quote": "Verify that input is validated to enforce business or functional expectations for that input.",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x11-V2-Validation-and-Business-Logic.md"
+        }
+      ]
+    },
+    {
+      "id": "CORE-05",
+      "group": "Security",
+      "name": "Encrypted connections",
+      "level": "mandatory",
+      "when": "it sends data over a network",
+      "meaning": "No connection falls back to an unencrypted one.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 12.2.1",
+          "quote": "Verify that TLS is used for all connectivity between a client and external facing, HTTP-based services, and does not fall back to insecure or unencrypted communications.",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x21-V12-Secure-Communication.md"
+        }
+      ]
+    },
+    {
+      "id": "CORE-06",
+      "group": "Security",
+      "name": "Keys kept apart from the program",
+      "level": "mandatory",
+      "when": "it uses a key or password",
+      "meaning": "No key in the code; each key has the least rights and can be changed.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 13.3.1",
+          "quote": "Verify that a secrets management solution, such as a key vault, is used to securely create, store, control access to, and destroy backend secrets.",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x22-V13-Configuration.md"
+        },
+        {
+          "where": "The Twelve-Factor App",
+          "quote": "This is a violation of twelve-factor, which requires strict separation of config from code.",
+          "link": "https://12factor.net/config"
+        }
+      ]
+    },
+    {
+      "id": "CORE-07",
+      "group": "Security",
+      "name": "Safe settings from the start",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Test functions, sample accounts and debug output are not in production.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 13.4.2",
+          "quote": "Verify that debug modes are disabled for all components in production environments to prevent exposure of debugging features and information leakage.",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x22-V13-Configuration.md"
+        },
+        {
+          "where": "Cyber Resilience Act, annex I",
+          "quote": "be made available on the market with a secure by default configuration, unless otherwise agreed between manufacturer and business user in relation to a tailor-made product with digital elements, including the possibility to reset the product to its original state;",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng"
+        }
+      ]
+    },
+    {
+      "id": "CORE-08",
+      "group": "Security",
+      "name": "List of parts made by others, with licences",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Every library, picture, font and data set of others is listed with its version and licence.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 15.1.2",
+          "quote": "Verify that an inventory catalog, such as software bill of materials (SBOM), is maintained of all third-party libraries in use, including verifying that components come from pre-defined, trusted, and continually maintained repositories.",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md"
+        },
+        {
+          "where": "Choose a License",
+          "quote": "When you make a creative work (which includes code), the work is under exclusive copyright by default.",
+          "link": "https://choosealicense.com/no-permission/"
+        }
+      ]
+    },
+    {
+      "id": "CORE-09",
+      "group": "Security",
+      "name": "Updates of those parts",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A part with a known fault is renewed within a stated time.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 15.1.1",
+          "quote": "Verify that application documentation defines risk based remediation time frames for 3rd party component versions with vulnerabilities and for updating libraries in general, to minimize the risk from these components.",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x24-V15-Secure-Coding-and-Architecture.md"
+        }
+      ]
+    },
+    {
+      "id": "CORE-10",
+      "group": "Security",
+      "name": "A way to report a weakness",
+      "level": "mandatory",
+      "when": "other people use it",
+      "meaning": "Someone who finds a weakness has an address to write to.",
+      "evidence": [
+        {
+          "where": "Cyber Resilience Act, annex I",
+          "quote": "take measures to facilitate the sharing of information about potential vulnerabilities in their product with digital elements as well as in third-party components contained in that product, including by providing a contact address for the reporting of the vulnerabilities discovered in the product with digital elements;",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng"
+        }
+      ]
+    },
+    {
+      "id": "CORE-11",
+      "group": "Security",
+      "name": "Record of security events",
+      "level": "mandatory",
+      "when": "something is not open to everybody",
+      "meaning": "Sign-ins and refused attempts are recorded, without secrets or personal details.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 16.3.1",
+          "quote": "Verify that all authentication operations are logged, including successful and unsuccessful attempts.",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md"
+        }
+      ]
+    },
+    {
+      "id": "CORE-12",
+      "group": "Privacy",
+      "name": "Privacy notice",
+      "level": "mandatory",
+      "when": "it holds personal data",
+      "meaning": "People are told who holds their data, what for and on what basis.",
+      "evidence": [
+        {
+          "where": "GDPR, article 13",
+          "quote": "the purposes of the processing for which the personal data are intended as well as the legal basis for the processing;",
+          "link": "https://gdpr-info.eu/art-13-gdpr/"
+        }
+      ]
+    },
+    {
+      "id": "CORE-13",
+      "group": "Privacy",
+      "name": "Only needed data, for a stated time",
+      "level": "mandatory",
+      "when": "it holds personal data",
+      "meaning": "Each field has a purpose and a date when it is deleted.",
+      "evidence": [
+        {
+          "where": "GDPR, article 5",
+          "quote": "adequate, relevant and limited to what is necessary in relation to the purposes for which they are processed (‘data minimisation’);",
+          "link": "https://gdpr-info.eu/art-5-gdpr/"
+        }
+      ]
+    },
+    {
+      "id": "CORE-14",
+      "group": "Privacy",
+      "name": "See, take and delete one's own data",
+      "level": "mandatory",
+      "when": "it holds personal data",
+      "meaning": "A person gets a copy of their data and can have them erased.",
+      "evidence": [
+        {
+          "where": "GDPR, article 15",
+          "quote": "The data subject shall have the right to obtain from the controller confirmation as to whether or not personal data concerning him or her are being processed, and, where that is the case, access to the personal data and the following information:",
+          "link": "https://gdpr-info.eu/art-15-gdpr/"
+        },
+        {
+          "where": "GDPR, article 17",
+          "quote": "The data subject shall have the right to obtain from the controller the erasure of personal data concerning him or her without undue delay and the controller shall have the obligation to erase personal data without undue delay where one of the following grounds applies:",
+          "link": "https://gdpr-info.eu/art-17-gdpr/"
+        }
+      ]
+    },
+    {
+      "id": "CORE-15",
+      "group": "Privacy",
+      "name": "Plan for a leak",
+      "level": "mandatory",
+      "when": "it holds personal data",
+      "meaning": "It is written down who does what, so that the authority is told within 72 hours.",
+      "evidence": [
+        {
+          "where": "GDPR, article 33",
+          "quote": "1In the case of a personal data breach, the controller shall without undue delay and, where feasible, not later than 72 hours after having become aware of it, notify the personal data breach to the supervisory authority competent in accordance with Article 55, unless the personal data breach is unlikely to result in a risk to the rights and freedoms of natural persons. 2Where the notification to the supervisory authority is not made within 72 hours, it shall be accompanied by reasons for the delay.",
+          "link": "https://gdpr-info.eu/art-33-gdpr/"
+        }
+      ]
+    },
+    {
+      "id": "CORE-16",
+      "group": "Use",
+      "name": "Accessibility",
+      "level": "mandatory",
+      "when": "people see or operate it",
+      "meaning": "It is built for WCAG 2.2 level AA and checked.",
+      "evidence": [
+        {
+          "where": "W3C, WCAG 2.2",
+          "quote": "Web Content Accessibility Guidelines (WCAG) 2.2 defines how to make web content more accessible to people with disabilities.",
+          "link": "https://www.w3.org/TR/WCAG22/"
+        },
+        {
+          "where": "GOV.UK Service Manual",
+          "quote": "meet level AA of the Web Content Accessibility Guidelines (WCAG) 2.2 as a minimum (see understanding WCAG 2.2)",
+          "link": "https://www.gov.uk/service-manual/helping-people-to-use-your-service/making-your-service-accessible-an-introduction"
+        }
+      ]
+    },
+    {
+      "id": "CORE-17",
+      "group": "Use",
+      "name": "States and messages",
+      "level": "mandatory",
+      "when": "people see or operate it",
+      "meaning": "Waiting, empty and broken states each have their message: what happened and what to do.",
+      "evidence": [
+        {
+          "where": "Nielsen Norman Group, ten heuristics",
+          "quote": "The design should always keep users informed about what is going on, through appropriate feedback within a reasonable amount of time.",
+          "link": "https://www.nngroup.com/articles/ten-usability-heuristics/"
+        }
+      ]
+    },
+    {
+      "id": "CORE-18",
+      "group": "Use",
+      "name": "Help for the user",
+      "level": "mandatory",
+      "when": "people see or operate it",
+      "meaning": "There is a guide or help where a person needs it.",
+      "evidence": [
+        {
+          "where": "Nielsen Norman Group, ten heuristics",
+          "quote": "Help and documentation content should be easy to search and focused on the user's task.",
+          "link": "https://www.nngroup.com/articles/ten-usability-heuristics/"
+        }
+      ]
+    },
+    {
+      "id": "CORE-19",
+      "group": "Running",
+      "name": "Fails safely",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "One broken part does not take down the rest, and no fault opens access or loses data.",
+      "evidence": [
+        {
+          "where": "OWASP ASVS 5.0, 16.5.3",
+          "quote": "Verify that the application fails gracefully and securely, including when an exception occurs, preventing fail-open conditions such as processing a transaction despite errors resulting from validation logic.",
+          "link": "https://raw.githubusercontent.com/OWASP/ASVS/master/5.0/en/0x25-V16-Security-Logging-and-Error-Handling.md"
+        }
+      ]
+    },
+    {
+      "id": "CORE-20",
+      "group": "Running",
+      "name": "Measured targets for speed and availability",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Speed and availability have a number, and the number is measured.",
+      "evidence": [
+        {
+          "where": "Google, Site Reliability Engineering",
+          "quote": "An SLO is a service level objective: a target value or range of values for a service level that is measured by an SLI.",
+          "link": "https://sre.google/sre-book/service-level-objectives/"
+        }
+      ]
+    },
+    {
+      "id": "CORE-21",
+      "group": "Running",
+      "name": "Watching and alerts",
+      "level": "mandatory",
+      "when": "it runs without a person beside it",
+      "meaning": "A script notices when it is broken and tells one person.",
+      "evidence": [
+        {
+          "where": "Google, Site Reliability Engineering",
+          "quote": "Something is broken, and somebody needs to fix it right now!",
+          "link": "https://sre.google/sre-book/monitoring-distributed-systems/"
+        }
+      ]
+    },
+    {
+      "id": "CORE-22",
+      "group": "Running",
+      "name": "Backup, and a tried return",
+      "level": "mandatory",
+      "when": "it stores something that cannot be made again",
+      "meaning": "Copies are made by schedule, and bringing one back has been tried.",
+      "evidence": [
+        {
+          "where": "GDPR, article 32",
+          "quote": "the ability to restore the availability and access to personal data in a timely manner in the event of a physical or technical incident;",
+          "link": "https://gdpr-info.eu/art-32-gdpr/"
+        },
+        {
+          "where": "AWS Well-Architected, REL09-BP04",
+          "quote": "Validate that your backup process implementation meets your Recovery Time Objectives (RTO) and Recovery Point Objectives (RPO) by performing a recovery test.",
+          "link": "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_backing_up_data_periodic_recovery_testing_data.html"
+        }
+      ]
+    },
+    {
+      "id": "CORE-23",
+      "group": "Running",
+      "name": "Way back after a bad release",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The version before can be put back by one step.",
+      "evidence": [
+        {
+          "where": "AWS Well-Architected, OPS06-BP01",
+          "quote": "Plan to revert to a known good state, or remediate in the production environment if the deployment causes an undesired outcome.",
+          "link": "https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/ops_mit_deploy_risks_plan_for_unsucessful_changes.html"
+        }
+      ]
+    },
+    {
+      "id": "CORE-24",
+      "group": "Running",
+      "name": "Tests before a release",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Every change is tested by script before it goes live.",
+      "evidence": [
+        {
+          "where": "AWS Well-Architected, OPS05-BP02",
+          "quote": "Every change deployed must be tested to avoid errors in production.",
+          "link": "https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/ops_dev_integ_test_val_chg.html"
+        }
+      ]
+    },
+    {
+      "id": "CORE-25",
+      "group": "Running",
+      "name": "Instructions for whoever runs it",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Repeated and emergency steps are written down so that another person can do them.",
+      "evidence": [
+        {
+          "where": "AWS Well-Architected, OPS07-BP03",
+          "quote": "simplest, a runbook is a checklist to complete a task.",
+          "link": "https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/ops_ready_to_support_use_runbooks.html"
+        }
+      ]
+    },
+    {
+      "id": "CORE-26",
+      "group": "Running",
+      "name": "Cost with a limit",
+      "level": "mandatory",
+      "when": "it uses a paid service",
+      "meaning": "Cost is measured, and an alert or a stop stands before the limit.",
+      "evidence": [
+        {
+          "where": "AWS Well-Architected, COST03-BP05",
+          "quote": "estimated costs exceed your budgets.",
+          "link": "https://docs.aws.amazon.com/wellarchitected/latest/cost-optimization-pillar/cost_monitor_usage_config_tools.html"
+        }
+      ]
+    },
+    {
+      "id": "CORE-27",
+      "group": "End",
+      "name": "End of a version or of the product",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "It is written what happens to data, addresses and users when a part or the whole ends.",
+      "evidence": [
+        {
+          "where": "Cyber Resilience Act, article 13",
+          "quote": "Without prejudice to the second subparagraph, the support period shall be at least five years.",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1783 @@
+{
+  "set": "bi",
+  "title": "Business intelligence and reporting",
+  "checked": "2026-12-28",
+  "note": "Compared: Power BI, Tableau, Qlik, Looker, Metabase, Superset, from their official documentation. mandatory: found in at least 5 of the 6. to consider: found in 3 or 4. A product that is not named was searched and nothing was found; that is no proof that it lacks the element.",
+  "elements": [
+    {
+      "id": "BI-01",
+      "group": "Data",
+      "name": "Connect to data sources",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The product reads its data from named sources, and a new source can be added.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Most Power BI Desktop reports have connections to different data sources, shaped to meet your needs, with relationships that produce a rich data model.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-connect-to-data"
+        },
+        {
+          "where": "Tableau",
+          "quote": "For supported files and databases, Tableau provides native connectors that are built for and optimized for those types of data.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/basicconnectoverview.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Data connections are used to load data from external data sources into Qlik Cloud for the purpose of creating analytics, in the form of applications and scripts.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Catalog/lineage.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "If you navigated to SQL Runner by choosing Open in SQL Runner or Explain in SQL Runner, then Looker preselects the appropriate connection for you and displays the connection's database dialect.",
+          "link": "https://docs.cloud.google.com/looker/docs/sql-runner-manage-db"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Connect Metabase to your data sources, manage connection settings, and control how Metabase syncs and scans them.",
+          "link": "https://www.metabase.com/docs/latest/databases/connecting"
+        },
+        {
+          "where": "Superset",
+          "quote": "Superset supports 85 databases with varying levels of feature support.",
+          "link": "https://superset.apache.org/user-docs/databases/"
+        }
+      ]
+    },
+    {
+      "id": "BI-02",
+      "group": "Data",
+      "name": "Scheduled refresh",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Data are renewed by a schedule, without a person.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "For import models, you can find the refresh schedule in the \"Scheduled refresh\" section of the Semantic models tab.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/connect-data/refresh-data"
+        },
+        {
+          "where": "Tableau",
+          "quote": "In the Refresh Extracts dialog, select Schedule a Refresh, and complete the following steps:",
+          "link": "https://help.tableau.com/current/online/en-us/schedule_add.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Manually reload applications to sync them with the latest data, or create tasks to schedule reloads for convenience.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Apps/reloading-apps-cloud-hub.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "The max_cache_age parameter lets you clear the query cache on a specified schedule, in addition to the automatic query cache reset that Looker performs when the datagroup's PDTs are rebuilt.",
+          "link": "https://docs.cloud.google.com/looker/docs/caching-and-datagroups"
+        },
+        {
+          "where": "Metabase",
+          "quote": "From there, you can set schedules for syncs and scans.",
+          "link": "https://www.metabase.com/docs/latest/databases/sync-scan"
+        }
+      ]
+    },
+    {
+      "id": "BI-03",
+      "group": "Data",
+      "name": "Prepare and combine data",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Tables are cleaned, joined and reshaped before they reach a chart.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "The Transform tab provides access to common data transformation tasks, such as adding or removing columns, changing data types, and splitting columns.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-query-overview"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Cross-database joins require a multi-connection data source—that is, you create a new connection to each database before you join the tables.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/joining_tables.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "There are many cases where you need to adjust or transform the field data that is loaded.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/LoadData/editing-table.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Whether you define the derived table's query with LookML or with SQL, you can create LookML measures and dimensions that are based on the columns of the derived table.",
+          "link": "https://docs.cloud.google.com/looker/docs/derived-tables"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Transforms can be used to, well, transform your data - do stuff like preprocessing, cleaning, joining tables, pre-computing metrics.",
+          "link": "https://www.metabase.com/docs/latest/data-modeling/transforms/transforms-overview"
+        },
+        {
+          "where": "Superset",
+          "quote": "allow you to join and union multiple tables and to apply some transformation using arbitrary SQL",
+          "link": "https://superset.apache.org/user-docs/faq"
+        }
+      ]
+    },
+    {
+      "id": "BI-04",
+      "group": "Data",
+      "name": "One definition of each measure",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A measure is defined once and used by every chart; a change of the definition reaches all of them.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Besides model measures that you create in your data model, you can also create report-level measures in Power BI.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-measures"
+        },
+        {
+          "where": "Tableau",
+          "quote": "If a metric definition is edited, all the metrics based on that definition are also updated.",
+          "link": "https://help.tableau.com/current/online/en-us/pulse_goals.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "When you are working with an application, you can create master measures so that they can be reused.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Measures/create-master-measure.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "LookML models provide code reusability and Git integration.",
+          "link": "https://cloud.google.com/looker/docs/sql-interface"
+        },
+        {
+          "where": "Metabase",
+          "quote": "If you edit the metric’s definition, all questions that use the metric will immediately start using the new definition.",
+          "link": "https://www.metabase.com/docs/latest/data-modeling/semantic-layer/metrics"
+        },
+        {
+          "where": "Superset",
+          "quote": "A lightweight semantic layer for quickly defining custom dimensions and metrics",
+          "link": "https://superset.apache.org/user-docs/"
+        }
+      ]
+    },
+    {
+      "id": "BI-05",
+      "group": "Data",
+      "name": "Time: calendar and comparison with an earlier period",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The product knows year, quarter and month, and compares a period with the one before or a year ago.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "To manage a calendar, right-click the table that contains the calendar or on which you want to define the calendar and choose Calendar options or select Calendar options in the Table tools ribbon after selecting the table:",
+          "link": "https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-time-intelligence"
+        },
+        {
+          "where": "Tableau",
+          "quote": "When a date dimension is using a fiscal calendar, only the following date parts and truncations present in the view will reflect the fiscal calendar:",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/dates_fiscal.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "A calendar measure can use one of the following time ranges are available for use with calendar measures: weekly, monthly, quarterly, and yearly.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Measures/create-calendar-measure.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "For example, a PoP measure that's defined with custom_calendar_period: custom_year will show the values for the previous year (as defined in your custom calendar).",
+          "link": "https://docs.cloud.google.com/looker/docs/period-over-period"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Show a single number alongside how it compares to the previous period, a goal, or another column.",
+          "link": "https://www.metabase.com/docs/latest/questions/visualizations/trend"
+        },
+        {
+          "where": "Superset",
+          "quote": "AG Grid Interactive Table supports Time Shift (time comparison), matching the behavior of the standard Table chart.",
+          "link": "https://superset.apache.org/user-docs/using-superset/creating-your-first-dashboard"
+        }
+      ]
+    },
+    {
+      "id": "BI-06",
+      "group": "Data",
+      "name": "How fresh the data are",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A reader or the maker sees when the data were last renewed, or that something is wrong with them.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Verify data freshness: You want to check when the semantic model behind your report was last refreshed to ensure you're working with current data.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/explore-reports/end-user-related"
+        },
+        {
+          "where": "Tableau",
+          "quote": "When Tableau Catalog is enabled in your environment, you can set data quality warnings on data assets so that users of that data are aware of issues.",
+          "link": "https://help.tableau.com/current/server/en-us/dm_dqw.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "When consuming monitored visualizations in the Qlik Analytics mobile app, you can see all the related metadata, such as when it was created, and the last time it was reloaded.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Mobile/qsmsaas-using.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "It appears when the data for all dashboard tiles has been refreshed at approximately the same time.",
+          "link": "https://docs.cloud.google.com/looker/docs/viewing-dashboards"
+        },
+        {
+          "where": "Superset",
+          "quote": "This is useful on auto-refreshing dashboards to confirm data freshness.",
+          "link": "https://superset.apache.org/user-docs/using-superset/creating-your-first-dashboard"
+        }
+      ]
+    },
+    {
+      "id": "BI-07",
+      "group": "Explore",
+      "name": "Build a view without code",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A person chooses fields and gets a chart, with no programming.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "With the data model loaded, in Report view in Power BI Desktop, you can begin creating visualizations by dragging fields onto the canvas or selecting them from the Data pane.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-connect-to-data"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Show Me creates a view based on the fields already used in the view and any fields you've selected in the Data pane.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/buildauto_showme.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Select fields or master items and let Insight Advisor Search generate charts through auto-analysis of your data.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Insights/insight-advisor-create-visualizations.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "This tab is the starting place for building an Explore and displays all the available fields that you can select for a query.",
+          "link": "https://docs.cloud.google.com/looker/docs/exploring-data"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Metabase includes a graphical query builder that lets you build interactive charts by building a query step by step from building blocks like filters and summaries.",
+          "link": "https://www.metabase.com/docs/latest/questions/query-builder/editor"
+        },
+        {
+          "where": "Superset",
+          "quote": "A no-code interface for building charts quickly",
+          "link": "https://superset.apache.org/user-docs/"
+        }
+      ]
+    },
+    {
+      "id": "BI-08",
+      "group": "Explore",
+      "name": "Filters",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A reader narrows a whole page to an area, a period or a group.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "A slicer is a standalone visual that filters the other visuals on a report page.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/developer/embedded/pbi-glossary"
+        },
+        {
+          "where": "Tableau",
+          "quote": "If you apply a filter to all worksheets or selected worksheets and then change the setting to apply the filter to just the current worksheet, the filters are not removed from all other worksheets.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/filtering_global.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "You can add a filter pane to control what data that is shown in the visualizations on a sheet.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Visualizations/FilterPane/filter-pane.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Any filters that were previously added to the dashboard canvas as tiles will show up in the filter bar at the top of the dashboard.",
+          "link": "https://docs.cloud.google.com/looker/docs/filters-user-defined-dashboards"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Add filter and parameter widgets so people can change what data a dashboard shows, and how the dashboard shows it.",
+          "link": "https://www.metabase.com/docs/latest/dashboards/filters"
+        },
+        {
+          "where": "Superset",
+          "quote": "A native filter is defined on one dataset's column, but it applies to every chart in its scope",
+          "link": "https://superset.apache.org/user-docs/using-superset/creating-your-first-dashboard"
+        }
+      ]
+    },
+    {
+      "id": "BI-09",
+      "group": "Explore",
+      "name": "Drill down",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "From a figure the reader goes one level deeper, and back.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Drill mode and the drill icons are available only when the report designer turns on drill for a visual that uses a hierarchy.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/explore-reports/end-user-drill"
+        },
+        {
+          "where": "Tableau",
+          "quote": "When you add a field from a hierarchy to the visualization, you can quickly drill up or down in the hierarchy to add or subtract more levels of detail.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/qs_hierarchies.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "As you make selections in a drill-down layer, the dimension used for locations changes to the next dimension in the drill-down dimension.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Visualizations/Map/drill-down-layer.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "At the view level, drill_fields applies the declared drill fields to all measures in the view that do not have drill_fields defined at the measure level.",
+          "link": "https://docs.cloud.google.com/looker/docs/reference/param-view-drill-fields"
+        },
+        {
+          "where": "Metabase",
+          "quote": "By default, when you create charts using Metabase’s graphical query builder, your charts automatically come with drill-through capabilities, which let folks click on a chart to explore further.",
+          "link": "https://www.metabase.com/docs/latest/dashboards/interactive"
+        },
+        {
+          "where": "Superset",
+          "quote": "To enable Drill by or Drill to detail, grant the drill permissions to the embedded guest role.",
+          "link": "https://superset.apache.org/user-docs/using-superset/embedding"
+        }
+      ]
+    },
+    {
+      "id": "BI-10",
+      "group": "Explore",
+      "name": "A choice in one chart filters the others",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Clicking a mark in one chart changes the other charts of the page.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "By default, visualizations on a report page cross-filter and cross-highlight the other visualizations on the page.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/create-reports/service-reports-visual-interactions"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Typically, a filter action sends information from a selected mark to another sheet showing related information.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/actions_filter.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "When a selection is made, values in other filter panes may automatically be excluded, because they are not associated.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Selections/associative-selection-model.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Multiple cross-filters can be created at one time, and cross-filters can be used in conjunction with standard dashboard filters.",
+          "link": "https://docs.cloud.google.com/looker/docs/cross-filtering-dashboards"
+        },
+        {
+          "where": "Metabase",
+          "quote": "You can use this cross-filtering to make a chart behave as a kind of “navigation question” that filters data across other cards.",
+          "link": "https://www.metabase.com/docs/latest/dashboards/interactive"
+        },
+        {
+          "where": "Superset",
+          "quote": "cross-filter from the dashboard's Filters and controls sidebar, to clear it.",
+          "link": "https://superset.apache.org/user-docs/using-superset/exploring-data"
+        }
+      ]
+    },
+    {
+      "id": "BI-11",
+      "group": "Explore",
+      "name": "Pivot table",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A table with groups in rows and columns, and totals.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Similar to a pivot table in Excel, the matrix visual allows you to organize data into rows and columns, making it easier to understand complex datasets.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-matrix-visual"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Crosstab: Opens a dialog window to select download options.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/export.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "The pivot table presents dimensions and measures as rows and columns in a table.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Visualizations/PivotTable/pivot-table.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "The pivot_table_chart Pivot data icon: Click this icon to pivot or unpivot a field in an Explore.",
+          "link": "https://docs.cloud.google.com/looker/docs/exploring-data"
+        },
+        {
+          "where": "Metabase",
+          "quote": "To change the visualization to the pivot table, click on the Visualization icon in the bottom left and select Pivot table in the sidebar.",
+          "link": "https://www.metabase.com/docs/latest/questions/visualizations/pivot-table"
+        },
+        {
+          "where": "Superset",
+          "quote": "In this section, we will extend our analysis using a more complex visualization, Pivot Table.",
+          "link": "https://superset.apache.org/user-docs/using-superset/exploring-data"
+        }
+      ]
+    },
+    {
+      "id": "BI-12",
+      "group": "Explore",
+      "name": "Own calculations",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The author of a view adds a calculated field or measure to it.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Calculated columns calculate results by using DAX, a formula language meant to work with relational data like in Power BI Desktop.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-calculated-columns"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Basic calculations - Basic calculations allow you to transform values or members at the data source level of detail (a row-level calculation) or at the visualization level of detail (an aggregate calculation).",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/calculations_calculatedfields_create.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "The calculated dimension is now saved in the Dimensions category of the Master items, and you can use it in visualizations.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Dimensions/create-calculated-dimension.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "If Custom expression is selected from the Calculation drop-down, enter a Looker expression in the large field to create your calculation.",
+          "link": "https://docs.cloud.google.com/looker/docs/table-calculations"
+        },
+        {
+          "where": "Metabase",
+          "quote": "To use the custom expression editor, create a Custom Column (where the custom expression is used as a Field Formula to calculate values for the new column), or click on Filter or Summarize and select Custom Expression.",
+          "link": "https://www.metabase.com/docs/latest/questions/query-builder/expressions"
+        },
+        {
+          "where": "Superset",
+          "quote": "or add a calculated column with the warehouse-appropriate field-access",
+          "link": "https://superset.apache.org/admin-docs/configuration/mcp-server"
+        }
+      ]
+    },
+    {
+      "id": "BI-13",
+      "group": "Explore",
+      "name": "Query in SQL or an expert language",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "An expert writes the query by hand.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "DAX queries in Power BI Desktop save to the model, and a semantic model can have DAX queries already saved in the model.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/transform-model/dax-query-view"
+        },
+        {
+          "where": "Tableau",
+          "quote": "When you drag a custom SQL query to the logical layer of the canvas, Tableau gives it a default name: Custom SQL Query, Custom SQL Query1, and so on.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/customsql.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Custom SQL definitions in Direct Query allow you to use both script variables and Qlik expression macros within a custom SQL statement.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/DirectQuery/create-data-model-custom-sql.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Then click Open in SQL Runner to see the query in SQL Runner, or click Explain in SQL Runner to open SQL Runner and request the database's execution plan for the query.",
+          "link": "https://docs.cloud.google.com/looker/docs/sql-runner-basics"
+        },
+        {
+          "where": "Metabase",
+          "quote": "After clicking SQL query, you’ll see an editor where you can write and run queries in SQL (or your database’s native querying language).",
+          "link": "https://www.metabase.com/docs/latest/questions/native-editor/writing-sql"
+        },
+        {
+          "where": "Superset",
+          "quote": "For a user-focused guide on writing Jinja templates in SQL Lab and virtual datasets, see the SQL Templating User Guide.",
+          "link": "https://superset.apache.org/admin-docs/configuration/sql-templating"
+        }
+      ]
+    },
+    {
+      "id": "BI-14",
+      "group": "Explore",
+      "name": "Question in plain words",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A question in everyday language gives a chart or an answer.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Sometimes the fastest way to get an answer from your data is to perform a search over your data using natural language.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/natural-language/q-and-a-intro"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Ask a question using natural language, and enhanced Q&A will look across the metrics in a group to uncover insights.",
+          "link": "https://help.tableau.com/current/online/en-us/pulse_intro.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Insight Advisor Chat is a chat-based interface for conversational analytics.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Introduction/Glossary.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Once you have created a conversation, you can ask questions about the data in the send_spark Ask a question field within the conversation.",
+          "link": "https://docs.cloud.google.com/looker/docs/conversational-analytics-looker-data"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Chat with Metabot directly in Slack — ask questions, get charts, and manage subscriptions without leaving Slack.",
+          "link": "https://www.metabase.com/docs/latest/ai/start"
+        },
+        {
+          "where": "Superset",
+          "quote": "Connect Claude, ChatGPT, or other MCP-compatible clients to explore your data, build charts, create dashboards, and run SQL -- all through natural language.",
+          "link": "https://superset.apache.org/user-docs/using-superset/using-ai-with-superset"
+        }
+      ]
+    },
+    {
+      "id": "BI-15",
+      "group": "Explore",
+      "name": "The numbers behind a chart",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A reader sees the rows or the table a chart is made of.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Show data point as a table displays the underlying data used to calculate a single data point.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/explore-reports/end-user-show-data"
+        },
+        {
+          "where": "Tableau",
+          "quote": "On a dashboard, selecting View Data from the Analysis menu displays all underlying data used the currently selected sheet.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/inspectdata_viewdata.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "If you choose As displayed in the data table, visualization options won't be applied and the download will appear like the data table in the Data section of the Look or Explore.",
+          "link": "https://docs.cloud.google.com/looker/docs/downloading"
+        },
+        {
+          "where": "Metabase",
+          "quote": "If you want to use a native Excel PivotTable, you’ll instead want to export the raw, unaggregated rows of data that you’ll need.",
+          "link": "https://www.metabase.com/docs/latest/questions/exporting-results"
+        },
+        {
+          "where": "Superset",
+          "quote": "Drill to detail also requires can samples on Datasource.",
+          "link": "https://superset.apache.org/admin-docs/security/"
+        }
+      ]
+    },
+    {
+      "id": "BI-16",
+      "group": "Show",
+      "name": "Library of chart types, maps included",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A fixed set of chart types with maps among them.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Power BI offers a wide variety of built-in visuals, each designed for specific scenarios and data types.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualizations-overview"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Spatial maps include filled maps, point distribution maps, symbol maps, and density maps.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/what_chart_example.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "You create visualizations from predefined charts, fields, or custom objects.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Visualizations/create-visualizations-overview.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "To see the visualization options that are available for a particular visualization type, select that type on the Visualization types documentation page.",
+          "link": "https://docs.cloud.google.com/looker/docs/creating-visualizations"
+        },
+        {
+          "where": "Metabase",
+          "quote": "When you select the Map visualization, Metabase will automatically try and pick the best kind of map to use based on the table or result set.",
+          "link": "https://www.metabase.com/docs/latest/questions/visualizations/visualizing-results"
+        },
+        {
+          "where": "Superset",
+          "quote": "A wide array of beautiful visualizations to showcase your data, ranging from simple bar charts to geospatial visualizations",
+          "link": "https://superset.apache.org/user-docs/"
+        }
+      ]
+    },
+    {
+      "id": "BI-17",
+      "group": "Show",
+      "name": "Colour by rule",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A value gets a colour by a written rule, for example below target.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Conditional formatting overrides any custom background or font color you apply to the cell with conditional formatting.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-conditional-table-formatting"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Select Stepped Color to group values into uniform bins, where each bin is associated with a color.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/viewparts_marks_markproperties_color.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "When you select to color By expression, you can choose to either use the expression as a color code or to define how By measure color options are applied to the visualization using an expression.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Colors/color-by-expression.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "On the Formatting tab, select the Enable Conditional Formatting toggle to enable conditional formatting and access conditional formatting settings.",
+          "link": "https://docs.cloud.google.com/looker/docs/best-practices/cookbook-visualizations-conditional-formatting"
+        },
+        {
+          "where": "Metabase",
+          "quote": "You can set up conditional formatting rules by going to the visualization settings while looking at any table, then clicking on the Conditional Formatting tab.",
+          "link": "https://www.metabase.com/docs/latest/questions/visualizations/table"
+        },
+        {
+          "where": "Superset",
+          "quote": "Conditional formatting rules highlight cells based on their values.",
+          "link": "https://superset.apache.org/user-docs/using-superset/creating-your-first-dashboard"
+        }
+      ]
+    },
+    {
+      "id": "BI-18",
+      "group": "Show",
+      "name": "Dashboard whose cards can be arranged",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "An author puts charts on one page, moves them and changes their size.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "If you're a viewer (not creator) of a dashboard, you often can't move or resize tiles.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/create-reports/service-dashboard-create"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Horizontal and Vertical objects provide layout containers that let you group related objects together and fine-tune how your dashboard resizes when users interact with them.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/dashboards_create.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Layout container: Add and arrange visualizations in a container.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Visualizations/building-dashboards.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Once added, a button can be moved and its tile box can be resized just as with any other tile.",
+          "link": "https://docs.cloud.google.com/looker/docs/creating-user-defined-dashboards"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Move a card to a new tab: hover over the card, click the move icon, and select the tab you want to move the card to.",
+          "link": "https://www.metabase.com/docs/latest/dashboards/introduction"
+        },
+        {
+          "where": "Superset",
+          "quote": "Move or resize a chart or text tile by its layout component ID (see below; requires write access and editorship)",
+          "link": "https://superset.apache.org/user-docs/using-superset/using-ai-with-superset"
+        }
+      ]
+    },
+    {
+      "id": "BI-19",
+      "group": "Show",
+      "name": "Text and pictures beside charts",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Headings, explanation and pictures stand on the same page.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "With the text box still selected, add other formatting in the Format text box pane.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/create-reports/power-bi-reports-add-text-and-shapes"
+        },
+        {
+          "where": "Tableau",
+          "quote": "With the Image object, you can either insert image files into dashboards or link to images posted on the web.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/dashboards_create.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "The text & image visualization complements other visualizations by offering options to add text, images, hyperlinks, and measures.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Visualizations/TextAndImage/text-image.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Looker's Markdown tiles support a limited version of the Markdown markup language in text tiles, which gives you options for formatting your text or adding links and images that can make your dashboards pop.",
+          "link": "https://docs.cloud.google.com/looker/docs/using-markdown-in-text-tiles"
+        },
+        {
+          "where": "Metabase",
+          "quote": "You can use Markdown to format the text in your text card, create inline tables or code snippets, or even embed linked images (easy on the GIFs, friends).",
+          "link": "https://www.metabase.com/docs/latest/dashboards/introduction"
+        },
+        {
+          "where": "Superset",
+          "quote": "Within the Insert components pane, drag and drop a Markdown box on the dashboard.",
+          "link": "https://superset.apache.org/user-docs/using-superset/exploring-data"
+        }
+      ]
+    },
+    {
+      "id": "BI-20",
+      "group": "Show",
+      "name": "Theme and brand",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Colours, type and logo come from one place and can be changed there.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "When you pick a theme color and then change the theme later, the visuals update to the new theme colors automatically.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/create-reports/desktop-report-themes"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Themes control items like the default font, colors, and line thickness.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/formatting_workbook.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Add custom themes, including colors and backgrounds based on your company standards, to style your applications.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Admin/mc-themes.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Font Source: Leave this field blank unless you want to use a custom font — a font that is not a common web-safe font.",
+          "link": "https://docs.cloud.google.com/looker/docs/themes-for-internal-dashboards"
+        },
+        {
+          "where": "Metabase",
+          "quote": "You can replace Metabase’s familiar, tasteful, inspired-yet-not-threateningly-avant-garde dotted M logo with your very own logo.",
+          "link": "https://www.metabase.com/docs/latest/configuring-metabase/appearance"
+        },
+        {
+          "where": "Superset",
+          "quote": "brandAppName takes precedence when both are set, and allows different themes to carry different brand names.",
+          "link": "https://superset.apache.org/admin-docs/configuration/theming"
+        }
+      ]
+    },
+    {
+      "id": "BI-21",
+      "group": "Show",
+      "name": "Works on a phone",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Dashboards can be read on a phone, by a layout of its own or an app.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Auto-create mobile layout option: The auto-create mobile layout option generates a mobile-optimized view of your report on the mobile layout canvas.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/create-reports/power-bi-create-mobile-optimized-report-mobile-layout-view"
+        },
+        {
+          "where": "Tableau",
+          "quote": "See Create Dashboard Layouts for Different Device Types for steps.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/dashboards_refine.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "This topic covers how to configure Intune app protection policies, app configuration policies, and Qlik Cloud access controls to manage and secure the Qlik Analytics mobile app on Android and iOS devices.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Admin/configure-mobile-app.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Installing the mobile application on your mobile device",
+          "link": "https://cloud.google.com/looker/docs/glossary"
+        },
+        {
+          "where": "Superset",
+          "quote": "dashboards on phones and other small screens.",
+          "link": "https://superset.apache.org/user-docs/using-superset/mobile-experience"
+        }
+      ]
+    },
+    {
+      "id": "BI-22",
+      "group": "Analyse",
+      "name": "Trend line and forecast",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A chart shows the direction of a series and a forecast.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "You might specify many inputs to modify the forecast, such as the Forecast length or the Confidence interval.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-analytics-pane"
+        },
+        {
+          "where": "Tableau",
+          "quote": "To turn forecasting on, right-click (control-click on Mac) on the visualization and choose Forecast >Show Forecast, or choose Analysis >Forecast >Show Forecast.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/forecasting.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "To change the forecast method, under Forecast method, select one of the following:",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Analyses/trend-with-forecast.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Forecasting leverages an AutoRegressive Integrated Moving Average (ARIMA) algorithm to create an equation that best matches the data that is input into a forecast.",
+          "link": "https://docs.cloud.google.com/looker/docs/forecasting-in-visualizations"
+        },
+        {
+          "where": "Metabase",
+          "quote": "To add a trend line, group your question by a time field and enable the Trend line toggle in the Display tab.",
+          "link": "https://www.metabase.com/docs/latest/questions/visualizations/line-bar-and-area-charts"
+        },
+        {
+          "where": "Superset",
+          "quote": "observations, or forecast it with Enable forecast under Predictive Analytics when Prophet is installed.",
+          "link": "https://superset.apache.org/user-docs/using-superset/semantic-member-selections"
+        }
+      ]
+    },
+    {
+      "id": "BI-23",
+      "group": "Analyse",
+      "name": "Targets and status",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A figure is compared with a target or a threshold.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Connected report (target): Opens the report that is connected to the metric's \"target\" value.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/explore-reports/mobile/mobile-apps-metrics"
+        },
+        {
+          "where": "Tableau",
+          "quote": "If you set a manual goal or threshold on a metric that has a data source goal or threshold, the manual value overrides the data source value.",
+          "link": "https://help.tableau.com/current/online/en-us/pulse_goals.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "The gauge is often used to present KPIs, for example, on an executive dashboard, and together with segmenting and color coding, it is an effective way of illustrating a performance result.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Visualizations/Gauge/gauge.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "The series.data.target attribute specifies the target value for the bullet chart, which will appear as a vertical line.",
+          "link": "https://docs.cloud.google.com/looker/docs/bullet-chart-config-editor"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Show a single number against colored ranges you define, for progress or status against thresholds.",
+          "link": "https://www.metabase.com/docs/latest/questions/visualizations/gauge"
+        }
+      ]
+    },
+    {
+      "id": "BI-24",
+      "group": "Analyse",
+      "name": "Findings the product points out itself",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Unusual values and reasons for a change are found by rules or models and shown.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Besides detecting anomalies, Power BI can also automatically explain the anomalies in the data.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-anomaly-detection"
+        },
+        {
+          "where": "Tableau",
+          "quote": "All users with the Run Explain Data capability can run Explain Data in viewing mode in Tableau Cloud and Tableau Server.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/explain_data.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "The combo chart created by Anomaly (trend) tracks the measure with lines.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Analyses/anomaly-trend.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Advanced statistical analysis, including correlation and anomaly detection",
+          "link": "https://docs.cloud.google.com/looker/docs/studio/conversational-analytics"
+        },
+        {
+          "where": "Metabase",
+          "quote": "X-rays are a way to get automatic insights and explorations of your data.",
+          "link": "https://www.metabase.com/docs/latest/exploration-and-organization/x-rays"
+        }
+      ]
+    },
+    {
+      "id": "BI-25",
+      "group": "Take away",
+      "name": "Export to Excel and CSV",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The data of a chart or table leave as a file for a spreadsheet.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "When you're exporting to .csv, certain characters are escaped with a leading ' to prevent script execution when opened in Excel.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-export-data"
+        },
+        {
+          "where": "Tableau",
+          "quote": "When you export your view as a crosstab, Tableau automatically opens the Excel application and pastes a crosstab version of the current view into a new Excel workbook.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/save_export_data.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "When you download visualization data, the Download dialog generates a Microsoft Excel file.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Download/downloading-visualization.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "In the Results section, choose whether you want visualization settings applied to your TXT, Excel, CSV, JSON, HTML, or Markdown data download.",
+          "link": "https://docs.cloud.google.com/looker/docs/downloading"
+        },
+        {
+          "where": "Metabase",
+          "quote": "XLSX exports will always be limited to Excel’s maximum of 1048575 rows (plus the header row).",
+          "link": "https://www.metabase.com/docs/latest/questions/exporting-results"
+        },
+        {
+          "where": "Superset",
+          "quote": "XLSX (Excel) – chart data attached as a .xlsx file.",
+          "link": "https://superset.apache.org/admin-docs/configuration/alerts-reports"
+        }
+      ]
+    },
+    {
+      "id": "BI-26",
+      "group": "Take away",
+      "name": "Export of a page to PDF or pictures",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A whole page leaves as PDF, picture or slides.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Also, when you export to PDF with reports that contain a background image, you might see a distorted image in the export if you use the Normal or Fill options for the Page Background.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/collaborate-share/end-user-pdf"
+        },
+        {
+          "where": "Tableau",
+          "quote": "PowerPoint: Downloads selected sheets as images on individual slides in a PowerPoint presentation.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/export.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "If you use a custom theme, styling may not display as intended in images and PDFs.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Download/downloading-visualization.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "To output PDFs, follow the instructions for downloading a dashboard as a PDF or, when sending or scheduling a dashboard, choosing the PDF format.",
+          "link": "https://cloud.google.com/looker/docs/best-practices/rendered-format-options-downloading-delivering-dashboards"
+        },
+        {
+          "where": "Metabase",
+          "quote": "To get a PDF of a dashboard delivered on a schedule, attach a PDF to a dashboard subscription.",
+          "link": "https://www.metabase.com/docs/latest/dashboards/introduction"
+        },
+        {
+          "where": "Superset",
+          "quote": "These menu items respect your permissions: the dashboard export menu only appears if you can download, and the image/PDF options are disabled if you lack image-export permission.",
+          "link": "https://superset.apache.org/user-docs/using-superset/creating-your-first-dashboard"
+        }
+      ]
+    },
+    {
+      "id": "BI-27",
+      "group": "Take away",
+      "name": "Report sent by schedule",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A reader gets a page by mail or chat at fixed times.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "For subscriptions sent through the updated email-delivery platform, the report snapshot image appears only inline in the email body, not as a separate PNG attachment.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/collaborate-share/end-user-subscribe"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Subscriptions email you an image or PDF snapshot of a view or workbook at regular intervals—without requiring you to sign in to Tableau Cloud.",
+          "link": "https://help.tableau.com/current/online/en-us/subscribe_user.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "A report subscription is set to start at a specific time, but does not arrive in your email inbox until hours later.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Reporting/Subscriptions/Subscription-reports.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "When Run schedule as recipient is selected, the scheduled query will apply the access filter users.state = 'California' and send filtered results to user A.",
+          "link": "https://docs.cloud.google.com/looker/docs/delivering-looks-explores"
+        },
+        {
+          "where": "Metabase",
+          "quote": "You can set filters to apply when Metabase sends the subscription to send “views” of the dashboard to different people.",
+          "link": "https://www.metabase.com/docs/latest/dashboards/subscriptions"
+        },
+        {
+          "where": "Superset",
+          "quote": "Report Schedules (17 endpoints) — Configure scheduled reports and alerts.",
+          "link": "https://superset.apache.org/developer-docs/api"
+        }
+      ]
+    },
+    {
+      "id": "BI-28",
+      "group": "Take away",
+      "name": "Alert when a value passes a limit",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A person sets a limit and gets a message when it is passed.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "If the data reaches an alert threshold, Power BI triggers an alert.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/create-reports/service-set-data-alerts"
+        },
+        {
+          "where": "Tableau",
+          "quote": "If you're the alert owner, click Edit this alert to change alert settings such as threshold, schedule, and recipients.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/data_alerts.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Notifications let you know when there have been changes to applications or spaces, or when alerts you set have been triggered.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Notes/notes-overview.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Alert conditions will also take into account any dashboard filters that exist when the alert is created.",
+          "link": "https://docs.cloud.google.com/looker/docs/alerts-overview"
+        },
+        {
+          "where": "Metabase",
+          "quote": "If you want to set up an alert when a single number reaches a goal, you can use a progress bar visualization.",
+          "link": "https://www.metabase.com/docs/latest/questions/alerts"
+        },
+        {
+          "where": "Superset",
+          "quote": "Alerts are sent when a SQL condition is reached",
+          "link": "https://superset.apache.org/admin-docs/configuration/alerts-reports"
+        }
+      ]
+    },
+    {
+      "id": "BI-29",
+      "group": "Share",
+      "name": "Link that opens the same view",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A link carries the filters, so another person sees the same.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "The URL automatically appears in the Say something about this box; you can enter additional information and edit the way the report link appears, and then select Share.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/explore-reports/end-user-bookmarks"
+        },
+        {
+          "where": "Tableau",
+          "quote": "If you want to filter a view, add a question mark after the file extension, followed by URL parameters that reflect the view's data structure.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/link_view.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Using the link takes users to the application with the bookmark applied.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Share/sharing-bookmarks.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "The link also displays any cross-filters that are applied to the dashboard, if cross-filtering is enabled.",
+          "link": "https://docs.cloud.google.com/looker/docs/sharing-urls"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Metabase applies the values in the link, and uses the default values for any filters that aren’t in the link (not your last-used values).",
+          "link": "https://www.metabase.com/docs/latest/dashboards/filters"
+        },
+        {
+          "where": "Superset",
+          "quote": "URL Filters section; remove an entry there to drop it from the charts and from the URL.",
+          "link": "https://superset.apache.org/user-docs/using-superset/creating-your-first-dashboard"
+        }
+      ]
+    },
+    {
+      "id": "BI-30",
+      "group": "Share",
+      "name": "Embedding in other pages",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A chart or page is shown inside another site or program.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "When embedding a workspace app, select App link to embed the full workspace app or Report link to embed just the report.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/collaborate-share/office-integration/service-embed-report-spo"
+        },
+        {
+          "where": "Tableau",
+          "quote": "To modify the basic embed code that you copied from the share dialog, or to create custom embedded applications, use the Tableau Embedding API.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/embed.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "It will be needed when the application content is embedded with qlik-embed.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Share/anonymous-access-embed-code.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Cookieless embed requires that Embed SSO Authentication be enabled, but cookieless embed uses Embed JWT Secret instead of Embed Secret.",
+          "link": "https://cloud.google.com/looker/docs/admin-panel-platform-embed"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Static embeds (also called signed embeds) put a signed JWT in an iframe URL, like /embed/dashboard/YOUR_JWT_TOKEN.",
+          "link": "https://www.metabase.com/docs/latest/embedding/introduction"
+        },
+        {
+          "where": "Superset",
+          "quote": "Superset dashboards can be embedded directly in host applications using the @superset-ui/embedded-sdk package.",
+          "link": "https://superset.apache.org/user-docs/using-superset/embedding"
+        }
+      ]
+    },
+    {
+      "id": "BI-31",
+      "group": "Share",
+      "name": "Interface for other programs (API)",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Other programs read data or content by a documented address.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "The Power BI REST APIs provide service endpoints for embedding, administration, and user resources.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/developer/"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Using the metadata methods of the Tableau REST API, you can do the following tasks with Tableau metadata.",
+          "link": "https://help.tableau.com/v0.0/api/rest_api/en-us/REST/rest_api_ref_metadata.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "API keys are unique identifiers used for authentication, allowing users, developers, or programs to access APIs securely.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Admin/mc-generate-api-keys.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Just about anything you can do in the Looker application you can do through the Looker API.",
+          "link": "https://cloud.google.com/looker/docs/glossary"
+        },
+        {
+          "where": "Metabase",
+          "quote": "You can view the API docs for your Metabase by visiting https://[your-metabase-url]/api/docs.",
+          "link": "https://www.metabase.com/docs/latest/api"
+        },
+        {
+          "where": "Superset",
+          "quote": "Superset exposes a comprehensive REST API that follows the OpenAPI specification.",
+          "link": "https://superset.apache.org/developer-docs/api"
+        }
+      ]
+    },
+    {
+      "id": "BI-32",
+      "group": "Organise",
+      "name": "Folders or workspaces",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Content is kept in groups that people understand.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Workspaces let you collaborate with colleagues to build collections of dashboards, reports, semantic models, and paginated reports.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/collaborate-share/service-new-workspaces"
+        },
+        {
+          "where": "Tableau",
+          "quote": "That is, they can create child projects they need, based on how their team members collaborate and share data and reports.",
+          "link": "https://help.tableau.com/current/online/en-us/projects.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Spaces are areas in Qlik Cloud where applications, scripts, and other content are stored.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Spaces/navigating-spaces.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "In the Looker UI, a folder is a place where dashboards, Looks, and other folders (subfolders) are stored.",
+          "link": "https://cloud.google.com/looker/docs/glossary"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Collections are the main way to organize questions, dashboards, models, documents, and Research.",
+          "link": "https://www.metabase.com/docs/latest/exploration-and-organization/collections"
+        },
+        {
+          "where": "Superset",
+          "quote": "The Datasets list view supports folders for organizing datasets into groups.",
+          "link": "https://superset.apache.org/user-docs/using-superset/creating-your-first-dashboard"
+        }
+      ]
+    },
+    {
+      "id": "BI-33",
+      "group": "Organise",
+      "name": "Search and favourites",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A reader finds content by search and marks what they use often.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "The Search field in the menu bar searches all of your content, while the Search field on the workspace canvas searches only that workspace.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/explore-reports/end-user-search-sort"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Tableau provides two primary search experiences: quick search and full search.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/search.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "The Favorites section contains all content you have favorited.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/QlikCloudNavigation/Insights-activity-center.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "favorite Favorite icon: Click the favorite icon to add or remove the Look or the dashboard from your favorites.",
+          "link": "https://cloud.google.com/looker/docs/finding-content"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Items that you bookmark will get a boost in your search results (but not the search results of other people).",
+          "link": "https://www.metabase.com/docs/latest/exploration-and-organization/exploration"
+        },
+        {
+          "where": "Superset",
+          "quote": "Mark the dashboard as favorite for the current user",
+          "link": "https://superset.apache.org/developer-docs/api"
+        }
+      ]
+    },
+    {
+      "id": "BI-34",
+      "group": "Organise",
+      "name": "Comments",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "Readers write to each other beside a figure.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "The comments are stored with the report, and anyone with the Comment on reports or Manage comments role assignment can see the comments for the report.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/report-server/add-comments"
+        },
+        {
+          "where": "Tableau",
+          "quote": "If you'd like to notify others about the comment, include an @mention.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/comment.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Select or type @ to mention the note owner, a coauthor, or a previously mentioned user.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Notes/notes-examples.htm"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Mention other items or people in your Metabase (type @ and then search for who/what you want to mention).",
+          "link": "https://www.metabase.com/docs/latest/documents/introduction"
+        }
+      ]
+    },
+    {
+      "id": "BI-35",
+      "group": "Organise",
+      "name": "Own saved view of a reader",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A reader keeps their own filters without changing the page for others.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "You can create up to 20 personal bookmarks for a single report and up to 2,000 personal bookmarks across all reports.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/explore-reports/end-user-bookmarks"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Custom views are a popular way to personalize how vizzes are consumed, but custom views can break if their source content changes.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/customview_update.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Apply bookmark: The selections saved in the bookmark are applied and the sheet which the bookmark originates from is displayed.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Bookmarks/create-bookmark.htm"
+        }
+      ]
+    },
+    {
+      "id": "BI-36",
+      "group": "Govern",
+      "name": "Roles and permissions",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Who may see, change and share is set by role.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "If someone is in several user groups, they get the highest level of permission that's provided by the roles that they're assigned.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/collaborate-share/service-roles-new-workspaces"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Permission capabilities: The user must have the necessary permission capabilities based on the desired functionality.",
+          "link": "https://help.tableau.com/current/server/en-us/permissions.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "You can assign the role to a group that includes users with Analyzer entitlement, but the role will have no affect for those users.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Admin/SaaS-user-permissions.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Looker admins can assign roles, permissions, and model sets to users and groups on the Roles page in the Admin panel.",
+          "link": "https://docs.cloud.google.com/looker/docs/overview-of-studio-in-looker-permissions"
+        },
+        {
+          "where": "Metabase",
+          "quote": "By default, everyone is in the All users group, so be sure to block that group’s access before granting permissions to other groups.",
+          "link": "https://www.metabase.com/docs/latest/permissions/introduction"
+        },
+        {
+          "where": "Superset",
+          "quote": "Apache Superset is built with a granular permission model where users assigned the Admin role are considered fully trusted.",
+          "link": "https://superset.apache.org/admin-docs/security/"
+        }
+      ]
+    },
+    {
+      "id": "BI-37",
+      "group": "Govern",
+      "name": "Row-level security",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Two people open the same page and each sees only their own rows.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Setting up row-level security (RLS) with Power BI Report Server can restrict data access for given users.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/report-server/row-level-security-report-server"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Row-level security (RLS) in Tableau restricts the rows of data a certain user can see in a workbook.",
+          "link": "https://help.tableau.com/current/server/en-us/rls_bestpractices.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Specific records (rows) can be hidden from users by linking the Section Access data with the real data.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Scripting/Security/manage-security-with-section-access.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Row-level segmentation lets you limit the data an individual user can access, based on the values stored in one or more database fields.",
+          "link": "https://docs.cloud.google.com/looker/docs/implementing-row-level-segmentation-in-embeds"
+        },
+        {
+          "where": "Metabase",
+          "quote": "If you set up column security, you can also restrict different rows for each person depending on their user attributes.",
+          "link": "https://www.metabase.com/docs/latest/permissions/row-and-column-security"
+        },
+        {
+          "where": "Superset",
+          "quote": "Row-level security — pass rls rules in the guest token request to restrict which rows are visible to the embedded user.",
+          "link": "https://superset.apache.org/user-docs/using-superset/embedding"
+        }
+      ]
+    },
+    {
+      "id": "BI-38",
+      "group": "Govern",
+      "name": "Sign-in with a company account",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "People sign in through the identity service they already have.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "While the on-premises data gateway supports SSO by using DirectQuery or Refresh for the AD-based SSO options, only DirectQuery is supported for Microsoft Entra SSO.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/connect-data/service-gateway-sso-overview"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Configure server-wide SAML when you want all single sign-on (SSO) users on Tableau Server to authenticate through a single SAML identity provider (IdP), or as the first step to configuring site-specific SAML in a multi-site environment.",
+          "link": "https://help.tableau.com/current/server/en-us/config_saml.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "One of the key benefits of SAML is that it enables single sign-on (SSO), and thereby minimizes the number of times a user has to log on to cloud applications and websites.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Admin/SAML-intro.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Your SAML IdP will need the Looker instance URL to which the SAML IdP should POST SAML assertions.",
+          "link": "https://docs.cloud.google.com/looker/docs/admin-panel-authentication-saml"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Use the information from Okta SAML instructions to fill the Metabase SAML form in Admin > Settings > Authentication > SAML:",
+          "link": "https://www.metabase.com/docs/latest/people-and-groups/saml-okta"
+        },
+        {
+          "where": "Superset",
+          "quote": "AUTH_ROLES_MAPPING in Flask-AppBuilder is a dictionary that maps from LDAP/OAUTH group names to FAB roles.",
+          "link": "https://superset.apache.org/admin-docs/configuration/configuring-superset"
+        }
+      ]
+    },
+    {
+      "id": "BI-39",
+      "group": "Govern",
+      "name": "Usage of content",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The maker sees which pages are opened and which are not.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "However, the usage metrics feature captures usage information from all users, regardless of the license they're assigned.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/collaborate-share/service-usage-metrics"
+        },
+        {
+          "where": "Tableau",
+          "quote": "It contains data about the various events happening on your site, including sign-in, publishing, and accessing views.",
+          "link": "https://help.tableau.com/current/online/en-us/adminview_insights.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Usage metrics help users understand how content is being used across the tenant over the past 28 days.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Admin/mc-usage-metrics.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "The average minutes of activity and average number of queries per user each week for the previous 6 weeks.",
+          "link": "https://cloud.google.com/looker/docs/system-activity-dashboards"
+        },
+        {
+          "where": "Metabase",
+          "quote": "You can also build your own questions on top of the Usage Analytics views that back these reports.",
+          "link": "https://www.metabase.com/docs/latest/ai/usage-auditing"
+        },
+        {
+          "where": "Superset",
+          "quote": "Superset by default logs special action events in its internal database (DBEventLogger).",
+          "link": "https://superset.apache.org/admin-docs/configuration/event-logging"
+        }
+      ]
+    },
+    {
+      "id": "BI-40",
+      "group": "Govern",
+      "name": "Mark of trusted content",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Checked content is marked, so a reader can tell it from a draft.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Power BI endorsement helps you promote and certify content to make quality resources easier to find.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/collaborate-share/service-endorsement-overview"
+        },
+        {
+          "where": "Tableau",
+          "quote": "To help your users find the data that's trusted and recommended for their type of analysis, you can certify the data that complies with your organization's data standards.",
+          "link": "https://help.tableau.com/current/online/en-us/datasource_certified.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "You can hover over the green badge to see certification metadata, including the certifier's name, the certification date and time, and any notes that were saved by the certifier.",
+          "link": "https://docs.cloud.google.com/looker/docs/content-certification"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Dashboard verification is sticky; you can modify a verified dashboard and it’ll retain its verified status.",
+          "link": "https://www.metabase.com/docs/latest/exploration-and-organization/content-verification"
+        },
+        {
+          "where": "Superset",
+          "quote": "You can also certify metrics if you'd like for your team in this view.",
+          "link": "https://superset.apache.org/user-docs/using-superset/creating-your-first-dashboard"
+        }
+      ]
+    },
+    {
+      "id": "BI-41",
+      "group": "Govern",
+      "name": "Catalogue with descriptions",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Every table and measure has a description a reader can find.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "When a semantic model is marked as discoverable, users who don't yet have access to it can find it in the OneLake catalog and request access to it.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/collaborate-share/service-discovery"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Tableau Catalog discovers and indexes all the content on your site—workbooks, data sources, sheets, virtual connections, and flows—to gather metadata about the content.",
+          "link": "https://help.tableau.com/current/server/en-us/dm_catalog_overview.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "The following Catalog options are available in the Analytics activity center for data discovery and managing business metadata:",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Catalog/catalog-overview.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "The Looker Data Dictionary extension provides a dedicated, centralized interface for searching through all Looker fields and descriptions in an Explore.",
+          "link": "https://cloud.google.com/looker/docs/glossary"
+        },
+        {
+          "where": "Metabase",
+          "quote": "To edit a table’s display name or description in the table metadata tab, click into the box that contains the current table name or description and edit it.",
+          "link": "https://www.metabase.com/docs/latest/data-modeling/metadata/metadata-editing"
+        },
+        {
+          "where": "Superset",
+          "quote": "Keep dataset column descriptions up to date to improve chart discoverability.",
+          "link": "https://superset.apache.org/user-docs/using-superset/creating-your-first-dashboard"
+        }
+      ]
+    },
+    {
+      "id": "BI-42",
+      "group": "Govern",
+      "name": "Lineage",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "For a figure one sees which data it comes from, and for a table which pages use it.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "In lineage view, you see the lineage relationships between all the artifacts in a workspace, and all its external dependencies.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/collaborate-share/service-data-lineage"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Lineage shows dependencies in relationship to the lineage anchor, which is the asset selected.",
+          "link": "https://help.tableau.com/current/online/en-us/dm_lineage.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "You can access lineage (upstream) or impact analysis (downstream) for other nodes that appear in the graph by selecting and Lineage (new base node) or Impact analysis.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Catalog/lineage.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "The lineage graph displays the asset as a central node, with upstream sources to the left and downstream consumers to the right.",
+          "link": "https://docs.cloud.google.com/looker/docs/looker-core-lineage"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Dependency diagnostics shows you content with broken dependencies, and content that nothing else references.",
+          "link": "https://www.metabase.com/docs/latest/monitor/dependency-diagnostics"
+        }
+      ]
+    },
+    {
+      "id": "BI-43",
+      "group": "Govern",
+      "name": "History of versions and return",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "An earlier version of a page or model can be seen and brought back.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "To restore a semantic model to a previous version, in the version history pane, select Restore within the context menu of the version you want to restore.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/transform-model/service-semantic-model-version-history"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Under Revision History, select Save a history of revisions, and enter the maximum number of revisions you want to allow for each content resource.",
+          "link": "https://help.tableau.com/current/server/en-us/revision_history_maintain.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "When you restore, a new version is added to the history that contains the load script from your selected restore version.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/LoadData/managing-load-script-history.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Once you set up your Git connection, Looker will use your Git provider for managing your LookML source files, as described on the Using version control and deploying documentation page.",
+          "link": "https://docs.cloud.google.com/looker/docs/git-options"
+        },
+        {
+          "where": "Metabase",
+          "quote": "For questions, dashboards, and models, Metabase keeps a version history for the previous fifteen versions of that item.",
+          "link": "https://www.metabase.com/docs/latest/dashboards/introduction"
+        },
+        {
+          "where": "Superset",
+          "quote": "Return the version history for a dashboard",
+          "link": "https://superset.apache.org/developer-docs/api"
+        }
+      ]
+    },
+    {
+      "id": "BI-44",
+      "group": "Govern",
+      "name": "Test place before production",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A change is tried apart from what readers see.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "You can use Fabric deployment pipeline to deploy your org app across different environments, such as development, test, and production.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/developer/embedded/org-app-cicd"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Projects work better than sites for evolving content from development to staging to production.",
+          "link": "https://help.tableau.com/current/server/en-us/projects.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Dev / Test / Acceptance / Production—multi-environment promotion model.",
+          "link": "https://help.qlik.com/en-US/cloud-admin-playbook/Content/glossary.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "Once your project has been deployed to production (even if it was initially deployed without advanced deployment mode), you can use the deploy webhook to deploy subsequent changes to production using advanced deploy mode.",
+          "link": "https://docs.cloud.google.com/looker/docs/advanced-deploy-mode"
+        },
+        {
+          "where": "Metabase",
+          "quote": "Enable a staging-to-production workflow for important dashboards by exporting from a staging instance of Metabase and then importing them into your production instance(s).",
+          "link": "https://www.metabase.com/docs/latest/installation-and-operation/serialization"
+        },
+        {
+          "where": "Superset",
+          "quote": "development or staging environment to production.",
+          "link": "https://superset.apache.org/admin-docs/configuration/importing-exporting-datasources"
+        }
+      ]
+    },
+    {
+      "id": "BI-45",
+      "group": "Use",
+      "name": "More than one language",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Menus, numbers and dates follow the language of the reader.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Language support in Power BI Desktop is limited to the languages displayed in the Application Language dropdown.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/fundamentals/supported-languages-countries-regions"
+        },
+        {
+          "where": "Tableau",
+          "quote": "Tableau Server is localized into multiple languages.",
+          "link": "https://help.tableau.com/current/server/en-us/lang_intro.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Information noteThe user interface language only influences in which language Qlik Cloud is displayed.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/UserInterface/Languages.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "For users with no Locale set, Looker uses the locale chosen on the Localization page of the Admin panel as the default locale; and, if no locale is set there, Looker defaults to en.",
+          "link": "https://docs.cloud.google.com/looker/docs/supported-user-interface-languages"
+        },
+        {
+          "where": "Metabase",
+          "quote": "These localization settings allow you to set global language and formatting defaults for dates, times, numbers, and currencies.",
+          "link": "https://www.metabase.com/docs/latest/configuring-metabase/localization"
+        },
+        {
+          "where": "Superset",
+          "quote": "To select a configured language, pass dashboardUiConfig: { urlParams: { lang: \"fr\" } } and read it when Superset serves the iframe.",
+          "link": "https://superset.apache.org/user-docs/using-superset/embedding"
+        }
+      ]
+    },
+    {
+      "id": "BI-46",
+      "group": "Use",
+      "name": "Fast answers from a cache",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Results are kept, so that a page opened often does not wait for the source.",
+      "evidence": [
+        {
+          "where": "Power BI",
+          "quote": "Query caching instructs the Premium capacity to use its local caching service to maintain query results, avoiding having the underlying data source compute those results.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/connect-data/refresh-data"
+        },
+        {
+          "where": "Tableau",
+          "quote": "When you refresh data, Tableau Server and Tableau Cloud clear any cache and retrieve the latest information from the data source.",
+          "link": "https://help.tableau.com/current/pro/desktop/en-us/refresh.htm"
+        },
+        {
+          "where": "Qlik",
+          "quote": "Every time a user makes a selection on that sheet, each object will be recalculated if that current state does not exist in the cache.",
+          "link": "https://help.qlik.com/en-US/cloud-services/Subsystems/Hub/Content/Sense_Hub/Apps/app-performance.htm"
+        },
+        {
+          "where": "Looker",
+          "quote": "If cached results are found, then Looker checks the caching policy that is defined in the LookML model to determine if the cached results have expired.",
+          "link": "https://docs.cloud.google.com/looker/docs/caching-and-datagroups"
+        },
+        {
+          "where": "Metabase",
+          "quote": "If you turn on “Refresh cache automatically” for a question or dashboard, Metabase will rerun the query/queries as soon as the cache is invalidated by whichever caching policy you’ve set.",
+          "link": "https://www.metabase.com/docs/latest/configuring-metabase/caching"
+        },
+        {
+          "where": "Superset",
+          "quote": "Lightweight, configurable caching layer to help ease database load",
+          "link": "https://superset.apache.org/user-docs/"
+        }
+      ]
+    }
+  ]
+}
