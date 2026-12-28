@@ -1,6 +1,6 @@
 import type { BacklogTicket } from '../import.js';
 import type { Plan } from '../plan.js';
-import { isProof, waitingOf } from '../review/proof.js';
+import { changeOf, isProof, waitingOf } from '../review/proof.js';
 
 export class NotReady extends Error {}
 
@@ -11,7 +11,7 @@ const LAST = 3;
 
 /** Every test and every text of a document of the backlog that is not written yet. No coder writes them. The run does not start while there is one (owner, 27 Dec 2026). */
 export function missingTests(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean): string[] {
-  return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => (isProof(f) && !has(waitingOf(f, t.ticket_id, has))) || (f.endsWith('.md') && !has(waitingOf(`${f}.patch`, t.ticket_id, has)))).map((f) => `${t.ticket_id}: ${f}`));
+  return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => (isProof(f) && !has(waitingOf(f, t.ticket_id, has))) || (changeOf(f) && !has(waitingOf(changeOf(f)!, t.ticket_id, has)) && !has(`.assembly/solved/${t.ticket_id}/${f}`))).map((f) => `${t.ticket_id}: ${f}`));
 }
 
 /**
@@ -27,7 +27,7 @@ export function buildWorkflow(version: string, plan: Plan, numbers: Record<strin
   };
   const rounds = Array.from({ length: ROUNDS }, (_, i) => i);
   const all = plan.rounds.flatMap((r) => r.write.map(number));
-  const at = 'rutkala/spec-engine-template/.github/workflows';
+  const at = 'rutkala-lab/spec-engine-template/.github/workflows';
   const job = (i: number) => `  round${i + 1}:
     name: Round ${i + 1}
 ${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result == 'success' && needs.round${i}.outputs.left != '' }}\n` : ''}    uses: ${at}/round.yml@${version}  # version of the line

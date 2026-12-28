@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { neighbours } from '../src/neighbours.js';
+import { helpers, neighbours } from '../src/neighbours.js';
 
 const product = (files: Record<string, string>) => {
   const folder = mkdtempSync(join(tmpdir(), 'around-'));
@@ -46,4 +46,16 @@ test('of a file that goes the coder sees what it gave and who still uses it, and
   assert.match(got, /user\.ts:1:import/);
   assert.match(got, /button\.tsx \(your files import from it; whole\)/);
   assert.doesNotMatch(got, /inner/);
+});
+
+test('the coder sees what the helpers of its check stand in for', () => {
+  const folder = product({
+    'ops/proof/tables.py': '"""A lakehouse in memory. It knows load_table and scan.\n\nNothing can be written."""\n\ndef tables(held: dict) -> object:\n    """The stand-in."""\n    return secret()\n\n\ndef other(): ...\n',
+    'ops/proof/cases.py': '"""Cases."""\n', 'app/proof/browser.mjs': '/* A browser.\nIts store knows get. */\nexport const page = 1;\n',
+  });
+  const check = 'from ops.proof.cases import Cases\nfrom ops.proof.tables import (\n    tables,\n)\n';
+  assert.deepEqual(helpers(folder, new Map([['ops/proof/kpi/a.py', check], ['app/proof/portal/b.mjs', 'import { page } from "../browser.mjs";\n'], ['src/a.py', 'from ops.proof.cases import x\n']])), [
+    '--- ops/proof/tables.py\nA lakehouse in memory. It knows load_table and scan.\n\nNothing can be written.\n\ndef tables(held: dict) -> object: ...  # The stand-in.',
+    '--- app/proof/browser.mjs\nA browser.\nIts store knows get.',
+  ]);
 });

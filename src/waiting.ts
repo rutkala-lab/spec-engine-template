@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { toTicket, type BacklogTicket } from './import.js';
 import { isProof, waitingOf, placeProof, runProof } from './review/proof.js';
 import { checkReview } from './review/technical.js';
+import { solvedOf } from './stations.js';
 
 /**
  * The review of the tests that wait for their issue, as a round makes it before the coding: each one runs to its end on
@@ -22,7 +23,7 @@ export function reviewWaiting(folder: string, tickets: BacklogTicket[], more: Re
       faults.set(t.ticket_id, checkReview(toTicket(t, []), (path) => {
         const text = placeProof(folder, path, t.ticket_id);
         return text === undefined ? undefined : { text, run: runProof(folder, path, { PYTHONPATH: resolve(folder), ...more }) };
-      }));
+      }, !existsSync(join(folder, solvedOf(t.ticket_id)))));
     } finally {
       for (const f of tests) rmSync(join(folder, f), { force: true });
       before.forEach((f, i) => cpSync(join(kept, String(i)), join(folder, f)));

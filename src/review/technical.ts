@@ -1,21 +1,24 @@
 import { inside } from '../design.js';
-import { isProof, type ProofRun } from './proof.js';
+import { changeOf, isList, isProof, type ProofRun } from './proof.js';
 import { fault, LIMITS, type RuleId } from './rules.js';
 import type { Ticket } from '../ticket/format.js';
 
 /**
  * The part that needs no merged code: is the ticket small enough for a cheap model? `size` is 0 for a file that does not exist yet.
  * Removed files and those only a tool writes cost the coder nothing. A file to divide is too large by definition, so only its number counts.
+ * `prepared` knows the lists that wait finished for this issue. A product may cut its checks and lists later than its issues, so
+ * the same review runs again before an issue is asked.
  */
-export function sizeReview(ticket: Ticket, size: (path: string) => number, generated: string[] = []): string[] {
+export function sizeReview(ticket: Ticket, size: (path: string) => number, generated: string[] = [], prepared: (path: string) => boolean = () => false): string[] {
   const failures: string[] = [];
   const written = (f: string) => !generated.some((g) => inside(f, g));
   const over = (rule: RuleId, what: string, value: number, limit: number) => {
     if (value > limit) failures.push(fault(rule, `${what}: ${value}, the limit is ${limit}`));
   };
-  const check = (f: string) => ticket.divide.length > 0 && isProof(f); // the coder writes no check, and a divided file needs its places for parts
-  over('T-01', 'changed and new files', [...ticket.change, ...ticket.create].filter((f) => written(f) && !check(f)).length, LIMITS.files);
-  over('T-02', 'scenarios', ticket.scenarios.length, LIMITS.scenarios);
+  const own = [...ticket.change, ...ticket.create].filter((f) => written(f) && !isProof(f) && !f.endsWith('.csv') && !changeOf(f) && !(isList(f) && prepared(f)));
+  const files = own.length;
+  over('T-01', 'files the coder writes', files, LIMITS.files);
+  over('T-02', files > 1 && !ticket.divide.length ? 'scenarios of an issue with two files' : 'scenarios', ticket.scenarios.length, files > 1 && !ticket.divide.length ? LIMITS.scenariosOfTwo : LIMITS.scenarios);
   over('T-03', 'bytes for the coder to read', [...ticket.change, ...ticket.read].filter((f) => written(f) && !ticket.divide.includes(f)).reduce((sum, f) => sum + size(f), 0), LIMITS.readBytes);
   return failures;
 }
@@ -28,8 +31,9 @@ const plain = (text: string) => text.replace(/\\(["'`\\])/g, '$1').replace(/\s+/
 /**
  * The scenario checks of a ticket, run on the code as it is before the coding. Every fault goes to the architect,
  * because a rework may not touch a check. `proof` gives the text and the run of a check, or undefined when it is missing.
+ * `sized` is false for an issue that has its answer already: nobody is asked, so its size does not matter.
  */
-export function checkReview(ticket: Ticket, proof: (path: string) => Proof | undefined): string[] {
+export function checkReview(ticket: Ticket, proof: (path: string) => Proof | undefined, sized = true): string[] {
   const failures: string[] = [];
   const found: Proof[] = [];
   const paths = [...ticket.create, ...ticket.change].filter(isProof);
@@ -44,6 +48,8 @@ export function checkReview(ticket: Ticket, proof: (path: string) => Proof | und
   if (failures.length) return failures;
   const texts = found.map((p) => plain(p.text));
   const cases = found.flatMap((p) => p.run.cases);
+  const long = found.reduce((sum, p) => sum + p.text.length, 0);
+  if (sized && long >= LIMITS.checkChars) failures.push(fault('C-04', `characters of the check: ${long}, the limit is ${LIMITS.checkChars}`));
   for (const s of ticket.scenarios) {
     const mine = cases.filter((c) => c.scenario === s.id);
     if (!mine.length) {

@@ -9,7 +9,7 @@ import { classify, matches } from '../merge/classify.js';
 import { ModelError, type Net } from '../model.js';
 import { git, openProduct } from '../product.js';
 import { toQueue } from '../queue.js';
-import { isProof } from '../review/proof.js';
+import { isProof, isSteps } from '../review/proof.js';
 import { HALT, readCounters, setState, stateOf, type Counters, type State } from '../state.js';
 import { breakIt } from '../breaks.js';
 import { applyStep, codeStep, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, PASSED, type Start } from '../stations.js';
@@ -118,7 +118,7 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
       const missing = notReady(issue.body, (p) => paths.has(p), config.stored ? [] : design.storedData, config);
       if (missing) return missing;
       const mine = [...needs, ...under.map((u) => u.issue)];
-      const twice = [...writesOf(ticket)].filter((f) => taken.has(f) && !mine.includes(taken.get(f)!));
+      const twice = [...writesOf(ticket)].filter((f) => !isSteps(f) && taken.has(f) && !mine.includes(taken.get(f)!));
       if (twice.length) return `another issue of this round writes ${twice.join(', ')}`;
       return starts.length >= LARGEST ? 'the round is full' : undefined;
     };

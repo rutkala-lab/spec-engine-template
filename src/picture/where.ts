@@ -1,7 +1,7 @@
 /** The products whose line is drawn. The pictures lie on a branch of this repository, which `picture.yml` writes; nothing is written into a product. */
 export const PRODUCTS = ['zohelo/zohelo-data'];
 
-const HOME = 'rutkala/spec-engine-template';
+const HOME = 'rutkala-lab/spec-engine-template';
 export const PAGE = `https://github.com/${HOME}/blob/picture/README.md`;
 const fileOf = (product: string) => `${product.split('/')[1]}.svg`;
 

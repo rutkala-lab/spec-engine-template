@@ -6,6 +6,7 @@ import { toTicket, type BacklogTicket } from '../import.js';
 import { renderTicket, readTicket, TicketError } from '../ticket/format.js';
 import { architecturalReview } from './architectural.js';
 import { formalReview, isProgram, isTicketId } from './formal.js';
+import { waitingOf } from './proof.js';
 import { readersOf } from './readers.js';
 import { fault } from './rules.js';
 import { modulesOf } from '../gates/steps.js';
@@ -24,6 +25,8 @@ export interface Backlog {
   baseline: Set<string>;
   /** tickets that are built and merged: the repository holds their result already */
   finished?: Set<string>;
+  /** tickets whose code is written and passed its tests: nobody is asked again, so their size does not matter */
+  answered?: Set<string>;
   /** files of the repository as it is now */
   fileExists(path: string): boolean;
   size(path: string): number;
@@ -133,7 +136,7 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
     }
     formalReview(body, { fileExists: finished.has(id) ? (f) => !t.new_files?.includes(f) : exists, specIds: new Set([...b.requirements, ...b.baseline]), isMerged: () => true }).failures.forEach(add);
     const { ticket } = readTicket(body);
-    [...architecturalReview(ticket, b.design), ...(finished.has(id) ? [] : sizeReview(ticket, b.size, b.design.generated))].forEach(add);
+    [...architecturalReview(ticket, b.design), ...(finished.has(id) || b.answered?.has(id) ? [] : sizeReview(ticket, b.size, b.design.generated, (f) => b.fileExists(waitingOf(f, id, b.fileExists))))].forEach(add);
   }
   faults.push(...orderFaults(b.tickets, b.tree).filter((f) => !only || f.ticket === only));
   if (!only) {
@@ -170,16 +173,17 @@ export function main(args: string[]): number {
     args,
     options: {
       backlog: { type: 'string' }, spec: { type: 'string', multiple: true }, baseline: { type: 'string', multiple: true }, design: { type: 'string' },
-      repo: { type: 'string', default: '.' }, notes: { type: 'string' }, research: { type: 'string' }, initial: { type: 'string' }, ticket: { type: 'string' }, tree: { type: 'string' }, finished: { type: 'string' },
+      repo: { type: 'string', default: '.' }, notes: { type: 'string' }, research: { type: 'string' }, initial: { type: 'string' }, ticket: { type: 'string' }, tree: { type: 'string' }, finished: { type: 'string' }, answered: { type: 'string' },
     },
   });
   if (!values.backlog || !values.spec?.length || !values.design || (!values.ticket && !(values.notes && values.research && values.initial))) {
-    console.error('usage: --backlog <json> --spec <md>... [--baseline <md>...] --design <json> [--repo <folder>] (--initial <md> --research <md> --notes <md> | --ticket <id>) [--finished <file with the ids of merged tickets>] [--tree <file to write>]');
+    console.error('usage: --backlog <json> --spec <md>... [--baseline <md>...] --design <json> [--repo <folder>] (--initial <md> --research <md> --notes <md> | --ticket <id>) [--finished <file with the ids of merged tickets>] [--answered <file with the ids of written tickets>] [--tree <file to write>]');
     return 2;
   }
   const { tickets } = JSON.parse(readFileSync(values.backlog, 'utf8')) as { tickets: BacklogTicket[] };
   const at = (path: string) => join(values.repo, path);
   const ids = (files: string[] = []) => new Set(files.flatMap((f) => requirementIds(readFileSync(f, 'utf8'))));
+  const listed = (file?: string) => new Set(file ? readFileSync(file, 'utf8').split(/\s+/).filter(Boolean) : []);
   const design = loadDesign(readFileSync(values.design, 'utf8'));
   const tree = readTree(values.spec.map((f) => readFileSync(f, 'utf8')).join('\n'));
   if (values.tree) writeFileSync(values.tree, renderTree(tree, tickets));
@@ -191,7 +195,8 @@ export function main(args: string[]): number {
     design,
     requirements: ids(values.spec),
     baseline: ids(values.baseline),
-    finished: new Set(values.finished ? readFileSync(values.finished, 'utf8').split(/\s+/).filter(Boolean) : []),
+    finished: listed(values.finished),
+    answered: new Set([...listed(values.answered), ...tickets.map((t) => t.ticket_id).filter((id) => existsSync(at(`.assembly/solved/${id}`)))]),
     fileExists: (p) => existsSync(at(p)),
     size: (p) => (existsSync(at(p)) ? statSync(at(p)).size : 0),
     readers: readersOf(values.repo),

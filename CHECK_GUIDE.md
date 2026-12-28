@@ -20,6 +20,11 @@ The steps below are for the third kind. The backlog of zohelo-data was tested be
 4. Judge it: `node <framework>/dist/src/index.js tests <change>/03_BACKLOG.json:<ID>` in the folder of the product must say `ready`.
 5. **No trial solution.** Writing the code of an issue once, only to try its check, spends the tokens that the cheap coder should save. Two scripts take its place: the judge above proves that the check fails on today's code for every scenario, and after the coding the line makes small faults in the new code on purpose and names those the check does not notice (`breaks`). A check that refuses right work shows itself when every try of the coder fails; it goes to the architect. Write a trial solution only for a new kind of check that nothing like it has proven, and for the shared program.
 
+6. Read what the coder will read: `node <framework>/dist/src/question.js <product> <ID>` prints the question word for word. Go through it as someone who knows nothing else and can open nothing. For every name, column, file, limit and form that the check asks for, find the place in the question that says it. What is not there goes into the issue or the agreed names.
+7. Look at the size: `node <framework>/dist/src/question.js <product> --sizes <ID>`. A check of 7,000 characters or more is refused (C-04): of the first 65 issues a paid small model got (28 Dec 2026), 27 of 31 with a shorter check passed within three answers, 9 of 20 below 10,000 and 2 of 14 above. Divide the issue where one function or one file ends, not only the check; what both parts need to build their world goes into one helper directly in the folder `proof`. Leave out what the coder cannot change: a workflow or a document that the architect prepared has its own check, and does not stand under "read". The new lines of a list of steps wait in `.assembly/proof/<path>/steps.yaml.lines.<ID>`; a script adds them.
+
+An issue that fails its three answers, or of which the coder says that it cannot be done, is taken as wrong until its cause is found. It goes back only changed.
+
 ## What a good check does
 
 - It starts the program from outside and compares the result. It does not search the source text, except where the issue is about the text itself.

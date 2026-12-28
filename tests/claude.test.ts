@@ -88,6 +88,18 @@ test('a coder that only thinks is asked once more to think little, and then the 
   assert.deepEqual(efforts, ['medium', 'low', 'low', 'low']);
 });
 
+test('an answer that is cut off in the middle is asked again at once, and a fault is repaired with medium effort', async () => {
+  const ticket = { goal: 'g', module: 'm', feature: 'f', requirements: [], change: ['a.py'], create: [], startedBy: [], remove: [], divide: [], read: [], uses: [], scenarios: [], severity: 'none', blockedBy: [] } as Ticket;
+  const work = { ticket, context: '', given: [], files: new Map([['a.py', 'x = 1\n']]) };
+  const w = world([said('@@@ a.py\nx = ', 1000, 64_000, 'max_tokens'), said(answered({ 'a.py': 'x = 2\n' })), said(answered({ 'a.py': 'x = 3\n' }))]);
+  const net: Net = { key: '', wait: async () => {}, claude: claude('claude-haiku-5-5', sign, github, 1, w.fetchFn, async () => {}), fetch: (async () => assert.fail('a free model was asked')) as unknown as typeof fetch };
+  const first = await code(work, 0, net);
+  assert.deepEqual([first.long, first.files?.get('a.py'), first.requests], [true, 'x = 2\n', 2]);
+  assert.equal((await code(work, 1, net)).files?.get('a.py'), 'x = 3\n');
+  const efforts = w.asked.flatMap((x) => (x.body['output_config'] ? [(x.body['output_config'] as { effort: string }).effort] : []));
+  assert.deepEqual(efforts, ['medium', 'low', 'medium']);
+});
+
 test('a refused sign-in stops the job before any issue, and its answer is not repeated', async () => {
   const c = claude('claude-haiku-5-5', sign, github, 1, (async (url: string) => (url.startsWith(github.url) ? Response.json({ value: 'proof' }) : new Response('proof', { status: 401 }))) as unknown as typeof fetch);
   await assert.rejects(c.ready(), (e: Error) => /HTTP 401/.test(e.message) && !(e instanceof QuotaError) && !/proof/.test(e.message));

@@ -98,7 +98,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   line:
-    uses: rutkala/spec-engine-template/.github/workflows/line.yml@${version}  # version of the line
+    uses: rutkala-lab/spec-engine-template/.github/workflows/line.yml@${version}  # version of the line
     with:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
@@ -127,7 +127,7 @@ permissions:
   contents: read
 jobs:
   all:
-    uses: rutkala/spec-engine-template/.github/workflows/stop.yml@${version}  # version of the line
+    uses: rutkala-lab/spec-engine-template/.github/workflows/stop.yml@${version}  # version of the line
     with:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}

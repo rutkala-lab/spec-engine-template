@@ -7,6 +7,8 @@ const SIGNED_IN = 'oauth-2025-04-20';
 const TIMES_BUSY = 5;
 /** Dollars for a million tokens, in and out. A model without a price is refused, so that the limit below always holds. */
 const PRICES: Record<string, [number, number]> = { 'claude-haiku-5-5': [0.1, 0.5] };
+/** A question longer than this many tokens costs this many times the price, the answer to it too. */
+const LONG_QUESTION = { tokens: 100_000, times: 5 };
 
 export interface Sign { rule: string; organization: string; account: string; workspace: string }
 export interface Claude {
@@ -104,11 +106,11 @@ export function claude(model: string, sign: Sign, github: { url: string; token: 
           used.requests++;
           used.input += a.input;
           used.output += a.output;
-          used.dollars += (a.input * price[0] + a.output * price[1]) / 1e6;
+          used.dollars += ((a.input * price[0] + a.output * price[1]) / 1e6) * (a.input > LONG_QUESTION.tokens ? LONG_QUESTION.times : 1);
           if (a.stop === 'refusal') throw new ModelError('Claude gave no answer to this issue');
           // It says itself that it has finished, so a forgotten last line is no cut answer.
           const whole = a.stop === 'end_turn' && /^@@@ /m.test(a.text) && !/^@@@ end\s*$/m.test(a.text.trimEnd().split('\n').at(-1)!);
-          return { text: whole ? `${a.text.trimEnd()}\n@@@ end\n` : a.text, requests: 1, tokens: a.input + a.output, thoughts: a.thoughts };
+          return { text: whole ? `${a.text.trimEnd()}\n@@@ end\n` : a.text, requests: 1, tokens: a.input + a.output, thoughts: a.thoughts, ...(a.stop === 'max_tokens' ? { cut: true as const } : {}) };
         }
         const why = `HTTP ${res.status}: ${(await res.text()).slice(0, 600)}`;
         if (res.status === 401 && !again) {

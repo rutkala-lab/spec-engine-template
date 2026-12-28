@@ -3,21 +3,21 @@ import { spawnSync } from 'node:child_process';
 import { basename, dirname, join, resolve } from 'node:path';
 import { changesOf, failureText, productCommand, QUICK, runTests, type TestName, type TestResult } from './check.js';
 import { codeWithAgent } from './coder-agent.js';
-import { code, coderFiles, type Files, type Tried, type Work } from './coder.js';
+import { code, coderFiles, question, type Files, type Tried, type Work } from './coder.js';
 import { touchesData } from './check-data.js';
 import { loadConfig, type Config } from './config.js';
 import { inside } from './design.js';
 import { countFailure, type Failure } from './fix.js';
 import { ModelError, QuotaError, spend, type Net } from './model.js';
-import { neighbours } from './neighbours.js';
+import { helpers, neighbours } from './neighbours.js';
 import { agreedOf } from './plan.js';
 import { filesFor, git, listOf, openProduct, sizeIn, type Product } from './product.js';
 import { architecturalReview } from './review/architectural.js';
 import { formalReview } from './review/formal.js';
-import { isList, isOurs, isProof, placeProof, runProof, waitingOf } from './review/proof.js';
+import { changeOf, isList, isOurs, isProof, isSteps, joinSteps, placeProof, runProof, waitingOf } from './review/proof.js';
 import { checkReview, sizeReview } from './review/technical.js';
 import { rework } from './rework.js';
-import type { Counters } from './state.js';
+import { emptyCounters, type Counters } from './state.js';
 import { parseTicket, readTicket, type Ticket } from './ticket/format.js';
 
 /**
@@ -31,6 +31,8 @@ export interface Start {
   /** commit of the main branch this start works on */
   base: string;
   counters: Counters;
+  /** characters of the checks the coder reads; they tell best whether it will pass (src/question.ts) */
+  check?: number;
   last?: { files: [string, string][]; failed: string };
   failures: { level: Failure['level']; failed: string; files: [string, string][] }[];
   /** an answer not yet tested */
@@ -65,9 +67,21 @@ const waits = (folder: string, t: Ticket) => (path: string) => waitingOf(path, t
  */
 const givenOf = (folder: string, t: Ticket): string[] => [...t.change, ...t.create].filter((f) => isList(f) && existsSync(join(folder, waits(folder, t)(f))));
 
+/** The lists of steps whose new lines the architect wrote, as they are after this issue. A script adds the lines (applyStep). */
+function linedOf(folder: string, t: Ticket): [string, string][] {
+  return [...t.change, ...t.create].filter(isSteps).flatMap((f): [string, string][] => {
+    const from = join(folder, waits(folder, t)(changeOf(f)!));
+    if (!existsSync(from)) return [];
+    return [[f, joinSteps(existsSync(join(folder, f)) ? readFileSync(join(folder, f), 'utf8') : '', readFileSync(from, 'utf8'))]];
+  });
+}
+
+/** What the coder of this issue does not write although the issue names it. */
+const finishedOf = (folder: string, t: Ticket): string[] => [...givenOf(folder, t), ...linedOf(folder, t).map(([f]) => f)];
+
 const work = (p: Product, s: Start, ticket: Ticket, given: string[]): Work => ({
-  ticket, context: p.context, given,
-  files: new Map([...filesFor(p, ticket, waits(p.folder, ticket)), ...given.map((f): [string, string] => [f, listOf(p.folder, f, waits(p.folder, ticket)(f), s.counters.level > 1)])]),
+  ticket, context: p.context, given: [...given, ...linedOf(p.folder, ticket).map(([f]) => f)],
+  files: new Map([...filesFor(p, ticket, waits(p.folder, ticket)), ...linedOf(p.folder, ticket), ...given.map((f): [string, string] => [f, listOf(p.folder, f, waits(p.folder, ticket)(f), s.counters.level > 1)])]),
   ...(s.last ? { last: { files: new Map(s.last.files), failed: s.last.failed } } : {}),
 });
 
@@ -76,7 +90,8 @@ export function review(folder: string, s: Start): Start {
   const p = openProduct(folder);
   const formal = formalReview(s.body, p.facts, p.config.data?.sourcePaths);
   const ticket = formal.ticket!;
-  const faults = [...formal.failures, ...sizeReview(ticket, sizeIn(folder), p.design.generated), ...architecturalReview(ticket, p.design)];
+  const answered = !!ticket.task && existsSync(join(folder, solvedOf(ticket.task)));
+  const faults = [...formal.failures, ...(answered ? [] : sizeReview(ticket, sizeIn(folder), p.design.generated, (f) => existsSync(join(folder, waits(folder, ticket)(f))))), ...architecturalReview(ticket, p.design)];
   // The architect's files are not part of what a coder may be asked to do.
   if (faults.length) return { ...s, result: 'open', why: faults };
   const ours = [...[...ticket.change, ...ticket.create].filter((f) => isOurs(f)), ...ticket.remove.filter((f) => isOurs(f, true))];
@@ -88,7 +103,7 @@ export function review(folder: string, s: Start): Start {
   const checks = checkReview(ticket, (path) => {
     const text = placeProof(folder, path, ticket.task);
     return text === undefined ? undefined : { text, run: runProof(folder, path, { PYTHONPATH: resolve(folder) }) };
-  });
+  }, !answered);
   return checks.length ? { ...s, result: 'for-architect', why: checks } : { ...s, result: 'reviewed', why: [] };
 }
 
@@ -136,7 +151,7 @@ function failed(s: Start, reason: string, files: [string, string][]): Start {
   const { counters, state } = countFailure(s.counters);
   const { answer: _, files: __, divided: ___, solved: ____, ...rest } = s;
   const last = keepBest(s.last, reason, files);
-  return { ...rest, counters, last, failures: [...s.failures, { level: s.counters.level, failed: reason, files }], result: state === 'working' ? 'reviewed' : 'for-architect', why: state === 'working' ? [] : ['every try of the first two levels is used'] };
+  return { ...rest, counters, last, failures: [...s.failures, { level: s.counters.level, failed: reason, files }], result: state === 'working' ? 'reviewed' : 'for-architect', why: state === 'working' ? [] : [s.counters.coder ? 'its three answers are used. The issue comes back only changed' : 'every try of the first two levels is used'] };
 }
 
 const tool = (name: string) => new URL(`../../tools/${name}`, import.meta.url).pathname;
@@ -168,7 +183,7 @@ export function withoutModel(folder: string, s: Start): Start | undefined {
   const ticket = parseTicket(s.body);
   const place = ticket.task ? join(folder, solvedOf(ticket.task)) : '';
   if (place && existsSync(place)) {
-    const answer = coderFiles(ticket, givenOf(folder, ticket)).filter((f) => existsSync(join(place, f))).map((f): [string, string] => [f, readFileSync(join(place, f), 'utf8')]);
+    const answer = coderFiles(ticket, finishedOf(folder, ticket)).filter((f) => existsSync(join(place, f))).map((f): [string, string] => [f, readFileSync(join(place, f), 'utf8')]);
     if (answer.length) return { ...s, answer, solved: true, given3: true, ...(ticket.divide.length ? { divided: true as const } : {}) };
   }
   const parts = divideByScript(folder, ticket);
@@ -200,21 +215,40 @@ export function listsNamed(folder: string, texts: string[]): string[] {
   return [...first.values()].slice(0, 8).map((path) => `--- ${path}\n${readFileSync(join(folder, path), 'utf8').split('\n').slice(0, 2).map((l) => l.slice(0, 600)).join('\n')}`);
 }
 
+/** All that the coder is told of an issue. */
+function workOf(p: Product, s: Start, ticket: Ticket, given: string[]): Work {
+  const w = work(p, s, ticket, given);
+  w.full = fullFunctions(w);
+  const told = [s.body, ...[...w.files].filter(([f]) => isProof(f) || f.startsWith('.assembly/')).map(([, text]) => text)];
+  w.lists = listsNamed(p.folder, told);
+  w.around = neighbours(p.folder, told, new Map([...w.files, ...(w.last?.files ?? [])]), coderFiles(ticket, w.given), ticket.remove);
+  w.helpers = helpers(p.folder, w.files);
+  return w;
+}
+
+/** Characters of the checks that the coder reads. */
+export const checkLength = (w: Work): number => [...w.files].filter(([f]) => isProof(f)).reduce((sum, [, text]) => sum + text.length, 0);
+
+/** The first question of an issue as the coder gets it, for the one who prepares it (src/question.ts). */
+export function firstQuestion(folder: string, body: string): { text: string; work: Work } {
+  const p = openProduct(folder);
+  const ticket = parseTicket(body);
+  const w = workOf(p, { body, counters: emptyCounters() } as Start, ticket, givenOf(folder, ticket));
+  return { text: question(w, 'none').input, work: w };
+}
+
 /** One try of the coder. Holds the model key and runs nothing. */
 export async function codeStep(folder: string, s: Start, net: Net): Promise<Start> {
   const p = openProduct(folder);
   const ticket = parseTicket(s.body);
   const given = givenOf(folder, ticket);
   if (given.length) s = { ...s, given };
-  if (!coderFiles(ticket, given).length) return { ...s, answer: [] };
+  if (!coderFiles(ticket, finishedOf(folder, ticket)).length) return { ...s, answer: [] };
   const made = withoutModel(folder, s);
   if (made) return made;
   let tried: Tried;
-  const w = work(p, s, ticket, given);
-  w.full = fullFunctions(w);
-  const told = [s.body, ...[...w.files].filter(([f]) => isProof(f) || f.startsWith('.assembly/')).map(([, text]) => text)];
-  w.lists = listsNamed(folder, told);
-  w.around = neighbours(folder, told, new Map([...w.files, ...(w.last?.files ?? [])]), coderFiles(ticket, given), ticket.remove);
+  const w = workOf(p, s, ticket, given);
+  s = { ...s, check: checkLength(w) };
   try {
     tried = s.counters.level === 1 || net.claude ? await code(w, net.claude && s.last ? 1 : s.counters.tries, net, s.issue, s.counters.thinksLong) : await codeWithAgent(w, net);
   } catch (e) {
@@ -265,6 +299,9 @@ export function applyStep(folder: string, s: Start): Start {
       return { ...s, result: 'for-architect', why: [`the text of the document no longer fits: ${path}`] };
     }
   }
+  const lined = linedOf(folder, ticket);
+  write(folder, lined);
+  for (const [path] of lined) rmSync(join(folder, waits(folder, ticket)(changeOf(path)!)));
   const waiting = [...named.filter(isProof), ...(s.given ?? [])];
   const files = named.filter((f) => !waiting.includes(f)).map((f): [string, string] => [f, readFileSync(join(folder, f), 'utf8')]);
   for (const path of waiting) if (placeProof(folder, path, ticket.task) !== undefined) rmSync(join(folder, waits(folder, ticket)(path)));

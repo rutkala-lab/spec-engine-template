@@ -86,6 +86,36 @@ export function neighbours(folder: string, texts: string[], shown: Map<string, s
   });
 }
 
+/** Characters of all helpers of the checks together, and of the words at the top of one. */
+const HELPERS = { all: 14_000, one: 3_000 };
+
+/**
+ * What stands in for the outside while a check runs. A check says what it wants, but its helpers say what they can answer:
+ * in round 1 of 28 Dec 2026 a coder asked the stand-in of the lakehouse for SQL, which only reads whole tables, and gave up.
+ */
+export function helpers(folder: string, shown: Map<string, string>): string[] {
+  const wanted = new Map<string, string[]>();
+  const want = (path: string, names: string) => {
+    if (shown.has(path) || /\/cases\.\w+$/.test(path) || !existsSync(join(folder, path))) return;
+    wanted.set(path, [...new Set([...(wanted.get(path) ?? []), ...names.replace(/#.*/g, '').split(',').map((n) => n.trim().split(/\s/)[0]!).filter(Boolean)])]);
+  };
+  for (const [path, text] of shown) {
+    if (!/(^|\/)proof\//.test(path)) continue;
+    for (const [, module, line, block] of text.matchAll(/^from ([\w.]+\.proof\.[\w.]+) import (?:([^(\n]+)|\(([^)]*)\))/gm)) want(`${module!.replaceAll('.', '/')}.py`, line ?? block ?? '');
+    for (const [, names, from] of text.matchAll(/^import \{([^}]*)\} from ["'](\.{1,2}\/[^"']+\.mjs)["']/gm)) want(posix.normalize(join(dirname(path), from!)), names!);
+  }
+  const read = [...wanted].map(([path, only]) => ({ path, only, text: readFileSync(join(folder, path), 'utf8') }));
+  const heads = headsOf(read.filter((w) => w.path.endsWith('.py')));
+  let room = HELPERS.all;
+  return read.flatMap((w) => {
+    const top = (/^(?:#.*\n)*(?:"{3}([\s\S]*?)"{3}|\/\*+([\s\S]*?)\*\/)/.exec(w.text)?.slice(1).find(Boolean) ?? '').trim().slice(0, HELPERS.one);
+    const text = [top, heads[w.path]?.slice(0, HELPERS.one)].filter(Boolean).join('\n\n');
+    const block = `--- ${w.path}\n${text}`;
+    if (!text || (room -= block.length) < 0) return [];
+    return [block];
+  });
+}
+
 /** The lines in which files that stay take something from a file that goes. */
 function usersOf(folder: string, path: string, removed: string[]): string[] {
   const name = basename(path).replace(/\.\w+$/, '');
