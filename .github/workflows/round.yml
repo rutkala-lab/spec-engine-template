@@ -9,10 +9,11 @@ on:
       round: { required: true, type: string }
       issues: { required: true, type: string, description: 'Numbers of the issues, with a space between them' }
       python: { type: string, default: '3.12' }
+      claude: { type: string, default: '', description: 'How a try signs in to Claude: rule, organisation, account and workspace. No secret' }
       sparing: { type: boolean, default: false, description: 'Build the stored tables only when many issues need it' }
     secrets:
       APP_PRIVATE_KEY: { required: true }
-      GEMINI_API_KEY: { required: true }
+      GEMINI_API_KEY: { required: false, description: 'Only for a product without a paid coder in its settings' }
     outputs:
       left:
         description: Issues of this round that are not closed yet; the next round takes them too
@@ -107,8 +108,12 @@ jobs:
           overwrite: true
   try1:
     needs: [open, review]
+    permissions:
+      contents: read
+      id-token: write # only for the job that asks the coder
     uses: ./.github/workflows/round-try.yml
     with:
+      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '1'
@@ -121,8 +126,12 @@ jobs:
   try2:
     needs: [open, try1]
     if: needs.try1.outputs.answered == 'true'
+    permissions:
+      contents: read
+      id-token: write # only for the job that asks the coder
     uses: ./.github/workflows/round-try.yml
     with:
+      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '2'
@@ -135,8 +144,12 @@ jobs:
   try3:
     needs: [open, try2]
     if: needs.try2.outputs.answered == 'true'
+    permissions:
+      contents: read
+      id-token: write # only for the job that asks the coder
     uses: ./.github/workflows/round-try.yml
     with:
+      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '3'
@@ -149,8 +162,12 @@ jobs:
   try4:
     needs: [open, try3]
     if: needs.try3.outputs.answered == 'true'
+    permissions:
+      contents: read
+      id-token: write # only for the job that asks the coder
     uses: ./.github/workflows/round-try.yml
     with:
+      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '4'
@@ -163,8 +180,12 @@ jobs:
   try5:
     needs: [open, try4]
     if: needs.try4.outputs.answered == 'true'
+    permissions:
+      contents: read
+      id-token: write # only for the job that asks the coder
     uses: ./.github/workflows/round-try.yml
     with:
+      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '5'
@@ -177,8 +198,12 @@ jobs:
   try6:
     needs: [open, try5]
     if: needs.try5.outputs.answered == 'true'
+    permissions:
+      contents: read
+      id-token: write # only for the job that asks the coder
     uses: ./.github/workflows/round-try.yml
     with:
+      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '6'

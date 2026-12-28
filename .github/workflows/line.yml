@@ -11,7 +11,7 @@ on:
       python: { type: string, default: '3.12' }
     secrets:
       APP_PRIVATE_KEY: { required: true }
-      GEMINI_API_KEY: { required: true }
+      GEMINI_API_KEY: { required: false, description: 'Only for a product without a paid coder in its settings' }
 permissions:
   contents: read
   issues: read

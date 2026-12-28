@@ -24,6 +24,8 @@ export interface Config {
   /** how many issues are in work at the same time; one, when it is not named */
   atOnce?: number;
   /** the whole backlog is built by one run (build.yml), so an issue starts alone only when a person names it */
+  /** the paid model that codes instead of the free ones, signed in without a key (src/claude.ts), and the dollars it may use for the whole backlog */
+  coder?: { model: string; dollars: number };
   oneRun?: boolean;
   /** issues that make something every test needs, such as the store the tests run in; the plan of the backlog puts them first */
   first?: string[];
@@ -86,6 +88,11 @@ function dataSettings(value: unknown): void {
   if (!sources.length || sources.some((p) => !p.includes('<source>'))) throw new ConfigError('data.sourcePaths needs at least one pattern, each with <source>');
 }
 
+const isCoder = (c: unknown): boolean => {
+  const { model, dollars, ...more } = (c ?? {}) as Record<string, unknown>;
+  return typeof model === 'string' && !!model.trim() && typeof dollars === 'number' && dollars > 0 && !Object.keys(more).length;
+};
+
 /** Parses .assembly/config.json. Fails closed: anything unexpected refuses the repo. */
 export function loadConfig(json: string): Config {
   let parsed: unknown;
@@ -99,7 +106,7 @@ export function loadConfig(json: string): Config {
   if (kind !== 'web' && kind !== 'data') throw new ConfigError('kind must be "web" or "data"');
   for (const key of Object.keys(root)) {
     if (key === 'data' && kind === 'data') continue;
-    if (!['undoTried', 'atOnce', 'first', 'group', 'spec', 'pullRequest', 'live', 'stored', 'oneRun'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
+    if (!['undoTried', 'atOnce', 'first', 'group', 'spec', 'pullRequest', 'live', 'stored', 'oneRun', 'coder'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
   }
   const commands = object(root['commands'], 'commands');
   for (const [key, value] of Object.entries(commands)) {
@@ -133,6 +140,7 @@ export function loadConfig(json: string): Config {
       if (!/^https:\/\/\S+$/.test(String(url)) || typeof text !== 'string' || !text.trim()) throw new ConfigError('live.pages: every page needs an https address and a text it shows');
     }
   }
+  if ('coder' in root && !isCoder(root['coder'])) throw new ConfigError('coder must name a model and its limit in dollars');
   if ('oneRun' in root && typeof root['oneRun'] !== 'boolean') throw new ConfigError('oneRun must be true or false');
   if ('stored' in root) {
     const s = object(root['stored'], 'stored');

@@ -93,6 +93,8 @@ The stations below are the way of one issue through a round. A single issue can 
 | 2 | Antigravity agent | 2 | Also runs the checks itself and repairs its work |
 | 3 | Claude, on the owner's subscription | 1 session | First decides whether the issue is wrong. If so, corrects it and sends it back to the formal review and level 1. Codes only when the issue is clear and simply hard. Its files wait in `.assembly/solved/<issue>/`; the next round tests and lands them like any other answer |
 
+**A paid coder** (owner, 28 Dec 2026: "Stop using google now and switch to haiku"). A product may name one model and its limit in dollars in its settings (`coder`). That model then makes all eight tries of levels 1 and 2, and no free model is asked for anything. Each job signs in with GitHub's word for the run, so no key is stored. A script counts the money over all runs, and the limit stops the coder. More money is the owner's decision.
+
 When level 3 fails too, the issue stops and the owner is told.
 
 **To architect.** The issue leaves the line and the owner gets one notification. The architect rewrites it, splits it or changes the design. In the run of a backlog there is no notification; the next round takes the corrected issue. Coding it is allowed only as level 3. A design change goes to the owner.

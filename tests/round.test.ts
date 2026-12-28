@@ -384,3 +384,20 @@ test('the layout of an answer is made by the product\'s own command, that of Cla
   assert.deepEqual(done.written, [1]);
   assert.match(s.git('show', 'line/build:src/a.mjs'), /'new'; export/);
 });
+
+test('a paid coder starts with fresh tries, once, and the money of earlier rounds travels with the round', async () => {
+  const s = fakeServer(files({ coder: { model: 'claude-haiku-5-5', dollars: 10 } }), [{ title: 'N-001: a', body: ticket('a') }]);
+  const a = 1;
+  const asked: string[] = [];
+  const paid: Net = { key: '', wait: async () => {}, fetch: (async () => assert.fail('a free model was asked')) as unknown as typeof fetch, claude: { model: 'claude-haiku-5-5', used: { requests: 0, input: 0, output: 0, dollars: 0 }, ready: async () => {}, ask: async (_, effort) => {
+    asked.push(effort);
+    return { text: answered({ 'src/a.mjs': `export const word = '${asked.length < 2 ? 'wrong' : 'new'}';\n` }), requests: 1, tokens: 10 };
+  } } };
+  const opened = (await openRound(appOf(s), checkout(s), [a])).batch;
+  assert.equal(opened.spent, 0);
+  const { coder, level, tries } = opened.starts[0]!.counters;
+  assert.deepEqual([coder, level, tries], ['claude-haiku-5-5', 1, 0]);
+  assert.equal(latest([opened]).spent, 0);
+  assert.deepEqual((await round(s, [a], paid)).written, [a]);
+  assert.deepEqual(asked, ['medium', 'high']);
+});

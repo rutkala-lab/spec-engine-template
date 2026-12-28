@@ -58,6 +58,8 @@ export interface Counters {
   tries: number;
   /** the quick models had their tries a second time */
   second?: true;
+  /** the paid model that makes the tries; when it changes, the tries start again */
+  coder?: string;
   /** failed tries at all levels */
   fixTries: number;
   /** times the architect corrected the ticket after the coders failed */
