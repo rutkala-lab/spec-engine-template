@@ -5,15 +5,27 @@ on:
   schedule:
     - cron: '7,22,37,52 * * * *' # starts it when a run began; while it draws, the next start waits
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-4xux55]
 permissions:
   contents: write # only for the branch `picture` of this repository
 concurrency:
   group: picture
   cancel-in-progress: false
 jobs:
+  show:
+    name: Round 1 / Choose
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build && node trial.mjs
   draw:
     runs-on: ubuntu-24.04
     timeout-minutes: 330
+    needs: show
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
