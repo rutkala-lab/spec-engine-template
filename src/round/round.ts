@@ -318,36 +318,59 @@ function stays({ files = [], ...s }: Start): Start {
   return { ...s, result: 'reviewed', kept: true, last: { files, failed: `${PASSED} What it builds on is written again, so it has to pass once more.` } };
 }
 
-/** Everything that passed alone is tested together. A red group is halved until the issue that breaks it stands alone. */
+/**
+ * Everything that passed alone is tested together. A red group is halved until the issue that breaks it stands alone.
+ * While it is halved only the test that failed is asked; what is left over then has to pass every test again.
+ */
 export function testGroup(folder: string, b: Batch, tests: readonly TestName[] = GROUP): Batch {
   const why = new Map<number, string>();
-  const run = (list: Start[]): string | undefined => {
+  const run = (list: Start[], names: readonly TestName[]): { text: string; names: TestName[] } | undefined => {
     fresh(folder, b.base);
     for (const s of list) {
       const { ticket } = readTicket(s.body);
       commitIssue(folder, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: movedOf(s, ticket) });
     }
     install(folder);
-    return failureText(testsOf(folder, b.base, unite(list.map((s) => readTicket(s.body).ticket)), tests)) || undefined;
+    const began = Date.now();
+    const results = testsOf(folder, b.base, unite(list.map((s) => readTicket(s.body).ticket)), names);
+    const text = failureText(results);
+    const red = results.filter((r) => r.result === 'failed').map((r) => r.name);
+    console.log(`${list.length} issues together, ${names.join(', ')}: ${text ? `red in ${red.join(', ')}` : 'green'} after ${Math.round((Date.now() - began) / 1000)} s`);
+    return text ? { text, names: red } : undefined;
   };
-  const accept = (good: Start[], more: Start[]): Start[] => {
-    // Without what it needs an issue cannot be judged: it goes on in the next round.
+  // Without what it needs an issue cannot be judged: it goes on in the next round.
+  const complete = (good: Start[], more: Start[]): Start[] => {
     for (let size = -1; size !== more.length;) {
       size = more.length;
       more = more.filter((s) => below(s).every((n) => good.some((x) => x.issue === n) || more.some((x) => x.issue === n)));
     }
+    return more;
+  };
+  /** `known`: these are red together, so they are not asked again. */
+  const accept = (good: Start[], more: Start[], names: readonly TestName[], known?: string): Start[] => {
+    const all = more.length;
+    more = complete(good, more);
     if (!more.length) return good;
-    const fault = run([...good, ...more]);
-    console.log(`${good.length} + ${more.length} issues together: ${fault ? 'red' : 'green'}`);
+    const fault = (more.length === all ? known : undefined) ?? run([...good, ...more], names)?.text;
     if (!fault) return [...good, ...more];
     if (more.length === 1) {
       why.set(more[0]!.issue, fault);
       return good;
     }
     const half = Math.ceil(more.length / 2);
-    return accept(accept(good, more.slice(0, half)), more.slice(half));
+    const first = accept(good, more.slice(0, half), names);
+    // The first half is right as a whole, so the fault is in the second one. One alone is asked, for its own words.
+    const rest = more.slice(half);
+    return accept(first, rest, names, first.length === good.length + half && rest.length > 1 ? fault : undefined);
   };
-  const together = new Set(accept([], b.starts.filter(passed)).map((s) => s.issue));
+  let good = complete([], b.starts.filter(passed));
+  for (let red = good.length ? run(good, tests) : undefined; red;) {
+    const left = accept([], good, red.names, red.text);
+    if (left.length === good.length) break; // the same issues were red and are green now: the pull request asks once more
+    good = left;
+    red = good.length ? run(good, tests) : undefined;
+  }
+  const together = new Set(good.map((s) => s.issue));
   return {
     ...b, starts: b.starts.map((s): Start => {
       const fault = why.get(s.issue);

@@ -66,6 +66,8 @@ test('a Python file is divided as agreed, and other programs find the names at t
   const folder = product({
     '.assembly/agreed/app/reading.py': plan('LIMIT, KINDS, kind, read'),
     'app/other.py': 'from app import old as o\n\nprint(o.kind("a"))\n', 'app/found.py': 'import sys\n\nold = sys.modules.get("app.old")\nprint(old.LIMIT)\n',
+    // A check that still waits for its issue asks for ROOT, which stays, and for KINDS, which moves.
+    '.assembly/proof/ops/proof/app/later.py.N-007': 'from app.old import KINDS, ROOT\n',
   });
   const { parts } = said(folder);
   assert.deepEqual([...parts!.keys()].sort(), ['app/old.py', 'app/reading.py']);
@@ -75,7 +77,7 @@ test('a Python file is divided as agreed, and other programs find the names at t
   assert.doesNotMatch(reading, /pathlib/);
   const rest = parts!.get('app/old.py')!;
   assert.match(rest, /^from app\.reading import read$/m);
-  assert.match(rest, /^from app\.reading import LIMIT as LIMIT, kind as kind$/m); // nobody asks for KINDS
+  assert.match(rest, /^from app\.reading import KINDS as KINDS, LIMIT as LIMIT, kind as kind$/m);
   for (const [path, text] of parts!) writeFileSync(join(folder, path), text);
   const run = spawnSync('python3', ['-c', 'import app.old, app.other, app.found; app.old.main()'], { cwd: folder, encoding: 'utf8' });
   assert.equal(run.stderr, '');

@@ -160,7 +160,10 @@ def taken(root: Path, old: str, names: set[str]) -> tuple[set[str], set[str]]:
     changed: set[str] = set()
     for path in sorted(root.rglob("*")):
         near = path.relative_to(root).as_posix()
-        if near == old or path.suffix not in {".py", ".yaml", ".yml", ".toml"} or near.startswith((".assembly/", ".git/")):
+        # Checks and answers that wait for their issue take names from the old file too, as soon as they stand in their place.
+        near = re.sub(r"^\.assembly/(proof|solved/[^/]+)/", "", near)
+        kind = re.sub(r"\.[A-Z]+-\d+$", "", path.name).rpartition(".")[2]
+        if near == old or kind not in {"py", "yaml", "yml", "toml"} or near.startswith((".assembly/", ".git/")):
             continue
         if "node_modules" in near or not path.is_file():
             continue
@@ -168,7 +171,7 @@ def taken(root: Path, old: str, names: set[str]) -> tuple[set[str], set[str]]:
         if last not in text:
             continue
         asked |= {n for n in re.findall(rf"{re.escape(module)}[:.]([A-Za-z_]\w*)", text) if n in names}
-        if path.suffix != ".py":
+        if kind != "py":
             continue
         try:
             tree = ast.parse(text)

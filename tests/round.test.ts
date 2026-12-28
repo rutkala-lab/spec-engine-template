@@ -150,8 +150,14 @@ test('S-PLN-001 a round writes several issues side by side, and they go live as 
 test('S-PLN-002 one bad issue in a group is found by halving, the others go live without it', async () => {
   // The product's unit tests run only for the group, and they refuse the new word of c.
   const s = fakeServer(files({}, { test: "! grep -q \"'new'\" src/c.mjs" }), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n) })));
-  const done = await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], b: ['new'], c: ['new'], d: ['new'] }));
+  const said: string[] = [];
+  const log = console.log;
+  console.log = (line: string) => void said.push(line);
+  const done = await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], b: ['new'], c: ['new'], d: ['new'] })).finally(() => { console.log = log; });
   assert.deepEqual([done.written.sort(), done.left], [[1, 2, 4], [3]]);
+  // While it is halved only the test that failed is asked; what is left over passes every test once more.
+  assert.deepEqual(said.flatMap((l) => /^(\d) issues together, (.*): (\w+)/.exec(l)?.slice(1).join(' ') ?? []), [
+    '4 files, rules, unit, scenarios, keys red', '2 unit green', '3 unit red', '3 unit green', '3 files, rules, unit, scenarios, keys green']);
   assert.equal(stateOf(s.issues[2]!.labels), 'working');
   // The next round gets the text that failed and what broke.
   const again = await openRound(appOf(s), checkout(s), [1, 2, 3, 4]);
