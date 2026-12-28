@@ -445,6 +445,33 @@ test('the layout of an answer is made by the product\'s own command, that of Cla
   assert.match(s.git('show', 'line/build:src/a.mjs'), /'new'; export/);
 });
 
+test('a query that lost a template mark in the product\'s own layout keeps the text of the coder', async () => {
+  const s = fakeServer(files({}, { form: `for f in $CHANGED_FILES; do sed -i 's/ }}//; s/select  /select /' "$f"; done` }), ['{{ b }}', '1'].map((c, i) => ({ title: `N-00${i + 1}: ${names[i]}`, body: ticket(names[i]!, { create: [`src/${names[i]}.sql`, `ops/proof/home/${names[i]}.mjs`], goal: `The word of ${c} is new.` }) })));
+  const net: Net = { key: 'k', wait: async () => {}, fetch: (async (_: string, init: RequestInit) => {
+    const [n, c] = String(init.body).includes('The word of 1 is new.') ? ['b', '1'] : ['a', '{{ b }}'];
+    return Response.json({ usage: { total_tokens: 100 }, steps: [{ type: 'model_output', content: [{ text: answered({ [`src/${n}.mjs`]: `export const word = 'new';\n`, [`src/${n}.sql`]: `select  ${c}\n` }) }] }] });
+  }) as unknown as typeof fetch };
+  assert.deepEqual((await round(s, [1, 2], net)).written.sort(), [1, 2]);
+  assert.deepEqual([s.git('show', 'line/build:src/a.sql'), s.git('show', 'line/build:src/b.sql')].map((t) => t.trim()), ['select  {{ b }}', 'select 1']);
+});
+
+test('a later part of a divided issue whose work an earlier one did is finished without an answer', async () => {
+  const part = (n: string, k: number, over: Partial<Ticket> = {}) => ticket(n, { goal: `The word of ${n} is new. This is part ${k} of 2.`, ...over });
+  const second = { change: ['src/a.mjs'], create: ['ops/proof/home/b.mjs'], blockedBy: [1] };
+  const list = [{ title: 'N-001: a', body: part('a', 1) }, { title: 'N-002: a', body: part('b', 2, second) }];
+  const same = { '.assembly/proof/ops/proof/home/b.mjs': proof('a') };
+  const net = (texts: string[]): Net => ({ key: 'k', wait: async () => {}, fetch: (async () => Response.json({ usage: { total_tokens: 100 }, steps: [{ type: 'model_output', content: [{ text: texts.shift() ?? assert.fail('asked once too often') }] }] })) as unknown as typeof fetch });
+  // In the same round the coder says that there is nothing to change, and the check decides.
+  const s = fakeServer({ ...files(), ...same }, list);
+  assert.deepEqual((await round(s, [1, 2], net([answered({ 'src/a.mjs': `export const word = 'new';\n` }), '@@@ end\n']))).written, [1, 2]);
+  // In a later round a script sees it, and nobody is asked.
+  const later = fakeServer({ ...files(), ...same, 'src/a.mjs': `export const word = 'new';\n` }, [{ title: 'N-001: a', body: part('b', 2, { ...second, blockedBy: [] }) }]);
+  assert.deepEqual((await round(later, [1], net([]))).written, [1]);
+  // When the check fails, the next try hears which case is missing.
+  const open = fakeServer({ ...files(), ...same }, [{ title: 'N-001: a', body: part('b', 2, { ...second, blockedBy: [] }) }]);
+  assert.deepEqual((await round(open, [1], net(['@@@ end\n', answered({ 'src/a.mjs': `export const word = 'new';\n` })]))).written, [1]);
+});
+
 test('an issue whose check was corrected is a new question for the next round, also when it waits for the architect', async () => {
   const s = fakeServer(files({ coder: { model: 'claude-haiku-5-5', dollars: 10 } }), [{ title: 'N-001: a', body: ticket('a') }]);
   const paid: Net = { key: '', wait: async () => {}, fetch: (async () => assert.fail('a free model was asked')) as unknown as typeof fetch, claude: { model: 'claude-haiku-5-5', used: { requests: 0, input: 0, output: 0, dollars: 0 }, ready: async () => {}, ask: async () => ({ text: answered({ 'src/a.mjs': `export const word = 'wrong';\n` }), requests: 1, tokens: 10 }) } };

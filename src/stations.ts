@@ -5,6 +5,7 @@ import { changesOf, failureText, productCommand, QUICK, runTests, type TestName,
 import { codeWithAgent } from './coder-agent.js';
 import { code, coderFiles, question, type Files, type Tried, type Work } from './coder.js';
 import { touchesData } from './check-data.js';
+import { isLater } from './check/files.js';
 import { loadConfig, type Config } from './config.js';
 import { inside } from './design.js';
 import { countFailure, type Failure } from './fix.js';
@@ -15,7 +16,7 @@ import { filesFor, git, listOf, openProduct, sizeIn, type Product } from './prod
 import { architecturalReview } from './review/architectural.js';
 import { formalReview } from './review/formal.js';
 import { changeOf, isHelper, isList, isOurs, isProof, isSteps, joinSteps, placeProof, runProof, waitingOf } from './review/proof.js';
-import { checkReview, sizeReview } from './review/technical.js';
+import { checkReview, sizeReview, TRUE_ALREADY } from './review/technical.js';
 import { rework } from './rework.js';
 import { emptyCounters, type Counters } from './state.js';
 import { parseTicket, readTicket, type Ticket } from './ticket/format.js';
@@ -102,10 +103,20 @@ export function review(folder: string, s: Start): Start {
     const installed = productCommand(folder, p.config.commands.install);
     if (!installed.ok) throw new Error(`the product does not install:\n${installed.log}`);
   }
-  const checks = checkReview(ticket, (path) => {
+  let red = false;
+  let checks = checkReview(ticket, (path) => {
     const text = placeProof(folder, path, ticket.task);
-    return text === undefined ? undefined : { text, run: runProof(folder, path, { PYTHONPATH: resolve(folder) }) };
+    if (text === undefined) return undefined;
+    const run = runProof(folder, path, { PYTHONPATH: resolve(folder) });
+    red ||= run.crashed || run.cases.some((c) => c.result !== 'ok');
+    return { text, run };
   }, !answered);
+  // An earlier part of a divided issue may have done the work of a later one. Then nobody is asked, and the tests decide.
+  if (isLater(ticket.goal)) {
+    checks = checks.filter((c) => !c.endsWith(TRUE_ALREADY));
+    const own = coderFiles(ticket, finishedOf(folder, ticket)).map((f): [string, string] => [f, existsSync(join(folder, f)) ? readFileSync(join(folder, f), 'utf8') : '']);
+    if (!checks.length && !red && !answered && own.length && own.every(([, text]) => text.trim())) return { ...s, result: 'reviewed', why: [], last: { files: own, failed: `${PASSED} An earlier part did the work of this one.` } };
+  }
   return checks.length ? { ...s, result: 'for-architect', why: checks } : { ...s, result: 'reviewed', why: [] };
 }
 
@@ -275,6 +286,9 @@ const write = (folder: string, files: Files | [string, string][]) => {
   }
 };
 
+/** The template marks of a query. A formatter that loses one of them broke the query (DIM-002, 28 Dec 2026: three right answers). */
+const tags = (text: string): string => [...text.matchAll(/\{%.*?%\}|\{\{.*?\}\}/gs)].map((m) => m[0].replace(/\s+/g, '')).join('\n');
+
 /**
  * Puts an answer into the product, makes its form by script, and adds the architect's checks and texts. Nothing of the
  * answer runs here, so the files it keeps for the publisher are those the coder wrote.
@@ -292,7 +306,11 @@ export function applyStep(folder: string, s: Start): Start {
   const form = existsSync(settings) ? loadConfig(readFileSync(settings, 'utf8')).commands.form : undefined;
   const changed = s.answer.map(([p]) => p).join('\n');
   // Only the form changes, so its result is no result of the issue; the tests judge what comes out.
-  if (form && !s.divided && !s.solved) productCommand(folder, form, 25, { CHANGED_FILES: changed });
+  if (form && !s.divided && !s.solved) {
+    const queries = s.answer.map(([p]) => p).filter((p) => p.endsWith('.sql')).map((p) => [join(folder, p), readFileSync(join(folder, p), 'utf8')] as const);
+    productCommand(folder, form, 25, { CHANGED_FILES: changed });
+    for (const [path, text] of queries) if (tags(readFileSync(path, 'utf8')) !== tags(text)) writeFileSync(path, text);
+  }
   const named = [...ticket.change, ...ticket.create];
   for (const path of named.filter((f) => f.endsWith('.md'))) {
     const patch = join(folder, waits(folder, ticket)(`${path}.patch`));

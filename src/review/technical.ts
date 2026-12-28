@@ -28,6 +28,9 @@ export interface Proof { text: string; run: ProofRun }
 /** How an example's result may stand in program text: its quotes escaped, its spaces broken over lines. */
 const plain = (text: string) => text.replace(/\\(["'`\\])/g, '$1').replace(/\s+/g, ' ');
 
+/** The end of the fault of a scenario that is true already. */
+export const TRUE_ALREADY = 'passes before anything is coded';
+
 /**
  * The scenario checks of a ticket, run on the code as it is before the coding. Every fault goes to the architect,
  * because a rework may not touch a check. `proof` gives the text and the run of a check, or undefined when it is missing.
@@ -57,7 +60,7 @@ export function checkReview(ticket: Ticket, proof: (path: string) => Proof | und
       continue;
     }
     if (mine.some((c) => c.result === 'skipped')) failures.push(fault('C-03', `a case of ${s.id} is skipped`));
-    else if (!mine.some((c) => c.result === 'FAILED')) failures.push(fault('C-03', `${s.id} passes before anything is coded`));
+    else if (!mine.some((c) => c.result === 'FAILED')) failures.push(fault('C-03', `${s.id} ${TRUE_ALREADY}`));
     for (const e of s.examples) if (!texts.some((t) => t.includes(plain(e.result)))) failures.push(fault('C-02', `the check of ${s.id} does not hold the result: ${e.result}`));
   }
   return failures;

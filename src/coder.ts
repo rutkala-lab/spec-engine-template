@@ -77,7 +77,7 @@ export function question(work: Work, model: string, thinking: Question['thinking
     model, thinking,
     input: [
       prompt().trim(), work.context.trim(), `# Issue\n\n${renderTicket(work.ticket).trim()}`,
-      `# Files\nYou write: ${mine.join(', ')}.${others.length ? ` Already written by the architect, not by you: ${others.join(', ')}.` : ''}${work.ticket.remove.length ? ` Removed by a script after your answer, so say nothing about it: ${work.ticket.remove.join(', ')}. What other files still need from there belongs into the files you write.` : ''}${long.length ? ` Long, so change it with find and replace: ${long.join(', ')}.` : ''}\n\n${files.join('\n')}`,
+      `# Files\nYou write: ${mine.join(', ')}.${others.length ? ` Already written by the architect: ${others.join(', ')}. A script puts them in place. You do not write them and need not see their text, so they are never a reason for "cannotDo".` : ''}${work.ticket.remove.length ? ` Removed by a script after your answer, so say nothing about it: ${work.ticket.remove.join(', ')}. What other files still need from there belongs into the files you write.` : ''}${long.length ? ` Long, so change it with find and replace: ${long.join(', ')}.` : ''}\n\n${files.join('\n')}`,
       ...(work.lists?.length ? [`# Lists of the product\nThe columns and the first row of the lists that the issue and its checks name. The checks use the same columns.\n\n${work.lists.join('\n')}`] : []),
       ...(work.around?.length ? [`# Around your files\nOther files of the product that the issue, its checks or your files name. You do not change them. Call their functions as their heads say, and make up no other names.\n\n${work.around.join('\n')}`] : []),
       ...(work.helpers?.length ? [`# Helpers of the check\nThey stand in for the outside while the check runs, and know only what they say here. You do not change or import them.\n\n${work.helpers.join('\n')}`] : []),
@@ -206,6 +206,9 @@ export function readAnswer(answer: string, work: Work): Files {
   }
   const found = parts.filter((p) => !['end', 'cannotDo', 'replace'].includes(p.name));
   const outside = [...new Set(found.map((p) => p.name).filter((n) => !mine.includes(n)))];
+  // "Nothing to change": an earlier part of a divided issue may have written it already. The tests decide, not the coder.
+  const stands = (f: string) => work.last?.files.get(f) ?? work.files.get(f) ?? '';
+  if (parts.length === 1 && parts[0]!.name === 'end' && mine.length && mine.every((f) => stands(f).trim())) return new Map(mine.map((f) => [f, stands(f)]));
   // A list or a check that the architect has written already is left as it is. Any other file is a misunderstanding.
   if (!found.length) throw new TryFailed('the answer holds no file: every file you change stands after a line "@@@ <path>"');
   if (outside.some((f) => ![...work.ticket.change, ...work.ticket.create].includes(f)) || !found.some((p) => mine.includes(p.name))) throw new TryFailed(`files outside the issue: ${outside.join(', ')}`);
