@@ -36,6 +36,8 @@ export interface Start {
   answer?: [string, string][];
   /** the answer was made by tools/divide.py: its text is the old one and only its form is made */
   divided?: true;
+  /** issues of the same round that Claude answered too and that this answer needs, in their order; it is tested on top of them */
+  under?: Pick<Start, 'issue' | 'title' | 'body'>[];
   /** the answer is Claude's own from `.assembly/solved/`: its imports stand where they stand for a reason */
   solved?: true;
   /** an answer without a model was tried in this round: a division by script, or the files of level 3 */
@@ -118,6 +120,10 @@ export function keepBest(last: Start['last'], reason: string, files: [string, st
 }
 
 function failed(s: Start, reason: string, files: [string, string][]): Start {
+  if (s.solved) {
+    const { answer: _a, files: _f, divided: _d, solved: _s, ...own } = s;
+    return { ...own, result: 'for-architect', why: [`Claude's own answer in ${solvedOf(parseTicket(s.body).task ?? '?')} failed: ${reason}`] }; // no model repairs it
+  }
   const { counters, state } = countFailure(s.counters);
   const { answer: _, files: __, divided: ___, solved: ____, ...rest } = s;
   const last = keepBest(s.last, reason, files);
@@ -252,6 +258,7 @@ export function applyStep(folder: string, s: Start): Start {
 function before(folder: string, base: string): string {
   const copy = `${resolve(folder)}-before`;
   if (!existsSync(copy)) git(folder, 'worktree', 'add', '-q', '--detach', copy, base);
+  else if (git(copy, 'rev-parse', 'HEAD') !== git(folder, 'rev-parse', base)) git(copy, 'checkout', '-q', '-f', '--detach', base);
   return copy;
 }
 

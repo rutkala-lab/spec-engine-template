@@ -54,6 +54,7 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
   const taken = new Set<string>();
   const starts: Start[] = [];
   const held: Opened['held'] = [];
+  const isSolved = (n: number) => [...paths].some((p) => p.startsWith(`${solvedOf(tickets.get(n)?.task ?? '?')}/`));
   for (const n of [...new Set(wanted)]) {
     const issue = at.get(n);
     if (!issue) {
@@ -62,15 +63,23 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
     }
     if (isDone(issue) || written.has(n)) continue;
     const ticket = tickets.get(n)!;
+    const under: NonNullable<Start['under']> = [];
     const hold = (): string | undefined => {
       const state = left.some((w) => w.issue === n) ? 'working' : stateOf(issue.labels)!;
-      const solved = [...paths].some((p) => p.startsWith(`${solvedOf(ticket.task ?? '?')}/`));
+      const solved = isSolved(n);
       if (!['inbox', 'ready', 'working', 'written', 'waiting-quota', ...(solved ? ['for-architect'] : [])].includes(state)) return `it stands at "${state}"`;
       if (!toQueue([issue], a.accounts, a.login).length) return 'it was not made by the line or the owner';
       for (const b of ticket.blockedBy) {
         const before = at.get(b);
         if (written.has(b) || (before && isDone(before))) continue;
         if (!before) return `it waits for #${b}, which is no issue of the line`;
+        if (solved) {
+          // Claude's answers may build on each other within one round; on one of a model they wait for the next round.
+          const below = starts.find((s) => s.issue === b);
+          if (!below || !isSolved(b)) return `Claude's answer waits for #${b}`;
+          for (const u of [...(below.under ?? []), { issue: b, title: below.title, body: below.body }]) if (!under.some((x) => x.issue === u.issue)) under.push(u);
+          continue;
+        }
         const first = (config.first ?? []).includes(taskOf(before.body) ?? '');
         if (first || linkKind(writesOf(tickets.get(b)!), writesOf(ticket), ticket.read, (p) => isAgreed(p, (x) => paths.has(x))) !== 'order') return `it needs what #${b} writes`;
       }
@@ -89,7 +98,7 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
     const comments = await a.gh.listComments(n);
     const counters = again(readCounters(comments, a.login));
     starts.push({
-      issue: n, title: issue.title, body: issue.body, base, result: 'open', why: [], ...(await lastFailure(a, issue, ticket)),
+      issue: n, title: issue.title, body: issue.body, base, result: 'open', why: [], ...(under.length ? { under } : {}), ...(await lastFailure(a, issue, ticket)),
       counters: { ...counters, startedAt: counters.startedAt ?? new Date().toISOString(), level: counters.level === 1 ? startLevel(ticket) : counters.level, runs: [...new Set([...(counters.runs ?? []), a.run])] },
     });
   }
@@ -207,13 +216,17 @@ export function testAll(folder: string, b: Batch): Promise<Batch> {
   let installed = false;
   return each(b, (s) => s.result === 'reviewed' && s.answer !== undefined, (s) => {
     fresh(folder, b.base);
-    const applied = applyStep(folder, s);
-    if (!applied.files || applied.result === 'for-architect') return applied;
+    for (const u of s.solved ? (s.under ?? []) : []) {
+      const below = withoutModel(folder, { ...u, base: b.base, result: 'reviewed', why: [], failures: [], counters: s.counters });
+      if (below) applyStep(folder, below);
+    }
+    const applied = applyStep(folder, { ...s, base: git(folder, 'rev-parse', 'HEAD') });
+    if (!applied.files || applied.result === 'for-architect') return { ...applied, base: b.base };
     const own = applied.files.some(([p]) => PACKAGES.test(p));
     if (own) install(folder);
     else if (!installed) around(() => install(folder));
     installed = !own;
-    return noticed(folder, testStep(folder, applied));
+    return { ...noticed(folder, testStep(folder, applied)), base: b.base };
   });
 }
 
@@ -222,7 +235,7 @@ function noticed(folder: string, s: Start): Start {
   if (!passed(s) || s.divided) return s;
   const { tried, missed, weak } = breakIt(folder, s.base, readTicket(s.body).ticket);
   if (tried) console.log(`#${s.issue}: the check noticed ${tried - missed.length} of ${tried} faults made on purpose${missed.length ? `; not noticed: ${missed.join('; ')}` : ''}`);
-  if (!weak) return s;
+  if (!weak || s.solved) return s; // the architect wrote this answer and its check; for that one it is only a note
   return { ...s, result: 'for-architect', why: [`the scenario check is too weak: it noticed ${tried - missed.length} of ${tried} faults made on purpose in the new code`, ...missed.map((m) => `not noticed: ${m}`)] };
 }
 
