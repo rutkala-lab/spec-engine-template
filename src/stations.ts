@@ -5,7 +5,7 @@ import { changesOf, failureText, productCommand, QUICK, runTests, type TestName,
 import { codeWithAgent } from './coder-agent.js';
 import { code, coderFiles, type Files, type Tried, type Work } from './coder.js';
 import { touchesData } from './check-data.js';
-import type { Config } from './config.js';
+import { loadConfig, type Config } from './config.js';
 import { inside } from './design.js';
 import { countFailure, type Failure } from './fix.js';
 import { ModelError, QuotaError, spend, type Net } from './model.js';
@@ -38,6 +38,10 @@ export interface Start {
   divided?: true;
   /** issues of the same round that Claude answered too and that this answer needs, in their order; it is tested on top of them */
   under?: Pick<Start, 'issue' | 'title' | 'body'>[];
+  /** issues of the same round it needs, in their order: it is written and tested on top of them, as soon as they passed */
+  needs?: number[];
+  /** it passed, but not what it needs; its answer is kept although no try failed */
+  kept?: true;
   /** the answer is Claude's own from `.assembly/solved/`: its imports stand where they stand for a reason */
   solved?: true;
   /** an answer without a model was tried in this round: a division by script, or the files of level 3 */
@@ -149,9 +153,13 @@ export function divideByScript(folder: string, ticket: Ticket): Files | undefine
 /** Where the files wait that Claude wrote for an issue at level 3 (LIFECYCLE.md, step 3): the line tests and lands them like any answer. */
 export const solvedOf = (task: string): string => `.assembly/solved/${task}`;
 
+/** The first words about an answer that was right while something it needs was not. */
+export const PASSED = 'This answer passed its tests.';
+
 /** An answer that needs no model, tried first in every round. The free limits are not touched. */
 export function withoutModel(folder: string, s: Start): Start | undefined {
   if (s.given3) return undefined;
+  if (s.last?.failed.includes(PASSED)) return { ...s, answer: s.last.files, last: undefined, given3: true };
   const ticket = parseTicket(s.body);
   const place = ticket.task ? join(folder, solvedOf(ticket.task)) : '';
   if (place && existsSync(place)) {
@@ -234,6 +242,11 @@ export function applyStep(folder: string, s: Start): Start {
     const tidy = spawnSync('python3', [tool('tidy.py'), ...(s.divided || s.solved ? ['--moved'] : []), ...python], { cwd: folder, encoding: 'utf8' });
     if (tidy.status !== 0) throw new Error(`the form could not be made: ${tidy.stderr}`);
   }
+  const settings = join(folder, '.assembly/config.json');
+  const form = existsSync(settings) ? loadConfig(readFileSync(settings, 'utf8')).commands.form : undefined;
+  const changed = s.answer.map(([p]) => p).join('\n');
+  // Only the form changes, so its result is no result of the issue; the tests judge what comes out.
+  if (form && !s.divided && !s.solved) productCommand(folder, form, 25, { CHANGED_FILES: changed });
   const named = [...ticket.change, ...ticket.create];
   for (const path of named.filter((f) => f.endsWith('.md'))) {
     const patch = join(folder, waits(folder, ticket)(`${path}.patch`));

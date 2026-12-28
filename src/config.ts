@@ -12,7 +12,7 @@ export interface DataSettings {
 export interface Config {
   /** Absent means a web app. */
   kind?: 'web' | 'data';
-  commands: { test: string; install?: string; preview?: string; e2e?: string; tables?: string; data?: string; typecheck?: string; lint?: string; build?: string };
+  commands: { test: string; install?: string; preview?: string; e2e?: string; tables?: string; data?: string; typecheck?: string; lint?: string; /** corrects the layout of the files in CHANGED_FILES */ form?: string; build?: string };
   data?: DataSettings;
   dataPaths: string[];
   releaseFiles: string[];
@@ -58,8 +58,8 @@ export interface Config {
 export class ConfigError extends Error {}
 
 const COMMANDS = {
-  web: { required: ['test', 'preview', 'e2e'], optional: ['install', 'typecheck', 'lint', 'build'] },
-  data: { required: ['test'], optional: ['install', 'data', 'tables', 'typecheck', 'lint', 'build'] },
+  web: { required: ['test', 'preview', 'e2e'], optional: ['install', 'typecheck', 'lint', 'form', 'build'] },
+  data: { required: ['test'], optional: ['install', 'data', 'tables', 'typecheck', 'lint', 'form', 'build'] },
 };
 const DATA_LISTS = ['sourcePaths', 'deletingPaths', 'allowedWorkflows'] as const;
 const LISTS = ['dataPaths', 'releaseFiles', 'testPaths', 'auditedAreas'] as const;

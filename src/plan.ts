@@ -86,7 +86,7 @@ export function planOf(all: BacklogTicket[], facts: PlanFacts): Plan {
   // The longest row decides when the backlog is finished, so it goes first.
   const queue = [...byId.keys()].sort((a, b) => row(b) - row(a) || (a < b ? -1 : 1));
   const needs = new Map<string, Set<string>>(queue.map((id) => [id, new Set(links.filter((l) => l.to === id).map((l) => l.from))]));
-  const before = new Map<string, string[]>(queue.map((id) => [id, links.filter((l) => l.to === id && l.kind !== 'order').map((l) => l.from)]));
+  const before = new Map<string, string[]>(queue.map((id) => [id, links.filter((l) => l.to === id).map((l) => l.from)]));
   const written = new Set<string>();
   const live = new Set<string>();
   const lastWriter = new Map<string, string>();

@@ -7,13 +7,12 @@ import type { Issue } from '../github.js';
 import { taskOf } from '../import.js';
 import { classify, matches } from '../merge/classify.js';
 import { ModelError, type Net } from '../model.js';
-import { isAgreed, linkKind } from '../plan.js';
 import { git, openProduct } from '../product.js';
 import { toQueue } from '../queue.js';
 import { isProof } from '../review/proof.js';
 import { HALT, readCounters, setState, stateOf, type Counters, type State } from '../state.js';
 import { breakIt } from '../breaks.js';
-import { applyStep, codeStep, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, type Start } from '../stations.js';
+import { applyStep, codeStep, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, PASSED, type Start } from '../stations.js';
 import { updateSummary } from '../summary.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
 import { BUILD, commitIssue, drop, fetchAll, has, keep, push, replay, writtenOn } from './branch.js';
@@ -34,9 +33,32 @@ export async function mark(a: App, issue: Issue, state: State, counters?: Counte
 export const isDone = (i: Issue): boolean => i.closed === true || ['merged', 'live'].includes(stateOf(i.labels) ?? '');
 export const writesOf = (t: Pick<Ticket, 'change' | 'create' | 'remove'>) => new Set([...t.change, ...t.create, ...t.remove].filter((f) => !isProof(f)));
 
+/** The issues of the same round this one stands on. */
+const below = (s: Start): number[] => s.needs ?? (s.under ?? []).map((u) => u.issue);
+
 export interface Opened { batch: Batch; held: { issue: number; why: string }[] }
 
-/** Chooses what can be written now out of the issues of this round and those an earlier round left. */
+/** More issues make a round too long for its jobs, and one behind more others than a round has tries is not reached. */
+const LARGEST = 120;
+const TRIES = 6;
+
+/** How many open issues wait for each one, directly or behind others. */
+function waitingFor(tickets: Map<number, Ticket>, open: (n: number) => boolean): (n: number) => number {
+  const behind = new Map<number, number[]>();
+  for (const [n, t] of tickets) if (open(n)) for (const b of t.blockedBy) behind.set(b, [...(behind.get(b) ?? []), n]);
+  const all = (n: number, seen = new Set<number>()): Set<number> => {
+    for (const x of behind.get(n) ?? []) if (!seen.has(x)) all(x, seen.add(x));
+    return seen;
+  };
+  const known = new Map<number, number>();
+  return (n) => known.get(n) ?? (known.set(n, all(n).size), known.get(n)!);
+}
+
+/**
+ * Chooses what can be written now out of the issues of the backlog that are open. The one that holds up most others goes
+ * first. An issue may need others of the same round: its first try is made as soon as they passed, on top of them. (Until
+ * 28 Dec 2026 it was written beside them, and 46 of 49 such issues failed because what they need was missing.)
+ */
 export async function openRound(a: App, repo: string, wanted: number[]): Promise<Opened> {
   const issues = await a.gh.listTickets();
   if (a.switches.stopped || issues.some((i) => i.labels.includes(HALT))) throw new Error('the line is stopped');
@@ -51,11 +73,13 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
   const paths = new Set(git(repo, 'ls-tree', '-r', '--name-only', '-z', base).split('\0'));
   const { config, design } = await settings(a, 'main');
   const tickets = new Map(issues.map((i) => [i.number, readTicket(i.body).ticket]));
-  const taken = new Set<string>();
+  const taken = new Map<string, number>(); // the last issue of this round that writes a file
   const starts: Start[] = [];
   const held: Opened['held'] = [];
   const isSolved = (n: number) => [...paths].some((p) => p.startsWith(`${solvedOf(tickets.get(n)?.task ?? '?')}/`));
-  for (const n of [...new Set(wanted)]) {
+  const holdsUp = waitingFor(tickets, (n) => !isDone(at.get(n)!) && !written.has(n));
+  const depth = new Map<number, number>();
+  for (const n of [...new Set(wanted)].sort((x, y) => holdsUp(y) - holdsUp(x) || x - y)) {
     const issue = at.get(n);
     if (!issue) {
       held.push({ issue: n, why: 'it is no issue of the line' });
@@ -64,41 +88,49 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
     if (isDone(issue) || written.has(n)) continue;
     const ticket = tickets.get(n)!;
     const under: NonNullable<Start['under']> = [];
+    const needs: number[] = [];
     const hold = (): string | undefined => {
       const state = left.some((w) => w.issue === n) ? 'working' : stateOf(issue.labels)!;
       const solved = isSolved(n);
       if (!['inbox', 'ready', 'working', 'written', 'waiting-quota', ...(solved ? ['for-architect'] : [])].includes(state)) return `it stands at "${state}"`;
       if (!toQueue([issue], a.accounts, a.login).length) return 'it was not made by the line or the owner';
+      const open: Start[] = [];
       for (const b of ticket.blockedBy) {
         const before = at.get(b);
         if (written.has(b) || (before && isDone(before))) continue;
         if (!before) return `it waits for #${b}, which is no issue of the line`;
-        if (solved) {
-          // Claude's answers may build on each other within one round; on one of a model they wait for the next round.
-          const below = starts.find((s) => s.issue === b);
-          if (!below || !isSolved(b)) return `Claude's answer waits for #${b}`;
-          for (const u of [...(below.under ?? []), { issue: b, title: below.title, body: below.body }]) if (!under.some((x) => x.issue === u.issue)) under.push(u);
-          continue;
-        }
-        const first = (config.first ?? []).includes(taskOf(before.body) ?? '');
-        if (first || linkKind(writesOf(tickets.get(b)!), writesOf(ticket), ticket.read, (p) => isAgreed(p, (x) => paths.has(x))) !== 'order') return `it needs what #${b} writes`;
+        const below = starts.find((x) => x.issue === b);
+        if (!below) return `it waits for #${b}`;
+        open.push(below);
       }
+      const row = 1 + Math.max(0, ...open.map((x) => depth.get(x.issue)!));
+      if (row > TRIES) return 'too many issues of this round stand before it';
+      const add = (x: number) => { if (!needs.includes(x)) needs.push(x); };
+      // Claude's answers may build on each other without waiting for a try.
+      const ready = solved && open.every((x) => isSolved(x.issue) && !x.needs);
+      for (const x of open) {
+        if (ready) for (const u of [...(x.under ?? []), { issue: x.issue, title: x.title, body: x.body }]) { if (!under.some((y) => y.issue === u.issue)) under.push(u); }
+        else for (const y of [...below(x), x.issue]) add(y);
+      }
+      depth.set(n, ready ? 1 : row);
       const missing = notReady(issue.body, (p) => paths.has(p), config.stored ? [] : design.storedData, config);
       if (missing) return missing;
-      const twice = [...writesOf(ticket)].filter((f) => taken.has(f));
-      return twice.length ? `another issue of this round writes ${twice.join(', ')}` : undefined;
+      const mine = [...needs, ...under.map((u) => u.issue)];
+      const twice = [...writesOf(ticket)].filter((f) => taken.has(f) && !mine.includes(taken.get(f)!));
+      if (twice.length) return `another issue of this round writes ${twice.join(', ')}`;
+      return starts.length >= LARGEST ? 'the round is full' : undefined;
     };
     const why = hold();
     if (why) {
       held.push({ issue: n, why });
       continue;
     }
-    for (const f of writesOf(ticket)) taken.add(f);
+    for (const f of writesOf(ticket)) taken.set(f, n);
     if (stateOf(issue.labels) === 'for-architect') await mark(a, issue, 'inbox'); // level 3 has written it
     const comments = await a.gh.listComments(n);
     const counters = again(readCounters(comments, a.login));
     starts.push({
-      issue: n, title: issue.title, body: issue.body, base, result: 'open', why: [], ...(under.length ? { under } : {}), ...(await lastFailure(a, issue, ticket)),
+      issue: n, title: issue.title, body: issue.body, base, result: 'open', why: [], ...(under.length ? { under } : {}), ...(needs.length ? { needs } : {}), ...(await lastFailure(a, issue, ticket)),
       counters: { ...counters, startedAt: counters.startedAt ?? new Date().toISOString(), level: counters.level === 1 ? startLevel(ticket) : counters.level, runs: [...new Set([...(counters.runs ?? []), a.run])] },
     });
   }
@@ -126,11 +158,23 @@ const fresh = (folder: string, base: string) => {
   git(folder, 'clean', '-ffdq'); // what the product ignores stays, such as its installed packages
 };
 
+const isReady = (s: Start, b: Batch) => (s.needs ?? []).every((n) => b.starts.some((x) => x.issue === n && passed(x)));
+
+/** The product as this issue finds it: with everything of the same round that it needs. */
+function stand(folder: string, s: Start, b: Batch): void {
+  fresh(folder, b.base);
+  for (const n of s.needs ?? []) {
+    const x = b.starts.find((y) => y.issue === n)!;
+    const { ticket } = readTicket(x.body);
+    commitIssue(folder, { issue: x.issue, title: x.title, ticket, files: new Map(x.files), proofs: movedOf(x, ticket) });
+  }
+}
+
 /** Something around the issues broke, such as a download. It says nothing about any of them, so the job ends red and runs again. */
 export class Around extends Error {}
 
 /** One broken issue must not take the others with it, so what breaks is written down and goes to the architect. */
-async function each(b: Batch, open: (s: Start) => boolean, work: (s: Start) => Start | Promise<Start>): Promise<Batch> {
+async function each(b: Batch, open: (s: Start) => boolean, work: (s: Start) => Start | Promise<Start>, quiet = false): Promise<Batch> {
   const starts: Start[] = [];
   for (const s of b.starts) {
     if (!open(s)) {
@@ -145,13 +189,14 @@ async function each(b: Batch, open: (s: Start) => boolean, work: (s: Start) => S
       starts.push({ ...rest, result: 'for-architect', why: [`it broke: ${(e as Error).message.slice(0, 2000)}`] });
     }
     const done = starts.at(-1)!;
-    console.log(`#${done.issue}: ${done.result}${done.why.length ? `, ${done.why.join('; ').slice(0, 300)}` : ''}`);
+    if (!quiet) console.log(`#${done.issue}: ${done.result}${done.why.length ? `, ${done.why.join('; ').slice(0, 300)}` : ''}`);
   }
   return { ...b, starts };
 }
 
 /** The reviews by script. The whole backlog passed them before the run, so a fault here is the architect's, not a rework. */
 export const reviewAll = (folder: string, b: Batch): Promise<Batch> => each(b, (s) => s.result === 'open', (s) => {
+  if (s.needs) return { ...s, result: 'reviewed' }; // what it changes may not be there yet
   fresh(folder, b.base);
   const done = review(folder, s);
   return done.result === 'open' ? { ...done, result: 'for-architect' } : done;
@@ -171,7 +216,7 @@ export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000
   let asked = 0;
   const starts = b.starts.map((s): Start => (s.result === 'waiting-quota' ? { ...s, result: 'reviewed', why: [] } : s));
   fresh(folder, b.base);
-  const open = starts.map((s, i) => ({ s, i })).filter(({ s }) => s.result === 'reviewed' && !s.answer);
+  const open = starts.map((s, i) => ({ s, i })).filter(({ s }) => s.result === 'reviewed' && !s.answer && isReady(s, b));
   const worker = async (work: typeof open, until = end) => {
     for (let next = work.shift(); next; next = work.shift()) {
       if (now() > until) return;
@@ -181,10 +226,13 @@ export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000
         continue;
       }
       await net.wait(asked++ ? spacing : 0);
-      const batch = await each({ ...b, starts: [next.s] }, () => true, (s) => codeStep(folder, s, net).catch((e: unknown) => {
-        if (!(e instanceof ModelError)) throw e;
-        return { ...s, why: [e.message] }; // no answer is no failed try: the next try asks again
-      }));
+      const batch = await each({ ...b, starts: [next.s] }, () => true, (s) => {
+        stand(folder, s, b); // the coder reads its files before the first answer is waited for, so workers may share the folder
+        return codeStep(folder, s, net).catch((e: unknown) => {
+          if (!(e instanceof ModelError)) throw e;
+          return { ...s, why: [e.message] }; // no answer is no failed try: the next try asks again
+        });
+      });
       const done = batch.starts[0]!;
       if (done.result === 'waiting-quota') {
         console.log(`level ${level}: ${done.why.join(' ').replace(/\s+/g, ' ')}`);
@@ -198,8 +246,8 @@ export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000
   const quick: typeof open = [];
   const agent: typeof open = [];
   for (const one of open) {
-    const made = withoutModel(folder, one.s);
-    if (made) starts[one.i] = made;
+    const done = (await each({ ...b, starts: [one.s] }, () => true, (s) => (stand(folder, s, b), withoutModel(folder, s) ?? s), true)).starts[0]!;
+    if (done !== one.s) starts[one.i] = done;
     else (one.s.counters.level === 1 ? quick : agent).push(one);
   }
   await Promise.all([worker(quick), worker(quick), worker(quick), worker(quick)]);
@@ -212,10 +260,10 @@ export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000
 const PACKAGES = /(^|\/)(package(-lock)?\.json|requirements[^/]*\.txt|pyproject\.toml|uv\.lock)$/;
 
 /** Every answer on its own in the product, with the quick tests. No key. */
-export function testAll(folder: string, b: Batch): Promise<Batch> {
+export function testAll(folder: string, b: Batch, all: Batch = b): Promise<Batch> {
   let installed = false;
   return each(b, (s) => s.result === 'reviewed' && s.answer !== undefined, (s) => {
-    fresh(folder, b.base);
+    stand(folder, s, all);
     for (const u of s.solved ? (s.under ?? []) : []) {
       const below = withoutModel(folder, { ...u, base: b.base, result: 'reviewed', why: [], failures: [], counters: s.counters });
       if (below) applyStep(folder, below);
@@ -258,6 +306,11 @@ const movedOf = (s: Start, t: Ticket) => [...[...t.change, ...t.create].filter(i
 const passed = (s: Start) => s.result === 'passed' && s.files !== undefined;
 const GROUP: TestName[] = ['files', 'rules', 'unit', 'scenarios', 'keys'];
 
+/** It is right, but something it needs is not: its answer is kept for the next round, and no try is counted. */
+function stays({ files = [], ...s }: Start): Start {
+  return { ...s, result: 'reviewed', kept: true, last: { files, failed: `${PASSED} What it builds on is written again, so it has to pass once more.` } };
+}
+
 /** Everything that passed alone is tested together. A red group is halved until the issue that breaks it stands alone. */
 export function testGroup(folder: string, b: Batch, tests: readonly TestName[] = GROUP): Batch {
   const why = new Map<number, string>();
@@ -271,6 +324,11 @@ export function testGroup(folder: string, b: Batch, tests: readonly TestName[] =
     return failureText(testsOf(folder, b.base, unite(list.map((s) => readTicket(s.body).ticket)), tests)) || undefined;
   };
   const accept = (good: Start[], more: Start[]): Start[] => {
+    // Without what it needs an issue cannot be judged: it goes on in the next round.
+    for (let size = -1; size !== more.length;) {
+      size = more.length;
+      more = more.filter((s) => below(s).every((n) => good.some((x) => x.issue === n) || more.some((x) => x.issue === n)));
+    }
     if (!more.length) return good;
     const fault = run([...good, ...more]);
     console.log(`${good.length} + ${more.length} issues together: ${fault ? 'red' : 'green'}`);
@@ -282,10 +340,11 @@ export function testGroup(folder: string, b: Batch, tests: readonly TestName[] =
     const half = Math.ceil(more.length / 2);
     return accept(accept(good, more.slice(0, half)), more.slice(half));
   };
-  accept([], b.starts.filter(passed));
+  const together = new Set(accept([], b.starts.filter(passed)).map((s) => s.issue));
   return {
     ...b, starts: b.starts.map((s): Start => {
       const fault = why.get(s.issue);
+      if (!fault && passed(s) && !together.has(s.issue)) return stays(s);
       if (!fault) return s;
       const { counters, state } = countFailure(s.counters);
       return { ...s, counters, result: state === 'working' ? 'reviewed' : 'for-architect', why: [`It passed alone and broke the product together with the others:\n${fault}`] };
@@ -316,7 +375,8 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
   const written: number[] = [];
   const left: number[] = [];
   replay(repo, b.base, []);
-  for (const s of b.starts) {
+  for (const one of b.starts) {
+    const s = passed(one) && !below(one).every((n) => written.includes(n)) ? stays(one) : one;
     const { ticket } = readTicket(s.body);
     const issue = await a.gh.getIssue(s.issue);
     if (issue.body !== s.body || isDone(issue)) {
@@ -327,7 +387,7 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
     const goesOn = async (state: 'waiting-quota' | 'working') => {
       left.push(s.issue);
       const { fixTries } = readCounters(await a.gh.listComments(s.issue), a.login);
-      if (s.last?.files.length && s.counters.fixTries !== fixTries) {
+      if (s.last?.files.length && (s.kept || s.counters.fixTries !== fixTries)) {
         const before = git(repo, 'rev-parse', 'HEAD');
         const commit = commitIssue(repo, { issue: s.issue, title: s.title, ticket, files: new Map(s.last.files), proofs: movedOf(s, ticket) });
         push(repo, `refs/line/left/${s.issue}`, commit);
