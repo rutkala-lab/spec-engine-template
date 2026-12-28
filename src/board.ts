@@ -1,9 +1,11 @@
 import type { App } from './app.js';
-import { stateOf, readCounters, type Counters, type Level, type State } from './state.js';
+import { stateLabel, stateOf, readCounters, type Counters, type Level, type State } from './state.js';
 import { readTicket } from './ticket/format.js';
 import type { Issue } from './github.js';
 
 export const TITLE = 'Assembly line: board and numbers';
+/** The list of tickets holds only issues with a label of a state, so the board needs one; without it every step wrote a new board. */
+const LABEL = stateLabel('ignored');
 const DATA = /<!-- assembly-line:numbers (\[.*?\]) -->/;
 
 /** One finished ticket in short, kept in the board itself, so that its comments are read only once. */
@@ -43,7 +45,12 @@ export function render(issues: Issue[], rows: Row[], repository: string): string
 export async function updateBoard(a: App, repository: string): Promise<void> {
   try {
     const issues = await a.gh.listTickets();
-    const board = issues.find((i) => i.title === TITLE && i.author === a.login);
+    const isBoard = (i: Issue) => i.title === TITLE && i.author === a.login;
+    let board = issues.find(isBoard);
+    if (!board) {
+      board = (await a.gh.listIssues()).filter(isBoard).sort((x, y) => x.number - y.number)[0]; // somebody took its label away
+      if (board) await a.gh.setLabels(board.number, [...board.labels, LABEL]);
+    }
     const rows = JSON.parse(DATA.exec(board?.body ?? '')?.[1] ?? '[]') as Row[];
     const live = issues.filter((i) => stateOf(i.labels) === 'live');
     const known = new Set(rows.map((r) => r[0]));
@@ -52,7 +59,7 @@ export async function updateBoard(a: App, repository: string): Promise<void> {
     for (const i of live) if (!known.has(i.number)) next.push(rowOf(i.number, readCounters(await a.gh.listComments(i.number), a.login)));
     const text = render(issues, next, repository);
     if (board) await a.gh.setBody(board.number, text);
-    else await a.gh.createIssue(TITLE, text, []);
+    else await a.gh.createIssue(TITLE, text, [LABEL]);
   } catch (e) {
     console.log(`::warning::the board was not updated: ${(e as Error).message}`);
   }
