@@ -75,6 +75,7 @@ By script. One issue against all others, the specification and the repository.
 | B-11 | The design has exactly the modules of the specification. |
 | B-12 | Every requirement leads to its source, and the research behind it is complete. |
 | B-13 | One AI reading of the whole backlog was done, it quotes the issue word for word, and every note has an answer. |
+| B-14 | Every standard element of the product type (`elements/`) is covered by a requirement of the specification, or a reason says why the product goes without it. Holds for a product whose `state.json` names its sets. |
 
 ## What no script can see
 
@@ -88,3 +89,4 @@ By one AI session that did not write the issues, once, before the owner approves
 | R-04 | The result in each example follows from its scenario. |
 | R-05 | What it says about the product as it is today is true. |
 | R-06 | When it is done, the change takes effect in a normal run, not only in its own test. |
+| R-07 | The requirements named for a standard element really bring that element, not something near it. |

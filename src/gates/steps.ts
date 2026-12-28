@@ -16,7 +16,13 @@ export type StepName = (typeof STEPS)[number]['name'];
 export interface Approval { words: string; link: string; date: string }
 export interface Closed { seal: string; approval?: Approval }
 /** `state.json` of a product's change folder. */
-export interface State { change_id: string; kind: 'new' | 'existing'; steps: Partial<Record<StepName, Closed>> }
+export interface State {
+  change_id: string;
+  kind: 'new' | 'existing';
+  /** standard elements the product is compared with, by the name of the set in `elements/`; the core set comes by itself */
+  sets?: string[];
+  steps: Partial<Record<StepName, Closed>>;
+}
 
 type Read = (file: string) => string | undefined;
 

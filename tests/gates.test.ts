@@ -7,6 +7,7 @@ import test from 'node:test';
 import { checkContent, type Facts } from '../src/gates/content.js';
 import { main } from '../src/gates/main.js';
 import { checkOrder, type State } from '../src/gates/steps.js';
+import { loadSets } from '../src/review/elements.js';
 
 const RESEARCH = ['product', 'practice', 'standard', 'layout'].map((t, i) => `- R-${i + 1} | loading | ${t} | "words" | https://example.com | 2026-12-26`).join('\n');
 const SKELETON = readFileSync('.spec-engine/01_SRS_ISO29148.md', 'utf8');
@@ -167,4 +168,19 @@ test('the design is compared with the specification when its step closes', () =>
   assert.deepEqual(checkContent('design', facts({ 'design.json': d('loading') })), []);
   assert.match(checkContent('design', facts({ 'design.json': d('other') })).join(), /not in the design: loading.*not in the specification: other/);
   assert.match(checkContent('design', facts({ 'design.json': '{' })).join(), /not valid JSON/);
+});
+
+test('a product that names its sets is refused while a standard element has no line; without sets nothing changes', () => {
+  const p = product();
+  for (const [step, file] of [['input', 'input.md'], ['initial', 'initial-spec.md'], ['research', 'research.md'], ['questions', 'questions.md']] as const) {
+    p.write(file, DOCS[file]!);
+    assert.equal(p.run('close', step), 0, step);
+  }
+  p.write('01_SRS.md', DOCS['01_SRS.md']!);
+  const approval = ['--words', 'Approve', '--link', 'https://example.com/m', '--date', '2026-12-28'];
+  const elements = loadSets([]).flatMap((s) => s.elements);
+  p.write('state.json', JSON.stringify({ ...p.state(), sets: [] }));
+  assert.equal(p.run('close', 'specification', ...approval), 1);
+  p.write('elements.md', elements.map((e) => `- ${e.id} | not needed | a small loader`).join('\n'));
+  assert.equal(p.run('close', 'specification', ...approval), 0);
 });

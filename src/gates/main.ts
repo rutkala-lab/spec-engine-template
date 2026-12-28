@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { main as reviewBacklog } from '../review/backlog.js';
+import { compareElements, loadSets, printComparison } from '../review/elements.js';
 import { checkContent, type Facts } from './content.js';
 import { checkOrder, seal, STEPS, type State, type StepName } from './steps.js';
 
@@ -32,6 +33,11 @@ export function main(args: string[]): number {
   };
   const content = (name: StepName) => {
     const faults = checkContent(name, facts).map((f) => `${name}: ${f}`);
+    if (name === 'specification' && state.sets) {
+      const c = compareElements(loadSets(state.sets), read('elements.md') ?? '', read('01_SRS.md') ?? '');
+      printComparison(c);
+      faults.push(...c.faults.map((f) => `${name}: ${f}`));
+    }
     if (name !== 'backlog') return faults;
     const at = (f: string) => join(folder, f);
     const built = existsSync(at('baseline.md')) ? ['--baseline', at('baseline.md')] : [];

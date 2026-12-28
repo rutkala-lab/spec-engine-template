@@ -52,6 +52,7 @@ export const RULES = {
   'B-11': 'The design has exactly the modules of the specification.',
   'B-12': 'Every requirement leads to its source, and the research behind it is complete.',
   'B-13': 'One AI reading of the whole backlog was done, it quotes the issue word for word, and every note has an answer.',
+  'B-14': 'Every standard element of the product type (`elements/`) is covered by a requirement of the specification, or a reason says why the product goes without it. Holds for a product whose `state.json` names its sets.',
 
   'R-01': 'It can be read in one way only.',
   'R-02': 'It asks for what its requirement says, no more and no less.',
@@ -59,6 +60,7 @@ export const RULES = {
   'R-04': 'The result in each example follows from its scenario.',
   'R-05': 'What it says about the product as it is today is true.',
   'R-06': 'When it is done, the change takes effect in a normal run, not only in its own test.',
+  'R-07': 'The requirements named for a standard element really bring that element, not something near it.',
 } as const;
 
 export type RuleId = keyof typeof RULES;
