@@ -31,6 +31,8 @@ export interface Work {
   given?: string[];
   /** the first lines of the lists that the issue or its checks name */
   lists?: string[];
+  /** what the issue names and its coder's files use, as heads or whole (src/neighbours.ts) */
+  around?: string[];
   /** functions that may hardly grow any more (tools/limits.py) */
   full?: string[];
 }
@@ -67,6 +69,7 @@ export function question(work: Work, model: string, thinking: Question['thinking
       prompt().trim(), work.context.trim(), `# Issue\n\n${renderTicket(work.ticket).trim()}`,
       `# Files\nYou write: ${mine.join(', ')}.${others.length ? ` Already written by the architect, not by you: ${others.join(', ')}.` : ''}${work.ticket.remove.length ? ` Removed by a script after your answer, so say nothing about it: ${work.ticket.remove.join(', ')}. What other files still need from there belongs into the files you write.` : ''}${long.length ? ` Long, so change it with find and replace: ${long.join(', ')}.` : ''}\n\n${files.join('\n')}`,
       ...(work.lists?.length ? [`# Lists of the product\nThe columns and the first row of the lists that the issue and its checks name. The checks use the same columns.\n\n${work.lists.join('\n')}`] : []),
+      ...(work.around?.length ? [`# Around your files\nOther files of the product that the issue, its checks or your files name. You do not change them. Call their functions as their heads say, and make up no other names.\n\n${work.around.join('\n')}`] : []),
       ...(work.full?.length ? [`# Functions that are full\nA function may not grow past the limit. Put new steps into new functions, and add to these at most one line that calls them.\n${work.full.map((l) => `- ${l}`).join('\n')}`] : []),
     ].join('\n\n') + again,
   };
