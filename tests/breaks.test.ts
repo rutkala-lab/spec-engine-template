@@ -81,9 +81,9 @@ test('a file that was only divided is not broken, and only the new lines are', (
 
 test('SQL and TypeScript are broken by their signs, outside of texts and remarks', () => {
   const folder = mkdtempSync(join(tmpdir(), 'breaks-signs-'));
-  writeFileSync(join(folder, 'a.sql'), "-- a and b\nselect max(x) from t where a = 1 and b <> 'x and y'\n");
+  writeFileSync(join(folder, 'a.sql'), "-- a and b\nselect max(x) from t where a = 1 and b <> 'x and y'\n{#- a table\n    and its rules < 3 -#}\n");
   writeFileSync(join(folder, 'a.ts'), "export const f = (a: number) => a > 3 && a !== 9;\nconst g = 'a && b';\n");
-  const made = JSON.parse(execFileSync('python3', ['-I', join(process.cwd(), 'tools/breaks.py')], { cwd: folder, encoding: 'utf8', input: JSON.stringify([{ path: 'a.sql', lines: [1, 2] }, { path: 'a.ts', lines: [1, 2] }]) })) as { path: string; line: number; text: string }[];
+  const made = JSON.parse(execFileSync('python3', ['-I', join(process.cwd(), 'tools/breaks.py')], { cwd: folder, encoding: 'utf8', input: JSON.stringify([{ path: 'a.sql', lines: [1, 2, 3, 4] }, { path: 'a.ts', lines: [1, 2] }]) })) as { path: string; line: number; text: string }[];
   assert.deepEqual([...new Set(made.map((m) => `${m.path}:${m.line}`))], ['a.sql:2', 'a.ts:1']);
   assert.ok(made.some((m) => m.text.includes('select min(x)')) && made.some((m) => m.text.includes('a > 3 || a !== 9')) && made.some((m) => m.text.includes('a = 1 or b')));
 });

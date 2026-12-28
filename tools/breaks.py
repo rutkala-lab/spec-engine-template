@@ -71,13 +71,20 @@ def in_python(text: str, lines: set[int]) -> list[tuple[int, str, str]]:
 
 def in_signs(text: str, lines: set[int], signs: list[tuple[str, str]]) -> list[tuple[int, str, str]]:
     rows = text.split("\n")
+    # a comment may run over many lines, such as {# ... #} in a macro of dbt; a fault in it changes nothing
+    comments = [m.span() for m in re.finditer(r"\{#.*?#\}|/\*.*?\*/", text, re.DOTALL)]
+    starts = [0]
+    for row in rows:
+        starts.append(starts[-1] + len(row) + 1)
     found = []
     for number in sorted(lines):
         row = rows[number - 1] if number <= len(rows) else ""
         if re.match(r"\s*(--|//|\*|/\*|import |export type|type |interface )", row):
             continue
         for sign, new in signs:
-            place = re.search(sign, row, re.IGNORECASE)
+            at = starts[number - 1] if number <= len(rows) else 0
+            places = re.finditer(sign, row, re.IGNORECASE)
+            place = next((p for p in places if not any(a <= at + p.start() < b for a, b in comments)), None)
             if place and row[: place.start()].count("'") % 2 == 0 and row[: place.start()].count('"') % 2 == 0:
                 made = [*rows[: number - 1], row[: place.start()] + new + row[place.end() :], *rows[number:]]
                 found.append((number, f"`{place.group()}` became `{new}`", "\n".join(made)))

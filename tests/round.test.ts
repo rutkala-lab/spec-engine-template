@@ -337,3 +337,17 @@ test('the coder sees the columns of the lists that a check names', () => {
   const s = fakeServer({ ...files(), 'lists/kpi/_shared.csv': 'kpi_key,name_en\n', 'lists/kpi/nbp.csv': 'kpi_key,name_en\nrate,Rate\n', 'seeds/age.csv': 'age_key,sort\n_T,1\n', 'seeds/sex.csv': 'sex_key\n' }, []);
   assert.deepEqual(listsNamed(checkout(s), ['lists({"kpi": []}) for nbp, and age.csv']), ['--- lists/kpi/_shared.csv\nkpi_key,name_en\n', '--- seeds/age.csv\nage_key,sort\n_T,1']);
 });
+
+test('S-COD-005 answers of Claude that build on each other pass in one round, and a wrong one goes back without a model', async () => {
+  const solved = (n: string, id: string, text = `export const word = 'new';\n`) => ({ [`.assembly/solved/${id}/src/${n}.mjs`]: text });
+  const list = names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: `<!-- task-id: N-00${i + 1} -->\n${ticket(n, { blockedBy: n === 'b' ? [1] : n === 'c' ? [2] : [] })}` }));
+  const grown = (n: string) => `export { word } from './${n}.mjs';\n`; // new only on top of what it needs
+  const s = fakeServer({ ...files(), ...solved('a', 'N-001'), ...solved('b', 'N-002', grown('a')), ...solved('c', 'N-003', grown('b')), ...solved('d', 'N-004', `export const word = 'wrong';\n`) }, list);
+  const done = await round(s, [1, 2, 3, 4], modelOf({}));
+  assert.deepEqual([done.held, done.written.sort(), done.left], [[], [1, 2, 3], [4]]);
+  assert.equal(stateOf(s.issues[3]!.labels), 'for-architect');
+
+  // What a model still has to write is not there to be tested on.
+  const waits = fakeServer({ ...files(), ...solved('b', 'N-002', grown('a')) }, list);
+  assert.match((await openRound(appOf(waits), checkout(waits), [1, 2])).held[0]!.why, /Claude's answer waits for #1/);
+});
