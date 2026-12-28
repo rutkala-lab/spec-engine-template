@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { isNeeded, isOurs, isProof, pendingOf, placeProof, readRun, runProof } from '../src/review/proof.js';
+import { isNeeded, isOurs, isProof, joinSteps, pendingOf, placeProof, readRun, runProof } from '../src/review/proof.js';
 import { checkReview } from '../src/review/technical.js';
 import type { Ticket } from '../src/ticket/format.js';
 
@@ -71,4 +71,14 @@ test('a Python file directly in proof is a tool a ticket may change, and rules a
   assert.deepEqual(['ops/proof/x/a.py', 'web/proof/a.mjs'].map(isProof), [true, true]);
   assert.deepEqual(['.github/workflows/a.yml', '.github', '.github/actions/a', '.assembly/config.json'].map((f) => isOurs(f, true)), [true, true, true, true]);
   assert.deepEqual([isOurs('.github/backlog', true), isOurs('.github/backlog/a.md')], [false, true]);
+});
+
+test('a list of steps keeps what it has, its last steps last, and gives way only to a step that says so', () => {
+  const now = 'a.one: {run: "a:main"}\n# last\na.set: {run: "s:main"}\n';
+  assert.equal(joinSteps('', now), now);
+  assert.equal(joinSteps(now, 'a.two: {run: "b:main"}'), now.replace('# last', 'a.two: {run: "b:main"}\n# last'));
+  assert.equal(joinSteps(now, 'a.one: {run: "old:main"}'), now);
+  const changed = joinSteps(now, 'a.one: {run: "new:main"}  # instead');
+  assert.match(changed, /^a\.one: \{run: "new:main"\} {2}# instead\n# last\n/);
+  assert.equal(joinSteps(changed, now), changed); // a whole older list brings nothing back
 });

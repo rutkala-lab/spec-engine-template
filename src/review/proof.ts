@@ -38,12 +38,28 @@ export const changeOf = (path: string): string | undefined => (path.endsWith('.m
 /** A list of steps gets lines only, so several issues may add to one at the same time. */
 export const isSteps = (path: string): boolean => changeOf(path)?.endsWith('.lines') ?? false;
 
-/** The list with every step of `more` that it does not have by name. A step may take several lines, the later ones set in. */
+/** The steps below this line stay the last ones of their list. */
+const LAST = '# last';
+/** At the end of a step: it stands in place of the step with the same name. */
+const INSTEAD = '# instead';
+
+/**
+ * The list with every step of `more` that it does not have by name. A step may take several lines, the later ones set in.
+ * `more` may be a whole older list, so a step that is there stays, except where the new one says `# instead`.
+ */
 export function joinSteps(now: string, more: string): string {
   const entries = (text: string) => text.trimEnd().split(/\n(?=\S)/).filter((e) => e.trim());
   const name = (e: string) => /^[^\s#][^:]*(?=:)/m.exec(e)?.[0] ?? e;
-  const have = new Set(entries(now).map(name));
-  return `${[...entries(now), ...entries(more).filter((e) => !have.has(name(e)))].join('\n')}\n`;
+  const all = entries(now);
+  let tail = false;
+  for (const e of entries(more)) {
+    tail ||= e === LAST;
+    const at = all.findIndex((a) => name(a) === name(e));
+    const last = all.indexOf(LAST);
+    if (at < 0) all.splice(last < 0 || tail ? all.length : last, 0, e);
+    else if (e.endsWith(INSTEAD)) all[at] = e;
+  }
+  return `${all.join('\n')}\n`;
 }
 
 /** Where it waits for this issue. When several issues change one file, the id of the issue stands behind its name. */
