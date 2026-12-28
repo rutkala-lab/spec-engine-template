@@ -13,7 +13,7 @@ export interface Claude {
   model: string;
   /** signs in; what is wrong with the sign-in stops the job before any issue is touched */
   ready(): Promise<void>;
-  ask(input: string, effort: 'medium' | 'high'): Promise<Reply>;
+  ask(input: string, effort: 'low' | 'medium' | 'high'): Promise<Reply>;
   /** what this job used so far */
   used: { requests: number; input: number; output: number; dollars: number };
 }
