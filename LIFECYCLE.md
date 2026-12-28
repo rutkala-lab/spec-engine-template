@@ -86,15 +86,17 @@ The stations below are the way of one issue through a round. A single issue can 
 
 **Rework.** A failed review sends the issue to rework. After two reworks, counted across all reviews, it is marked "to architect". A reworked issue starts again at the formal review. A rework may correct the format and names, never the requirement, the scenarios or their checks.
 
+**The coder is Haiku on the Claude platform** (owner, decided 28 Dec 2026). It makes all eight tries of levels 1 and 2, in every product. A product names the model and its limit in dollars in its settings (`coder`). Each job signs in with GitHub's word for the run, so no key is stored. A script counts the money over all runs, and the limit stops the coder. More money or a dearer model is the owner's decision.
+
 **Three levels of coder** (owner, 26 Dec 2026). Every issue starts at level 1 and moves up only when the level below has used its tries. One exception (architect's proposal): an issue that divides a file above the size limit starts at level 2, because level 1 would have to send the whole file and get it back. A Python file is first divided by a script without any model: the architect writes into `.assembly/agreed/` which names move to which new file, and the script moves them as they are, or says why that would change what the program does. Such an issue changes no behaviour; its proof is that every definition is the same as before and is still found. All levels work from the same issue, may change the same files and pass the same tests.
 
 | Level | Coder | Tries | What it does |
 | :--- | :--- | :--- | :--- |
-| 1 | Our script, one request, two cheap models in turn | 6, and 6 more in the next round | Returns the files, nothing else. The line's own tests find the faults |
-| 2 | Antigravity agent | 2 | Also runs the checks itself and repairs its work |
+| 1 | Haiku, one request of our script | 6 | Returns the files, nothing else. The line's own tests find the faults |
+| 2 | Haiku again, with the best answer so far and what failed in it | 2, in the next round | The same as level 1 |
 | 3 | Claude, on the owner's subscription | 1 session | First decides whether the issue is wrong. If so, corrects it and sends it back to the formal review and level 1. Codes only when the issue is clear and simply hard. Its files wait in `.assembly/solved/<issue>/`; the next round tests and lands them like any other answer. When Claude corrects such a file before it is live, the next round takes the new one |
 
-**A paid coder** (owner, 28 Dec 2026: "Stop using google now and switch to haiku"). A product may name one model and its limit in dollars in its settings (`coder`). That model then makes all eight tries of levels 1 and 2, and no free model is asked for anything. Each job signs in with GitHub's word for the run, so no key is stored. A script counts the money over all runs, and the limit stops the coder. More money is the owner's decision.
+A product without the setting `coder` still uses the free Google models that levels 1 and 2 had before. No product of the owner does so any more.
 
 When level 3 fails too, the issue stops and the owner is told.
 
@@ -137,7 +139,7 @@ The line itself cannot build itself. The architect builds it. For the line's own
 - The checks on standard elements and on the feasibility study hold for a product that names its lists in `state.json`. The three zohelo products name none yet: their missing elements are worked through first.
 - A list shows what comparable products and standards have on the day it was made. It is no proof that nothing else is worth having.
 - Whether strict rules make a lower model good enough. The pass mark measures it: 20 issues, at least 14 without the owner. An issue is finished when it is live (after the first official release: on UAT) with all tests passed.
-- How often each level of coder succeeds on real issues, and how level 3 starts without a person. So far one small issue was measured (`trials/coder/RESULT.md`).
+- How often each level of coder succeeds on real issues, and how level 3 starts without a person. In the first round with Haiku (28 Dec 2026, zohelo-data) 23 of 40 issues passed for 0.93 dollars; most of the others failed because of faults in the issue texts and settings.
 - How testers sign in to UAT and report. It is tried before the line depends on it.
 - For the owner, before the first release: whether a script may later release alone; whether the line builds what the personal guide asks for without the owner's approval.
 - For the architect: a UAT for data products.

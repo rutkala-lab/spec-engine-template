@@ -132,7 +132,7 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 ## 5. The coder (LFR-005, LFR-007)
 **L-7. One contract for every coder:** in go the ticket, the files under `Files to change` and `Read`, the product's context page, the code rules, the scenario checks to satisfy, and after a failure the last answer and the failed checks; out come whole files, or "cannot be done" with a reason. The default environment is a GitHub Actions job. The coder writes files and does nothing else: installing, testing, committing and merging are scripts, which use no tokens.
 
-**L-8. Three levels (LFR-016), measured on one small ticket** (`trials/coder/RESULT.md`):
+**L-8. Three levels (LFR-016).** Since 28 Dec 2026 Haiku on the Claude platform is levels 1 and 2 (owner; LIFECYCLE.md, "The coder", and `src/claude.ts`). The table and the reasons below are the measurement of 26 Dec that chose the free Google models before it (`trials/coder/RESULT.md`); they hold only for a product without the setting `coder`.
 
 | | 1. Our script | 2. Antigravity agent | 3. Claude |
 | :--- | :--- | :--- | :--- |
