@@ -1,0 +1,1803 @@
+{
+  "set": "website",
+  "title": "Website",
+  "checked": "2026-12-28",
+  "note": "Compared: WordPress, Squarespace, Wix, Ghost, HubSpot, TYPO3, from their official documentation. mandatory: found in at least 5 of the 6, or asked for by a law of the European Union (WEB-48, WEB-49). to consider: found in 3 or 4. A product that is not named was searched and nothing clear was found; that is no proof that it lacks the element. A shop is not in this list.",
+  "elements": [
+    {
+      "id": "WEB-01",
+      "group": "Content",
+      "name": "Pages and dated pieces",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Lasting pages and pieces with a date are two kinds, each made without a programmer.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "You can use Pages to organize and manage the structure of your website content.",
+          "link": "https://wordpress.org/documentation/article/create-pages/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Add, edit, and publish blog posts – Squarespace Help Center",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206543727-Add-edit-and-publish-blog-posts"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Unlike posts, pages in Ghost can be used to serve static, independent content on your site.",
+          "link": "https://ghost.org/help/pages/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Create new blog posts using the content editor to draft content, add media, and structure post elements before publishing.",
+          "link": "https://knowledge.hubspot.com/blog/create-and-publish-blog-posts"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "There are a number of different types of pages that can be created in the page tree,",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/Pages/Index.html"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Blog: Creating and Editing Blog Posts in the Blog Post Composer",
+          "link": "https://support.wix.com/en/wix-blog-1401920"
+        }
+      ]
+    },
+    {
+      "id": "WEB-02",
+      "group": "Content",
+      "name": "Draft and preview before publishing",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A page can be written and looked at before readers see it.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "This guide covers how to preview your pages and posts before publishing, and how to view your published site as a visitor sees it.",
+          "link": "https://wordpress.com/support/preview-your-content/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "On a Premium or Enterprise plan, you can draft changes to a live site page in a page draft, then share your drafted content with your team.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/13016368545165-Drafting-pages-Premium-Enterprise"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Blog: Working with Drafts and Scheduling Posts",
+          "link": "https://support.wix.com/en/wix-blog-1401920"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Previewing, publishing and scheduling content is accessed from the top of the editor, with live previews for desktop, mobile, email and social.",
+          "link": "https://ghost.org/help/publishing-content/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Create new blog posts using the content editor to draft content, add media, and structure post elements before publishing.",
+          "link": "https://knowledge.hubspot.com/blog/create-and-publish-blog-posts"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "If you need to preview a page and cannot clear its cache you can use the",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/Concepts/Cache.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-03",
+      "group": "Content",
+      "name": "Publishing at a set time",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A piece can be given the day and hour at which it appears.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "You can publish posts immediately or schedule them to publish at a certain date or time.",
+          "link": "https://wordpress.com/support/share-page-or-post/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "You can schedule blog posts and podcasts episodes to automatically publish at a specific day and time in the future.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206566677-Scheduling-blog-posts"
+        },
+        {
+          "where": "Wix",
+          "quote": "Schedule items to go live or return to Draft at a date and time you choose.",
+          "link": "https://support.wix.com/en/article/cms-saving-collection-changes-as-drafts-first"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Use the Schedule for later option to schedule a post or newsletter to be published at a later date.",
+          "link": "https://ghost.org/help/publishing-content/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "To schedule a blog post for publishing at a later date and time:",
+          "link": "https://knowledge.hubspot.com/blog/create-and-publish-blog-posts"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Any page or content element with a defined Publish Date",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/AccessControl/Visibility/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-04",
+      "group": "Content",
+      "name": "Earlier version of a page",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "What a page said before can be seen and brought back.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Once you’ve found the revision you want to restore, click the Restore button to automatically restore the revision to your public site:",
+          "link": "https://wordpress.com/support/page-post-revisions/"
+        },
+        {
+          "where": "Wix",
+          "quote": "You can access your site history to check when a change was made, who performed the change or to restore a previous version.",
+          "link": "https://support.wix.com/en/article/viewing-and-managing-your-site-history"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "You can use the page history to undo any kind of content changes.",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/ContentElements/Content/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-05",
+      "group": "Content",
+      "name": "Text, pictures and other parts in one page",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A page is put together from parts of different kinds: text, picture, button, table.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Each element in the WordPress editor is called a block – for example, images, headings, and buttons are all blocks.",
+          "link": "https://wordpress.com/support/editors/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Hover over the section and click Add block or + to open the block menu, then click Map.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206543867-Map-blocks"
+        },
+        {
+          "where": "Wix",
+          "quote": "Sections are a great way to divide and organize your page content.",
+          "link": "https://support.wix.com/en/article/wix-editor-adding-a-new-item-to-your-site-menu"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Use the card menu to add images, HTML, embeds, bookmarks, email-only content, and more to your posts.",
+          "link": "https://ghost.org/help/using-the-editor/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Modules are reusable content elements that you can add to HubSpot website pages, landing pages, and blog posts.",
+          "link": "https://knowledge.hubspot.com/website-pages/use-common-modules"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "A content element is a standard unit for managing and displaying content,",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/ContentElements/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-06",
+      "group": "Content",
+      "name": "One store of pictures and files",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Pictures and files stand in one place, with their description, and are used again from there.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "In Media, you can add new media, view your site’s available storage space, or search for media you’ve already uploaded.",
+          "link": "https://wordpress.com/support/media/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "When you edit image filenames in the Asset library, it updates the file name everywhere the image appears on your site.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205814528-Image-blocks"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Media: Organizing the Files in Your Media Manager",
+          "link": "https://support.wix.com/en/managing-media"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "You can also upload and manage video files and any advanced features directly from the files tool.",
+          "link": "https://knowledge.hubspot.com/files/manage-your-videos"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Here you can set general metadata including description, alt text, and",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/ContentElements/Images/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-07",
+      "group": "Content",
+      "name": "Video and parts from other sites",
+      "level": "mandatory",
+      "when": "a page shows video or a part of another site",
+      "meaning": "A video or a part of another site can stand in a page.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "VideoPress is a lightweight and responsive video player you can use to host and embed videos on your WordPress.com website.",
+          "link": "https://wordpress.com/support/videopress/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "In a videos page, you can embed externally hosted videos from Vimeo or YouTube, or upload your own video files to your site directly.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/4419322418317-Videos-pages"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Video: Adding a YouTube Feed | Help Center | Wix.com",
+          "link": "https://support.wix.com/en/article/wix-video-adding-a-youtube-feed"
+        },
+        {
+          "where": "Ghost",
+          "quote": "This means you can create embeds from popular tools like YouTube, Spotify, and SoundCloud in your posts by simply pasting a link!",
+          "link": "https://ghost.org/help/cards/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "You can add videos directly from your HubSpot account or use an embed code or embed URL from external sources such as YouTube.",
+          "link": "https://knowledge.hubspot.com/ctas/add-video-to-your-cta"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Including content from YouTube and Vimeo.",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/ContentElements/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-08",
+      "group": "Content",
+      "name": "Subjects and tags",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Pieces are grouped by subject, and each group has its own list.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Tags are similar to categories, but they are generally used to assign more specific keywords to your post.",
+          "link": "https://wordpress.com/support/posts/tags/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "To add a new tag to the post, click Tags, enter a tag, and press Enter, or add more tags by separating each with commas.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205814438-Categories-and-tags"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Blog Request: Selecting Which Categories Are Displayed in the Blog Menu",
+          "link": "https://support.wix.com/en/setting-up-your-blog-1411546"
+        },
+        {
+          "where": "Ghost",
+          "quote": "For example, you may tag some content with \"News\" and other content with \"Podcast,\" which would create two tag collections automatically:",
+          "link": "https://ghost.org/help/tags/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Once you add tags to your posts, you can customize your templates to link to a feed of all posts by tag.",
+          "link": "https://knowledge.hubspot.com/blog/create-and-manage-blog-tags"
+        }
+      ]
+    },
+    {
+      "id": "WEB-09",
+      "group": "Look",
+      "name": "One look for all pages",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Colours, type and spacing are set once and hold for every page.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Instead of building your website’s design from scratch, a theme provides the design framework you need to launch your website quickly.",
+          "link": "https://wordpress.com/support/themes/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Use site styles to change your menu's fonts and colors.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206544087-Menu-blocks"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Editor: Customizing Your Site's Theme and Design",
+          "link": "https://support.wix.com/en/designing-your-site"
+        },
+        {
+          "where": "Ghost",
+          "quote": "This feature is handy if you want to make small design changes to your theme, such as changing your font styles or hiding the display of specific elements on your site.",
+          "link": "https://ghost.org/help/installing-a-theme/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Theme settings: style settings for templates using a theme, including fonts, spacing, and colors.",
+          "link": "https://knowledge.hubspot.com/website-and-landing-pages/use-themes"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "If you have a site package or other extensions installed on your TYPO3 website,",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/Pages/PageTypes/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-10",
+      "group": "Look",
+      "name": "Header and footer on every page",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "The top and the bottom are made once and stand on every page.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "To edit your site’s footer using the Site Editor, you will edit the Footer template part—a reusable section that appears at the bottom of every page.",
+          "link": "https://wordpress.com/support/edit-the-footer/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "When you add content to the site footer, it appears on all pages of your site.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205816028-Edit-your-site-s-footer"
+        },
+        {
+          "where": "Wix",
+          "quote": "If your menu is placed in the header or footer, it automatically shows on every page.",
+          "link": "https://support.wix.com/en/article/wix-editor-adding-a-site-menu"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Global content: content repeated on multiple pages, such as a website header or footer.",
+          "link": "https://knowledge.hubspot.com/website-and-landing-pages/use-themes"
+        }
+      ]
+    },
+    {
+      "id": "WEB-11",
+      "group": "Look",
+      "name": "Mark and icon",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The site has its mark and a small icon for the browser tab.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Use as site icon: Set your site logo as your site’s icon (what appears in browser tabs.)",
+          "link": "https://wordpress.com/support/site-logo/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Add a browser icon - Your site's browser icon or favicon gives visibility to your site's brand.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360002090267-SEO-checklist"
+        },
+        {
+          "where": "Wix",
+          "quote": "Adding a Favicon to Your Site | Help Center | Wix.com",
+          "link": "https://support.wix.com/en/article/wix-editor-changing-your-favicon"
+        },
+        {
+          "where": "Ghost",
+          "quote": "This is a social icon that is used as the Favicon for your site.",
+          "link": "https://ghost.org/help/design-settings/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "On the Brand Kit tab, customize your website's favicon, the small image in a browser tab next to the page title.",
+          "link": "https://knowledge.hubspot.com/branding/edit-your-logo-favicon-and-brand-colors"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "option to load a favicon, meta to define meta tags,",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-sitepackage/main/en-us/FluidTemplates/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-12",
+      "group": "Look",
+      "name": "Fits phone, tablet and computer",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Every page can be read and used on a small and a large screen.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "For example, you can change the font size to be smaller on mobile viewports or make padding tighter on tablet viewports.",
+          "link": "https://wordpress.org/documentation/article/responsive-styles/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Squarespace's built-in responsive design resizes your content and images to fit different devices and screen widths.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/115003287447-Responsive-design"
+        },
+        {
+          "where": "Wix",
+          "quote": "Adding new breakpoints",
+          "link": "https://support.wix.com/en/article/studio-two-editor-working-with-breakpoints"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Uploaded images will be automatically optimized for the web with lossless compression, as well as make the image responsive which automatically adjusts the image size based on the viewer's device.",
+          "link": "https://ghost.org/help/cards/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "If buttons and links are too small or close together, it can be hard to tap them on mobile devices.",
+          "link": "https://knowledge.hubspot.com/seo/understand-seo-recommendations"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "The images will resize responsively to fill their container.",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/ContentElements/Images/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-13",
+      "group": "Find the way",
+      "name": "Menu",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The main parts of the site are reached from a menu on every page.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "A menu (also called navigation) makes it easy for your visitors to find their way around your website’s pages and other content.",
+          "link": "https://wordpress.com/support/menus/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "To build a drop-down menu in your site's navigation, visit Adding dropdowns to your navigation.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206544087-Menu-blocks"
+        },
+        {
+          "where": "Wix",
+          "quote": "There are several types of menus that you may have on your site, including a site menu, anchor menu, language menu and member menus.",
+          "link": "https://support.wix.com/en/article/wix-editor-about-menus"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Ghost makes it easy to update your navigation menus, so you can quickly make updates such as adding an about page to your main navigation, or a contact page in your footer.",
+          "link": "https://ghost.org/help/updating-navigation/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "A simple menu module displays a basic navigation menu on pages of your site.",
+          "link": "https://knowledge.hubspot.com/design-manager/edit-a-simple-menu-module"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "not included in the main menu are usually stored in containers (for",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/Pages/PageTypes/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-14",
+      "group": "Find the way",
+      "name": "Path to the page",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A line shows where the page stands, with links to the levels above.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "The Breadcrumbs block shows visitors where they are on your website by displaying a trail of links from the homepage to the current page.",
+          "link": "https://wordpress.org/documentation/article/breadcrumbs-block/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Breadcrumb navigation appears when visitors click the category tags on a store landing page.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205815398-How-will-my-site-appear-on-mobile-devices"
+        },
+        {
+          "where": "Wix",
+          "quote": "If you add breadcrumbs to your site header, they are automatically displayed on all pages.",
+          "link": "https://support.wix.com/en/article/wix-editor-adding-and-setting-up-breadcrumbs"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Breadcrumb style path menu (uses horizontal flow): display menu items horizontally in a relative path across the top of your site.",
+          "link": "https://knowledge.hubspot.com/design-manager/use-default-modules-in-the-layout-editor"
+        }
+      ]
+    },
+    {
+      "id": "WEB-15",
+      "group": "Find the way",
+      "name": "Search in the site",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A reader can look for a word in the whole site.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Jetpack Search can be used if your website has a search function.",
+          "link": "https://wordpress.com/support/jetpack/jetpack-search/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Encourage visitors to explore your site's content with a search field.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206543257-Search-blocks"
+        },
+        {
+          "where": "Wix",
+          "quote": "When you add the Wix Site Search app to your site, 2 new pages are added: the Search Suggestions page and a Search Results page.",
+          "link": "https://support.wix.com/en/article/about-wix-site-search"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Ghost includes built-in search functionality to give your readers easy access to search all published posts, tags, and authors on your site.",
+          "link": "https://ghost.org/help/search/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Certain types of text such as serial numbers, code samples, or other structured data may not be indexed by the site search text analyzer.",
+          "link": "https://knowledge.hubspot.com/design-manager/site-search-frequently-asked-questions"
+        }
+      ]
+    },
+    {
+      "id": "WEB-16",
+      "group": "Find the way",
+      "name": "Related or newest pieces",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A page leads on to pieces that belong with it or are new.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "This guide will show you how to display a list of related posts on your WordPress.com website.",
+          "link": "https://wordpress.com/support/related-posts/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Adding links to related content at the end of a blog post or product details page.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206543337-Summary-blocks"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Blog Request: Customizing Related Posts on Your Blog Post Page",
+          "link": "https://support.wix.com/en/designing-your-blog"
+        }
+      ]
+    },
+    {
+      "id": "WEB-17",
+      "group": "Find the way",
+      "name": "Page for a wrong address",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Who comes to an address that does not exist gets a page of the site that helps on.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "If WordPress finds no matching post or page, visitors see your 404 error page.",
+          "link": "https://wordpress.com/support/smart-redirects/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Customizing your site's 404 page is a great way to let your visitors know what went wrong while retaining the unique aesthetic of your site.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205814478-Creating-a-custom-404-page"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Editor: Customizing Your 404 Error Page",
+          "link": "https://support.wix.com/en/designing-your-site"
+        },
+        {
+          "where": "Ghost",
+          "quote": "For example a 404 error can be captured with error-4xx.hbs, and a 500 error can be captured with error-5xx.hbs.",
+          "link": "https://docs.ghost.org/themes/contexts/error"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "A 404 error appears when a live page doesn't exist at the URL entered in the browser.",
+          "link": "https://knowledge.hubspot.com/website-pages/troubleshoot-content-issues"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Show the internal page with uid 145 on all errors with HTML status code 404.",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/SiteHandling/ErrorHandling/PageErrorHandler.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-18",
+      "group": "Addresses",
+      "name": "Own domain",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The site stands at an address of its owner.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "For a unique identity, you can add a custom domain name without the WordPress name in the address (e.g., yourgroovydomain.com).",
+          "link": "https://wordpress.com/support/domain-vs-website/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "You can register, transfer, or connect domains ending in .de to Squarespace if you have a mailing address in Germany.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360027272972--de-domains"
+        },
+        {
+          "where": "Wix",
+          "quote": "Connecting a Domain You Own to Your Wix Site",
+          "link": "https://support.wix.com/en/domain-basics"
+        },
+        {
+          "where": "Ghost",
+          "quote": "You can connect any domain or subdomain you've purchased from Google Domains to your Ghost(Pro) publication by adding a CNAME record to your domain's DNS settings.",
+          "link": "https://ghost.org/help/google-domain-setup/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "You can just connect a domain with the new top-level domain using your existing brand domain.",
+          "link": "https://knowledge.hubspot.com/domains-and-urls/replace-your-brand-domain"
+        }
+      ]
+    },
+    {
+      "id": "WEB-19",
+      "group": "Addresses",
+      "name": "Readable address of each page",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Each page has a lasting address made of words, which its author can set.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "If you want to customize the slug (or the last section of the URL e.g: first-blog-post in the example above) of the permalink address, you can follow the steps in this guide.",
+          "link": "https://wordpress.com/support/change-the-permalink-structure/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "In the URL Slug field, you'll find your page slug.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206543187-Finding-your-RSS-feed-URL"
+        },
+        {
+          "where": "Wix",
+          "quote": "Customize the URL of your pages from their page settings in your editor.",
+          "link": "https://support.wix.com/en/article/changing-your-page-url"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Here, the home route of site.com will display all posts, using the index.hbs template file, and render each post on a URL determined by the {slug} created in the Ghost editor.",
+          "link": "https://docs.ghost.org/themes/routing"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "To edit the post's URL, enter a URL string in the Content slug field.",
+          "link": "https://knowledge.hubspot.com/blog/create-and-publish-blog-posts"
+        }
+      ]
+    },
+    {
+      "id": "WEB-20",
+      "group": "Addresses",
+      "name": "Old addresses lead on",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "When an address changes, the old one leads to the new one.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Install a redirect plugin on a paid plan and point the old address at the new one, or leave the slug unchanged.",
+          "link": "https://wordpress.com/support/permalinks-and-slugs/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "This can be for permanent changes (301 redirects) or temporary changes (302 redirects).",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205815308-URL-mappings"
+        },
+        {
+          "where": "Wix",
+          "quote": "You can also create a group redirect which redirects related URLs that share the same path.",
+          "link": "https://support.wix.com/en/article/creating-a-group-redirect-301"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Ghost supports 301 and 302 redirects. 301 redirects are for permanent redirects, and 302 redirects are for temporary redirects.",
+          "link": "https://ghost.org/help/redirects/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "In Domain & URL settings, you can bulk upload a CSV file If you have multiple redirects to add or update using the URL redirects tool.",
+          "link": "https://knowledge.hubspot.com/domains-and-urls/bulk-upload-url-redirects"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "With Redirects, users are able to redirect inbound traffic to Pages, Files or External URLs.",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/LinkManagement/Redirects/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-21",
+      "group": "Be found",
+      "name": "Title and description of each page",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Each page has its own title and description for the lists of search engines.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Content: your posts and pages, with their SEO title, meta description, and indexing preference.",
+          "link": "https://wordpress.com/support/seo/seo-tools/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Add SEO descriptions - Ensure each page on your site has a unique SEO description.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360002090267-SEO-checklist"
+        },
+        {
+          "where": "Wix",
+          "quote": "Adding SEO Title Tags and Meta Descriptions to Your Pages",
+          "link": "https://support.wix.com/en/seo-page-settings"
+        },
+        {
+          "where": "Ghost",
+          "quote": "{{meta_description}} – the meta description specified for the post or page in the post settings",
+          "link": "https://docs.ghost.org/themes/helpers/data/meta_data"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Page titles and meta descriptions can be set for pages and blog posts.",
+          "link": "https://knowledge.hubspot.com/seo/understand-seo-recommendations"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "The MetaTag API is available for setting meta tags in a flexible way.",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Seo/MetaTagApi.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-22",
+      "group": "Be found",
+      "name": "List of all pages for search engines",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A file lists every page that should be found, and it is made anew by itself.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "You will also learn how to find and submit your XML sitemap, understand page indexing notifications, and use the URL Inspection tool to check how Google crawls and indexes your content.",
+          "link": "https://wordpress.com/support/sitemaps/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "We automatically create and update a sitemap for your site.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206744067-How-does-Squarespace-optimize-my-site-for-search-results"
+        },
+        {
+          "where": "Wix",
+          "quote": "Understanding Your Site's Sitemap File | Help Center | Wix.com",
+          "link": "https://support.wix.com/en/article/understanding-your-sites-sitemap-file"
+        },
+        {
+          "where": "Ghost",
+          "quote": "XML sitemaps — Ghost automatically creates and updates an XML sitemap for your website to help search engines understand the structure of your site and find all of its content.",
+          "link": "https://ghost.org/help/seo/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "A sitemap is used to manage the content that is shown to search engines for each of your domains hosted on HubSpot.",
+          "link": "https://knowledge.hubspot.com/domains-and-urls/view-and-edit-a-hubspot-hosted-domain-sitemap"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "It is possible to generate XML sitemaps for SEO purposes without using 3rd party",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Seo/XmlSitemap.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-23",
+      "group": "Be found",
+      "name": "Pages kept out of search engines",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The owner says which pages search engines leave out.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Optimize SEO for posts and pages: Add SEO titles and meta descriptions, generate them with AI, and hide pages from search engines.",
+          "link": "https://wordpress.com/support/seo/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "You can hide static URLs from search and your sitemap.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360025606831-How-blog-tags-and-categories-appear-in-search"
+        },
+        {
+          "where": "Wix",
+          "quote": "Preventing Search Engines from Indexing Your Page",
+          "link": "https://support.wix.com/en/seo-page-settings"
+        },
+        {
+          "where": "Ghost",
+          "quote": "A robots.txt file is a set of instructions for search engines and other web crawlers.",
+          "link": "https://ghost.org/help/modifying-robots-txt/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Crawl of [site] blocked by robots.txt: a robots.txt file is blocking the content from being indexed.",
+          "link": "https://knowledge.hubspot.com/seo/understand-seo-crawling-errors"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Disabling indexing also removes the page from the XML sitemap.",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/SearchEngineOptimization/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-24",
+      "group": "Be found",
+      "name": "One main address for the same content",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Where the same content has several addresses, the page names the main one.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Canonical URLs: mark the preferred URL for your archive pages.",
+          "link": "https://wordpress.com/support/seo/seo-tools/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "We also add special code (a canonical metadata tag) to tell search engines that the static URL is the one they should index.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360025606831-How-blog-tags-and-categories-appear-in-search"
+        },
+        {
+          "where": "Wix",
+          "quote": "Changing the Canonical Tags for Your Site's Pages",
+          "link": "https://support.wix.com/en/seo-page-settings"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Canonical tags — Ghost adds canonical tags across your site to tell search engines which version of a page they should consider the \"official\" one.",
+          "link": "https://ghost.org/help/seo/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "If you're hosting duplicate content on multiple pages of your website, setting a canonical URL will tell search engines which content contains the preferred version.",
+          "link": "https://knowledge.hubspot.com/seo/set-canonical-urls-for-duplicate-content"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "In general the system will generate the canonical using the same logic as for",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Seo/CanonicalApi.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-25",
+      "group": "Be found",
+      "name": "Facts of the page marked for machines",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "What the page is about stands in it also in a form that machines read (structured data).",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Structured data, also called schema, tells search engines and AI tools what your WordPress.com site is and who runs it.",
+          "link": "https://wordpress.com/support/seo/structured-data/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Squarespace automatically generates structured data to help Google understand and display your content in search results.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206744067-How-does-Squarespace-optimize-my-site-for-search-results"
+        },
+        {
+          "where": "Wix",
+          "quote": "Adding Structured Data Markup to Your Site's Pages",
+          "link": "https://support.wix.com/en/seo-page-settings"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Structured data — Ghost automatically includes structured data in all posts and pages.",
+          "link": "https://ghost.org/help/seo/"
+        }
+      ]
+    },
+    {
+      "id": "WEB-26",
+      "group": "Be found",
+      "name": "Languages",
+      "level": "mandatory",
+      "when": "the site has more than one language",
+      "meaning": "Where the site has several languages, each page has its own address in each and names the others.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "You can translate your website on WordPress.com to create a multilingual site that reaches readers and customers in more languages.",
+          "link": "https://wordpress.com/support/translate-your-website/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "If your audience speaks multiple languages, consider building a multilingual site with our Weglot integration.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360000308127-Writing-in-your-language"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Multilingual: Managing Your Languages",
+          "link": "https://support.wix.com/en/managing-languages"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Using hreflang links in your multi-language website enables search engines to know a page's language.",
+          "link": "https://knowledge.hubspot.com/seo/understand-seo-recommendations"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "\"hreflang\" tags are added automatically for multi-language websites based on the one-tree principle.",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Seo/Index.html"
+        },
+        {
+          "where": "Google Search Central",
+          "quote": "Each language version must list itself as well as all other language versions.",
+          "link": "https://developers.google.com/search/docs/specialty/international/localized-versions"
+        }
+      ]
+    },
+    {
+      "id": "WEB-27",
+      "group": "Reach",
+      "name": "Picture and text of a shared link",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A link shared in a social network or message shows a picture, a title and a line of text.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "When someone shares a link to your content on social media, these tags tell the social network what image, title, and description to display in the preview.",
+          "link": "https://wordpress.com/support/social-previews/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "When someone shares a URL from your site on a social media platform or in a text message, a social sharing image can display alongside the link.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205812778-Add-social-sharing-images"
+        },
+        {
+          "where": "Wix",
+          "quote": "Customizing the Social Share Settings for Your Site's Pages",
+          "link": "https://support.wix.com/en/ranking-higher-on-search-results"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Social media integration — Built-in functionality for adding social media metadata to your site including Twitter Cards and Open Graph tags for Facebook.",
+          "link": "https://ghost.org/help/seo/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Add a featured image that'll be included when the post is shared on social media.",
+          "link": "https://knowledge.hubspot.com/blog/create-and-publish-blog-posts"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Most of the OpenGraph meta tags are rendered automatically when EXT:seo is installed.",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Seo/Configuration/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-28",
+      "group": "Reach",
+      "name": "Buttons to share",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A reader can pass a page on with one click.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Scroll down to the section that controls where the buttons appear, such as “Where sharing and Like buttons appear“, and tick or untick the following options.",
+          "link": "https://wordpress.com/support/sharing/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Share buttons in version 7.0 encourage visitors to share your content to a variety of social platforms.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206800527-Squarespace-integrations"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Ghost includes a native share modal that lets readers share posts to social platforms without any custom UI or JavaScript in your theme.",
+          "link": "https://docs.ghost.org/themes/share"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "The Social Sharing module allows website visitors to share your website content within their social networks.",
+          "link": "https://knowledge.hubspot.com/social/social-faq"
+        }
+      ]
+    },
+    {
+      "id": "WEB-29",
+      "group": "Reach",
+      "name": "Feed",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "New pieces can be followed with a feed reader.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "For example, if your site’s address is https://yourgroovydomain.com, then the RSS feed URL is https://yourgroovydomain.com/feed.",
+          "link": "https://wordpress.com/support/feeds/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Your page's RSS feed URL is made up of your full URL, followed by the page slug, and ending with ?format=rss.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206543187-Finding-your-RSS-feed-URL"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Blog: Adding an RSS Button to Your Site",
+          "link": "https://support.wix.com/en/setting-up-your-blog-1411546"
+        },
+        {
+          "where": "Ghost",
+          "quote": "For example, adding /rss/ to most URLs on your Ghost publication produces an automatically generated rss feed, for example:",
+          "link": "https://ghost.org/help/where-can-i-find-my-rss-feed/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "In the RSS Feed section, customize the RSS feed options:",
+          "link": "https://knowledge.hubspot.com/blog/set-up-blog-subscription-emails"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Define alternative output formats for RSS feeds",
+          "link": "https://docs.typo3.org/m/typo3/reference-typoscript/main/en-us/TopLevelObjects/Plugin.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-30",
+      "group": "Reach",
+      "name": "News by e-mail",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A reader can leave an address and get new pieces by e-mail.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Start a newsletter on WordPress.com to send new posts to unlimited email subscribers on every plan, including Free, with full ownership of your subscriber list.",
+          "link": "https://wordpress.com/support/newsletter/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Use newsletter blocks to collect subscriber information from your visitors.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205826068-Newsletter-blocks"
+        },
+        {
+          "where": "Ghost",
+          "quote": "To enable newsletters for your publication, navigate to Settings → Membership → Email newsletter → Newsletter sending and toggle newsletter sending on.",
+          "link": "https://ghost.org/help/setup-email-newsletters/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "You can also customize how summaries appear in RSS feeds or subscription emails.",
+          "link": "https://knowledge.hubspot.com/blog/set-up-blog-subscription-emails"
+        }
+      ]
+    },
+    {
+      "id": "WEB-31",
+      "group": "Reach",
+      "name": "Way to write to the owner",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A reader can send a message from the site.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Use forms to let your visitors contact you, sign up for events, provide feedback, and receive other information from visitors to your site.",
+          "link": "https://wordpress.com/support/forms/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "You can collect information from visitors with a form block, add to cart form, or custom checkout form.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205814018-Form-fields-explained"
+        },
+        {
+          "where": "Wix",
+          "quote": "We recommend using a contact form on your site instead of sharing your contact details.",
+          "link": "https://support.wix.com/en/article/about-domain-privacy"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Contact pages – use custom embeds to add a contact form and share contact information",
+          "link": "https://ghost.org/help/pages/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Use legacy forms to gather important information about your visitors and contacts.",
+          "link": "https://knowledge.hubspot.com/forms/create-forms"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Create a login form or a simple contact form.",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/ContentElements/CreatingContent/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-32",
+      "group": "Reach",
+      "name": "Protection from spam",
+      "level": "mandatory",
+      "when": "readers can send something",
+      "meaning": "What readers send is kept free of messages made by machines.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Protect your WordPress site from spam | WordPress.com Support",
+          "link": "https://wordpress.com/support/protect-from-spam/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "To help reduce spam, use Google reCAPTCHA on form blocks, newsletter blocks, promotional pop-ups, and product waitlists.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/115013193528-Adding-Google-reCAPTCHA-to-forms"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Forms: Protecting Your Site Forms from Spam",
+          "link": "https://support.wix.com/en/wix-forms-1138052"
+        },
+        {
+          "where": "Ghost",
+          "quote": "You can also configure your own spam filtering settings from within Ghost Admin, in the Settings → Membership → Spam filters area, to prevent specific email domains from being able to sign up on your site.",
+          "link": "https://ghost.org/help/signup-spam-protection/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "If you're receiving spam in form submissions, use spam prevention methods, such as reCAPTCHA or gibberish detection, to help reduce and filter unwanted submissions.",
+          "link": "https://knowledge.hubspot.com/forms/prevent-spam-form-submissions"
+        }
+      ]
+    },
+    {
+      "id": "WEB-33",
+      "group": "Reach",
+      "name": "Comments",
+      "level": "to consider",
+      "when": "readers may answer in public",
+      "meaning": "Readers can comment, and the owner decides what stays.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "It contains all blocks required for a comments section, such as Comments Title, Comment Template, Comment Pagination, and Post Comments Form.",
+          "link": "https://wordpress.org/documentation/article/comments-block/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "After you've published a blog post and enabled comments, visitors can comment on your post and interact with comments left by others.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206543877-How-visitors-comment-on-your-blog"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Moderators of your publication can also pin a comment to the top of any thread within the comments section of a post, or you can pin a comment directly from within the comments dashboard in Ghost Admin.",
+          "link": "https://ghost.org/help/commenting/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Set up and moderate blog comments",
+          "link": "https://knowledge.hubspot.com/blog/set-up-and-moderate-your-blog-comments"
+        }
+      ]
+    },
+    {
+      "id": "WEB-34",
+      "group": "Readers",
+      "name": "Accounts of readers",
+      "level": "mandatory",
+      "when": "something on the site belongs to one reader",
+      "meaning": "A reader can sign up and sign in.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "You can add membership functionality (including user registration, login options, and member profiles) to your website to offer content, features, or services exclusively to registered members.",
+          "link": "https://wordpress.com/support/building-a-membership-website/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "We automatically create a member contact for each visitor who signs up for a membership to one of your pricing plans.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360050832691-Managing-members"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Site Members: Managing Your Members Access",
+          "link": "https://support.wix.com/en/site-members"
+        },
+        {
+          "where": "Ghost",
+          "quote": "The Members feature allows you to turn any site into a membership business with member signup, paid subscriptions and email newsletters.",
+          "link": "https://docs.ghost.org/themes/members"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "With memberships, you can manage which visitors can access your private blog, page, knowledge base, and customer portal content.",
+          "link": "https://knowledge.hubspot.com/website-pages/manage-private-content-settings"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Click Website Usergroup to create a new frontend group.",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/AccessControl/Login/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-35",
+      "group": "Readers",
+      "name": "Pages for some readers only",
+      "level": "mandatory",
+      "when": "a page is not for everybody",
+      "meaning": "A page can be closed with a password or opened only to a group.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Private posts, password-protected pages, and content that only paid subscribers can see are never included.",
+          "link": "https://wordpress.com/support/seo/seo-tools/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "You can hide individual pages behind passwords in page settings to prevent them from being publicly accessible.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205814618-Page-passwords"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Editor: Password Protecting a Specific Page of Your Site",
+          "link": "https://support.wix.com/en/managing-pages-and-menus"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Once the page is ready, choose a URL and publish with a post access level of Members only.",
+          "link": "https://ghost.org/help/welcome-pages/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Password protection limits a page to visitors who have the password, so you can share content with a specific audience without making it public.",
+          "link": "https://knowledge.hubspot.com/website-pages/password-protect-a-page"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Add a text content element to the Members only page, with text similar to",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/AccessControl/Login/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-36",
+      "group": "Readers",
+      "name": "Counting of visits",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The owner sees how many people read which page and where they come from.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Google Analytics is a free service that complements our built-in stats with different insights into your traffic.",
+          "link": "https://wordpress.com/support/traffic/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Use the Traffic report to gain insight into your site's traffic and engagement, and get alerts when your traffic spikes or dips.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/217999797-Track-your-site-traffic"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Analytics: About Your Traffic Reports",
+          "link": "https://support.wix.com/en/analytics-reports-1402162"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Cookie-free: Web analytics in Ghost doesn’t use cookies, or any other form of persistent browser storage, to identify visitors across sessions, browsers, or devices.",
+          "link": "https://ghost.org/help/native-analytics/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Find answers and general information about the web traffic analysis in HubSpot.",
+          "link": "https://knowledge.hubspot.com/reports/traffic-analytics-faq"
+        }
+      ]
+    },
+    {
+      "id": "WEB-37",
+      "group": "Quality",
+      "name": "Description of each picture",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Each picture that tells something has a text for those who do not see it.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Describe your images: A search engine can’t “read” an image, but it can read what an image shows if you provide it with descriptive image alt text.",
+          "link": "https://wordpress.com/support/seo/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Tip: We also recommend adding alt text to every image to improve accessibility and SEO.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205814528-Image-blocks"
+        },
+        {
+          "where": "Wix",
+          "quote": "Adding alt text to images and galleries",
+          "link": "https://support.wix.com/en/article/accessibility-about-web-accessibility"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Once inserted you can blend images beautifully into your content at different sizes and add captions and alt tags.",
+          "link": "https://ghost.org/help/cards/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "To increase accessibility, enter a description of your image in the Image alt text field.",
+          "link": "https://knowledge.hubspot.com/blog/create-and-publish-blog-posts"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "If you are linking an image the image should have a meaningful alternative text.",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/Concepts/Accessibility.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-38",
+      "group": "Quality",
+      "name": "Pages that open fast",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Loading is measured against a written limit, and finished pages are kept ready.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "This guide covers what makes a website slow, how WordPress.com optimizes speed for you, and the steps you can take to make your site faster.",
+          "link": "https://wordpress.com/support/site-speed/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Large pages affect your site's mobile compatibility and overall loading speed.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360022518252-Site-launch-checklist"
+        },
+        {
+          "where": "Wix",
+          "quote": "Site Performance: Caching Pages to Optimize Loading Speed",
+          "link": "https://support.wix.com/en/site-performance"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Most of the time you do not flush caches by hand — automatic cache clearing resolves the affected pages from the records you",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ExtensionArchitecture/Extbase/Caching/CacheTags.html"
+        },
+        {
+          "where": "Google, Core Web Vitals",
+          "quote": "Largest Contentful Paint (LCP): measures loading performance.",
+          "link": "https://web.dev/articles/vitals"
+        }
+      ]
+    },
+    {
+      "id": "WEB-39",
+      "group": "Quality",
+      "name": "Pictures sent in the right size",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A picture is made small and sent in the size the screen needs, without work by hand.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "The CDN also serves images in WebP format for size reductions of up to 34% without any loss of quality, ensuring speedy image load times.",
+          "link": "https://wordpress.com/support/site-speed/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Squarespace's built-in responsive design resizes your content and images to fit different devices and screen widths.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/115003287447-Responsive-design"
+        },
+        {
+          "where": "Wix",
+          "quote": "When you upload an image to your site, it is automatically converted to AVIF format, as it's better optimized for site performance.",
+          "link": "https://support.wix.com/en/article/site-performance-optimizing-your-media"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Ghost automatically compresses and resizes images added to your post content and generates automatic responsive assets for maximum performance.",
+          "link": "https://docs.ghost.org/themes/assets"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "In the content editor, you can use resize large images automatically when viewing SEO recommendations",
+          "link": "https://knowledge.hubspot.com/seo/understand-seo-recommendations"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "The images will resize responsively to fill their container.",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/ContentElements/Images/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-40",
+      "group": "Run",
+      "name": "Roles of those who write",
+      "level": "mandatory",
+      "when": "more than one person writes",
+      "meaning": "Who may write, publish or change settings is set for each person.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "This guide defines each role—Administrator, Editor, Author, Contributor, Viewer, and Subscriber—and what each one can access.",
+          "link": "https://wordpress.com/support/invite-people/user-roles/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Assign roles to your contributors to manage their access to your site's content and settings.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206537297-Contributor-roles-and-permissions"
+        },
+        {
+          "where": "Wix",
+          "quote": "Roles & Permissions: Inviting People to Collaborate on Your Site",
+          "link": "https://support.wix.com/en/managing-roles-permissions"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Staff users within Ghost have access to the admin area with varying levels of permissions for what they can do.",
+          "link": "https://docs.ghost.org/staff"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Configure a group for each role: attribute permissions needed to",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Backend/AccessControl/Roles/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-41",
+      "group": "Run",
+      "name": "Record of who changed what",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A list shows who changed what in the site and when.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "The Jetpack Activity Log shows a record of all activities and events on your WordPress.com website so you can keep track of your site’s changes.",
+          "link": "https://wordpress.com/support/activity/"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Enterprise: Viewing and Managing Your Activity Log | Help Center | Wix.com",
+          "link": "https://support.wix.com/en/article/enterprise-solution-viewing-and-managing-your-activity-log"
+        },
+        {
+          "where": "Ghost",
+          "quote": "The history log allows you to view staff user events that take place on your site, so you can keep track of when changes are made to posts, pages, tags, integrations, tiers & offers, as well as settings and staff member profiles.",
+          "link": "https://ghost.org/help/history/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "To audit clone actions in the audit log:",
+          "link": "https://knowledge.hubspot.com/records/clone-a-record"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "The second important module is the Logs module, which lists system log",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/Security/GuidelinesIntegrators/ReportsAndLogs.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-42",
+      "group": "Run",
+      "name": "Second step at sign-in of the owner",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Who runs the site signs in with a second proof.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Enable two-step authentication on your WordPress.com account | WordPress.com Support",
+          "link": "https://wordpress.com/support/security/two-step-authentication/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Two-factor authentication (2FA) adds an extra layer of security to your account by using a log-in method that only you can access.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360000044827-Protect-your-account-with-two-factor-authentication"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix asks for a verification code: Log in with 2-step verification.",
+          "link": "https://support.wix.com/en/article/wix-account-using-recaptcha-to-log-in"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Site administrators can also configure Ghost to send email 2FA codes to staff users, as part of every staff user login, regardless of device.",
+          "link": "https://ghost.org/help/does-ghost-use-2fa/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Configure which two-factor authentication (2FA) methods your team can use when logging in to your HubSpot account.",
+          "link": "https://knowledge.hubspot.com/account-security/configure-allowed-2fa-methods-for-users"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Change your password and set up multi-factor authentication — Tutorial for Editors main",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-editors/main/en-us/UserSettings/AccountSecurity/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-43",
+      "group": "Run",
+      "name": "All content can be taken out",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The owner can take out pages and pieces in a common format.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Guides/Move your site/Export your site/Export your website's content",
+          "link": "https://wordpress.com/support/export/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Export your site content – Squarespace Help Center",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206566687-Export-your-site-content"
+        },
+        {
+          "where": "Ghost",
+          "quote": "To download a full copy of your publication data, go to Settings → Advanced → Import/Export in Ghost Admin, open the Export tab, and click All data.",
+          "link": "https://ghost.org/help/how-do-i-get-a-full-backup-of-my-site/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Export HTML files for pages, blog posts, and templates, or export data about blog posts, knowledge base articles, and website pages.",
+          "link": "https://knowledge.hubspot.com/website-and-landing-pages/export-web-content-and-data"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "EXT:impexp module adds import and export options for pages, content elements",
+          "link": "https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Backend/ContextualMenu.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-44",
+      "group": "Run",
+      "name": "Try a change on a copy",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A change to the site can be tried where readers do not see it.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Use a staging site to clone your entire WordPress.com site.",
+          "link": "https://wordpress.com/support/how-to-create-a-staging-site/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Use this guide to learn how to duplicate a site and what content copies over from the original.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360039396131-Duplicating-a-site"
+        },
+        {
+          "where": "Wix",
+          "quote": "Using a test site is a great way to test the changes you make on a small percentage of your visitors, before publishing to all.",
+          "link": "https://support.wix.com/en/article/about-test-sites"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Create a sandbox and deploy changes to production",
+          "link": "https://knowledge.hubspot.com/account-management/deploy-sandbox-changes-to-production"
+        }
+      ]
+    },
+    {
+      "id": "WEB-45",
+      "group": "Run",
+      "name": "Own code and additions",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The site can be extended by additions of others or by own code.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Most malware risk comes from custom code, such as plugins and third-party themes, which you can install on a paid plan.",
+          "link": "https://wordpress.com/support/malware-and-site-security/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Built and managed by third-party services, our extensions connect to your site and are the equivalent of plugins, add-ons, or apps.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360000975547-Squarespace-Extensions"
+        },
+        {
+          "where": "Wix",
+          "quote": "Wix Editor: Embedding Custom Code on Your Site | Help Center | Wix.com",
+          "link": "https://support.wix.com/en/article/wix-editor-embedding-custom-code-on-your-site"
+        },
+        {
+          "where": "Ghost",
+          "quote": "It’s possible to upload any type of third-party code within your theme files, or via code injection in Ghost Admin.",
+          "link": "https://ghost.org/help/ssh-ftp-access/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "To create a custom HTML page, learn how to build a custom template.",
+          "link": "https://knowledge.hubspot.com/files/supported-file-types"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "Extensions can affect your site’s performance, so choose extensions that",
+          "link": "https://docs.typo3.org/m/typo3/tutorial-getting-started/main/en-us/Extensions/HowToFindExtensions.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-46",
+      "group": "Run",
+      "name": "Interface for other programs",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Other programs can read or send content by a described interface.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Only admin-level users can add or manage webhooks.",
+          "link": "https://wordpress.com/support/webhooks/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "An application programming interface (API) lets developers build integrations and applications that can connect to your Squarespace site.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/236297987-Squarespace-API-keys"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Ghost’s RESTful Content API delivers published content to the world and can be accessed in a read-only manner by any client to render in a website, app, or other embedded media.",
+          "link": "https://docs.ghost.org/content-api"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "You can configure webhook actions in the agent builder to make HTTP requests (e.g., GET or POST), to trigger external processes or retrieve data.",
+          "link": "https://knowledge.hubspot.com/ai/use-webhooks-in-agents"
+        },
+        {
+          "where": "TYPO3",
+          "quote": "This extension handles outgoing webhooks to TYPO3.",
+          "link": "https://docs.typo3.org/c/typo3/cms-webhooks/main/en-us/Index.html"
+        }
+      ]
+    },
+    {
+      "id": "WEB-47",
+      "group": "Reach",
+      "name": "Notice on every page",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A short message can be shown at the top of all pages.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "The Cookies & Consents Banner widget for classic themes adds a banner to your WordPress.com site that prompts visitors to consent to the tracking cookies.",
+          "link": "https://wordpress.com/support/widgets/cookie-widget/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Use the announcement bar to display a custom message at the top of your site, like a sale announcement, promotion, change to your hours, or other important updates.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/205815318-Add-an-announcement-bar"
+        },
+        {
+          "where": "Ghost",
+          "quote": "The announcement bar feature in Ghost allows you to add announcements at the top of your site, no matter which theme you are using.",
+          "link": "https://ghost.org/help/announcement-bar/"
+        }
+      ]
+    },
+    {
+      "id": "WEB-48",
+      "group": "Law",
+      "name": "Who runs the site",
+      "level": "mandatory",
+      "when": "the site offers a service, also a free one paid by advertising",
+      "meaning": "The name, the address and an e-mail address of the one who offers the service are easy to find on every page.",
+      "evidence": [
+        {
+          "where": "Directive 2000/31/EC, article 5",
+          "quote": "(c) the details of the service provider, including his electronic mail address, which allow him to be contacted rapidly and communicated with in a direct and effective manner;",
+          "link": "https://eur-lex.europa.eu/eli/dir/2000/31/oj/eng"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Germany, France, and many other European Union countries require commercial websites to create an imprint (or impressum/Mentions Légales), which displays business information.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/360033411331-Creating-an-imprint-page"
+        }
+      ]
+    },
+    {
+      "id": "WEB-49",
+      "group": "Law",
+      "name": "Consent before anything is stored on the device",
+      "level": "mandatory",
+      "when": "something is stored on or read from the device that the service does not strictly need",
+      "meaning": "Cookies and similar things that the service does not strictly need are set only after the reader agreed.",
+      "evidence": [
+        {
+          "where": "Directive 2002/58/EC, article 5(3), as changed by 2009/136/EC",
+          "quote": "Member States shall ensure that the storing of information, or the gaining of access to information already stored, in the terminal equipment of a subscriber or user is only allowed on condition that the subscriber or user concerned has given his or her consent, having been provided with clear and comprehensive information, in accordance with Directive 95/46/EC, inter alia, about the purposes of the processing.",
+          "link": "https://eur-lex.europa.eu/eli/dir/2009/136/oj/eng"
+        },
+        {
+          "where": "WordPress",
+          "quote": "The Cookie Consent block displays a cookie consent banner on your website, letting the visitors know the site uses cookies.",
+          "link": "https://wordpress.com/support/your-site-and-the-gdpr/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "You can disable these cookies, or use a cookie banner to notify your visitors and offer consent options.",
+          "link": "https://support.squarespace.com/hc/en-us/articles/206545727-Providing-cookie-consent-options-with-a-banner"
+        },
+        {
+          "where": "Wix",
+          "quote": "Displaying a Usercentrics for Wix Cookie Banner",
+          "link": "https://support.wix.com/en/privacy-and-gdpr"
+        },
+        {
+          "where": "Ghost",
+          "quote": "There are two ways to integrate a cookie notice on your Ghost site:",
+          "link": "https://ghost.org/help/cookie-notice/"
+        },
+        {
+          "where": "HubSpot",
+          "quote": "Please note: while HubSpot provides cookie tracking and consent banner tools, your legal team is the best resource to give you compliance advice for your specific business circumstances.",
+          "link": "https://knowledge.hubspot.com/privacy-and-consent/consent-banner-faq"
+        }
+      ]
+    },
+    {
+      "id": "WEB-50",
+      "group": "Law",
+      "name": "Terms of use",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A page says what a reader may do with the content and what the owner answers for.",
+      "evidence": [
+        {
+          "where": "WordPress",
+          "quote": "Guides/Create content/Pages and posts/Create legal pages for your website",
+          "link": "https://wordpress.com/support/how-to-create-legal-pages/"
+        },
+        {
+          "where": "Squarespace",
+          "quote": "Create policy and terms pages with Legal Assistant – Squarespace Help Center",
+          "link": "https://support.squarespace.com/hc/en-us/articles/46840253719437-Create-policy-and-terms-pages-with-Legal-Assistant"
+        },
+        {
+          "where": "Wix",
+          "quote": "Creating a Terms and Conditions Policy",
+          "link": "https://support.wix.com/en/privacy-and-gdpr"
+        },
+        {
+          "where": "Ghost",
+          "quote": "Terms of Services pages – include custom legal information or details on the terms of using your site",
+          "link": "https://ghost.org/help/pages/"
+        }
+      ]
+    }
+  ]
+}
