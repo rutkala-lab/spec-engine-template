@@ -9,6 +9,9 @@ export const MODELS = { first: 'gemini-3.5-flash-lite', second: 'gemini-3.1-flas
 /** Above this a file comes back as edits; a long document is shown in part. */
 const LONG = 8000;
 
+/** About 100,000 tokens. Above that the paid model costs several times as much. */
+const LARGEST = 300_000;
+
 /** The answer cannot be used. It counts as a try, and the reason goes into the next one. */
 export class TryFailed extends Error {}
 /** The coder says that the ticket cannot be done. The ticket goes to the architect and no try is counted. */
@@ -158,6 +161,7 @@ export function readAnswer(answer: string, work: Work): Files {
   const found = parts.filter((p) => !['end', 'cannotDo', 'replace'].includes(p.name));
   const outside = [...new Set(found.map((p) => p.name).filter((n) => !mine.includes(n)))];
   // A list or a check that the architect has written already is left as it is. Any other file is a misunderstanding.
+  if (!found.length) throw new TryFailed('the answer holds no file: every file you change stands after a line "@@@ <path>"');
   if (outside.some((f) => ![...work.ticket.change, ...work.ticket.create].includes(f)) || !found.some((p) => mine.includes(p.name))) throw new TryFailed(`files outside the issue: ${outside.join(', ')}`);
   return new Map(mine.map((path): [string, string] => {
     const own = found.filter((p) => p.name === path);
@@ -190,7 +194,9 @@ export async function code(work: Work, tries: number, net: Net, issue = 0): Prom
     });
   };
   const paid = net.claude;
-  const reply = await (paid ? paid.ask(question(work, paid.model).input, tries ? 'high' : 'medium') : run(both[0]!).catch((e: unknown) => {
+  const q = question(work, paid?.model ?? '');
+  if (paid && q.input.length > LARGEST) return { requests: 0, tokens: 0, failed: `the question is too long for this model: ${q.input.length} characters of at most ${LARGEST}. The architect divides the issue` };
+  const reply = await (paid ? paid.ask(q.input, tries ? 'high' : 'medium') : run(both[0]!).catch((e: unknown) => {
     if (!(e instanceof ModelError)) throw e;
     console.log(`${both[0]}: ${e.message.replace(/\s+/g, ' ').slice(0, 300)}`);
     return run(both[1]!);
@@ -200,7 +206,10 @@ export async function code(work: Work, tries: number, net: Net, issue = 0): Prom
     return { ...used, files: readAnswer(reply.text, work) };
   } catch (e) {
     if (e instanceof CannotDo) return { ...used, cannotDo: e.message };
-    if (e instanceof TryFailed) return { ...used, failed: e.message };
+    if (e instanceof TryFailed) {
+      console.log(`#${issue}: not usable (${e.message.split('\n')[0]!.slice(0, 120)}). The answer began and ended:\n${reply.text.slice(0, 500)}\n[...]\n${reply.text.slice(-300)}`);
+      return { ...used, failed: e.message };
+    }
     throw e;
   }
 }

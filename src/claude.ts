@@ -18,6 +18,31 @@ export interface Claude {
   used: { requests: number; input: number; output: number; dollars: number };
 }
 
+interface Answer { stop: string; text: string; input: number; output: number }
+
+/** The answer comes in parts while it is written, because a long one takes minutes and a silent line is cut. */
+async function readParts(res: Response): Promise<Answer> {
+  const a: Answer = { stop: '', text: '', input: 0, output: 0 };
+  const part = (line: string) => {
+    if (!line.startsWith('data:')) return;
+    const e = JSON.parse(line.slice(5)) as { type: string; message?: { usage?: { input_tokens?: number } }; delta?: { type?: string; text?: string; stop_reason?: string }; usage?: { output_tokens?: number }; error?: { message?: string } };
+    if (e.type === 'error') throw new ModelError(`the answer broke off: ${e.error?.message ?? ''}`);
+    a.input = e.message?.usage?.input_tokens ?? a.input;
+    a.output = e.usage?.output_tokens ?? a.output;
+    a.stop = e.delta?.stop_reason ?? a.stop;
+    if (e.delta?.type === 'text_delta') a.text += e.delta.text ?? '';
+  };
+  let rest = '';
+  const words = new TextDecoder();
+  for await (const bytes of res.body!) {
+    const lines = (rest + words.decode(bytes as Uint8Array, { stream: true })).split('\n');
+    rest = lines.pop()!;
+    lines.forEach(part);
+  }
+  part(rest);
+  return a;
+}
+
 /** The four names the owner's settings hold, with a space between them. Undefined when one is missing. */
 export function signOf(text = ''): Sign | undefined {
   const [rule, organization, account, workspace, more] = text.trim().split(/\s+/);
@@ -65,21 +90,24 @@ export function claude(model: string, sign: Sign, github: { url: string; token: 
         const res = await fetchFn(`${API}/v1/messages`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'anthropic-beta': SIGNED_IN, authorization: `Bearer ${await token()}` },
-          body: JSON.stringify({ model, max_tokens: 32_000, output_config: { effort }, messages: [{ role: 'user', content: input }] }),
-          signal: AbortSignal.timeout(600_000),
+          body: JSON.stringify({ model, stream: true, max_tokens: 64_000, output_config: { effort }, messages: [{ role: 'user', content: input }] }),
+          signal: AbortSignal.timeout(1_500_000),
         }).catch((e: unknown) => {
           if (e instanceof ModelError) throw e;
           throw new ModelError(`no answer: ${(e as Error).message}`);
         });
         if (res.ok) {
-          const raw = (await res.json()) as { stop_reason?: string; content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } };
-          const [i, o] = [raw.usage?.input_tokens ?? 0, raw.usage?.output_tokens ?? 0];
+          const a = await readParts(res).catch((e: unknown) => {
+            throw e instanceof ModelError ? e : new ModelError(`the answer broke off: ${(e as Error).message}`);
+          });
           used.requests++;
-          used.input += i;
-          used.output += o;
-          used.dollars += (i * price[0] + o * price[1]) / 1e6;
-          if (raw.stop_reason === 'refusal') throw new ModelError('Claude gave no answer to this issue');
-          return { text: (raw.content ?? []).flatMap((c) => (c.type === 'text' ? [c.text ?? ''] : [])).join(''), requests: 1, tokens: i + o };
+          used.input += a.input;
+          used.output += a.output;
+          used.dollars += (a.input * price[0] + a.output * price[1]) / 1e6;
+          if (a.stop === 'refusal') throw new ModelError('Claude gave no answer to this issue');
+          // It says itself that it has finished, so a forgotten last line is no cut answer.
+          const whole = a.stop === 'end_turn' && /^@@@ /m.test(a.text) && !/^@@@ end\s*$/m.test(a.text.trimEnd().split('\n').at(-1)!);
+          return { text: whole ? `${a.text.trimEnd()}\n@@@ end\n` : a.text, requests: 1, tokens: a.input + a.output };
         }
         const why = `HTTP ${res.status}: ${(await res.text()).slice(0, 600)}`;
         if (res.status === 401 && !again) {

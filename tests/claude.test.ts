@@ -15,7 +15,7 @@ const sign = signOf('fdrl_1 org svac_1 wrkspc_1')!;
 const github = { url: 'https://github.example/token?v=1', token: 'run' };
 
 /** GitHub and Claude in one: every proof is good once, and `answers` are the replies to the questions. */
-function world(answers: { status?: number; body?: object }[]) {
+function world(answers: { status?: number; body?: object; parts?: string }[]) {
   let proofs = 0;
   const seen: string[] = [];
   const asked: { url: string; headers: Record<string, string>; body: Record<string, unknown> }[] = [];
@@ -30,11 +30,16 @@ function world(answers: { status?: number; body?: object }[]) {
     }
     const a = answers.shift();
     if (!a) throw new Error('asked once too often');
-    return Response.json(a.body ?? {}, { status: a.status ?? 200 });
+    return a.parts ? new Response(a.parts) : Response.json(a.body ?? {}, { status: a.status ?? 200 });
   }) as unknown as typeof fetch;
   return { fetchFn, asked, seen };
 }
-const said = (text: string, input = 1000, output = 500) => ({ body: { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: 'x' }, { type: 'text', text }], usage: { input_tokens: input, output_tokens: output } } });
+const said = (text: string, input = 1000, output = 500, stop = 'end_turn') => ({ parts: [
+  { type: 'message_start', message: { usage: { input_tokens: input, output_tokens: 1 } } },
+  { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'x' } },
+  ...text.match(/[^]{1,7}/g)!.map((t) => ({ type: 'content_block_delta', delta: { type: 'text_delta', text: t } })),
+  { type: 'message_delta', delta: { stop_reason: stop }, usage: { output_tokens: output } }, { type: 'message_stop' },
+].map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('') });
 
 test('a run signs in once for several questions, again when the access ends, and never with the same proof', async () => {
   const w = world([said('a'), said('b'), said('c'), { status: 401 }, said('d')]);
@@ -89,4 +94,12 @@ test('what a round cost stays in the repository and counts once', () => {
   }
   const { round, tries } = ofRound(join(at, 'in'));
   assert.deepEqual([round, sum(tries.values())], ['03', 0.75]);
+});
+
+test('a finished answer without its last line is whole, one that was cut is not', async () => {
+  const text = '@@@ a.py\nx = 2';
+  const w = world([said(text), said(text, 10, 10, 'max_tokens')]);
+  const c = claude('claude-haiku-5-5', sign, github, 1, w.fetchFn, async () => {});
+  assert.equal((await c.ask('1', 'medium')).text, `${text}\n@@@ end\n`);
+  assert.equal((await c.ask('2', 'medium')).text, text);
 });
