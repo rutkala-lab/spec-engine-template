@@ -1,0 +1,1523 @@
+{
+  "set": "reporting",
+  "title": "Reporting",
+  "checked": "2026-12-28",
+  "note": "Compared: Microsoft paginated reports, Telerik, DevExpress, Bold Reports, Stimulsoft, Oracle Analytics Publisher, from their official documentation. mandatory: found in at least 5 of the 6. to consider: found in 3 or 4. A product that is not named was searched and nothing clear was found; that is no proof that it lacks the element.",
+  "elements": [
+    {
+      "id": "REP-01",
+      "group": "Data",
+      "name": "Connect to data sources",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The report reads from databases, files and services by ready connections.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "Use Connection type to choose how the data source connects: Personal, Shared, or Gateway.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/paginated-reports-data-sources"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "The Data Source components allow users to connect to and retrieve data from various storage and database systems.",
+          "link": "https://www.telerik.com/products/reporting/documentation/wrd-user-guide/components/data-sources"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "This wizard page specifies whether to use an existing data connection or create a new data connection.",
+          "link": "https://docs.devexpress.com/XtraReports/120164/report-designer-ides/report-designer-for-visual-studio/data-source-wizard"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "The Bold Reports® Standalone Report Designer supports creating embedded or shared data sources using built-in providers or data processing extensions.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/manage-data/datasource/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The Connection object of the data dictionary describes the report parameters that are used to retrieve data from the database.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Data/Data_Dictionary/Connection.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Data model developers can create and manage private JDBC, OLAP, web service, and HTTP data source connections without having to depend on an Administrator user.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/manage-private-data-sources.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-02",
+      "group": "Data",
+      "name": "Shared data sources and parts",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A connection, dataset or part of a report is made once and used in many reports.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "In Reporting Services, shared datasets retrieve data from shared data sources that connect to external data sources.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/report-data/manage-shared-datasets"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Web Report Designer offers a SharedDataSource component which enables report designers to easily create and reuse a data source component across multiple reports.",
+          "link": "https://www.telerik.com/products/reporting/documentation/wrd-user-guide/components/data-sources"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Report definitions that you create in a web application can be reused in a desktop application, and vice versa.",
+          "link": "https://docs.devexpress.com/XtraReports/9814/web-reporting"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "How do I create a shared data source in Cloud Reporting?",
+          "link": "https://help.boldreports.com/cloud-reporting/designer-guide/manage-content/data-sources-management/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "If it is necessary to add a data dictionary to the data dictionary in the report, you can use the Merge Dictionary… command.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Data/Data_Dictionary/Control_Panel/Menu_Actions.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "A Sub Template is a piece of formatting functionality that can be defined once and used multiple times within a single layout template or across multiple layout template files.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/sub-templates.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-03",
+      "group": "Data",
+      "name": "Fields calculated in the report",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A figure can be calculated in the report from other fields.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "Expressions can include a combination of constants, operators, and references to built-in values (fields, collections, and functions), and to external or custom code.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/expressions/report-builder-expressions"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "The expression editor helps you build these expressions easily, offering ready-to-use elements and clear descriptions so you can focus on getting the result you need without digging through documentation.",
+          "link": "https://www.telerik.com/products/reporting/documentation/wrd-user-guide/expression-editor"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Multi-line expression strings can include constants, operators, function calls, fields or parameters, report items, and comments.",
+          "link": "https://docs.devexpress.com/XtraReports/120104/feature-guide-to-devexpress-reports/use-expressions/expression-language"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Functions in an expressions is used to perform some basic functions like datetime, math, aggregate, text functions, conversion functions.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/compose-report/expressions/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "It is possible for a single expression to output multiple lines of text within a report.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Expressions/Multiline_Expressions.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "You can set custom formulas using the Define Custom Formula icon.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/predefined-or-custom-formulas.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-04",
+      "group": "Data",
+      "name": "Filter",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The report shows only the rows that meet a condition.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "When you add a filter to a dataset, all data regions use only data that matches the filter conditions.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-data/add-filter-to-dataset"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Child scopes (like Groups) inherit parent data (filtered or not) and can apply additional filters to the inherited data.",
+          "link": "https://www.telerik.com/products/reporting/documentation/wrd-user-guide/data-scope/data-scope-in-filters"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Use the report’s XtraReportBase.FilterString property to filter records at the report level.",
+          "link": "https://docs.devexpress.com/XtraReports/1184/feature-guide-to-devexpress-reports/shape-report-data/filter-data/data-filter-overview"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You add filters in the Web Report Designer filter dialog by choosing a field, an operator, and a value.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/compose-report/filter-data/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "In Stimulsoft Reports it is possible to filter data using relations between data sources.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Data/Data_Dictionary/Relation/Filtering.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Create group filters to conditionally remove records selected by your queries.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/create-group-filters.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-05",
+      "group": "Data",
+      "name": "Sort",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The rows stand in a chosen order.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "Interactive sort To enable a user to sort or reverse the sort order of a column, you can add an interactive sort button to a column header or group header cell in a table or matrix.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-design/filter-group-sort-data-report-builder"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "In Sort expressions drop-down you have to write a sort expression.",
+          "link": "https://www.telerik.com/products/reporting/documentation/interactivity/actions/sorting-action/sorting-graph"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "The Sort Order menu enables you to specify the sorting order for each group (ascending or descending) or disable sorting altogether.",
+          "link": "https://docs.devexpress.com/XtraReports/5752/report-designer-ides/report-designer-for-visual-studio/dock-panels/group-and-sort-panel"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You add sorting in Web Report Designer by adding one or more sort expressions in the sort dialog.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/compose-report/sort-data/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "Sorting data is ordering values of data fields in a specific direction.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Data/Data_Transformation/Sorting.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "For example, if a dataset of employees is grouped by department and manager, you can sort the XML data by department.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/sort-data1.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-06",
+      "group": "Data",
+      "name": "Groups and totals",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Rows are grouped, with a total for each group.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "For example, you can define a group for a list; add a table, chart, and image; and display values in table and graphic form for each group value, as you might for an employee or patient record.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-builder-tables-matrices-lists"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "To achieve subtotals that reflect only the filtered records, you can adjust your report design to use a filtered data source for the group itself.",
+          "link": "https://www.telerik.com/products/reporting/documentation/wrd-user-guide/data-scope/data-scope-in-filters"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Use this panel to create group or sort criteria for a report, change the priority in which these rules are applied and choose whether to display the corresponding group bands in a report.",
+          "link": "https://docs.devexpress.com/XtraReports/5752/report-designer-ides/report-designer-for-visual-studio/dock-panels/group-and-sort-panel"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You can display the group value in the group header of the table data region.",
+          "link": "https://help.boldreports.com/standalone-report-designer/how-to/repeat-the-headers-with-group/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "It is enough to place a text component with an aggregate function in a Group Footer to output footer by group.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Groups/GroupFooter.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Change the positioning and display of totals and subtotals by clicking the appropriate group in the tab and selecting the desired layout pattern from the menu.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/pivot-tables.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-07",
+      "group": "Choices of the reader",
+      "name": "Parameters",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The reader sets values, such as a period or a region, before the report runs.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "A subreport can repeat within data regions, using a parameter to filter data in each instance of the subreport.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/subreports"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Before you map parameters, create the required report parameters in the subreport definition and assign the ReportSource of the SubReport item in the main report.",
+          "link": "https://www.telerik.com/products/reporting/documentation/report-items/subreport"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Report Parameters allow you to filter report data dynamically.",
+          "link": "https://docs.devexpress.com/XtraReports/405346/web-reporting/blazor-reporting/web-document-viewer"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Report parameters to learn how to bind and pass parameter values at run time.",
+          "link": "https://help.boldreports.com/embedded-reporting/uwp-reporting/report-viewer/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "When you create a report with parameters, you can use dependent variables.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Data/Data_Dictionary/Variables/Panel_Request_From_User/Dependent.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "You must provide values for the mandatory parameters of a report, if you want to run the report online or schedule the report.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/parameters.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-08",
+      "group": "Choices of the reader",
+      "name": "Parameters that depend on each other",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The choice in one parameter limits the values of the next.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "Cascading parameters enables you to successively filter parameter values from thousands of values to a manageable number.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/parameters/report-builder-parameters"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Cascading parameters provide a way of creating dependencies between parameters to handle large amounts of input data.",
+          "link": "https://www.telerik.com/products/reporting/documentation/designing-reports/connecting-to-data/report-parameters/overview"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "You can create cascading parameters to filter a list of predefined parameter values based on values in another parameter.",
+          "link": "https://docs.devexpress.com/XtraReports/401663/feature-guide-to-devexpress-reports/use-report-parameters/cascading-report-parameters"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "A cascading parameter in Bold Reports® lets one parameter limit the values for the next parameter.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/report-parameters/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "In this case, one variable is independent, and the others depend on it or form a hierarchy: each next variable depends on the previous one.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Data/Data_Dictionary/Variables/Panel_Request_From_User/Dependent.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Refresh other parameters on change - Performs a partial page refresh to refresh any other parameters whose values are dependent on the value of this one.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/add-new-parameter.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-09",
+      "group": "Content",
+      "name": "Table and list",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Rows are shown as a table or a freely laid out list.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "The table and matrix data regions can display complex data relationships by including nested tables, matrixes, lists, charts, and gauges.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-builder-tables-matrices-lists"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "The Web Report Designer provides several table types to meet different data presentation needs, from simple lists to complex cross-tabulated summaries.",
+          "link": "https://www.telerik.com/products/reporting/documentation/wrd-user-guide/components/tables"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "To select a table, click the handle that appears when you hover the mouse cursor over the table.",
+          "link": "https://docs.devexpress.com/XtraReports/4784/create-report-types/create-a-table-report"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You can arrange text boxes, images, and other data regions anywhere within the list to create a form.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/report-items/list/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "Data Band, Hierarchical Band are list bands.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Bands/Order_Render.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "You can insert a data table and to add data columns to the table.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/data-tables.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-10",
+      "group": "Content",
+      "name": "Cross table",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Figures stand where a row group meets a column group.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "The table and matrix data regions can display complex data relationships by including nested tables, matrixes, lists, charts, and gauges.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-builder-tables-matrices-lists"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "A CrossTab item provides the Corner, Row Group, Column Group, and Body areas that contain table cells.",
+          "link": "https://www.telerik.com/products/reporting/documentation/report-items/table-crosstab-list/crosstab-areas"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "In the cross-tab report, the XRCrossTab control retrieves and processes data.",
+          "link": "https://docs.devexpress.com/XtraReports/4226/create-report-types/create-a-cross-tab-report"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You add a matrix in the Bold Reports® Web Report Designer by dragging it from the item panel.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/report-items/matrix/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The Cross-Tab wizard is used to create reports with cross-tab.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Getting_Started/Wizards/Cross_Tab.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "You can customize the appearance of a pivot table using the Pivot Table tab.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/pivot-tables.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-11",
+      "group": "Content",
+      "name": "Charts",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Figures are shown as a chart inside the report.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "After you add a chart data region to the design surface, you can drag report dataset fields for numeric and non-numeric data to the Chart Data pane of the chart.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/report-design/charts-report-builder-and-ssrs"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Wizard—The Chart Wizard provides the most commonly used properties of the Chart in an intuitive way and enables you to quickly set up the basic structure of the report item.",
+          "link": "https://www.telerik.com/products/reporting/documentation/report-items/chart--obsolete-"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Use the XRChart control to add a chart to a report.",
+          "link": "https://docs.devexpress.com/XtraReports/15039/feature-guide-to-devexpress-reports/use-report-controls/use-charts"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You add a Bar Chart to a report in the Bold Reports® Web Report Designer by dragging it from the item panel.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/report-items/chart/bar-chart/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The Chart wizard is used to create reports with charts.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Getting_Started/Wizards/Chart.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "After you insert a chart, you can edit the chart properties using the dynamic toolbars or the Properties pane.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/charts.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-12",
+      "group": "Content",
+      "name": "Map",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "Figures are shown on a map.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "Maps in a paginated report (Power BI Report Builder)",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-builder/maps-report-builder"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "(For existing reports) Select the Map item from the Insert menu.",
+          "link": "https://www.telerik.com/products/reporting/documentation/report-items/map/get-started"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "A map in the Bold Reports® Web Report Designer is a data visualization report item that presents analytical data with a geographical background.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/report-items/map/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The Map component provides an opportunity to visualize the data with reference to geographical location.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Maps/Data.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-13",
+      "group": "Content",
+      "name": "Pictures and logo",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A picture, such as a logo, stands in the report.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "When you use an external image in a report, the image source is set to External and the value for the image is the URL address or path to the image.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/report-design/images-report-builder-and-ssrs"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "For Picture Watermark, in Image property, use the following expression: =IIF(PageNumber %2 = 0, \"C:\\MyImageWatermark.png\", null)",
+          "link": "https://www.telerik.com/products/reporting/documentation/styling/rendering-and-paging/watermarks"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "To display an image on every document page and adjust band height based on a loaded image, use the Page Header or Page Footer bands instead.",
+          "link": "https://docs.devexpress.com/XtraReports/2587/feature-guide-to-devexpress-reports/introduction-to-banded-reports"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "The Image Manager in Bold Reports® Web Report Designer lets you embed local or database images in a report.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/image-manager/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "To enhance visual expressiveness and information perception, images are often included in reports.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Components/Image.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "The image component enables you to include a graphic in the layout.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/images.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-14",
+      "group": "Content",
+      "name": "Barcode",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A value is printed as a barcode or QR code.",
+      "evidence": [
+        {
+          "where": "Telerik Reporting",
+          "quote": "Support for two-dimensional (2D) Barcodes—The Barcode report item also supports matrix barcode types such as Data Matrix, QR Code, Swiss QR Code, PDF417, MaxiCode, and Aztec Code.",
+          "link": "https://www.telerik.com/products/reporting/documentation/report-items/barcode/overview"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Bind the XRBarCode control (set its Text property) to the demo data source’s [QRBillData].[QRCodeData] field.",
+          "link": "https://docs.devexpress.com/XtraReports/400351/create-report-types/create-a-swiss-qr-bill"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You add a one-dimensional barcode from the Barcodes category of the Web Report Designer item panel.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/report-items/barcode/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The PDF417 barcode was developed by Symbol Technologies in 1991.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/BarCodes/2D_Barcodes/PDF417.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "The table lists the barcode fonts included in .",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/define-font-mappings.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-15",
+      "group": "Content",
+      "name": "Report in a report",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "One report can stand inside another and receive values from it.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "A subreport can repeat within data regions, using a parameter to filter data in each instance of the subreport.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/subreports"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "This distinction matters in the designer: you select and configure the SubReport item in the main report, while you define fields, sections, and report parameters in the subreport itself.",
+          "link": "https://www.telerik.com/products/reporting/documentation/report-items/subreport"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "By incorporating a subreport, you can embed a Detail report into your main master report, enhancing the modularity and flexibility of your design.",
+          "link": "https://docs.devexpress.com/XtraReports/4629/create-report-types/create-a-master-detail-report-with-a-subreport"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "To change the credential and connection information of the data sources used in a subreport, use the SubReportModel in the React Report Viewer OnInitReportOptions method.",
+          "link": "https://help.boldreports.com/embedded-reporting/react-reporting/report-viewer/subreport/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "When rendering a report, the reporting tool will render all sub-reports and place them in the container of the Sub-Report component.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Sub-Reports/Sub-Reports_on_Page.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "This topic describes how to use RTF subtemplates to create and reuse functionality across multiple reports.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/design-rtf-subtemplates.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-16",
+      "group": "Content",
+      "name": "Look that depends on the value",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A value changes its colour or is hidden when a condition is met.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "To reduce clutter in the report, you can conditionally hide text boxes with this type of information and let users choose whether to see it.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-builder-design-tips"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Conditional formatting allows you to style report items dynamically based on certain rules that are defined in the Conditional Formatting Rules Dialog.",
+          "link": "https://www.telerik.com/products/reporting/documentation/styling/styling-reports/conditional-formatting"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "This document describes how to hide a report control based on a certain logical condition when the user views/prints/exports a report.",
+          "link": "https://docs.devexpress.com/XtraReports/119439/feature-guide-to-devexpress-reports/use-expressions/expressions-tasks-and-solutions/conditionally-suppress-controls"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "The tablix Visibility property conditionally shows or hides the tablix report item on report preview or export.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/report-items/tablix/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The Conditions property in the Series Editor is used to set up conditional formatting.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Charts/Series/Conditions.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "A conditional format changes the formatting of an element in the table based on a condition.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/data-tables.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-17",
+      "group": "Page",
+      "name": "Page header and footer",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The same header and footer stand on every page.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "A paginated report can contain a header and footer that run along the top and bottom of each page, respectively.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-design/page-headers-footers-report-builder-service"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "In the report output, any control you place in the page header will be rendered at the top of each page, and any control you place in the page footer will be rendered at the bottom of each page.",
+          "link": "https://www.telerik.com/products/reporting/documentation/report-items/report-item/page-headers-footers"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "The PageHeaderBand appears at the beginning of each page and is commonly used to display information such as page numbers, report parameters, or column headers.",
+          "link": "https://docs.devexpress.com/XtraReports/2587/feature-guide-to-devexpress-reports/introduction-to-banded-reports"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You can place images, text boxes, lines, rectangles, and expressions in the header and footer section of the report.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/compose-report/header-body-and-footer-properties/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The Page Header band is output at the top of every page of the report.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Page_Bands/PageHeader_Band.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "To create a header or footer, use the word processor's header and footer insertion tools.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/define-headers-footers.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-18",
+      "group": "Page",
+      "name": "Page numbers and breaks",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Pages are numbered and a break can be set where a new part starts.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "A rendered report can provide a new page name for the new page that a page break causes.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/paginated-reports-pagination"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "If you want to force a page break before or after a section, use the section’s PageBreak property.",
+          "link": "https://www.telerik.com/products/reporting/documentation/styling/rendering-and-paging/understanding-pagination"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "You can create a report with grouped data and a page break after each group.",
+          "link": "https://docs.devexpress.com/XtraReports/5203/feature-guide-to-devexpress-reports/add-navigation/add-page-numbers"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You can set page properties to control the page breaks in reports viewed in PDF.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/compose-report/page-layout/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "Let’s see page numbering using the PageNumber system variable.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Pagination/Page_Number.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "To add page numbers, define a field in the layout where you want the page number to appear and enter an initial value in that field.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/add-page-numbers-breaks.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-19",
+      "group": "Page",
+      "name": "Paper size and margins",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The paper, its direction and the margins are set in the report.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "The Page Settings dialog box has options to set Page Size and Orientation for the Print Layout.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/page-view"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "The content area is determined by the PaperKind, PaperSize, Landscape, and Margins properties.",
+          "link": "https://www.telerik.com/products/reporting/documentation/styling/rendering-and-paging/understanding-pagination"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "The height of margin bands is defined by the report’s Margins property.",
+          "link": "https://docs.devexpress.com/XtraReports/2587/feature-guide-to-devexpress-reports/introduction-to-banded-reports"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Page Margin in Bold Reports® Web Report Designer shows the margin areas clearly, so you can manage layout and report properties during report design.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/compose-report/page-margin/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "These are page margins, orientation, page size, columns.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Reports_Designer/Page_Tab.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Paper options include Orientation and Paper Size.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/page-layout-tab.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-20",
+      "group": "Page",
+      "name": "Exact place on the page",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Each item stands at an exact place, so the print looks as designed.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "Use arrow keys to adjust the position and size of selected items on the design surface.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-builder-design-tips"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "It gives development teams the tools to build pixel-perfect reports and the viewers and services required to deliver those reports inside business applications.",
+          "link": "https://docs.telerik.com/reporting/introduction"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Grid lines and snap-to-grid options make positioning and aligning report items easier.",
+          "link": "https://help.boldreports.com/cloud-reporting/designer-guide/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The Align to Grid command allows aligning selected components or elements to the grid nodes.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Reports_Designer/Page_Tab.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Use a layout grid to control the exact placement of all other components in the layout.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/insert-layout-grids.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-21",
+      "group": "Page",
+      "name": "Number and date format",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Numbers, money and dates are written in a set format.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "After you add dataset fields to the table, you can change the default format for dates and currency to control the way they display in the report.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-design/tables-report-builder"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Use the Culture property to control how a report formats numbers, currencies, and dates.",
+          "link": "https://www.telerik.com/products/reporting/documentation/wrd-user-guide/wrd-format-culture"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "DevExpress Reports follow .NET Formatting to format values in the reports.",
+          "link": "https://docs.devexpress.com/XtraReports/5327/feature-guide-to-devexpress-reports/shape-report-data/format-data"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Use Regional Formatting: Enable this option to apply default local culture settings to the numeric values.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/compose-report/format-data/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "A control that allows changing the currency for text formatted as currency.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Reports_Designer/Home_Tab.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "You must use the data type Date and the Java date format.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/parameters.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-22",
+      "group": "Page",
+      "name": "Shared style and templates",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The look is set once and used by many reports.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "Specify a style sheet you want to apply to the HTML Viewer.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/url-access-parameter-reference"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Whether you are building dashboards, invoices, or summaries, report templates help you start with a solid foundation, save time, and ensure visual and structural consistency across your reporting projects.",
+          "link": "https://www.telerik.com/products/reporting/documentation/wrd-user-guide/report-templates"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "This tutorial describes how to create and save report style sheets at design time within Visual Studio, and conditionally load them at runtime.",
+          "link": "https://docs.devexpress.com/XtraReports/4807/feature-guide-to-devexpress-reports/customize-appearance/store-report-style-sheets"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "In the Bold Reports® Web Report Designer, report parts let you create and publish report item templates that you can reuse across multiple reports.",
+          "link": "https://help.boldreports.com/cloud-reporting/designer-guide/report-designer/report-parts/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "In the designer, you can create a style for the chart and the collection of styles for other components.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Reports_Internals/Charts/Editor/Styles_Tab.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "A style template is an RTF template that contains style information that can be applied to layout templates.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/style-templates.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-23",
+      "group": "Reading",
+      "name": "Preview",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The report is seen on the screen before it is sent or printed.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "In Reporting Services Report Designer, use Preview view to display the rendered report.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/tools/preview-view"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "When you want to see the actual data displayed in the context of the report you design, you can preview the data from the underlying database displayed in the report layout.",
+          "link": "https://www.telerik.com/products/reporting/documentation/designing-reports/report-designer-tools/desktop-designers/tools/previewing-reports"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "The Web Document Viewer is a component that displays an interactive preview of a document generated from a report that is designed in the DevExpress Reporting platform.",
+          "link": "https://docs.devexpress.com/XtraReports/401850/web-reporting/web-document-viewer"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Click Preview to view the selected image in the report.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/report-items/image/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "Stimulsoft Designer allows previewing a report before printing, exporting, sending via Email or any other action, to identify possible errors.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Reports_Designer/File_Menu/Preview.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "The Preview menu group enables you to preview the RTF template with sample XML data.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/preview-template.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-24",
+      "group": "Reading",
+      "name": "From a figure to its detail",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A click on a figure opens the rows behind it.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "To create a drillthrough report, you must design the drillthrough report first, before you create the drillthrough action in the main report.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-design/drillthrough-reports-report-builder"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "The toggle action applied on the report item that allows you to hide and display items interactively is known as drilldown action.",
+          "link": "https://www.telerik.com/products/reporting/documentation/interactivity/actions/drilldown-report-action"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "See Provide Interactivity to learn how to create drill-down and drill-through reports.",
+          "link": "https://docs.devexpress.com/XtraReports/2604/feature-guide-to-devexpress-reports/add-navigation"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Interactive reports: You can create a report with interactive features provided by RDL reports, such as drill-through and drill-down, to display data and information in detail.",
+          "link": "https://help.boldreports.com/cloud-reporting/designer-guide/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "Drill-Down Report Using Page in Report",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Getting_Started/Drill-Down_Report.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "The layout editor supports dynamic hyperlinks in tables.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/data-tables.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-25",
+      "group": "Reading",
+      "name": "Contents and links in the report",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A long report has a contents list and links that jump to a place.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "To link to a bookmark, you must first set the Bookmark property of a report item.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-design/add-hyperlink-url-report-builder"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "After you create bookmarks, you can add report items that the user can click to go to each bookmark.",
+          "link": "https://www.telerik.com/products/reporting/documentation/interactivity/bookmarks"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "This tutorial adds a table of contents (TOC) to a report.",
+          "link": "https://docs.devexpress.com/XtraReports/115661/feature-guide-to-devexpress-reports/add-navigation/add-a-table-of-contents"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You link to a bookmark in Web Report Designer by choosing the Bookmark option under the Link category of a report item.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/compose-report/bookmark/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The tree of Bookmarks allows viewing the hierarchical structure of a report.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Interaction/Bookmarks/Tree_of_Bookmarks.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Create bookmarks when you expect the output to contain more than 21 pages.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/generate-accessible-pdf-output.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-26",
+      "group": "Reading",
+      "name": "Viewer in a web page",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The report can be shown inside a web page or an app.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "This article explains how to embed a paginated report that uses RLS (row-level security) into your app owns data application.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/developer/embedded/paginated-reports-row-level-security"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "The HTML5 ASP.NET WebForms Report Viewer control is a server-side wrapper of the HTML5 Viewer, suitable for ASP.NET WebForms applications.",
+          "link": "https://www.telerik.com/products/reporting/documentation/embedding-reports/display-reports-in-applications/how-to-set-reportsource-for-report-viewers"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "The Web Document Viewer is a component that displays an interactive preview of a document generated from a report that is designed in the DevExpress Reporting platform.",
+          "link": "https://docs.devexpress.com/XtraReports/401850/web-reporting/web-document-viewer"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "The React Report Viewer is a Bold Reports® component that renders SSRS, RDL, RDLC, and Bold Reports® Report Server reports inside React applications.",
+          "link": "https://help.boldreports.com/embedded-reporting/react-reporting/report-viewer/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "Embedding viewers and designers, data sources, exports and licensing for .NET, WEB, JS, PHP, Java, Python and WPF.",
+          "link": "https://docs.stimulsoft.com/"
+        }
+      ]
+    },
+    {
+      "id": "REP-27",
+      "group": "Reading",
+      "name": "Languages",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The report can be made in more than one language.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "You can then reference the translated labels by specifying expressions such as =First(Fields!Product_Sales_Report_Label.Value, \"TranslatedLabelsDataSet\") .",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/paginated-localization"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Use report localization to create language-specific versions of the static content in a report.",
+          "link": "https://www.telerik.com/products/reporting/documentation/wrd-user-guide/wrd-localize-report"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Use the DevExpress Localization Tool to search and filter localization strings, edit translations, and export them to a single (merged) RESX file that you add to your project.",
+          "link": "https://docs.devexpress.com/XtraReports/15504/common-information/localization"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Report Viewer application culture can be changed by setting the PrimaryLanguageOverride in the MainPage() constructor.",
+          "link": "https://help.boldreports.com/embedded-reporting/uwp-reporting/report-viewer/localization/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "Our report generator provides the ability to localize the report depending on the selected report culture.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Reports_Designer/Template/Globalization_Editor.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Using Publisher's XLIFF generation tool you can generate the standard translation file of an RTF template.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/translations1.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-28",
+      "group": "Output",
+      "name": "Export to PDF, Excel, Word and CSV",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The report is saved as a file in the common formats.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "The PDF rendering extension renders a report to files that can be opened in Adobe Acrobat and other third-party PDF viewers that support PDF 1.3.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-builder/export-reports-report-builder"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "The format is shown as Acrobat (PDF) File in the Export drop-down of the report toolbar.",
+          "link": "https://www.telerik.com/products/reporting/documentation/doc-output/export-formats"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Use the XtraReport.ExportToPdf or XtraReport.ExportToPdfAsync methods to export a report to PDF format.",
+          "link": "https://docs.devexpress.com/XtraReports/2574/feature-guide-to-devexpress-reports/store-and-distribute-reports/export-reports/export-to-pdf"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You can set PDF, Word, Excel, PowerPoint, CSV, and HTML options, and protect exported documents.",
+          "link": "https://help.boldreports.com/embedded-reporting/uwp-reporting/report-viewer/export-report/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "By default a report is exported as one table to one Excel sheet.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Exports/Spreadsheets/Excel_2007_2010/Sheets_in_Excel.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "You can use Publisher reports to extract a large volume of data and generate a CSV output.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/extract-large-volume-data.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-29",
+      "group": "Output",
+      "name": "PDF everyone can read or keep",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The PDF meets the standard for screen readers (PDF/UA) or for long storage (PDF/A).",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "The Accessible PDF format provides support for PDF/UA in conformance to the ISO 14289-1(PDF/UA) requirements for universally accessible PDF documents.",
+          "link": "https://learn.microsoft.com/en-us/power-bi/paginated-reports/report-builder/paginated-create-accessible-reports"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "PAC 24.4.2.0 and veraPDF 1.30.4 checked the exports against PDF/UA-1.",
+          "link": "https://www.telerik.com/products/reporting/documentation/getting-started/telerik-reporting-accessibility-conformance"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Exporting a report to a tagged PDF (PDF/UA-compliant) automatically converts the table of contents into <TOCI> tags.",
+          "link": "https://docs.devexpress.com/XtraReports/115661/feature-guide-to-devexpress-reports/add-navigation/add-a-table-of-contents"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "To export the report as a PDF/A-1b document from the React Report Viewer, specify the PdfConformanceLevel.Pdf_A1B conformance level in the PdfConformanceLevel property.",
+          "link": "https://help.boldreports.com/embedded-reporting/react-reporting/report-viewer/export-report/"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "You can generate reports in PDF/A, PDF/X, and PDF/UA formats in Template Viewer.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/debug-templates.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-30",
+      "group": "Output",
+      "name": "Print",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The report is printed as designed.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "After you save a report to a report server, you can view and print the report from the web portal or any application that you use to view an exported report.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/report-builder/print-reports-report-builder-and-ssrs"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Preview, print, and export reports in multiple document formats.",
+          "link": "https://docs.telerik.com/reporting/introduction"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "You can print reports in code or via User Interface commands.",
+          "link": "https://docs.devexpress.com/XtraReports/404502/web-reporting/common-features/printing"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "To print a report in the Bold Reports® UWP Report Viewer, click the print option in the toolbar to print a copy of the report.",
+          "link": "https://help.boldreports.com/embedded-reporting/uwp-reporting/report-viewer/print-report/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "When you print a report, it is common to encounter situations where the printer is unable to print to the edges of the paper, resulting in a loss of information.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Pages/Margins.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "To support PCL printers, you can use the PDF to PCL converter.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/embed-pcl-commands-check-printing.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-31",
+      "group": "Output",
+      "name": "Password and encryption of the file",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "The exported file can be closed with a password.",
+      "evidence": [
+        {
+          "where": "Telerik Reporting",
+          "quote": "If specified the document will be encrypted and owner or user password will be required to open the document.",
+          "link": "https://www.telerik.com/products/reporting/documentation/doc-output/configure-the-export-formats/pdf-device-information-settings"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Use the Password Security options to specify an open password and permissions to copy, print, and use screen readers for the exported PDF file.",
+          "link": "https://docs.devexpress.com/XtraReports/2574/feature-guide-to-devexpress-reports/store-and-distribute-reports/export-reports/export-to-pdf"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "How do I password protect an exported document?",
+          "link": "https://help.boldreports.com/embedded-reporting/uwp-reporting/report-viewer/export-report/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "According to the PDF specification, it is possible to set the access and two passwords: the public password and the owner’s password.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Exports/Formats_with_Fixed_Page_Layout/PDF/Encryption/Encryption/Passwords_and_Access_Permission.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-32",
+      "group": "Output",
+      "name": "Signature",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The exported file can carry a digital signature.",
+      "evidence": [
+        {
+          "where": "Telerik Reporting",
+          "quote": "(Optional) Information provided by the signer to enable a recipient to contact the signer to verify the signature; for example, a phone number.",
+          "link": "https://www.telerik.com/products/reporting/documentation/doc-output/configure-the-export-formats/pdf-device-information-settings"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "To sign the exported PDF document, implement the IPdfSignatureOptionsProviderAsync interface to register available signature options.",
+          "link": "https://docs.devexpress.com/XtraReports/404502/web-reporting/common-features/printing"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "The Signature report item in the Bold Reports® Web Report Designer lets you add signature fields to reports, supporting both electronic and PDF digital signatures.",
+          "link": "https://help.boldreports.com/standalone-report-designer/designer-guide/report-items/signature/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The PDF Element is a component that, when exporting a report to a PDF file, places a standard digital signature for the PDF document at its location.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Report_Internals/Signature/PDF_Element.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Publisher supports digital signatures on PDF output documents.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/add-or-designate-field-digital-signature.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-33",
+      "group": "Delivery",
+      "name": "Send on a schedule",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The report runs and is sent at set times without anyone starting it.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "A shared schedule contains schedule and recurrence information that any number of published reports and subscriptions that run on a Reporting Services report server can use.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/subscriptions/schedules"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "To reduce the load on your reporting environment, you can use our Report Server, where one may schedule a report in off-peak hours and send it by mail when ready, thus avoiding the waiting, and this comes out of the box.",
+          "link": "https://www.telerik.com/products/reporting/documentation/designing-reports/performance-considerations"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Reports are generated automatically based on a schedule or triggers (for example, daily sales reports).",
+          "link": "https://docs.devexpress.com/XtraReports/9814/web-reporting"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "You can add, edit, delete, and manage report schedules, run schedules on demand, and enable or disable schedules.",
+          "link": "https://help.boldreports.com/cloud-reporting/designer-guide/manage-schedule/manage-reports-schedule/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "This element allows you to make definite actions with a report by schedule.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Reports_Designer/File_Menu/Scheduler.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "You can define a schedule for executing a report job.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acubi/define-schedule-job.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-34",
+      "group": "Delivery",
+      "name": "Send to e-mail or a folder",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The finished report goes to people by e-mail or to a shared folder.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "SQL Server Reporting Services includes an email delivery extension that provides a way to email a report to individual users or groups.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/subscriptions/e-mail-delivery-in-reporting-services"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "To reduce the load on your reporting environment, you can use our Report Server, where one may schedule a report in off-peak hours and send it by mail when ready, thus avoiding the waiting, and this comes out of the box.",
+          "link": "https://www.telerik.com/products/reporting/documentation/designing-reports/performance-considerations"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "You can export a report to PDF and attach the PDF document to the email message.",
+          "link": "https://docs.devexpress.com/XtraReports/17634/feature-guide-to-devexpress-reports/store-and-distribute-reports/export-reports/email-reports"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "The mail template defines the text that is sent via email to the Report Server user.",
+          "link": "https://help.boldreports.com/cloud-reporting/designer-guide/manage-schedule/manage-reports-schedule/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "The Send Email, i.e sending a report file or a document to a definite list of people.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Reports_Designer/File_Menu/Scheduler.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Send email reports to anyone inside or outside the organization or use",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acubi/send-email-reports-track-deliveries.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-35",
+      "group": "Delivery",
+      "name": "Each receives their own part",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "One run makes a separate report for each customer, department or person.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "A data-driven subscription provides a way to use dynamic subscription data retrieved from an external data source at run time.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/subscriptions/data-driven-subscriptions"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "The HtmlTextBox supports embedded expressions for mail merge functionality.",
+          "link": "https://www.telerik.com/products/reporting/documentation/report-items/htmltextbox/embedded-expressions"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Data-driven schedules: Vary a schedule’s recipients or parameter values per run, based on an underlying dataset.",
+          "link": "https://help.boldreports.com/cloud-reporting/designer-guide/manage-schedule/"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Bursting enables splitting a single report based on an element in the data model and delivering the report based on a second element in the data model.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/bursting.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-36",
+      "group": "Running it",
+      "name": "Kept earlier issues",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "An earlier issue of a report, or of its definition, can be opened again.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "You can also work with history snapshots to capture points in time.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/working-with-snapshots-web-portal"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "Returns revision metadata for a report.",
+          "link": "https://www.telerik.com/report-server/documentation/dotnet-docs/http-client"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "At any time, you can roll the report back to an older version from its version history.",
+          "link": "https://help.boldreports.com/cloud-reporting/designer-guide/manage-content/reports/version-history-of-report/"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "SAVE_OUTPUT — Specifies whether to save the output documents to the history tables so that you can later view and download the output from the Report Job History page.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/define-query-delivery-xml.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-37",
+      "group": "Running it",
+      "name": "Rights on reports",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "It is set who may see, change and run each report.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "If a user account is also a member of a group account, and you have role assignments for both, the combined set of tasks for both role assignments are available to the user.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/security/role-assignments"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "This makes them discoverable to all report authors that are granted permissions.",
+          "link": "https://www.telerik.com/products/reporting/documentation/wrd-user-guide/components/shared-data-source"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Authorized Access to Reports and Documents in a Web Reporting Application",
+          "link": "https://docs.devexpress.com/XtraReports/119155/web-reporting/common-features/application-security"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Assign and Modify Group Permissions: Admins can allocate precise permissions to user groups, thereby regulating access to reports and resources within their site.",
+          "link": "https://help.boldreports.com/cloud-reporting/administrator-guide/user-role/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "REST API and .NET SDK for users, roles, workspaces, items, schedulers and report export.",
+          "link": "https://docs.stimulsoft.com/"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "You give catalog item access permissions to application roles.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acubi/assign-access-permissions.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-38",
+      "group": "Running it",
+      "name": "Record of runs",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "It is kept which report ran, when, and with what result.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "It also tracks the frequency of report processing, the type of report operation that was performed, the output format, and who ran the report.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/tools/server-properties-logging-page"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "We record this information in the form of event logs, audit logs, fault logs, administrator logs, and operator logs.",
+          "link": "https://help.boldreports.com/cloud-reporting/administrator-guide/security/"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Gets history of all the completed jobs.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acppi/op-v1-jobs-history-post.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-39",
+      "group": "Running it",
+      "name": "Large reports",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A report with very many rows or pages still finishes and opens.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "Query results for a shared dataset can be copied to a cache to provide consistent data for multiple reports and to improve response time for the dataset query.",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/report-server/cache-shared-datasets-ssrs"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "To get the highest performance when handling large workloads that include user requests for large reports, implement the following recommendations.",
+          "link": "https://www.telerik.com/products/reporting/documentation/designing-reports/performance-considerations"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Use the CachedReportSource component to preview a large report that contains over 10,000 pages.",
+          "link": "https://docs.devexpress.com/XtraReports/400038/feature-guide-to-devexpress-reports/store-and-distribute-reports/export-reports/export-large-reports"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "These are Number of Passes, Calculation Mode, Report Cache Mode, Cache All Data, and Convert Nulls.",
+          "link": "https://docs.stimulsoft.com/Stimulsoft.Reports.Dashboards.User.Manual/Reports_Designer/Ribbon_Mode_2013/Main_Menu/Dialog_Report_Setup.html"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Reduce the number to reduce the load on the server for large reports.",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acpmr/page-layout-tab.html"
+        }
+      ]
+    },
+    {
+      "id": "REP-40",
+      "group": "Running it",
+      "name": "Run by a program",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Another program can start a report and take its result.",
+      "evidence": [
+        {
+          "where": "Microsoft paginated reports",
+          "quote": "What are REST APIs for Reporting Services? - SQL Server Reporting Services (SSRS) | Microsoft Learn",
+          "link": "https://learn.microsoft.com/en-us/sql/reporting-services/developer/rest-api"
+        },
+        {
+          "where": "Telerik Reporting",
+          "quote": "In custom applications that render reports programmatically with the ReportProcessor class, relative to the application starting point.",
+          "link": "https://www.telerik.com/products/reporting/documentation/report-items/subreport"
+        },
+        {
+          "where": "DevExpress Reports",
+          "quote": "Use this component to programmatically create a report, then export or email it without showing a preview to the end user.",
+          "link": "https://docs.devexpress.com/XtraReports/404883/web-reporting/standalone-parameters-panel"
+        },
+        {
+          "where": "Bold Reports",
+          "quote": "Which REST API versions does Cloud Reporting offer?",
+          "link": "https://help.boldreports.com/cloud-reporting/rest-api-reference/"
+        },
+        {
+          "where": "Stimulsoft Reports",
+          "quote": "REST API and .NET SDK for users, roles, workspaces, items, schedulers and report export.",
+          "link": "https://docs.stimulsoft.com/"
+        },
+        {
+          "where": "Oracle Analytics Publisher",
+          "quote": "Get history of all jobs",
+          "link": "https://docs.oracle.com/en/cloud/paas/analytics-cloud/acppi/api-manage-jobs.html"
+        }
+      ]
+    }
+  ]
+}
