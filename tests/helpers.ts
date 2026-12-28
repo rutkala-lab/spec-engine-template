@@ -1,5 +1,6 @@
 import type { GitHub, Issue } from '../src/github.js';
 import type { Config } from '../src/config.js';
+import { HALT, STATES, stateLabel } from '../src/state.js';
 
 export const config: Config = {
   commands: { test: 'npm test', preview: 'npm run preview', e2e: 'npm run e2e' },
@@ -19,7 +20,7 @@ export function fakeGitHub(start: Issue[] = []) {
   const gh: GitHub = {
     getIssue: async (n) => issues.find((i) => i.number === n)!,
     listIssues: async () => issues,
-    listTickets: async () => issues,
+    listTickets: async () => issues.filter((i) => i.labels.some((l) => l === HALT || STATES.some((s) => stateLabel(s) === l))), // like GitHub
     createIssue: async (title, body, labels) => {
       const number = issues.length + 1;
       issues.push(issue({ number, title, body, labels, author: 'line[bot]' }));

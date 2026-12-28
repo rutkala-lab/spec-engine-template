@@ -21,6 +21,11 @@ test('S-OBS-101-1, -2 and -5 the board shows every state, and the numbers of fin
   await updateBoard(app(g.gh), 'o/r');
   assert.ok(board().includes('**Waits for the owner:** #3') && board().includes('| Failed tries | 4 |'));
   assert.equal(g.issues.filter((i) => i.title === TITLE).length, 1);
+  // Also when somebody takes its label away: the oldest one is taken up again.
+  g.issues.find((i) => i.title === TITLE)!.labels = [];
+  await updateBoard(app(g.gh), 'o/r');
+  await updateBoard(app(g.gh), 'o/r');
+  assert.deepEqual(g.issues.filter((i) => i.title === TITLE).map((i) => i.labels), [['line:ignored']]);
 });
 
 test('S-OBS-101-3 a board that cannot be written stops nothing', async (t) => {
