@@ -132,6 +132,11 @@ test('S-COD-002-4 the prompt holds the parts of the issue and nothing written ar
   assert.match(input, /--- src\/r\.py\nr = 1/);
 });
 
+test('S-COD-002-4 the coder learns that a script removes files, so it does not refuse the issue', () => {
+  assert.match(question({ ...work, ticket: { ...ticket, remove: ['src/gone.py'] } }, 'm').input, /Removed by a script after your answer, so say nothing about it: src\/gone\.py\./);
+  assert.ok(!question(work, 'm').input.includes('Removed by a script'));
+});
+
 test('S-COD-002-6 the two models take turns on the best try, and each replaces the other when a limit is used up', async () => {
   const last = { files: new Map([['src/a.py', 'bad = 1\n']]), failed: 'S-1 failed' };
   const asked = async (tries: number, issue: number) => {

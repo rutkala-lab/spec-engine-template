@@ -46,6 +46,8 @@ export function listOf(folder: string, path: string, waiting: string, whole: boo
   return whole || rows.length <= 6 || !path.endsWith('.csv') ? text : `${rows.slice(0, 6).join('\n')}\n[${rows.length - 1} rows in all]\n`;
 }
 
+const SMALL = 20_000;
+
 /**
  * What a coder sees of the product: the ticket's files that exist, its scenario checks, which wait in their own place,
  * and the agreed names of the files it makes and of those another issue makes.
@@ -53,6 +55,11 @@ export function listOf(folder: string, path: string, waiting: string, whole: boo
 export function filesFor(p: Product, ticket: Ticket, waiting: (path: string) => string): Files {
   const files: Files = new Map();
   for (const path of [...ticket.change, ...ticket.read]) if (existsSync(join(p.folder, path))) files.set(path, readFileSync(join(p.folder, path), 'utf8'));
+  // What other files still need from a removed file moves, so the coder has to see it; a folder or a long file would cost more than it helps.
+  for (const path of ticket.remove) {
+    const at = join(p.folder, path);
+    if (existsSync(at) && statSync(at).isFile() && statSync(at).size <= SMALL) files.set(path, readFileSync(at, 'utf8'));
+  }
   for (const path of [...ticket.create, ...ticket.read].filter((f) => !files.has(f))) {
     if (existsSync(join(p.folder, agreedOf(path)))) files.set(agreedOf(path), readFileSync(join(p.folder, agreedOf(path)), 'utf8'));
     else if (ticket.read.includes(path) && isList(path) && existsSync(join(p.folder, pendingOf(path)))) files.set(path, listOf(p.folder, path, pendingOf(path), false));

@@ -91,7 +91,7 @@ The stations below are the way of one issue through a round. A single issue can 
 | :--- | :--- | :--- | :--- |
 | 1 | Our script, one request, two cheap models in turn | 6, and 6 more in the next round | Returns the files, nothing else. The line's own tests find the faults |
 | 2 | Antigravity agent | 2 | Also runs the checks itself and repairs its work |
-| 3 | Claude, on the owner's subscription | 1 session | First decides whether the issue is wrong. If so, corrects it and sends it back to the formal review and level 1. Codes only when the issue is clear and simply hard. Its files wait in `.assembly/solved/<issue>/`; the next round tests and lands them like any other answer |
+| 3 | Claude, on the owner's subscription | 1 session | First decides whether the issue is wrong. If so, corrects it and sends it back to the formal review and level 1. Codes only when the issue is clear and simply hard. Its files wait in `.assembly/solved/<issue>/`; the next round tests and lands them like any other answer. When Claude corrects such a file before it is live, the next round takes the new one |
 
 **A paid coder** (owner, 28 Dec 2026: "Stop using google now and switch to haiku"). A product may name one model and its limit in dollars in its settings (`coder`). That model then makes all eight tries of levels 1 and 2, and no free model is asked for anything. Each job signs in with GitHub's word for the run, so no key is stored. A script counts the money over all runs, and the limit stops the coder. More money is the owner's decision.
 
