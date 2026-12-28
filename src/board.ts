@@ -2,6 +2,7 @@ import type { App } from './app.js';
 import { stateLabel, stateOf, readCounters, type Counters, type Level, type State } from './state.js';
 import { readTicket } from './ticket/format.js';
 import type { Issue } from './github.js';
+import { pictureFor } from './picture/where.js';
 
 export const TITLE = 'Assembly line: board and numbers';
 /** The list of tickets holds only issues with a label of a state, so the board needs one; without it every step wrote a new board. */
@@ -27,6 +28,7 @@ export function render(issues: Issue[], rows: Row[], repository: string): string
   const sum = (at: number) => rows.reduce((n, r) => n + r[at]!, 0);
   const levels = ([[1, 'The cheap model, first tries'], [2, 'Second level'], [3, 'Claude']] as [Level, string][]).map(([level, name]) => [name, rows.filter((r) => r[1] === level).length, sum(level + 4)]);
   return [
+    ...(pictureFor(repository).length ? [pictureFor(repository).join('\n').trim()] : []),
     `Written by script after every step. ${of('live').length} of ${mine.length} issues are live.`,
     now.join('\n\n') || 'Nothing is at work.',
     `**Waits for its turn:** ${of('inbox').length + of('ready').length}`,

@@ -23,6 +23,7 @@ import { loadAccounts } from './trust.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from './round/round.js';
 import { buildWorkflow, missingTests, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
+import { closeText, landText, leftText, openText } from './round/text.js';
 import { ofRound, sum, writeSpent } from './round/spent.js';
 import { answered, LEARN, learn, lessonsText, readRun, tellArchitect } from './lessons.js';
 
@@ -202,19 +203,19 @@ export async function main([command = '', arg]: string[]) {
     output(`base=${batch.base}`);
     output(`workers=${workers}`);
     output(`list=${JSON.stringify([...Array(workers).keys()])}`);
-    summary([`${batch.starts.length} issues are written in this round.`, ...held.map((h) => `- #${h.issue} waits: ${h.why}`)]);
+    summary(openText(repository, process.env['ROUND'] ?? '', batch.starts.length, held));
   } else if (command === 'round-close') {
     const { round, tries } = ofRound();
     const all = tries.size ? writeSpent(PRODUCT, `${process.env['GITHUB_RUN_ID'] ?? ''}/${round}`, sum(tries.values())) : undefined;
     const { written, left } = await closeRound(app, PRODUCT, readBatch());
-    summary([`Written and tested: ${written.map((n) => `#${n}`).join(', ') || 'none'}`, `Not yet: ${left.map((n) => `#${n}`).join(', ') || 'none'}`, ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`])]);
+    summary([...closeText(written, left), ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`])]);
   } else if (command === 'round-land') {
     const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 60, sparing: process.env['SPARING'] === 'true' });
-    summary([`Live: ${done.live.map((n) => `#${n}`).join(', ') || 'none'}`, `Went back: ${done.back.map((n) => `#${n}`).join(', ') || 'none'}`, ...done.waits.map((w) => `- #${w.issue} is written and waits: ${w.why}`)]);
+    summary(landText(done));
   } else if (command === 'round-left' || command === 'round-report') {
     const { done, open } = await report(app, PRODUCT, numbers(need('ISSUES')));
     output(`left=${open.map((o) => o.issue).join(' ')}`);
-    summary([`${done} issues are closed, ${open.length} are open.`, ...open.map((o) => `- #${o.issue}: ${o.why}`)]);
+    summary(leftText(done, open));
     if (command === 'round-report' && open.length) process.exitCode = 1;
   } else if (command === 'lessons') {
     // `lessons <folder with the saved batches of a run>`: why tries failed, grouped by script. The architect answers the groups.

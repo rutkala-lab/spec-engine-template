@@ -1,0 +1,46 @@
+# Draws where every issue of the assembly line stands, again and again while a run is going, and puts the pictures on the
+# branch `picture`. No AI and no key: it only reads the public product, so it can neither slow the run down nor break it.
+name: picture of the line
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *' # starts it when a run began; while it draws, the next start waits
+  workflow_dispatch:
+permissions:
+  contents: write # only for the branch `picture` of this repository
+concurrency:
+  group: picture
+  cancel-in-progress: false
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - name: Draw every three minutes while a run is going
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out && git -C out init -q -b picture
+          git -C out config user.name 'github-actions[bot]' && git -C out config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C out config http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          end=$((SECONDS + 5 * 3600)); failed=0
+          while :; do
+            if state=$(node dist/src/picture/main.js out); then
+              failed=0
+              # One commit, replaced each time: the old pictures are of no use to anybody.
+              (cd out && { echo '# The assembly line now'; echo; cat *.md.part; } > README.md && git add README.md *.svg && git commit -q --amend --no-edit 2>/dev/null || git commit -q -m 'The assembly line now')
+              git -C out push -q -f "https://github.com/$GITHUB_REPOSITORY" picture
+              echo "$(date -u +%H:%M) $state"
+              [ "$state" = going ] || break
+            else
+              failed=$((failed + 1)); [ "$failed" -lt 5 ] || exit 1 # GitHub may not answer once; five times in a row is a fault
+            fi
+            [ "$SECONDS" -lt "$end" ] || break
+            sleep 180
+          done
