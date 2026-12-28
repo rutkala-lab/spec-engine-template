@@ -76,6 +76,7 @@ By script. One issue against all others, the specification and the repository.
 | B-12 | Every requirement leads to its source, and the research behind it is complete. |
 | B-13 | One AI reading of the whole backlog was done, it quotes the issue word for word, and every note has an answer. |
 | B-14 | Every standard element of the product type (`elements/`) is covered by a requirement of the specification, or a reason says why the product goes without it. Holds for a product whose `state.json` names its sets. |
+| B-15 | The feasibility study gives every requirement a way: build it, reuse it from another product of ours, or take a part of others, with the reason. No way removes a requirement, so what is reused or taken still has an issue that connects and tests it (B-06). Holds for the same products as B-14. |
 
 ## What no script can see
 
