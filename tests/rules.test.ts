@@ -92,4 +92,6 @@ test('a function with the agreed names may take as many values as was agreed', (
   put('.assembly/agreed/ops/a.py.OPER-004', 'def record(a, b, c, d, e, f): ...\n');
   const at = (line: number, rule = 'PLR0913') => isAgreed(repo, { file: 'ops/a.py', rule, message: '', line });
   assert.deepEqual([at(1), at(3), at(1, 'C901')], [true, false, false]);
+  // A function that the check of the issue calls takes what the check gives it.
+  assert.deepEqual(['found = a.other(1, 2, 3, 4, 5, 6)', 'another()'].map((checks) => isAgreed(repo, { file: 'ops/a.py', rule: 'PLR0913', message: '', line: 3 }, checks)), [true, false]);
 });

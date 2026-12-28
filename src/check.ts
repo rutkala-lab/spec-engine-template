@@ -121,7 +121,8 @@ const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefi
     return { ok: !faults.length, log: faults.join('\n') };
   },
   rules: (c) => {
-    const faults = newRuleFaults(c.base, c.head, c.changes.filter((x) => x.status !== 'deleted' && !isProof(x.path)).map((x) => x.path), c.design, c.ruff, c.ticket.divide.length ? [...c.ticket.divide, ...c.ticket.create] : []);
+    const checks = [...c.ticket.create, ...c.ticket.change].filter((p) => isProof(p) && existsSync(join(c.head, p))).map((p) => readFileSync(join(c.head, p), 'utf8')).join('\n');
+    const faults = newRuleFaults(c.base, c.head, c.changes.filter((x) => x.status !== 'deleted' && !isProof(x.path)).map((x) => x.path), c.design, c.ruff, c.ticket.divide.length ? [...c.ticket.divide, ...c.ticket.create] : [], checks);
     if (faults.length) return { ok: false, log: faults.join('\n') };
     // A product of several parts can look at CHANGED_FILES and check only the part that changed.
     for (const command of [c.config.commands.lint, c.config.commands.typecheck]) {

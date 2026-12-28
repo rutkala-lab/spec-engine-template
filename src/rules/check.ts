@@ -48,14 +48,14 @@ export function syntaxFaults(file: string, text: string): Finding[] {
   }));
 }
 
-function findings(repo: string, changed: string[], design: Design, ruffConfig?: string): Finding[] {
+function findings(repo: string, changed: string[], design: Design, ruffConfig?: string, checks = ''): Finding[] {
   const files = new Set(execFileSync('git', ['-C', repo, 'ls-files', '-co', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean));
   const here = changed.filter((f) => existsSync(join(repo, f)));
   const read = (f: string) => (existsSync(join(repo, f)) ? readFileSync(join(repo, f), 'utf8') : undefined);
   return [
     ...here.flatMap((f) => boundaryFindings(design, f, read(f)!, files, read)),
     ...here.flatMap((f) => syntaxFaults(f, read(f)!)),
-    ...(ruffConfig ? ruff(repo, here, resolve(ruffConfig)).filter((f) => !isAgreed(repo, f)) : []),
+    ...(ruffConfig ? ruff(repo, here, resolve(ruffConfig)).filter((f) => !isAgreed(repo, f, checks)) : []),
   ];
 }
 
@@ -74,18 +74,19 @@ const ADVICE: Record<string, string> = {
   'syntax-error': 'the line is not valid code; look at its quotes and brackets',
 };
 
-/** The names agreed before the coding decide how many values a function takes, not the rule. */
-export function isAgreed(repo: string, f: Finding): boolean {
+/** The names agreed before the coding, and the check that calls the function, decide how many values it takes, not the rule. */
+export function isAgreed(repo: string, f: Finding, checks = ''): boolean {
   if (f.rule !== 'PLR0913' || !f.line) return false;
   const name = /\bdef (\w+)\(/.exec(readFileSync(join(repo, f.file), 'utf8').split('\n')[f.line - 1] ?? '')?.[1];
   const folder = join(repo, '.assembly/agreed', dirname(f.file));
+  if (name && new RegExp(`\\b${name}\\(`).test(checks)) return true;
   if (!name || !existsSync(folder)) return false;
   return readdirSync(folder).some((n) => (n === basename(f.file) || n.startsWith(`${basename(f.file)}.`)) && new RegExp(`\\bdef ${name}\\(`).test(readFileSync(join(folder, n), 'utf8')));
 }
 
 /** New faults with the line, its text and what to do. At most four, so that the coder corrects the first ones first. */
-export function newRuleFaults(base: string, head: string, changed: string[], design: Design, ruffConfig?: string, parts: string[] = []): string[] {
-  const worse = newFindings(findings(base, changed, design, ruffConfig), findings(head, changed, design, ruffConfig), parts);
+export function newRuleFaults(base: string, head: string, changed: string[], design: Design, ruffConfig?: string, parts: string[] = [], checks = ''): string[] {
+  const worse = newFindings(findings(base, changed, design, ruffConfig, checks), findings(head, changed, design, ruffConfig, checks), parts);
   // One broken line gives many syntax faults; the first of a file tells it all.
   const told = worse.filter((f, i) => f.rule !== 'syntax-error' || worse.findIndex((g) => g.rule === f.rule && g.file === f.file) === i);
   return told.slice(0, 4).map((f) => {
