@@ -446,12 +446,17 @@ export async function mergeOf(a: App, issue: number): Promise<string> {
   return found.merge_commit_sha;
 }
 
-/** Claude or the architect corrected an issue or its check: it starts again, once. The second time the owner is told. */
+/**
+ * Claude or the architect corrected an issue or its check: it starts again, once. The second time the owner is told. In
+ * the run of a backlog a round sees by itself that the words changed (openRound); this is for issues tried before it could.
+ */
 export async function corrected(a: App, number: number): Promise<void> {
   const issue = await a.gh.getIssue(number);
-  if (stateOf(issue.labels) !== 'for-architect') throw new Error(`#${number} is not with the architect`);
+  const from = stateOf(issue.labels);
+  const inRun = (await settings(a, 'main')).config.oneRun === true;
+  if (from !== 'for-architect' && !(inRun && from === 'working')) throw new Error(`#${number} is not with the architect`);
   const { counters, state } = afterCorrection(readCounters(await a.gh.listComments(number), a.login));
-  await to(a, issue, state, () => counters);
+  await to(a, issue, state, () => ({ ...counters, ...(inRun ? { told: '' } : {}) }));
 }
 
 export const failedFile = (path: string) => (): string | undefined => {

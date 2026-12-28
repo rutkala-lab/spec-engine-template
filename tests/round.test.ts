@@ -428,6 +428,21 @@ test('the layout of an answer is made by the product\'s own command, that of Cla
   assert.match(s.git('show', 'line/build:src/a.mjs'), /'new'; export/);
 });
 
+test('an issue whose check was corrected is a new question for the next round, also when it waits for the architect', async () => {
+  const s = fakeServer(files({ coder: { model: 'claude-haiku-5-5', dollars: 10 } }), [{ title: 'N-001: a', body: ticket('a') }]);
+  const paid: Net = { key: '', wait: async () => {}, fetch: (async () => assert.fail('a free model was asked')) as unknown as typeof fetch, claude: { model: 'claude-haiku-5-5', used: { requests: 0, input: 0, output: 0, dollars: 0 }, ready: async () => {}, ask: async () => ({ text: answered({ 'src/a.mjs': `export const word = 'wrong';\n` }), requests: 1, tokens: 10 }) } };
+  await round(s, [1], paid);
+  assert.equal(stateOf(s.issues[0]!.labels), 'for-architect');
+  assert.match((await openRound(appOf(s), checkout(s), [1])).held[0]!.why, /for-architect/);
+  const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: s.folder, input: proof('a', 'newer'), encoding: 'utf8' }).trim();
+  const index = { cwd: s.folder, encoding: 'utf8' as const, env: { ...process.env, GIT_INDEX_FILE: join(mkdtempSync(join(tmpdir(), 'index-')), 'index') } };
+  execFileSync('git', ['read-tree', 'main'], index);
+  execFileSync('git', ['update-index', '--cacheinfo', `100644,${blob},.assembly/proof/ops/proof/home/a.mjs`], index);
+  s.git('update-ref', 'refs/heads/main', s.git('commit-tree', execFileSync('git', ['write-tree'], index).trim(), '-p', 'main', '-m', 'the check is corrected'));
+  const [start] = (await openRound(appOf(s), checkout(s), [1])).batch.starts;
+  assert.deepEqual([start!.counters.level, start!.counters.tries, start!.counters.fixTries, start!.last, start!.failures], [1, 0, 3, undefined, []]);
+});
+
 test('a paid coder starts with fresh tries, once, and the money of earlier rounds travels with the round', async () => {
   const s = fakeServer(files({ coder: { model: 'claude-haiku-5-5', dollars: 10 } }), [{ title: 'N-001: a', body: ticket('a') }]);
   const a = 1;
