@@ -6,12 +6,12 @@ import type { Issue } from '../github.js';
 import type { Batch } from '../round/round.js';
 import type { Start } from '../stations.js';
 import { stateLabel, STATES } from '../state.js';
-import { modeOf, newest, pictureOf, type Job, type Mode } from './data.js';
+import { newest, pictureOf, type Job } from './data.js';
 import { draw } from './draw.js';
-import { fileOf, PRODUCTS } from './where.js';
+import { FILE } from './where.js';
 
 /**
- * `node dist/src/picture/main.js <folder>`: draws where every issue of each product stands. It only reads, needs
+ * `node dist/src/picture/main.js <owner/repository> <folder>`: draws where every issue of the product stands. It only reads, needs
  * no key of the line and runs outside the run it shows, so it can neither slow it down nor break it.
  */
 const api = async (path: string): Promise<Response> => {
@@ -45,7 +45,9 @@ async function starts(product: string, id: number): Promise<Start[]> {
 /** A saved file never changes, so each is fetched once. */
 const known = new Map<number, Start[]>();
 
-async function one(product: string, folder: string): Promise<Mode> {
+/** Draws the product into the folder and prints whether a run is going, so that the workflow knows if it should draw again. */
+async function main([product, folder]: string[]): Promise<void> {
+  if (!product || !folder) throw new Error('needs the product and the folder for the picture');
   const labels = STATES.filter((l) => l !== 'ignored').map(stateLabel);
   const raw = new Map((await Promise.all(labels.map((l) => pages(`${product}/issues?state=all&labels=${encodeURIComponent(l)}`, (b: Raw[]) => b)))).flat().filter((i) => !i.pull_request).map((i) => [i.number, i]));
   const issues = [...raw.values()].map((i): Issue => ({ number: i.number, title: i.title, body: i.body ?? '', labels: i.labels.map((l) => l.name), author: i.user.login, closed: i.state === 'closed', createdAt: i.created_at }));
@@ -61,18 +63,10 @@ async function one(product: string, folder: string): Promise<Mode> {
   }
   const now = new Map(found.flat().map((s) => [s.issue, s])); // the later file wins
   const when = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' }).format(new Date());
-  writeFileSync(join(folder, fileOf(product)), draw(pictureOf(issues, found[0] ?? [], now, jobs), when));
+  writeFileSync(join(folder, FILE), draw(pictureOf(issues, found[0] ?? [], now, jobs), when));
   const name = product.split('/')[1]!;
-  writeFileSync(join(folder, `${name}.md.part`), `## ${name}\n\n[![The assembly line of ${name}](${fileOf(product)})](${run?.html_url ?? `https://github.com/${product}/actions`})\n\nReload the page for the newest state. A tap on the picture opens the ${going ? 'run that is going' : 'last run'}.\n`);
-  return modeOf(run, Date.now());
-}
-
-/** Draws every product into the folder and says whether a run is going or one ended lately, so that the workflow knows if it should draw again. */
-async function main([folder]: string[]): Promise<void> {
-  if (!folder) throw new Error('needs the folder for the pictures');
-  const modes: Mode[] = [];
-  for (const product of PRODUCTS) modes.push(await one(product, folder));
-  console.log(modes.includes('going') ? 'going' : modes.includes('watch') ? 'watch' : 'quiet');
+  writeFileSync(join(folder, 'README.md'), `# The assembly line of ${name} now\n\n[![The assembly line of ${name}](${FILE})](${run?.html_url ?? `https://github.com/${product}/actions`})\n\nReload the page for the newest state. A tap on the picture opens the ${going ? 'run that is going' : 'last run'}.\n`);
+  console.log(going ? 'going' : 'quiet');
 }
 
 await main(process.argv.slice(2));

@@ -1,16 +1,15 @@
-# Draws where every issue of the assembly line stands, again and again while a run is going and for a day after it, and puts the pictures on the
-# branch `picture`. No AI and no key: it only reads the public product, so it can neither slow the run down nor break it.
+# Draws where every issue of a product stands on the assembly line, again and again while its run is going, and puts the picture on the
+# branch `picture` of the product. The product's own `picture.yml` (src/round/workflow.ts) calls it. No AI and no key of the line: it only
+# reads the product and writes that one branch, so it can neither slow the run down nor break it.
 name: picture of the line
 on:
-  schedule:
-    - cron: '7,22,37,52 * * * *' # only a second way to start it: GitHub started none of these in the first three hours (28 Dec 2026)
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      line-ref: { required: true, type: string }
 permissions:
-  contents: write # only for the branch `picture` of this repository
+  contents: write # only for the branch `picture` of the product
   actions: write # it starts its own successor, because a job may last six hours at most
-concurrency:
-  group: picture
-  cancel-in-progress: false
+  issues: read
 jobs:
   draw:
     runs-on: ubuntu-24.04
@@ -18,6 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: rutkala-lab/spec-engine-template
+          ref: ${{ inputs.line-ref }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -32,11 +33,11 @@ jobs:
           git -C out config http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
           end=$((SECONDS + 5 * 3600)); failed=0
           while :; do
-            if state=$(node dist/src/picture/main.js out); then
+            # One commit, replaced each time: the old pictures are of no use to anybody. A push that fails counts like a drawing that fails.
+            if state=$(node dist/src/picture/main.js "$GITHUB_REPOSITORY" out) && git -C out add -A &&
+              { git -C out commit -q --amend --no-edit 2>/dev/null || git -C out commit -q -m 'The assembly line now [skip ci]'; } &&
+              git -C out push -q -f "https://github.com/$GITHUB_REPOSITORY" picture; then
               failed=0
-              # One commit, replaced each time: the old pictures are of no use to anybody.
-              (cd out && { echo '# The assembly line now'; echo; cat *.md.part; } > README.md && git add README.md *.svg && git commit -q --amend --no-edit 2>/dev/null || git commit -q -m 'The assembly line now')
-              git -C out push -q -f "https://github.com/$GITHUB_REPOSITORY" picture
               echo "$(date -u +%H:%M) $state"
               [ "$state" != quiet ] || exit 0
             else

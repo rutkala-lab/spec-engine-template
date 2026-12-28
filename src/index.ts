@@ -21,7 +21,7 @@ import { breakIt } from './breaks.js';
 import { applyStep, codeStep, pullTests, review, reworkStep, testStep, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from './round/round.js';
-import { buildWorkflow, missingTests, resumeWorkflow } from './round/workflow.js';
+import { buildWorkflow, missingTests, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
 import { ofRound, sum, writeSpent } from './round/spent.js';
@@ -248,6 +248,7 @@ export async function main([command = '', arg]: string[]) {
     const numbers = Object.fromEntries((await gh.listIssues()).filter((i) => i.author === login && taskOf(i.body)).map((i) => [taskOf(i.body)!, i.number]));
     const python = existsSync('.python-version') ? readFileSync('.python-version', 'utf8').trim() : undefined;
     save('.github/workflows/build.yml', buildWorkflow(need('LINE_VERSION'), plan, numbers, python, config.coder !== undefined));
+    save(PICTURE, pictureWorkflow(need('LINE_VERSION')));
     // Only a free limit starts again by itself. More money is the owner's decision.
     if (config.coder) rmSync('.github/workflows/build-go-on.yml', { force: true });
     else save('.github/workflows/build-go-on.yml', resumeWorkflow());

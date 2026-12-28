@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { App } from '../src/app.js';
 import { TITLE, updateBoard } from '../src/board.js';
+import { HttpError } from '../src/github.js';
 import { emptyCounters, renderCounters } from '../src/state.js';
 import { fakeGitHub, issue } from './helpers.js';
 
@@ -26,6 +27,16 @@ test('S-OBS-101-1, -2 and -5 the board shows every state, and the numbers of fin
   await updateBoard(app(g.gh), 'o/r');
   await updateBoard(app(g.gh), 'o/r');
   assert.deepEqual(g.issues.filter((i) => i.title === TITLE).map((i) => i.labels), [['line:ignored']]);
+});
+
+test('the board shows the picture of the product\'s own repository, if it draws one', async () => {
+  const g = fakeGitHub([line(1, 'line:live')]);
+  const body = () => g.issues.find((i) => i.title === TITLE)!.body;
+  const none = async () => { throw new HttpError(404, 'not found'); };
+  await updateBoard({ ...app(g.gh), call: none as unknown as App['call'] }, 'o/r');
+  assert.ok(!body().includes('<img'));
+  await updateBoard({ ...app(g.gh), call: (async () => ({})) as unknown as App['call'] }, 'o/r');
+  assert.ok(body().startsWith('<a href="https://github.com/o/r/blob/picture/README.md"><img'));
 });
 
 test('S-OBS-101-3 a board that cannot be written stops nothing', async (t) => {

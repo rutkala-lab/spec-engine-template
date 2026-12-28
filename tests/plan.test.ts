@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BacklogTicket } from '../src/import.js';
-import { buildWorkflow, missingTests } from '../src/round/workflow.js';
+import { buildWorkflow, missingTests, pictureWorkflow } from '../src/round/workflow.js';
 import { linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
 
 const ticket = (id: string, files: string[], after: string[] = [], read: string[] = []): BacklogTicket => ({
@@ -70,6 +70,14 @@ test('S-PLN-010: the workflow of a backlog holds every issue once and may start 
   assert.deepEqual(missingTests([{ ...ticket('A', ['ops/proof/app/a.py']), target_files: ['ops/proof/app/a.py'] }], new Set(), () => false), ['A: ops/proof/app/a.py']);
   const page = { ...ticket('A', ['docs/a.md']), target_files: ['docs/a.md'] };
   assert.deepEqual([missingTests([page], new Set(), () => false), missingTests([page], new Set(), (p) => p === '.assembly/proof/docs/a.md.patch.A')], [['A: docs/a.md'], []]);
+});
+
+test('the picture starts with every run of the backlog, in the product itself, and is given no key', () => {
+  const text = pictureWorkflow('a'.repeat(40));
+  const name = /^name: (.*)$/m.exec(buildWorkflow('a'.repeat(40), planOf([ticket('A', ['x'])], facts()), { A: 11 }))![1];
+  assert.ok(text.includes(`workflows: ['${name}']`) && text.includes(`picture.yml@${'a'.repeat(40)} `));
+  assert.doesNotMatch(text, /secrets|schedule/);
+  assert.throws(() => pictureWorkflow('main'), /full commit/);
 });
 
 test('S-PLN-011: a trial run of some issues counts the rest of the backlog as done', () => {
