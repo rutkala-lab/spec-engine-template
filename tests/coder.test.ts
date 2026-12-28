@@ -44,6 +44,12 @@ test('quotes, backslashes and lines of backticks in a file come back as they are
   assert.equal(readAnswer(answered({ ...others, 'b.py': whole }), work).get('src/b.py'), file);
 });
 
+test('the coder of a divided issue is told to write its part only', () => {
+  assert.doesNotMatch(question(work, 'm').input, /# Only this part/);
+  const one = question({ ...work, ticket: { ...ticket, goal: 'g. This is part 1 of 5. More.' } }, 'm').input;
+  assert.match(one, /# Only this part\nThis issue is part 1 of 5\./);
+});
+
 test('S-COD-001-1 a used up limit is its own error', async () => {
   await assert.rejects(ask(q, fakeNet(() => ({ status: 429, body: 'quota' })).net), QuotaError);
 });

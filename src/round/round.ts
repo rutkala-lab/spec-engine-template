@@ -13,7 +13,7 @@ import { toQueue } from '../queue.js';
 import { isProof, isSteps, waitingOf } from '../review/proof.js';
 import { HALT, readCounters, setState, stateOf, type Counters, type State } from '../state.js';
 import { breakIt } from '../breaks.js';
-import { applyStep, codeStep, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, PASSED, type Start } from '../stations.js';
+import { applyStep, codeStep, failed, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, PASSED, type Start } from '../stations.js';
 import { updateSummary } from '../summary.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
 import { spentBefore } from './spent.js';
@@ -302,13 +302,19 @@ export function testAll(folder: string, b: Batch, all: Batch = b): Promise<Batch
   });
 }
 
-/** The check of an issue that passed is tried on purpose with small faults in the new code. The coder cannot repair a weak check, so it goes to the architect. */
+/**
+ * The check of an issue that passed is tried on purpose with small faults in the new code. Most often the coder wrote more
+ * than the check asks, such as the next parts of a divided issue, so it is told which lines nothing asks for. When its
+ * last answer is the same, the check may be weak, and the architect gets it.
+ */
 function noticed(folder: string, s: Start): Start {
   if (!passed(s) || s.divided) return s;
   const { tried, missed, weak } = breakIt(folder, s.base, readTicket(s.body).ticket);
   if (tried) console.log(`#${s.issue}: the check noticed ${tried - missed.length} of ${tried} faults made on purpose${missed.length ? `; not noticed: ${missed.join('; ')}` : ''}`);
   if (!weak || s.solved) return s; // the architect wrote this answer and its check; for that one it is only a note
-  return { ...s, result: 'for-architect', why: [`the scenario check is too weak: it noticed ${tried - missed.length} of ${tried} faults made on purpose in the new code`, ...missed.map((m) => `not noticed: ${m}`)] };
+  const found = `noticed ${tried - missed.length} of ${tried} faults made on purpose in the new code`;
+  const next = failed(s, `The tests pass, but the check only ${found}. So most of the code is not asked for by this issue. Leave out every function, branch and message that no case of the check reaches, also when the notes at its top describe them: other issues write them. A fault in these lines was not noticed:\n${missed.map((m) => `- ${m}`).join('\n')}`, s.files!.filter(([p]) => !isProof(p)));
+  return next.result === 'for-architect' ? { ...next, why: [`the scenario check is too weak, or the coder writes too much: it ${found}`, ...missed.map((m) => `not noticed: ${m}`)] } : next;
 }
 
 function around(work: () => void): void {

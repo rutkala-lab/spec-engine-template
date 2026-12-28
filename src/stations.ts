@@ -141,7 +141,7 @@ export function keepBest(last: Start['last'], reason: string, files: [string, st
   return { files: last.files, failed: `${own}${AFTER}was worse and is thrown away. Do not repeat it. It failed with:\n${reason.slice(0, 1500)}` };
 }
 
-function failed(s: Start, reason: string, files: [string, string][]): Start {
+export function failed(s: Start, reason: string, files: [string, string][]): Start {
   if (s.solved) {
     const { answer: _a, files: _f, divided: _d, solved: _s, ...own } = s;
     return { ...own, result: 'for-architect', why: [`Claude's own answer in ${solvedOf(parseTicket(s.body).task ?? '?')} failed: ${reason}`] }; // no model repairs it
