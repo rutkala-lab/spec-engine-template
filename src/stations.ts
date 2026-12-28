@@ -128,6 +128,10 @@ function failed(s: Start, reason: string, files: [string, string][]): Start {
     const { answer: _a, files: _f, divided: _d, solved: _s, ...own } = s;
     return { ...own, result: 'for-architect', why: [`Claude's own answer in ${solvedOf(parseTicket(s.body).task ?? '?')} failed: ${reason}`] }; // no model repairs it
   }
+  if (!coderFiles(parseTicket(s.body), s.given).length) { // no coder writes anything here, so the next try would be the same
+    const { answer: _a, files: _f, ...own } = s;
+    return { ...own, result: 'for-architect', why: [`No coder writes a file of this issue, so its text, its lists or its check are wrong: ${reason}`] };
+  }
   const { counters, state } = countFailure(s.counters);
   const { answer: _, files: __, divided: ___, solved: ____, ...rest } = s;
   const last = keepBest(s.last, reason, files);

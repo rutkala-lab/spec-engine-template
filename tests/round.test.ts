@@ -108,6 +108,15 @@ test('S-PLN-012 two issues that change the same check and the same document each
   assert.doesNotMatch(s.git('ls-tree', '-r', '--name-only', 'main', '.assembly/proof'), /words|a\.mjs/);
 });
 
+test('an issue without a file for the coder goes to the architect after its first failure', async () => {
+  // Only the prepared text changes, and the check asks for a word that nobody writes.
+  const body = `<!-- task-id: N-001 -->\n${ticket('a', { change: ['src/words.md'] })}`;
+  const s = fakeServer({ ...files(), 'src/words.md': 'one\n', '.assembly/proof/src/words.md.patch': patch('one', 'two') }, [{ title: 'N-001: a', body }]);
+  assert.deepEqual((await round(s, [1], modelOf({}))).left, [1]);
+  assert.equal(stateOf(s.issues[0]!.labels), 'for-architect');
+  assert.match(s.comments.map((c) => JSON.stringify(c)).join(), /No coder writes a file of this issue/);
+});
+
 test('S-PLN-013 a merge of others that only brings waiting texts does not make a tested group begin anew', async () => {
   for (const [path, tested] of [['.assembly/proof/ops/proof/home/z.mjs', 1], ['src/z.mjs', 2]] as const) {
     const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }]);
