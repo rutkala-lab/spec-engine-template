@@ -1,0 +1,688 @@
+{
+  "set": "android",
+  "title": "Android app",
+  "checked": "2026-12-28",
+  "note": "Sources: the core app quality guide of Android and the rules of Google Play. mandatory: asked for by the store, the platform, a law or a named guide. Which rules are taken up was decided by one reading.",
+  "elements": [
+    {
+      "id": "AND-01",
+      "group": "Store",
+      "name": "Up-to-date Android version",
+      "level": "mandatory",
+      "when": "the app is offered in Google Play",
+      "meaning": "The app is made for the Android version the store asks for, and is renewed each year.",
+      "evidence": [
+        {
+          "where": "Google Play, target API level",
+          "quote": "New apps and app updates must target Android 16 (API level 36) or higher to be",
+          "link": "https://developer.android.com/google/play/requirements/target-sdk"
+        }
+      ]
+    },
+    {
+      "id": "AND-02",
+      "group": "Store",
+      "name": "App bundle and signing key",
+      "level": "mandatory",
+      "when": "the app is offered in Google Play",
+      "meaning": "The app is handed in as a signed bundle; the key is kept safe and can be renewed.",
+      "evidence": [
+        {
+          "where": "Google Play, prepare a release",
+          "quote": "Google Play uses Android App Bundles to generate and deliver APKs optimized for each device configuration, providing users with more efficient apps.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/9859152?hl=en"
+        },
+        {
+          "where": "Android Developers, app signing",
+          "quote": "changes during the lifetime of your app.",
+          "link": "https://developer.android.com/studio/publish/app-signing"
+        }
+      ]
+    },
+    {
+      "id": "AND-03",
+      "group": "Store",
+      "name": "Number of each version",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Every release has a higher number than the last.",
+      "evidence": [
+        {
+          "where": "Google Play, prepare a release",
+          "quote": "When selecting the versionCode for your app bundle, note that you must increase the versionCode for every update and stay below the maximum limit.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/9859152?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-04",
+      "group": "Store",
+      "name": "Data safety form",
+      "level": "mandatory",
+      "when": "the app is offered in Google Play",
+      "meaning": "The store is told which data the app collects and shares, also when it collects none.",
+      "evidence": [
+        {
+          "where": "Google Play, data safety",
+          "quote": "All developers that have an app published on Google Play must complete the Data safety form, including apps on closed, open, or production testing tracks.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/10787469?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-05",
+      "group": "Store",
+      "name": "Privacy policy in the store and in the app",
+      "level": "mandatory",
+      "when": "the app is offered in Google Play",
+      "meaning": "A page on data is linked from the store and inside the app, also when no data is taken.",
+      "evidence": [
+        {
+          "where": "Google Play, app content",
+          "quote": "You must link to a privacy policy on your store listing and within your app, even if your app doesn't access personal or sensitive user data or target children.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/9859455?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-06",
+      "group": "Store",
+      "name": "Age group and content rating",
+      "level": "mandatory",
+      "when": "the app is offered in Google Play",
+      "meaning": "The age group is declared and the content rating is filled in.",
+      "evidence": [
+        {
+          "where": "Google Play, app content",
+          "quote": "You must declare your app's target age group.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/9859455?hl=en"
+        },
+        {
+          "where": "Google Play, content ratings",
+          "quote": "You can communicate familiar and locally relevant content ratings to your users and help improve app engagement by targeting the right audience for your content and for the ads that appear in it.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/9859655?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-07",
+      "group": "Store",
+      "name": "Advertising declared",
+      "level": "mandatory",
+      "when": "the app is offered in Google Play",
+      "meaning": "The store is told whether the app shows advertising.",
+      "evidence": [
+        {
+          "where": "Google Play, app content",
+          "quote": "You must declare whether your app contains ads.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/9859455?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-08",
+      "group": "Store",
+      "name": "Way in for the reviewer",
+      "level": "mandatory",
+      "when": "something in the app needs a sign-in",
+      "meaning": "If a part needs a sign-in, the store gets a way to open it.",
+      "evidence": [
+        {
+          "where": "Google Play, app content",
+          "quote": "If your entire app or parts of your app are restricted based on login credentials, sign in details, memberships, location, or other forms of authentication, you must provide all required details to enable access to your app.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/9859455?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-09",
+      "group": "Store",
+      "name": "Closed test before the first release",
+      "level": "mandatory",
+      "when": "a personal developer account made after 13 November 2023",
+      "meaning": "At least 12 testers use the app for 14 days in a row.",
+      "evidence": [
+        {
+          "where": "Google Play, testing for personal accounts",
+          "quote": "Developers with personal accounts created after November 13, 2023, must run a closed test for their app with a minimum of 12 testers who have been opted in continuously for at least 14 days.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/14151465?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-10",
+      "group": "Store",
+      "name": "Address for help",
+      "level": "mandatory",
+      "when": "the app is offered in Google Play",
+      "meaning": "Users see an e-mail address for questions.",
+      "evidence": [
+        {
+          "where": "Google Play, prepare a release",
+          "quote": "A contact email address is required.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/9859152?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-11",
+      "group": "Store",
+      "name": "Store page with pictures",
+      "level": "mandatory",
+      "when": "the app is offered in Google Play",
+      "meaning": "Name, short text, long text, icon and screenshots are ready in each language of the app.",
+      "evidence": [
+        {
+          "where": "Google Play, store page",
+          "quote": "Feature graphic, screenshots, short description, and videos are used to highlight and promote your app on Google Play and other Google promotional channels.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/9866151?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-12",
+      "group": "Store",
+      "name": "Release in steps",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A new version goes first to a part of the users and can be stopped.",
+      "evidence": [
+        {
+          "where": "Google Play, staged release",
+          "quote": "With a staged rollout, your update reaches only a percentage of your users, which you can increase over time.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/6346149?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-13",
+      "group": "Data",
+      "name": "Account can be deleted",
+      "level": "mandatory",
+      "when": "the app lets people make an account",
+      "meaning": "A user deletes the account and its data in the app and on a web page.",
+      "evidence": [
+        {
+          "where": "Google Play, account deletion",
+          "quote": "If your app offers account creation in any part of the app experience, then you still need to offer app account deletion even if some features can be accessed without an account.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/13327111?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "AND-14",
+      "group": "Data",
+      "name": "Only the permissions that are needed",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The app asks for the fewest permissions, and only for what it does now.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App requests only the absolute minimum permissions needed to support the current use case.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-15",
+      "group": "Data",
+      "name": "Permission asked at the moment of use",
+      "level": "mandatory",
+      "when": "the app needs a permission",
+      "meaning": "The question comes when the function is used, and the app still works after a no.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App requests runtime permissions when the functionality is requested, rather than during app startup.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        },
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App gracefully degrades when users deny or revoke a permission.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-16",
+      "group": "Data",
+      "name": "Nothing personal in logs",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Personal data never stands in a log.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "No personal or sensitive user data is logged to the system log or an app-specific log.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-17",
+      "group": "Data",
+      "name": "No fixed number of the device",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The app does not recognise a device by a number that can't be reset.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App does not use any non-resettable hardware IDs, such as the IMEI, for identification purposes.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-18",
+      "group": "Data",
+      "name": "Settings and data on a new phone",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Data and settings come back on a new device or after a new installation.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App preserves user data, settings, and app state across cloud backups and device-to-device (D2D) transfers.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-19",
+      "group": "Data",
+      "name": "Works without a network",
+      "level": "mandatory",
+      "when": "the app shows data from a server",
+      "meaning": "At least reading works without a network, and changes are sent later.",
+      "evidence": [
+        {
+          "where": "Android Developers, offline-first",
+          "quote": "Note: At a minimum, an offline-first app must be able to perform reads without",
+          "link": "https://developer.android.com/topic/architecture/data-layer/offline-first"
+        }
+      ]
+    },
+    {
+      "id": "AND-20",
+      "group": "Data",
+      "name": "Libraries of others under control",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Parts made by others are up to date, and the maker of the app answers for them.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "Any Google or third-party SDKs used are up to date.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        },
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "You are accountable for the entire app codebase, inclusive of any third-party SDKs used.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-21",
+      "group": "Data",
+      "name": "No test parts in production",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Libraries for finding faults are not in the released app.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "No debug libraries are included in the production app.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-22",
+      "group": "Use",
+      "name": "Back button and gestures",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Going back works as everywhere in Android.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App supports standard back button navigation and does not make use of any custom, onscreen back button prompts.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        },
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App supports gesture navigation for going back and going to the home screen.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-23",
+      "group": "Use",
+      "name": "State kept when the app is left",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Who comes back finds the app as it was left.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "The app preserves user or app state when leaving the foreground and prevents accidental data loss due to back navigation and other state changes.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-24",
+      "group": "Use",
+      "name": "Every screen size and position",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The app fills the window upright, sideways, folded and on a tablet, without losing its state.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App fills the app window in both orientations and is not letterboxed because of configuration changes, including device folding and unfolding.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        },
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "Display orientations and fold states expose essentially the same features and actions and preserve functional parity.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-25",
+      "group": "Use",
+      "name": "Light and dark",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The app follows the light or dark setting of the phone.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "The app's content, and all web content accessed by the app, support both light and dark themes.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-26",
+      "group": "Use",
+      "name": "One look, by the rules of Android",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Buttons and movement are those people know from Android.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "Use Material Design components to create your app's user interface in place",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-27",
+      "group": "Use",
+      "name": "Large targets and clear text",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Touch targets are at least 48 dp, small text has a contrast of 4.5 to 1.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "Touch targets are at least 48 dp.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        },
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "4.5:1 for small text (less than 18 pt or less than 14 pt if text is bold)",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-28",
+      "group": "Use",
+      "name": "Read aloud by a screen reader",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Each picture and button has a description that TalkBack reads.",
+      "evidence": [
+        {
+          "where": "Android Developers, accessible apps",
+          "quote": "Each description should be unique.",
+          "link": "https://developer.android.com/guide/topics/ui/accessibility/apps"
+        }
+      ]
+    },
+    {
+      "id": "AND-29",
+      "group": "Use",
+      "name": "Notices in channels",
+      "level": "mandatory",
+      "when": "the app sends notifications",
+      "meaning": "Messages are sorted into channels the user can switch off, and carry no advertising.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "Notification channels are defined according to best practices, rather than serving all notifications from one channel.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        },
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "Don't use notifications for cross-promotion or advertising of another product, as this is strictly prohibited by the Play Store.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-30",
+      "group": "Use",
+      "name": "Languages",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Texts are kept apart from the code, so that a language can be added.",
+      "evidence": [
+        {
+          "where": "Android Developers, localization",
+          "quote": "When you write your app, you create default and alternative resources",
+          "link": "https://developer.android.com/guide/topics/resources/localization"
+        }
+      ]
+    },
+    {
+      "id": "AND-31",
+      "group": "Use",
+      "name": "Sharing through the system",
+      "level": "mandatory",
+      "when": "the app lets people share something",
+      "meaning": "Sharing opens the usual window of Android.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App should use the Android Sharesheet when sharing content.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-32",
+      "group": "Use",
+      "name": "Links open the app",
+      "level": "to consider",
+      "when": "the product also has a website",
+      "meaning": "A web link of the product opens the right place in the app.",
+      "evidence": [
+        {
+          "where": "Android Developers, app links",
+          "quote": "Android deep links let you bring users directly into your app content from links",
+          "link": "https://developer.android.com/training/app-links"
+        }
+      ]
+    },
+    {
+      "id": "AND-33",
+      "group": "Use",
+      "name": "Easy sign-in",
+      "level": "mandatory",
+      "when": "something in the app needs a sign-in",
+      "meaning": "Passwords, passkeys and fingerprints of the phone work.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App integrates Credential Manager for Android for a seamless sign-in experience that unifies support for passkeys, federated identity, and passwords.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        },
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App supports biometric authentication to protect financial transactions or sensitive information, such as important user documents.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-34",
+      "group": "Run",
+      "name": "Fast start",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The app opens fast, or shows after two seconds that it is loading.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App loads quickly or provides onscreen feedback to the user (a progress indicator or similar cue) if the app takes longer than two seconds to load.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-35",
+      "group": "Run",
+      "name": "Smooth movement",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "60 pictures a second.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App renders frames every 16 (or fewer) milliseconds to display at least 60 frames per second.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-36",
+      "group": "Run",
+      "name": "No crash, no freeze, and it is watched",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Crashes and freezes are watched after the release, with a limit.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App does not crash or block the UI thread causingANR (Android Not Responding) errors.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        },
+        {
+          "where": "Android Developers, Android vitals",
+          "quote": "overall bad behavior threshold and a per-device bad behavior threshold.",
+          "link": "https://developer.android.com/topic/performance/vitals"
+        }
+      ]
+    },
+    {
+      "id": "AND-37",
+      "group": "Run",
+      "name": "Saves the battery",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Nothing runs in the background longer than needed.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App avoids running unnecessarily long services in the background to ensure the smooth running of the user's device.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-38",
+      "group": "Run",
+      "name": "Works on the newest and older Android",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "It is tried on the newest version and the oldest one it supports.",
+      "evidence": [
+        {
+          "where": "Android Developers, core app quality",
+          "quote": "App runs on the latest public version of the Android platform without crashing or severely impacting core functionality.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "AND-39",
+      "group": "Run",
+      "name": "Encrypted connection only",
+      "level": "mandatory",
+      "when": "the app uses a network",
+      "meaning": "The app sends nothing over an unencrypted connection.",
+      "evidence": [
+        {
+          "where": "Android Developers, security",
+          "quote": "Specify that all traffic to particular domains must use HTTPS by",
+          "link": "https://developer.android.com/privacy-and-security/security-best-practices"
+        }
+      ]
+    },
+    {
+      "id": "AND-40",
+      "group": "Run",
+      "name": "Screens, rules and data apart in the code",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Screens do not hold the data; each fact has one owner in the code.",
+      "evidence": [
+        {
+          "where": "Android Developers, architecture",
+          "quote": "The single source of truth principle is often used",
+          "link": "https://developer.android.com/topic/architecture"
+        }
+      ]
+    },
+    {
+      "id": "AND-41",
+      "group": "Run",
+      "name": "Automatic tests",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Rules are tried by small tests, the main ways through the app by tests on a device.",
+      "evidence": [
+        {
+          "where": "Android Developers, testing",
+          "quote": "Mobile applications are complex and must work well in many environments.",
+          "link": "https://developer.android.com/training/testing/fundamentals"
+        }
+      ]
+    },
+    {
+      "id": "AND-42",
+      "group": "Money",
+      "name": "Payment through the store",
+      "level": "mandatory",
+      "when": "the app sells something digital",
+      "meaning": "Digital goods are paid through the way the store asks for.",
+      "evidence": [
+        {
+          "where": "Google Play, payments",
+          "quote": "Google Play's billing system is a service that lets you sell digital products",
+          "link": "https://developer.android.com/google/play/billing"
+        }
+      ]
+    }
+  ]
+}

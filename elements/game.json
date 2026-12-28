@@ -1,0 +1,608 @@
+{
+  "set": "game",
+  "title": "Game",
+  "checked": "2026-12-28",
+  "note": "Sources: Xbox Requirements, Xbox Accessibility Guidelines, Game accessibility guidelines, Steam, PEGI. The Xbox pages on accessibility and requirements are the versions open on 28 December 2026. For the engine there is a list of its own: unity or unreal. mandatory: asked for by the store, the platform, a law or a named guide. Which rules are taken up was decided by one reading.",
+  "elements": [
+    {
+      "id": "GAME-01",
+      "group": "Core",
+      "name": "A goal, rules and an end",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The player knows what to do, what counts as success and what as failure.",
+      "evidence": [
+        {
+          "where": "Xbox Accessibility Guideline 109",
+          "quote": "The goal of this XBOX Accessibility Guideline (XAG) is to ensure that players always know what goals or objectives they're supposed to be working toward at any point during gameplay.",
+          "link": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/109"
+        }
+      ]
+    },
+    {
+      "id": "GAME-02",
+      "group": "Core",
+      "name": "Teaching the player",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The first minutes teach the controls by playing.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Include interactive tutorials",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        }
+      ]
+    },
+    {
+      "id": "GAME-03",
+      "group": "Core",
+      "name": "Choice of difficulty",
+      "level": "mandatory",
+      "when": "the game can be lost",
+      "meaning": "There are several levels of difficulty or help.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Offer a wide choice of difficulty levels",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        },
+        {
+          "where": "Xbox Accessibility Guideline 108",
+          "quote": "XBOX Accessibility Guideline 108: Game difficulty options",
+          "link": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/108"
+        }
+      ]
+    },
+    {
+      "id": "GAME-04",
+      "group": "Core",
+      "name": "Saving and going on",
+      "level": "mandatory",
+      "when": "the game is longer than one sitting",
+      "meaning": "Progress is kept, and is still there after the game was closed or the device slept.",
+      "evidence": [
+        {
+          "where": "Xbox Requirements, 17 November 2026",
+          "quote": "The game doesn't crash, hang, or cause unintended loss of game progress.",
+          "link": "https://learn.microsoft.com/en-us/gaming/gdk/docs/store/policies/xr/xr003"
+        }
+      ]
+    },
+    {
+      "id": "GAME-05",
+      "group": "Core",
+      "name": "Old saves work after an update",
+      "level": "mandatory",
+      "when": "the game saves progress",
+      "meaning": "A saved game of an older version still opens.",
+      "evidence": [
+        {
+          "where": "Xbox Requirements, 17 November 2026",
+          "quote": "Game saves and player progress must continue to function following content updates.",
+          "link": "https://learn.microsoft.com/en-us/gaming/gdk/docs/store/policies/xr/xr003"
+        }
+      ]
+    },
+    {
+      "id": "GAME-06",
+      "group": "Core",
+      "name": "Settings are kept",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "What the player set is still set the next time.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Ensure that all settings are saved/remembered",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        }
+      ]
+    },
+    {
+      "id": "GAME-07",
+      "group": "Core",
+      "name": "Pause",
+      "level": "mandatory",
+      "when": "the game is played alone",
+      "meaning": "The player can stop the game at any moment.",
+      "evidence": [
+        {
+          "where": "Xbox Accessibility Guidelines",
+          "quote": "Do not make precise timing essential to gameplay – offer alternatives, actions that can be carried out while paused, or a skip mechanism (external)",
+          "link": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/116"
+        }
+      ]
+    },
+    {
+      "id": "GAME-08",
+      "group": "Menu",
+      "name": "Main menu, settings and way out",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Playing starts without going through many menus, and the game can be left properly.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Allow the game to be started without the need to navigate through multiple levels of menus",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        },
+        {
+          "where": "Xbox Requirements, 17 November 2026",
+          "quote": "Products must start up promptly, continue to run, and remain responsive to user input.",
+          "link": "https://learn.microsoft.com/en-us/gaming/gdk/docs/store/policies/xr/xr003"
+        }
+      ]
+    },
+    {
+      "id": "GAME-09",
+      "group": "Control",
+      "name": "Controls can be changed",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The player chooses which button does what.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Allow controls to be remapped / reconfigured",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        },
+        {
+          "where": "Xbox Accessibility Guideline 107",
+          "quote": "It’s important to remember that input accessibility encompasses more than simple control remapping capabilities.",
+          "link": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/107"
+        }
+      ]
+    },
+    {
+      "id": "GAME-10",
+      "group": "Control",
+      "name": "Gamepad works everywhere",
+      "level": "mandatory",
+      "when": "the game is offered for a console, Steam Deck or PC with gamepad",
+      "meaning": "All parts, also the menus, work with a gamepad, and the signs match the buttons in hand.",
+      "evidence": [
+        {
+          "where": "Steam Deck compatibility",
+          "quote": "The default controller configuration must provide users with the ability to access all content.",
+          "link": "https://partner.steamgames.com/doc/steamdeck/compat"
+        },
+        {
+          "where": "Steam Deck compatibility",
+          "quote": "Controller Glyphs: On-screen glyphs must match the inputs being used, whether it's Deck, Steam Controller, or Xbox glyphs.",
+          "link": "https://partner.steamgames.com/doc/steamdeck/compat"
+        }
+      ]
+    },
+    {
+      "id": "GAME-11",
+      "group": "Control",
+      "name": "Lost gamepad",
+      "level": "mandatory",
+      "when": "the game is played with a gamepad",
+      "meaning": "When the gamepad is gone, the game stops and waits.",
+      "evidence": [
+        {
+          "where": "Xbox Requirements, 17 November 2026",
+          "quote": "XR-115: Addition and Removal of Users or Controllers During Gameplay",
+          "link": "https://learn.microsoft.com/en-us/gaming/gdk/docs/store/policies/xr/xr003"
+        }
+      ]
+    },
+    {
+      "id": "GAME-12",
+      "group": "Control",
+      "name": "Sensitivity",
+      "level": "mandatory",
+      "when": "the game is steered with a stick, a mouse or by touch",
+      "meaning": "The player sets how strongly the controls react.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Include an option to adjust the sensitivity of controls",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        }
+      ]
+    },
+    {
+      "id": "GAME-13",
+      "group": "Picture",
+      "name": "Text that can be read",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Text is large enough by default and can be made larger.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Use an easily readable default font size",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        },
+        {
+          "where": "Xbox Accessibility Guideline 101",
+          "quote": "The goal of this XBOX Accessibility Guideline (XAG) is to ensure that text readability is optimized for all players, including players with low vision.",
+          "link": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101"
+        }
+      ]
+    },
+    {
+      "id": "GAME-14",
+      "group": "Picture",
+      "name": "Not by colour alone",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "What matters is shown by more than a colour.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Ensure no essential information is conveyed by a fixed colour alone",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        },
+        {
+          "where": "Xbox Accessibility Guideline 103",
+          "quote": "Additionally, it's important to ensure that visual cues are perceivable to players with color vision deficiency or colorblindness.",
+          "link": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/103"
+        }
+      ]
+    },
+    {
+      "id": "GAME-15",
+      "group": "Picture",
+      "name": "Clear contrast",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Text stands out from what is behind it.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Provide high contrast between text/UI and background",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        },
+        {
+          "where": "Xbox Accessibility Guideline 102",
+          "quote": "The goal of this XBOX Accessibility Guideline (XAG) is to provide enough contrast between visual elements and their backgrounds so that these elements can be interpreted by gamers with low vision.",
+          "link": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102"
+        }
+      ]
+    },
+    {
+      "id": "GAME-16",
+      "group": "Picture",
+      "name": "No flashing that harms",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "There are no flickering pictures or patterns that can cause a fit.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Avoid flickering images and repetitive patterns",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        },
+        {
+          "where": "Xbox Accessibility Guideline 118",
+          "quote": "The goal of this XBOX Accessibility Guideline (XAG) is to help prevent players from experiencing negative or potentially harmful side effects during gameplay, including photosensitive seizures and migraine episodes.",
+          "link": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/118"
+        }
+      ]
+    },
+    {
+      "id": "GAME-17",
+      "group": "Picture",
+      "name": "Movement can be made calmer",
+      "level": "mandatory",
+      "when": "the game shows a three-dimensional world",
+      "meaning": "Shaking and a narrow view that make people sick can be changed.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "If the game uses field of view (3D engine only), set an appropriate default for the expected viewing environment",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        }
+      ]
+    },
+    {
+      "id": "GAME-18",
+      "group": "Picture",
+      "name": "Levels of quality",
+      "level": "mandatory",
+      "when": "the game is offered for devices of different strength",
+      "meaning": "The picture can be made simpler, so that the game runs on weaker devices.",
+      "evidence": [
+        {
+          "where": "Unity, quality settings",
+          "quote": "A higher quality usually results in a lower frame rate.",
+          "link": "https://docs.unity3d.com/Manual/class-QualitySettings.html"
+        },
+        {
+          "where": "Unreal Engine",
+          "quote": "The Scalability settings provide a way for you to adjust the quality of various features in order to maintain the best performance for your game on different platforms and hardware.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/scalability-reference-for-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "GAME-19",
+      "group": "Sound",
+      "name": "Music, effects and speech apart",
+      "level": "mandatory",
+      "when": "the game has sound",
+      "meaning": "Each has its own volume.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Provide separate volume controls or mutes for effects, speech and background / music",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        },
+        {
+          "where": "Xbox Accessibility Guideline 105",
+          "quote": "This can be achieved by providing separate volume controls for each type of audio output (like music volume, effects volume, character dialogue, voice chat, or screen reader), so that players can configure the volume options to best meet their needs.",
+          "link": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/105"
+        }
+      ]
+    },
+    {
+      "id": "GAME-20",
+      "group": "Sound",
+      "name": "Subtitles",
+      "level": "mandatory",
+      "when": "the game has speech",
+      "meaning": "Everything important that is said can be read.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Provide subtitles for all important speech",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        },
+        {
+          "where": "Xbox Accessibility Guideline 104",
+          "quote": "When subtitles and captions aren't present during game experiences (like FMVs, non-player character (NPC) chatter dialogues, or other audio cues), a player might miss out on a game's backstory, important context within the game's storyline, and key tasks and objectives that inform gameplay.",
+          "link": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/104"
+        }
+      ]
+    },
+    {
+      "id": "GAME-21",
+      "group": "Sound",
+      "name": "Not by sound alone",
+      "level": "mandatory",
+      "when": "the game has sound",
+      "meaning": "What matters can be seen, too.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Ensure no essential information is conveyed by sounds alone",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        }
+      ]
+    },
+    {
+      "id": "GAME-22",
+      "group": "Run",
+      "name": "Steady number of pictures",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The game has a written number of pictures a second for each device and holds it.",
+      "evidence": [
+        {
+          "where": "Steam Deck compatibility",
+          "quote": "Default Configuration: the game must ship with a default configuration that results in a playable framerate.",
+          "link": "https://partner.steamgames.com/doc/steamdeck/compat"
+        }
+      ]
+    },
+    {
+      "id": "GAME-23",
+      "group": "Run",
+      "name": "Loading shows progress",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "No still screen for more than 20 seconds.",
+      "evidence": [
+        {
+          "where": "Xbox Requirements, 17 November 2026",
+          "quote": "A non-interactive pause or static screen is presented lasting over twenty seconds.",
+          "link": "https://learn.microsoft.com/en-us/gaming/gdk/docs/store/policies/xr/xr003"
+        }
+      ]
+    },
+    {
+      "id": "GAME-24",
+      "group": "Run",
+      "name": "No crash, and crashes are reported",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Every part of the game is tried; a crash in the hands of players sends a report.",
+      "evidence": [
+        {
+          "where": "Xbox Requirements, 17 November 2026",
+          "quote": "Titles must be free from severe issues such as crashes, freezes, unplayable frame rates, bugs causing major progression hindrances, or graphical corruption.",
+          "link": "https://learn.microsoft.com/en-us/gaming/gdk/docs/store/policies/xr/xr003"
+        },
+        {
+          "where": "Unreal Engine",
+          "quote": "When your game crashes, Unreal Engine creates a crash report, which it can send to the Crash Report Client.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/crash-reporting-in-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "GAME-25",
+      "group": "Run",
+      "name": "Loss of the network",
+      "level": "mandatory",
+      "when": "the game uses a network",
+      "meaning": "Without a network the game goes on or says why it can't.",
+      "evidence": [
+        {
+          "where": "Xbox Requirements, 17 November 2026",
+          "quote": "XR-074: Loss of Connectivity to XBOX and Partner Services",
+          "link": "https://learn.microsoft.com/en-us/gaming/gdk/docs/store/policies/xr/xr003"
+        }
+      ]
+    },
+    {
+      "id": "GAME-26",
+      "group": "Store",
+      "name": "Age rating",
+      "level": "mandatory",
+      "when": "the game is offered to others",
+      "meaning": "The questions on content are answered, and the age rating is shown.",
+      "evidence": [
+        {
+          "where": "PEGI",
+          "quote": "Prior to release, publishers fill in a questionnaire for every version of their product.",
+          "link": "https://pegi.info/page/how-we-rate-games"
+        },
+        {
+          "where": "Steam, content survey",
+          "quote": "Before submitting your store page and product build for review, you'll need to complete a Content Survey.",
+          "link": "https://partner.steamgames.com/doc/gettingstarted/contentsurvey"
+        }
+      ]
+    },
+    {
+      "id": "GAME-27",
+      "group": "Store",
+      "name": "Content made by AI is named",
+      "level": "mandatory",
+      "when": "AI made a part of the content",
+      "meaning": "The store is told what was made by AI, before and during play.",
+      "evidence": [
+        {
+          "where": "Steam, content survey",
+          "quote": "Live-Generated: Any kind of content created with the help of AI tools while the game is running.",
+          "link": "https://partner.steamgames.com/doc/gettingstarted/contentsurvey"
+        }
+      ]
+    },
+    {
+      "id": "GAME-28",
+      "group": "Store",
+      "name": "Store page with pictures and film",
+      "level": "mandatory",
+      "when": "the game is sold in a store",
+      "meaning": "Descriptions and pictures show what the player gets.",
+      "evidence": [
+        {
+          "where": "Steam, review",
+          "quote": "Descriptions should be detailed and on-topic",
+          "link": "https://partner.steamgames.com/doc/store/review_process"
+        }
+      ]
+    },
+    {
+      "id": "GAME-29",
+      "group": "Store",
+      "name": "Lowest and advised device",
+      "level": "mandatory",
+      "when": "the game is offered for PC",
+      "meaning": "The page says which device the game needs.",
+      "evidence": [
+        {
+          "where": "Steam, review",
+          "quote": "We require each game to provide minimum system requirements for each platform that it supports.",
+          "link": "https://partner.steamgames.com/doc/store/review_process"
+        }
+      ]
+    },
+    {
+      "id": "GAME-30",
+      "group": "Store",
+      "name": "Test with players before the release",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "People who did not make the game play it.",
+      "evidence": [
+        {
+          "where": "Steam, testing",
+          "quote": "While Steam Playtest is the preferred method of enabling closed betas on Steam, release override keys are available if you want to manage your playtest off your main game's App ID and have things like NDAs in place.",
+          "link": "https://partner.steamgames.com/doc/store/testing"
+        }
+      ]
+    },
+    {
+      "id": "GAME-31",
+      "group": "Store",
+      "name": "Languages",
+      "level": "mandatory",
+      "when": "the game has text",
+      "meaning": "Texts are kept apart from the code, and the store page names the languages.",
+      "evidence": [
+        {
+          "where": "Steam, localization",
+          "quote": "This guide explains how languages are supported across Steam.",
+          "link": "https://partner.steamgames.com/doc/store/localization"
+        },
+        {
+          "where": "Unreal Engine",
+          "quote": "While they are separate, in UE you cannot have localization at runtime without the appropriate internationalization support.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/localization-overview-for-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "GAME-32",
+      "group": "Together",
+      "name": "Rules between players",
+      "level": "mandatory",
+      "when": "players can talk or show each other something",
+      "meaning": "Players can silence and report others.",
+      "evidence": [
+        {
+          "where": "Xbox Requirements, 17 November 2026",
+          "quote": "XR-015: Managing Player Communication",
+          "link": "https://learn.microsoft.com/en-us/gaming/gdk/docs/store/policies/xr/xr003"
+        },
+        {
+          "where": "Xbox Requirements, 17 November 2026",
+          "quote": "XR-018: User-Generated Content",
+          "link": "https://learn.microsoft.com/en-us/gaming/gdk/docs/store/policies/xr/xr003"
+        }
+      ]
+    },
+    {
+      "id": "GAME-33",
+      "group": "Together",
+      "name": "Achievements",
+      "level": "to consider",
+      "when": "the store has achievements",
+      "meaning": "Goals reached are shown in the player's profile.",
+      "evidence": [
+        {
+          "where": "Steam, achievements",
+          "quote": "Stats and Achievements (Steamworks Documentation)",
+          "link": "https://partner.steamgames.com/doc/features/achievements"
+        }
+      ]
+    },
+    {
+      "id": "GAME-34",
+      "group": "Together",
+      "name": "Saves on several devices",
+      "level": "to consider",
+      "when": "the store offers it",
+      "meaning": "A saved game can be opened on another device of the same player.",
+      "evidence": [
+        {
+          "where": "Steam Cloud",
+          "quote": "You should only specify an OS Restriction if your game does not and will not support cross-platform saves.",
+          "link": "https://partner.steamgames.com/doc/features/cloud"
+        }
+      ]
+    },
+    {
+      "id": "GAME-35",
+      "group": "Law",
+      "name": "Accessibility features named",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The store page or the site says which help the game offers.",
+      "evidence": [
+        {
+          "where": "Game accessibility guidelines, basic",
+          "quote": "Provide details of accessibility features on packaging and/or website",
+          "link": "https://gameaccessibilityguidelines.com/basic/"
+        }
+      ]
+    }
+  ]
+}

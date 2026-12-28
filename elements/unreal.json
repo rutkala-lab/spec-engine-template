@@ -1,0 +1,263 @@
+{
+  "set": "unreal",
+  "title": "Game made with Unreal Engine",
+  "checked": "2026-12-28",
+  "note": "To be used together with game. Source: the documentation of Unreal Engine. The licence terms of Epic could not be opened by script, so they are not in this list. mandatory: asked for by the store, the platform, a law or a named guide. Which rules are taken up was decided by one reading.",
+  "elements": [
+    {
+      "id": "UNREAL-01",
+      "group": "Project",
+      "name": "Version of Unreal and needed computers",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "One version is used by everybody, and the computers fit it.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "Minimum and recommended hardware specifications and necessary software for developing with Unreal Engine.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/hardware-and-software-specifications-for-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-02",
+      "group": "Project",
+      "name": "Files under source control",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The project stands in source control that can hold large files.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "The Unreal Editor has built-in support for source control packages.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/source-control-in-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-03",
+      "group": "Project",
+      "name": "Names of assets by one rule",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Every asset is named by the written rule.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "A recommended naming convention to help organize your Assets.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/recommended-asset-naming-conventions-in-unreal-engine-projects"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-04",
+      "group": "Project",
+      "name": "Code by the coding standard",
+      "level": "mandatory",
+      "when": "the game has C++ code",
+      "meaning": "C++ follows the standard of Epic.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "At Epic Games, we have a few simple coding standards and conventions.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/epic-cplusplus-coding-standard-for-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-05",
+      "group": "Project",
+      "name": "Tests that run by themselves",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Functions and levels are tried by the automation system.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "Overview of the automation system used for unit testing, feature testing, and content stress testing.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-06",
+      "group": "Project",
+      "name": "Assets checked by script",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Wrong assets are refused by rules.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "Developers can extend this system to validate assets with custom-scripted rulesets.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/data-validation-in-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-07",
+      "group": "Project",
+      "name": "Build by script",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Cooking and packaging run without the editor.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "BuildGraph is a script-based build automation system that features graphs of building blocks common to Unreal Engine (UE) projects.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/buildgraph-for-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-08",
+      "group": "Game",
+      "name": "Rules, state and player apart",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Game mode, game state and player state hold what Unreal means them for.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "Unreal Engine's Gameplay Framework is a collection of classes that provides you with a modular foundation upon which to build your gameplay experience.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/gameplay-framework-in-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-09",
+      "group": "Game",
+      "name": "Input that can be set anew",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Buttons are bound by Enhanced Input, and the player can change them.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "For Unreal Engine 5 (UE5) projects that require more advanced input features, like complex input handling or runtime control remapping, Enhanced Input provides developers with an upgrade path and backward compatibility from the default input system from Unreal Engine 4 (UE4).",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-10",
+      "group": "Game",
+      "name": "Saving by SaveGame",
+      "level": "mandatory",
+      "when": "the game saves progress",
+      "meaning": "Progress is kept in an object made for it.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "Unreal Engine (UE) features a saving and loading system that revolves around one or more custom SaveGame classes that you create to meet your game's specific needs, including all of the information that you need to preserve across multiple play sessions.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/saving-and-loading-your-game-in-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-11",
+      "group": "Game",
+      "name": "Levels of quality",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The scalability settings are set for each platform.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "The Scalability settings provide a way for you to adjust the quality of various features in order to maintain the best performance for your game on different platforms and hardware.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/scalability-reference-for-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-12",
+      "group": "Game",
+      "name": "Texts ready for translation",
+      "level": "mandatory",
+      "when": "the game has text",
+      "meaning": "No text for players is fixed in code or blueprint.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "While they are separate, in UE you cannot have localization at runtime without the appropriate internationalization support.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/localization-overview-for-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-13",
+      "group": "Run",
+      "name": "Shaders prepared before play",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The game does not stop for a moment when something is drawn the first time.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "Certain Global Shader PSOs are precached because these can introduce runtime hitches on first usage.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/pso-precaching-for-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-14",
+      "group": "Run",
+      "name": "Measured with Unreal Insights",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Speed is measured in a built game on the weakest device.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "Profile your project's performance with Unreal Insights.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-insights-in-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-15",
+      "group": "Run",
+      "name": "Crash reports arrive",
+      "level": "mandatory",
+      "when": "the game is offered to others",
+      "meaning": "A crash at a player's sends a report to a place the maker reads.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "Recommendations for crash report services you can use to receive crash reports on a remote server.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/crash-reporting-in-unreal-engine"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-16",
+      "group": "Run",
+      "name": "Shipping configuration",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Players get a build without the commands for testing.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "For example, the Shipping configuration is ideal for distributing games where players should not have access to game-breaking console commands.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/packaging-your-project"
+        }
+      ]
+    },
+    {
+      "id": "UNREAL-17",
+      "group": "Run",
+      "name": "Assets loaded in parts",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "It is decided what is loaded when, and how large the game gets.",
+      "evidence": [
+        {
+          "where": "Unreal Engine documentation",
+          "quote": "The Asset Manager provides a set of tools to help audit disk and memory usage, giving you the information you need to optimize the organization of your Assets for Cooking and Chunking when deploying your game.",
+          "link": "https://dev.epicgames.com/documentation/en-us/unreal-engine/asset-management-in-unreal-engine"
+        }
+      ]
+    }
+  ]
+}

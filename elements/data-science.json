@@ -1,0 +1,428 @@
+{
+  "set": "data-science",
+  "title": "Data science",
+  "checked": "2026-12-28",
+  "note": "Sources: Google (Rules of Machine Learning, The ML Test Score, courses), scikit-learn, CRISP-ML(Q), Cookiecutter Data Science, The Turing Way, AI Act. mandatory: asked for by the store, the platform, a law or a named guide. Which rules are taken up was decided by one reading.",
+  "elements": [
+    {
+      "id": "DS-01",
+      "group": "Question",
+      "name": "Question and measure of success",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The question, the decision it serves and a number that means success are written first.",
+      "evidence": [
+        {
+          "where": "CRISP-ML(Q)",
+          "quote": "We gather success criteria along with business, machine learning, and economic success criteria during this phase.",
+          "link": "https://ml-ops.org/content/crisp-ml"
+        },
+        {
+          "where": "Google, managing ML projects",
+          "quote": "Defining clear business metrics and model metrics is crucial for measuring the success of your machine learning project.",
+          "link": "https://developers.google.com/machine-learning/managing-ml-projects/success"
+        }
+      ]
+    },
+    {
+      "id": "DS-02",
+      "group": "Question",
+      "name": "Is a model needed at all",
+      "level": "mandatory",
+      "when": "the project makes a model",
+      "meaning": "A simple rule is tried first; the project may end with it.",
+      "evidence": [
+        {
+          "where": "Google, Rules of Machine Learning",
+          "quote": "Rule #1: Don’t be afraid to launch a product without machine learning.",
+          "link": "https://developers.google.com/machine-learning/guides/rules-of-ml"
+        },
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "A simpler model is not better.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "DS-03",
+      "group": "Data",
+      "name": "Origin and licence of the data",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "For each data set it is written where it comes from, how it was collected and what may be done with it.",
+      "evidence": [
+        {
+          "where": "Datasheets for Datasets",
+          "quote": "Datasheets for Datasets",
+          "link": "https://arxiv.org/pdf/1803.09010"
+        },
+        {
+          "where": "Hugging Face, dataset cards",
+          "quote": "The metadata describes important information about a dataset such as its license, language, and size.",
+          "link": "https://huggingface.co/docs/hub/datasets-cards"
+        }
+      ]
+    },
+    {
+      "id": "DS-04",
+      "group": "Data",
+      "name": "Raw data are never changed",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Data as received stay untouched; every step is made by code.",
+      "evidence": [
+        {
+          "where": "Cookiecutter Data Science",
+          "quote": "That proper data analysis is a DAG means that raw data must be treated as immutable—it's okay to read and copy raw data to manipulate it into new outputs, but never okay to change it in place.",
+          "link": "https://cookiecutter-data-science.drivendata.org/opinions/"
+        }
+      ]
+    },
+    {
+      "id": "DS-05",
+      "group": "Data",
+      "name": "Quality of the data checked",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Rules for types, ranges and gaps are run before the analysis.",
+      "evidence": [
+        {
+          "where": "CRISP-ML(Q)",
+          "quote": "As data guides the process, data collection and data quality verification are essential to achieving business goals.",
+          "link": "https://ml-ops.org/content/crisp-ml"
+        },
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "Feature expectations are captured in a schema.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "DS-06",
+      "group": "Data",
+      "name": "Privacy of the data",
+      "level": "mandatory",
+      "when": "the data are about people",
+      "meaning": "It is settled what is personal, who sees it and when it is deleted.",
+      "evidence": [
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "The data pipeline has appropriate privacy controls.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "DS-07",
+      "group": "Method",
+      "name": "Data for testing kept apart",
+      "level": "mandatory",
+      "when": "the project makes a model",
+      "meaning": "The last test uses data that no decision was made on.",
+      "evidence": [
+        {
+          "where": "scikit-learn, common pitfalls",
+          "quote": "Test data should never be used to make choices about the model.",
+          "link": "https://scikit-learn.org/stable/common_pitfalls.html"
+        },
+        {
+          "where": "Google, dividing data sets",
+          "quote": "A good test set is statistically significant, representative of the dataset and real-world data, and contains no duplicates from the training set.",
+          "link": "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets"
+        }
+      ]
+    },
+    {
+      "id": "DS-08",
+      "group": "Method",
+      "name": "Nothing leaks from the future or the test",
+      "level": "mandatory",
+      "when": "the project makes a model",
+      "meaning": "Preparation is learned from training data only; for data over time the test is later than the training.",
+      "evidence": [
+        {
+          "where": "scikit-learn, common pitfalls",
+          "quote": "The general rule is to never call fit on the test data.",
+          "link": "https://scikit-learn.org/stable/common_pitfalls.html"
+        },
+        {
+          "where": "Google, Rules of Machine Learning",
+          "quote": "Rule #33: If you produce a model based on the data until January 5th, test the model on the data from January 6th and after.",
+          "link": "https://developers.google.com/machine-learning/guides/rules-of-ml"
+        }
+      ]
+    },
+    {
+      "id": "DS-09",
+      "group": "Method",
+      "name": "Comparison with something simple",
+      "level": "mandatory",
+      "when": "the project makes a model",
+      "meaning": "The result is compared with a simple baseline.",
+      "evidence": [
+        {
+          "where": "Google, managing ML projects",
+          "quote": "Experiments involve making single, small, iterative changes to model features, architecture, or hyperparameters to improve performance compared to a baseline.",
+          "link": "https://developers.google.com/machine-learning/managing-ml-projects/experiments"
+        }
+      ]
+    },
+    {
+      "id": "DS-10",
+      "group": "Method",
+      "name": "Measure that fits the question",
+      "level": "mandatory",
+      "when": "the project makes a model",
+      "meaning": "The number used to judge fits the cost of each kind of mistake.",
+      "evidence": [
+        {
+          "where": "scikit-learn, metrics",
+          "quote": "Metrics and scoring: quantifying the quality of predictions — scikit-learn 1.10.0 documentation",
+          "link": "https://scikit-learn.org/stable/modules/model_evaluation.html"
+        }
+      ]
+    },
+    {
+      "id": "DS-11",
+      "group": "Method",
+      "name": "Uncertainty shown",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Results stand with how sure they are, for example by cross-validation.",
+      "evidence": [
+        {
+          "where": "scikit-learn, cross-validation",
+          "quote": "The mean score and the standard deviation are hence given by:",
+          "link": "https://scikit-learn.org/stable/modules/cross_validation.html"
+        }
+      ]
+    },
+    {
+      "id": "DS-12",
+      "group": "Method",
+      "name": "Results for groups",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The result is shown also for important groups, not only as an average.",
+      "evidence": [
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "Model quality is sufficient on important data slices.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "DS-13",
+      "group": "Method",
+      "name": "Explanation of the result",
+      "level": "mandatory",
+      "when": "the project makes a model",
+      "meaning": "It is shown what drives the result.",
+      "evidence": [
+        {
+          "where": "Microsoft, Responsible AI",
+          "quote": "A crucial part of transparency is interpretability: providing useful explanations of AI system behavior.",
+          "link": "https://learn.microsoft.com/en-us/azure/machine-learning/concept-responsible-ai"
+        }
+      ]
+    },
+    {
+      "id": "DS-14",
+      "group": "Method",
+      "name": "Record of all trials",
+      "level": "mandatory",
+      "when": "the project makes a model",
+      "meaning": "Each trial is kept with data, settings and result, also the failed ones.",
+      "evidence": [
+        {
+          "where": "Google, managing ML projects",
+          "quote": "It's crucial to track all experimental results, including unsuccessful ones, to understand which approaches work and which don't.",
+          "link": "https://developers.google.com/machine-learning/managing-ml-projects/experiments"
+        },
+        {
+          "where": "MLflow, tracking",
+          "quote": "The MLflow Tracking is an API and UI for logging parameters, code versions, metrics, and output files",
+          "link": "https://mlflow.org/docs/latest/ml/tracking/"
+        }
+      ]
+    },
+    {
+      "id": "DS-15",
+      "group": "Repeat",
+      "name": "The same tools and versions",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The environment is written down and can be made again.",
+      "evidence": [
+        {
+          "where": "Cookiecutter Data Science",
+          "quote": "The first step in reproducing an analysis is always replicating the computational environment it was run in.",
+          "link": "https://cookiecutter-data-science.drivendata.org/opinions/"
+        },
+        {
+          "where": "The Turing Way",
+          "quote": "In order for research to be reproducible, the computational environment that it was conducted in must be captured in such a way that others can replicate it.",
+          "link": "https://book.the-turing-way.org/reproducible-research/renv"
+        }
+      ]
+    },
+    {
+      "id": "DS-16",
+      "group": "Repeat",
+      "name": "The same result again",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "One command goes from raw data to the result; random numbers have a fixed start.",
+      "evidence": [
+        {
+          "where": "Cookiecutter Data Science",
+          "quote": "The most important features of a quality data analysis are correctness and reproducibility—anyone should be able to re-run your analysis using only your code and raw data and produce the same final products.",
+          "link": "https://cookiecutter-data-science.drivendata.org/opinions/"
+        },
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "Training is reproducible.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "DS-17",
+      "group": "Repeat",
+      "name": "Code in files, notebooks for looking",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "What is repeated stands in tested files, not in a notebook.",
+      "evidence": [
+        {
+          "where": "Cookiecutter Data Science",
+          "quote": "Notebooks are for exploration and communication, source files are for repetition",
+          "link": "https://cookiecutter-data-science.drivendata.org/opinions/"
+        }
+      ]
+    },
+    {
+      "id": "DS-18",
+      "group": "Repeat",
+      "name": "Keys outside the code",
+      "level": "mandatory",
+      "when": "the data need a key",
+      "meaning": "No key stands in the repository.",
+      "evidence": [
+        {
+          "where": "Cookiecutter Data Science",
+          "quote": "Keep secrets and configuration out of version control",
+          "link": "https://cookiecutter-data-science.drivendata.org/opinions/"
+        }
+      ]
+    },
+    {
+      "id": "DS-19",
+      "group": "Result",
+      "name": "Report for the one who decides",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The answer, how sure it is and what it does not say stand in plain words.",
+      "evidence": [
+        {
+          "where": "Cookiecutter Data Science",
+          "quote": "When we use notebooks in our work, we often subdivide the notebooks/ folder to keep things organized and legible.",
+          "link": "https://cookiecutter-data-science.drivendata.org/opinions/"
+        }
+      ]
+    },
+    {
+      "id": "DS-20",
+      "group": "Result",
+      "name": "Card of the model",
+      "level": "mandatory",
+      "when": "the project makes a model",
+      "meaning": "Purpose, limits, data and results of the model stand on one page.",
+      "evidence": [
+        {
+          "where": "Model Cards for Model Reporting",
+          "quote": "In order to clarify the intended use cases ACM Reference Format:",
+          "link": "https://arxiv.org/pdf/1810.03993"
+        }
+      ]
+    },
+    {
+      "id": "DS-21",
+      "group": "Run",
+      "name": "Same preparation in use as in training",
+      "level": "mandatory",
+      "when": "the model is used after the project",
+      "meaning": "The code that prepares data is the same in both places.",
+      "evidence": [
+        {
+          "where": "Google, Rules of Machine Learning",
+          "quote": "Rule #32: Re-use code between your training pipeline and your serving pipeline whenever possible.",
+          "link": "https://developers.google.com/machine-learning/guides/rules-of-ml"
+        },
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "Training and serving are not skewed.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "DS-22",
+      "group": "Run",
+      "name": "Watched after the start",
+      "level": "mandatory",
+      "when": "the model is used after the project",
+      "meaning": "Data and quality are watched, and a limit says when to train again.",
+      "evidence": [
+        {
+          "where": "Google, monitoring",
+          "quote": "Monitoring training-serving skew, label leakage, model age, and numerical stability are crucial for maintaining pipeline health and model performance.",
+          "link": "https://developers.google.com/machine-learning/crash-course/production-ml-systems/monitoring"
+        },
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "Prediction quality has not regressed.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "DS-23",
+      "group": "Run",
+      "name": "Way back to the last model",
+      "level": "mandatory",
+      "when": "the model is used after the project",
+      "meaning": "The model before can be put back at once.",
+      "evidence": [
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "Serving models can be rolled back.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "DS-24",
+      "group": "Law",
+      "name": "Kind of risk by the AI Act",
+      "level": "mandatory",
+      "when": "the project makes a model",
+      "meaning": "It is checked whether the use is forbidden, high-risk or neither, and the answer is written down.",
+      "evidence": [
+        {
+          "where": "AI Act, Regulation (EU) 2024/1689",
+          "quote": "High-risk AI systems shall technically allow for the automatic recording of events (logs) over the lifetime of the system.",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng"
+        },
+        {
+          "where": "AI Act, Regulation (EU) 2024/1689",
+          "quote": "Training, validation and testing data sets shall be subject to data governance and management practices appropriate for the intended purpose of the high-risk AI system.",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng"
+        }
+      ]
+    }
+  ]
+}
