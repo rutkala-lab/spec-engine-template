@@ -361,6 +361,16 @@ test('S-COD-005 what Claude wrote at level 3 is tested and lands like any answer
   assert.deepEqual((await round(models, [2], modelOf({ b: ['new'] }))).written, []);
 });
 
+test('a program that checks share is never run as a finished check, and a list comes with an answer that is ready', async () => {
+  const body = `<!-- task-id: N-002 -->\n${ticket('b', { create: ['ops/proof/home/b.mjs', 'src/words.yaml', 'src/more.mjs'], startedBy: ['N-003'] })}`;
+  const next = `<!-- task-id: N-003 -->\n${ticket('c', { change: ['src/more.mjs', 'src/c.mjs'], blockedBy: [2] })}`;
+  const s = fakeServer({ ...files(),
+    'ops/proof/worlds/shared.mjs': `// src/a.mjs, src/b.mjs and src/c.mjs\nthrow new Error('it is no check');\n`, '.assembly/proof/src/words.yaml': 'word: new\n',
+    '.assembly/solved/N-002/src/b.mjs': `export const word = 'new';\n`, '.assembly/solved/N-003/src/c.mjs': `export const word = 'new';\n`, '.assembly/solved/N-002/src/more.mjs': 'export const m = 1;\n', '.assembly/solved/N-003/src/more.mjs': 'export const m = 2;\n' }, [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body }, { title: 'N-003: c', body: next }]);
+  const done = await round(s, [1, 2, 3], modelOf({ a: ['new'] }));
+  assert.deepEqual([done.written.sort(), done.left], [[1, 2, 3], []]); // N-003 changes a file that N-002 makes
+});
+
 test('S-COD-005 an answer that Claude corrected after it was written does not go live, the next round takes the new one', async () => {
   const place = '.assembly/solved/N-001/src/a.mjs';
   const answer = (note: string) => `export const word = 'new'; // ${note}\n`;

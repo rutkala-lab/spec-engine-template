@@ -184,6 +184,11 @@ export function readAnswer(answer: string, work: Work): Files {
     if (p.name === 'find') Object.assign(p, { find: true, name: parts.slice(0, i).findLast((q) => !['find', 'replace'].includes(q.name))?.name ?? 'find' });
     if (p.name !== 'replace' && parts[i + 1]?.name === 'replace') p.find = true;
   }
+  // The name of a file without its folder is clear when only one file of the issue has it.
+  for (const p of parts) {
+    const same = mine.filter((f) => f.endsWith(`/${p.name}`));
+    if (!mine.includes(p.name) && same.length === 1) p.name = same[0]!;
+  }
   const no = parts.find((p) => p.name === 'cannotDo')?.lines.join('\n').trim();
   if (no) throw new CannotDo(no);
   if (parts.at(-1)?.name !== 'end') throw new TryFailed('the answer was cut off: it does not end with the line "@@@ end"');

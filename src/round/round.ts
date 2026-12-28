@@ -220,7 +220,7 @@ async function each(b: Batch, open: (s: Start) => boolean, work: (s: Start) => S
 
 /** The reviews by script. The whole backlog passed them before the run, so a fault here is the architect's, not a rework. */
 export const reviewAll = (folder: string, b: Batch): Promise<Batch> => each(b, (s) => s.result === 'open', (s) => {
-  if (s.needs) return { ...s, result: 'reviewed' }; // what it changes may not be there yet
+  if (s.needs || s.under) return { ...s, result: 'reviewed' }; // what it changes may not be there yet
   fresh(folder, b.base);
   const done = review(folder, s);
   return done.result === 'open' ? { ...done, result: 'for-architect' } : done;

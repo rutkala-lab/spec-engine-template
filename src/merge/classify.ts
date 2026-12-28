@@ -29,6 +29,9 @@ const textsOf = (changes: FileChange[]): FileChange[] => changes.filter((c) => c
 export const isSpent = (c: FileChange, changes: FileChange[]): boolean =>
   c.status === 'deleted' && changes.some((o) => o.status !== 'deleted' && ((changeOf(o.path) && waitsFor(c.path, changeOf(o.path)!)) || (o.status === 'renamed' && o.exact === true && !!o.oldPath && waitsFor(o.oldPath, o.path) && waitsFor(c.path, o.path))));
 
+/** Git calls it a rename when a new list of steps, or a new document, is little more than what waited for it. */
+export const isFirstOf = (c: FileChange): boolean => c.status === 'renamed' && !!c.oldPath && !!changeOf(c.path) && waitsFor(c.oldPath, changeOf(c.path)!);
+
 export interface PackageJson { before?: string; after?: string }
 
 export interface Classification { sensitive: boolean; reasons: string[] }
@@ -70,7 +73,7 @@ export function classify(changes: FileChange[], config: Config, packages: Record
   for (const c of changes) {
     if (texts.includes(c) || isSpent(c, changes)) continue;
     // The architect's check of this ticket moves from its waiting place to its own; nobody changed it.
-    if (c.status === 'renamed' && c.exact && c.oldPath && waitsFor(c.oldPath, c.path)) continue;
+    if (isFirstOf(c) || (c.status === 'renamed' && c.exact && c.oldPath && waitsFor(c.oldPath, c.path))) continue;
     for (const path of c.oldPath ? [c.path, c.oldPath] : [c.path]) {
       const add = (why: string) => reasons.add(`${why}: ${path}`);
       for (const [why, patterns] of RULES) if (patterns.some((p) => matches(path, p))) add(why);

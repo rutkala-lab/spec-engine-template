@@ -14,7 +14,7 @@ import { agreedOf } from './plan.js';
 import { filesFor, git, listOf, openProduct, sizeIn, type Product } from './product.js';
 import { architecturalReview } from './review/architectural.js';
 import { formalReview } from './review/formal.js';
-import { changeOf, isList, isOurs, isProof, isSteps, joinSteps, placeProof, runProof, waitingOf } from './review/proof.js';
+import { changeOf, isHelper, isList, isOurs, isProof, isSteps, joinSteps, placeProof, runProof, waitingOf } from './review/proof.js';
 import { checkReview, sizeReview } from './review/technical.js';
 import { rework } from './rework.js';
 import { emptyCounters, type Counters } from './state.js';
@@ -181,8 +181,10 @@ export const PASSED = 'This answer passed its tests.';
 /** An answer that needs no model, tried first in every round. The free limits are not touched. */
 export function withoutModel(folder: string, s: Start): Start | undefined {
   if (s.given3) return undefined;
-  if (s.last?.failed.includes(PASSED)) return { ...s, answer: s.last.files, last: undefined, given3: true };
   const ticket = parseTicket(s.body);
+  const given = givenOf(folder, ticket);
+  if (given.length) s = { ...s, given };
+  if (s.last?.failed.includes(PASSED)) return { ...s, answer: s.last.files, last: undefined, given3: true };
   const place = ticket.task ? join(folder, solvedOf(ticket.task)) : '';
   if (place && existsSync(place)) {
     const answer = coderFiles(ticket, finishedOf(folder, ticket)).filter((f) => existsSync(join(place, f))).map((f): [string, string] => [f, readFileSync(join(place, f), 'utf8')]);
@@ -229,7 +231,7 @@ function workOf(p: Product, s: Start, ticket: Ticket, given: string[]): Work {
 }
 
 /** Characters of the checks that the coder reads. */
-const lengthOf = (w: Work, helpers: boolean): number => [...w.files].filter(([f]) => isProof(f) && f.includes('/worlds/') === helpers).reduce((sum, [, text]) => sum + text.length, 0);
+const lengthOf = (w: Work, helpers: boolean): number => [...w.files].filter(([f]) => isProof(f) && isHelper(f) === helpers).reduce((sum, [, text]) => sum + text.length, 0);
 export const checkLength = (w: Work): number => lengthOf(w, false);
 
 /** The first question of an issue as the coder gets it, for the one who prepares it (src/question.ts). */

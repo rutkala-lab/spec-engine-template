@@ -40,6 +40,8 @@ test('quotes, backslashes and lines of backticks in a file come back as they are
   assert.equal(readAnswer(answered({ ...right, 'src/b.py': `\`\`\`python\n${file}\`\`\`` }), work).get('src/b.py'), file);
   const md = 'text\n\n```sh\nls\n```\n';
   assert.equal(readAnswer(answered({ ...right, 'src/b.py': md }), work).get('src/b.py'), md);
+  const { 'src/b.py': whole, ...others } = { ...right, 'src/b.py': file };
+  assert.equal(readAnswer(answered({ ...others, 'b.py': whole }), work).get('src/b.py'), file);
 });
 
 test('S-COD-001-1 a used up limit is its own error', async () => {

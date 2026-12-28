@@ -90,6 +90,9 @@ test('no scenario check, rule or workflow can be changed on the way', () => {
   assert.match(fault('ops/proof/home/n.mjs', { status: 'renamed', exact: false, oldPath: '.assembly/proof/ops/proof/home/n.mjs' }), /may not touch/);
   assert.deepEqual(fileFaults(ticket, [{ path: 'src/old/x.mjs', status: 'deleted' }, { path: 'src/older.mjs', status: 'deleted' }]).slice(0, 1), ['the issue does not remove src/older.mjs']);
   assert.match(fileFaults(ticket, []).join(), /nothing changed there/);
+  // A new list of steps holds only what waited for it, so git calls it a rename.
+  const steps = { path: 'src/new/steps.yaml', oldPath: '.assembly/proof/src/new/steps.yaml.lines.N-001', status: 'renamed' as const, exact: true };
+  assert.deepEqual(fileFaults({ ...ticket, change: [], create: [steps.path], remove: [] }, [steps]), []);
 });
 
 test('the text of a failure leaves out what passed and the inside of a crash', () => {
