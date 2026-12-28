@@ -64,7 +64,7 @@ async function round(s: Server, wanted: number[], net: Net, limited = false) {
   for (let i = 0; i < 6; i++) {
     const { batch: coded, quota } = await codeAll(checkout(s, b.base), b, net, 0, i === 5);
     assert.ok(!quota || limited);
-    b = coded.starts.some((x) => x.answer && x.result === 'reviewed') ? await split(testAll, coded) : coded;
+    b = coded.starts.some((x) => x.answer && x.result === 'reviewed') ? await split((folder, some) => testAll(folder, some, travel(coded)), coded) : coded;
   }
   b = testGroup(checkout(s, b.base), b);
   return { held, ...(await closeRound(appOf(s), checkout(s), travel(b))) };
@@ -129,10 +129,10 @@ test('S-PLN-013 a merge of others that only brings waiting texts does not make a
 });
 
 test('S-PLN-001 a round writes several issues side by side, and they go live as one group', async () => {
-  const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }, { title: 'N-003: c after b', body: ticket('c', { blockedBy: [2] }) }, { title: 'N-004: b again', body: ticket('b', { blockedBy: [2] }) }]);
+  const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }, { title: 'N-003: c after b', body: ticket('c', { blockedBy: [2] }) }, { title: 'N-004: b again', body: ticket('b') }]);
   const first = await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], b: ['wrong', 'new'], c: ['new'] }));
-  assert.deepEqual(first.written.sort(), [1, 2, 3]); // c only has to go live after b, so it is written at the same time
-  assert.match(first.held[0]!.why, /needs what #2 writes/);
+  assert.deepEqual(first.written.sort(), [1, 2, 3]); // c is written as soon as b has passed
+  assert.match(first.held[0]!.why, /another issue of this round writes src\/b.mjs/);
   assert.deepEqual(states(s), ['written', 'written', 'written', 'inbox']);
   assert.equal(word(s, 'a'), 'old');
   const w = world(s);
@@ -241,10 +241,11 @@ test('S-PLN-005 stored data and settings: no cheap model changes a setting, and 
   const s = fakeServer({ ...files({ releaseFiles: ['src/a.mjs'] }), '.assembly/design.json': JSON.stringify({ ...design, storedData: ['src/b.mjs'] }) }, names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n, n === 'd' ? { blockedBy: [2] } : {}) })));
   const done = await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], c: ['new'], d: ['new'] }));
   assert.match(done.held[0]!.why, /touches stored data/);
-  assert.deepEqual([done.written.sort(), done.left], [[3, 4], [1]]);
+  assert.deepEqual([done.written.sort(), done.left], [[3], [1]]);
+  assert.match(done.held[1]!.why, /it waits for #2/);
   assert.equal(stateOf(s.issues[0]!.labels), 'for-architect');
   const landed = await land(appOf(s), checkout(s), world(s));
-  assert.deepEqual([landed.live, landed.waits], [[3], [{ issue: 4, why: 'needs #2' }]]);
+  assert.deepEqual([landed.live, landed.waits], [[3], []]);
 });
 
 const stored = { workflow: 'ops.yml', inputs: { script: 'copy', args: '<action> --name <name>' }, build: { workflow: 'pipeline.yml', inputs: { run: 'build' } } };
@@ -347,7 +348,39 @@ test('S-COD-005 answers of Claude that build on each other pass in one round, an
   assert.deepEqual([done.held, done.written.sort(), done.left], [[], [1, 2, 3], [4]]);
   assert.equal(stateOf(s.issues[3]!.labels), 'for-architect');
 
-  // What a model still has to write is not there to be tested on.
+  // One that stands on the answer of a model waits until that one has passed.
   const waits = fakeServer({ ...files(), ...solved('b', 'N-002', grown('a')) }, list);
-  assert.match((await openRound(appOf(waits), checkout(waits), [1, 2])).held[0]!.why, /Claude's answer waits for #1/);
+  assert.deepEqual((await openRound(appOf(waits), checkout(waits), [1, 2])).batch.starts.map((x) => [x.issue, x.needs, x.under]), [[1, undefined, undefined], [2, [1], undefined]]);
+});
+
+test('S-PLN-014 an issue is started when what it needs has passed, in the same round and on top of it', async () => {
+  const both = `import { word as a } from '../../../src/a.mjs';\n${proof('b').replace("word === 'new'", "word === 'new' && a === 'new'")}`;
+  const list = [ticket('d'), ticket('b', { blockedBy: [3] }), ticket('a')].map((body, i) => ({ title: `N-00${i + 1}: x`, body }));
+  const s = fakeServer({ ...files(), '.assembly/proof/ops/proof/home/b.mjs': both }, list);
+  const { batch } = await openRound(appOf(s), checkout(s), [1, 2, 3]);
+  assert.deepEqual(batch.starts.map((x) => [x.issue, x.needs]), [[3, undefined], [1, undefined], [2, [3]]]); // the one that holds up others goes first
+  // The second issue is asked for once: not before the second try of the first one passed.
+  const done = await round(s, [1, 2, 3], modelOf({ a: ['wrong', 'new'], b: ['new'], d: ['new'] }));
+  assert.deepEqual([done.written.sort(), done.left], [[1, 2, 3], []]);
+});
+
+test('S-PLN-015 an issue never started keeps its tries, and one that waits for no issue of the round is held', async () => {
+  const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b', { blockedBy: [1] }) }]);
+  assert.match((await openRound(appOf(s), checkout(s), [2])).held[0]!.why, /it waits for #1/);
+  assert.deepEqual((await round(s, [1, 2], modelOf({ a: ['1', '2', '3', '4', '5', '6'], b: [] }))).left, [1, 2]);
+  assert.equal(readCounters(await s.gh.listComments(2), 'line[bot]').fixTries, 0);
+});
+
+test('S-PLN-016 an answer that passed on top of one that broke the group is kept and tested again without a model', async () => {
+  const s = fakeServer(files({}, { test: "! grep -q broken src/a.mjs" }), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b', { blockedBy: [1] }) }]);
+  const breaks = `new'; export const x = 'broken`;
+  assert.deepEqual((await round(s, [1, 2], modelOf({ a: [breaks], b: ['new'] }))).written, []);
+  assert.deepEqual((await round(s, [1, 2], modelOf({ a: ['new'], b: [] }))).written.sort(), [1, 2]);
+});
+
+test('the layout of an answer is made by the product\'s own command, that of Claude\'s stays', async () => {
+  const s = fakeServer(files({}, { form: `for f in $CHANGED_FILES; do sed -i 's/  */ /g' "$f"; done` }), [{ title: 'N-001: a', body: ticket('a') }]);
+  const done = await round(s, [1], { ...modelOf({ a: [`new';   export const y = '1`] }) });
+  assert.deepEqual(done.written, [1]);
+  assert.match(s.git('show', 'line/build:src/a.mjs'), /'new'; export/);
 });

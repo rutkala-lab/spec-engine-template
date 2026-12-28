@@ -89,7 +89,7 @@ const mine = (b: Batch) => part(b, Number(need('WORKER')), Number(need('WORKERS'
 /** The jobs of a round that hold no key, and the one that holds only the model's. */
 async function roundStation(command: string): Promise<boolean> {
   if (command === 'round-review') saveBatch(await reviewAll(PRODUCT, mine(readBatch())));
-  else if (command === 'round-test') saveBatch(await testAll(PRODUCT, mine(readBatch())));
+  else if (command === 'round-test') saveBatch(await testAll(PRODUCT, mine(readBatch()), readBatch()));
   else if (command === 'round-group') saveBatch(testGroup(PRODUCT, readBatch()));
   else if (command === 'round-code') {
     const { batch, quota } = await codeAll(PRODUCT, readBatch(), net(need('GEMINI_API_KEY')), 5000, need('TRY') === '6');
@@ -172,7 +172,7 @@ export async function main([command = '', arg]: string[]) {
   if (command === 'round-open') {
     const { batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES')));
     saveBatch(batch);
-    const workers = Math.min(8, Math.ceil(batch.starts.length / 8));
+    const workers = Math.min(12, Math.ceil(batch.starts.length / 8));
     output(`base=${batch.base}`);
     output(`workers=${workers}`);
     output(`list=${JSON.stringify([...Array(workers).keys()])}`);

@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import textwrap
 
 
 def before(name: str) -> str:
@@ -115,6 +116,37 @@ def with_imports(text: str, names: Iterable[str]) -> str:
     return "\n".join(rows)
 
 
+def short_lines(text: str, limit: int = 120) -> str:
+    """Folds the long lines of comments and docstrings. Code is left to ruff, and a text the program uses stays as it is."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return text  # the tests report it
+    rows = text.split("\n")
+    prose = {i for i, row in enumerate(rows, 1) if row.lstrip().startswith("#")}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) and ast.get_docstring(node):
+            prose |= set(range(node.body[0].lineno, (node.body[0].end_lineno or 0) + 1))
+    inside = {
+        i
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        for i in range(node.lineno, (node.end_lineno or 0) + 1)
+        if rows[i - 1].lstrip().startswith("#")
+    }  # looks like a comment and is part of a text
+    out: list[str] = []
+    for i, row in enumerate(rows, 1):
+        if len(row) <= limit or i not in prose or i in inside:
+            out.append(row)
+            continue
+        indent = row[: len(row) - len(row.lstrip())]
+        more = indent + ("# " if row.lstrip().startswith("#") else "")
+        out += textwrap.wrap(
+            row.strip(), limit, initial_indent=indent, subsequent_indent=more, break_long_words=False, break_on_hyphens=False
+        )
+    return "\n".join(out)
+
+
 def missing(name: str) -> list[str]:
     """Names that the file uses and nobody defines."""
     done = subprocess.run(
@@ -136,6 +168,7 @@ def main() -> int:
     for name in files:
         path = Path(name)
         path.write_text(imports_to_top(path.read_text(encoding="utf-8"), before(name)), encoding="utf-8")
+        path.write_text(short_lines(path.read_text(encoding="utf-8")), encoding="utf-8")
         if names := missing(name):
             path.write_text(with_imports(path.read_text(encoding="utf-8"), names), encoding="utf-8")
         if path.name == "__init__.py" and missing(name) == []:
