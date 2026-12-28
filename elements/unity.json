@@ -1,0 +1,238 @@
+{
+  "set": "unity",
+  "title": "Game made with Unity",
+  "checked": "2026-12-28",
+  "note": "To be used together with game. Source: the documentation and terms of Unity. mandatory: asked for by the store, the platform, a law or a named guide. Which rules are taken up was decided by one reading.",
+  "elements": [
+    {
+      "id": "UNITY-01",
+      "group": "Project",
+      "name": "Version of Unity written down",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "One version with long support is used by everybody.",
+      "evidence": [
+        {
+          "where": "Unity Manual, quality",
+          "quote": "It remains supported, including bug fixes and maintenance, through the full Unity 6.7 LTS lifecycle.",
+          "link": "https://docs.unity3d.com/Manual/class-QualitySettings.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-02",
+      "group": "Project",
+      "name": "Licence that fits the income",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The kind of licence fits the money the maker earns or gets.",
+      "evidence": [
+        {
+          "where": "Unity, software terms",
+          "quote": "The Financial Threshold for Unity Personal is $200,000 USD for the most recent twelve (12) month period.",
+          "link": "https://unity.com/legal/editor-terms-of-service/software"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-03",
+      "group": "Project",
+      "name": "Files under version control",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The project stands in version control, not in a shared cloud folder.",
+      "evidence": [
+        {
+          "where": "Unity Manual, assets",
+          "quote": "Using cloud-based storage methods to store your project is an unsupported workflow.",
+          "link": "https://docs.unity3d.com/Manual/AssetWorkflow.html"
+        },
+        {
+          "where": "Unity Manual, version control",
+          "quote": "You can use Unity in conjunction with most common version control tools, including Unity Version Control and Perforce.",
+          "link": "https://docs.unity3d.com/Manual/VersionControl.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-04",
+      "group": "Project",
+      "name": "Packages with fixed versions",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Each package and its version stands in the project's list.",
+      "evidence": [
+        {
+          "where": "Unity Manual, packages",
+          "quote": "Collection of packages required for your project.",
+          "link": "https://docs.unity3d.com/Manual/upm-manifestPrj.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-05",
+      "group": "Project",
+      "name": "Tests that run by themselves",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Rules and scenes are tried by the Unity Test Framework.",
+      "evidence": [
+        {
+          "where": "Unity Manual, tests",
+          "quote": "Use the Unity Test Framework to write and run tests for your Editor or runtime code.",
+          "link": "https://docs.unity3d.com/Manual/test-framework/test-framework-introduction.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-06",
+      "group": "Project",
+      "name": "Build by script",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The game is built without opening the editor.",
+      "evidence": [
+        {
+          "where": "Unity Manual, build by command",
+          "quote": "Build Unity players from the command line without opening the Editor.",
+          "link": "https://docs.unity3d.com/Manual/build-command-line.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-07",
+      "group": "Project",
+      "name": "A setting for each platform",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Each platform has its own build profile.",
+      "evidence": [
+        {
+          "where": "Unity Manual, build profiles",
+          "quote": "Unity can build your application for different platforms with unique build configurations using build profiles in the Unity Editor.",
+          "link": "https://docs.unity3d.com/Manual/BuildSettings.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-08",
+      "group": "Game",
+      "name": "Input that can be set anew",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Buttons are bound by the Input System, and the player's choice is kept.",
+      "evidence": [
+        {
+          "where": "Unity, Input System",
+          "quote": "NOTE: The override property values will not be saved along with the Actions (for example, when calling InputActionAsset.ToJson()).",
+          "link": "https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/ActionBindings.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-09",
+      "group": "Game",
+      "name": "Quality levels for each platform",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The levels of picture quality are set for each platform.",
+      "evidence": [
+        {
+          "where": "Unity Manual, quality",
+          "quote": "To configure the levels of graphical quality that Unity uses to render your project for different platforms, go to Edit > Project Settings > Quality.",
+          "link": "https://docs.unity3d.com/Manual/class-QualitySettings.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-10",
+      "group": "Game",
+      "name": "Saves in the right folder",
+      "level": "mandatory",
+      "when": "the game saves progress",
+      "meaning": "Saved games stand in the folder that survives an update.",
+      "evidence": [
+        {
+          "where": "Unity Scripting API",
+          "quote": "This value is a directory path where you can store data that you want to retain between runs.",
+          "link": "https://docs.unity3d.com/ScriptReference/Application-persistentDataPath.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-11",
+      "group": "Game",
+      "name": "Texts by the Localization package",
+      "level": "mandatory",
+      "when": "the game has text",
+      "meaning": "No text for players stands in the code.",
+      "evidence": [
+        {
+          "where": "Unity, Localization",
+          "quote": "Use the Localization package to configure localization settings for your application.",
+          "link": "https://docs.unity3d.com/Packages/com.unity.localization@1.5/manual/index.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-12",
+      "group": "Run",
+      "name": "Measured with the Profiler",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Speed is measured in a built game on the weakest device, not only in the editor.",
+      "evidence": [
+        {
+          "where": "Unity Manual, Profiler",
+          "quote": "Understand the difference between profiling data collected in Play mode and the data collected in the Editor.",
+          "link": "https://docs.unity3d.com/Manual/Profiler.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-13",
+      "group": "Run",
+      "name": "Logs that can be found",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "It is written down where the game keeps its log.",
+      "evidence": [
+        {
+          "where": "Unity Manual, log files",
+          "quote": "Locate Unity's log files which record messages, warnings, and errors that can help you understand the source of problems in your application.",
+          "link": "https://docs.unity3d.com/Manual/log-files.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-14",
+      "group": "Run",
+      "name": "Development build is not released",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The build for testing and the one for players are apart.",
+      "evidence": [
+        {
+          "where": "Unity Manual, building",
+          "quote": "Create build profiles to save build settings specific to a target platform and to distinguish between release and development builds.",
+          "link": "https://docs.unity3d.com/Manual/building-introduction.html"
+        }
+      ]
+    },
+    {
+      "id": "UNITY-15",
+      "group": "Run",
+      "name": "Code stripping tried",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The released build is tried as a whole, because Unity takes out code it holds for unused.",
+      "evidence": [
+        {
+          "where": "Unity Manual, code stripping",
+          "quote": "During the build process, Unity removes unused or unreachable code through a process called managed code stripping, which can significantly decrease your application's final size.",
+          "link": "https://docs.unity3d.com/Manual/managed-code-stripping.html"
+        }
+      ]
+    }
+  ]
+}

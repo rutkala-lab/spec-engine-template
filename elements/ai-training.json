@@ -1,0 +1,448 @@
+{
+  "set": "ai-training",
+  "title": "Training of an AI model",
+  "checked": "2026-12-28",
+  "note": "Sources: AI Act, NIST, OWASP, Google, Hugging Face, PyTorch, Open Source AI Definition and research papers. mandatory: asked for by the store, the platform, a law or a named guide. Which rules are taken up was decided by one reading.",
+  "elements": [
+    {
+      "id": "AIT-01",
+      "group": "Purpose",
+      "name": "What the model is for, and what not",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Users, uses and forbidden uses are written before the training.",
+      "evidence": [
+        {
+          "where": "Model Cards for Model Reporting",
+          "quote": "In order to clarify the intended use cases ACM Reference Format:",
+          "link": "https://arxiv.org/pdf/1810.03993"
+        }
+      ]
+    },
+    {
+      "id": "AIT-02",
+      "group": "Purpose",
+      "name": "Reason to train",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "It is shown that a ready model with good instructions or examples is not enough.",
+      "evidence": [
+        {
+          "where": "Google, Rules of Machine Learning",
+          "quote": "Rule #1: Don’t be afraid to launch a product without machine learning.",
+          "link": "https://developers.google.com/machine-learning/guides/rules-of-ml"
+        }
+      ]
+    },
+    {
+      "id": "AIT-03",
+      "group": "Data",
+      "name": "Origin of all training data",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "For each source it is written where it comes from, how it was chosen and cleaned.",
+      "evidence": [
+        {
+          "where": "Open Source AI Definition",
+          "quote": "In particular, this must include: (1) the complete description of all data used for training, including (if used) of unshareable data, disclosing the provenance of the data, its scope and characteristics, how the data was obtained and selected, the labeling procedures, and data processing and filtering methodologies; (2) a listing of all publicly available training data and where to obtain it; and (3) a listing of all training data obtainable from third parties and where to obtain it, including for fee.",
+          "link": "https://opensource.org/ai/open-source-ai-definition"
+        },
+        {
+          "where": "Datasheets for Datasets",
+          "quote": "Datasheets for Datasets",
+          "link": "https://arxiv.org/pdf/1803.09010"
+        }
+      ]
+    },
+    {
+      "id": "AIT-04",
+      "group": "Data",
+      "name": "Right to use the data",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The licence of each source allows training, and a reservation of the author is respected.",
+      "evidence": [
+        {
+          "where": "AI Act, Regulation (EU) 2024/1689",
+          "quote": "To that end, providers of general-purpose AI models should put in place a policy to comply with Union law on copyright and related rights, in particular to identify and comply with the reservation of rights expressed by rightsholders pursuant to Article 4(3) of Directive (EU) 2019/790.",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng"
+        },
+        {
+          "where": "OWASP, LLM03 supply chain",
+          "quote": "AI development often involves diverse software and dataset licenses, creating risks if not properly managed.",
+          "link": "https://genai.owasp.org/llmrisk/llm032025-supply-chain/"
+        }
+      ]
+    },
+    {
+      "id": "AIT-05",
+      "group": "Data",
+      "name": "Personal data",
+      "level": "mandatory",
+      "when": "the data are about people",
+      "meaning": "People's data are left out, or there is a legal reason and a way to delete them.",
+      "evidence": [
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "The data pipeline has appropriate privacy controls.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "AIT-06",
+      "group": "Data",
+      "name": "Doubles removed",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The same text or picture is not there many times.",
+      "evidence": [
+        {
+          "where": "Deduplicating Training Data",
+          "quote": "Deduplicating Training Data Makes Language Models Better",
+          "link": "https://arxiv.org/pdf/2107.06499"
+        }
+      ]
+    },
+    {
+      "id": "AIT-07",
+      "group": "Data",
+      "name": "Test data not in the training data",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "It is checked by script that no test example is in the training data.",
+      "evidence": [
+        {
+          "where": "Google, dividing data sets",
+          "quote": "A good test set is statistically significant, representative of the dataset and real-world data, and contains no duplicates from the training set.",
+          "link": "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets"
+        }
+      ]
+    },
+    {
+      "id": "AIT-08",
+      "group": "Data",
+      "name": "Versions of the data",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Each training run names the exact version of its data.",
+      "evidence": [
+        {
+          "where": "OWASP, LLM04 poisoning",
+          "quote": "Use data version control (DVC) to track changes in datasets and detect manipulation.",
+          "link": "https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/"
+        }
+      ]
+    },
+    {
+      "id": "AIT-09",
+      "group": "Training",
+      "name": "Base model and its licence",
+      "level": "mandatory",
+      "when": "the training starts from a ready model",
+      "meaning": "The model it starts from, its version and its licence are written down.",
+      "evidence": [
+        {
+          "where": "OWASP, LLM03 supply chain",
+          "quote": "To mitigate AI licensing risks, create an inventory of all types of licenses involved using BOMs and conduct regular audits of all software, tools, and datasets, ensuring compliance and transparency through BOMs.",
+          "link": "https://genai.owasp.org/llmrisk/llm032025-supply-chain/"
+        },
+        {
+          "where": "Hugging Face, licences",
+          "quote": "You are able to add a license to any repo that you create on the Hugging Face Hub to let other users know about the permissions that you want to attribute to your code or data.",
+          "link": "https://huggingface.co/docs/hub/repositories-licenses"
+        }
+      ]
+    },
+    {
+      "id": "AIT-10",
+      "group": "Training",
+      "name": "Files of models that run no code",
+      "level": "mandatory",
+      "when": "weights of others are loaded",
+      "meaning": "Weights are loaded in a format that can't start a program.",
+      "evidence": [
+        {
+          "where": "OWASP, LLM04 poisoning",
+          "quote": "Moreover, models distributed through shared repositories or open-source platforms can carry risks beyond data poisoning, such as malware embedded through techniques like malicious pickling, which can execute harmful code when the model is loaded.",
+          "link": "https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/"
+        }
+      ]
+    },
+    {
+      "id": "AIT-11",
+      "group": "Training",
+      "name": "Settings of each run kept",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Data, code version, settings and result of each run are recorded.",
+      "evidence": [
+        {
+          "where": "Google, managing ML projects",
+          "quote": "It's crucial to track all experimental results, including unsuccessful ones, to understand which approaches work and which don't.",
+          "link": "https://developers.google.com/machine-learning/managing-ml-projects/experiments"
+        }
+      ]
+    },
+    {
+      "id": "AIT-12",
+      "group": "Training",
+      "name": "Small trial before the large run",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The whole way is tried on a small piece first.",
+      "evidence": [
+        {
+          "where": "Google, Rules of Machine Learning",
+          "quote": "Rule #4: Keep the first model simple and get the infrastructure right.",
+          "link": "https://developers.google.com/machine-learning/guides/rules-of-ml"
+        }
+      ]
+    },
+    {
+      "id": "AIT-13",
+      "group": "Training",
+      "name": "Stop and go on",
+      "level": "mandatory",
+      "when": "the training takes longer than an hour",
+      "meaning": "The state is saved on the way, and a broken run goes on from there.",
+      "evidence": [
+        {
+          "where": "Google, Tuning Playbook",
+          "quote": "Saving checkpoints and retrospectively selecting the best checkpoint",
+          "link": "https://raw.githubusercontent.com/google-research/tuning_playbook/main/README.md"
+        }
+      ]
+    },
+    {
+      "id": "AIT-14",
+      "group": "Training",
+      "name": "Watching the run",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Training and test values are watched, and a run that goes wrong is stopped.",
+      "evidence": [
+        {
+          "where": "Hugging Face, Trainer",
+          "quote": "TrainerCallback hooks into specific training events (epoch start, evaluation, training end) to modify training state or control flow.",
+          "link": "https://huggingface.co/docs/transformers/main/en/trainer_callbacks"
+        }
+      ]
+    },
+    {
+      "id": "AIT-15",
+      "group": "Training",
+      "name": "Can be repeated",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The start of random numbers is fixed, and what still differs is known.",
+      "evidence": [
+        {
+          "where": "PyTorch, reproducibility",
+          "quote": "Completely reproducible results are not guaranteed across PyTorch releases,",
+          "link": "https://docs.pytorch.org/docs/2.8/notes/randomness.html"
+        },
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "Training is reproducible.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "AIT-16",
+      "group": "Test",
+      "name": "Test chosen before the training",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The tests and the value that means \"good enough\" are fixed first.",
+      "evidence": [
+        {
+          "where": "CRISP-ML(Q)",
+          "quote": "We gather success criteria along with business, machine learning, and economic success criteria during this phase.",
+          "link": "https://ml-ops.org/content/crisp-ml"
+        }
+      ]
+    },
+    {
+      "id": "AIT-17",
+      "group": "Test",
+      "name": "Compared with the starting model",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The result is compared with the model it started from and with a ready one.",
+      "evidence": [
+        {
+          "where": "Google, managing ML projects",
+          "quote": "Experiments involve making single, small, iterative changes to model features, architecture, or hyperparameters to improve performance compared to a baseline.",
+          "link": "https://developers.google.com/machine-learning/managing-ml-projects/experiments"
+        }
+      ]
+    },
+    {
+      "id": "AIT-18",
+      "group": "Test",
+      "name": "Judged by people, too",
+      "level": "mandatory",
+      "when": "the model writes, draws or speaks",
+      "meaning": "People look at a sample of answers by written rules.",
+      "evidence": [
+        {
+          "where": "NIST AI 600-1",
+          "quote": "structured human feedback exercises",
+          "link": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+        }
+      ]
+    },
+    {
+      "id": "AIT-19",
+      "group": "Test",
+      "name": "Attempts to break it",
+      "level": "mandatory",
+      "when": "others use the model",
+      "meaning": "Harmful, false and secret answers are looked for on purpose before the release.",
+      "evidence": [
+        {
+          "where": "OWASP, LLM04 poisoning",
+          "quote": "Test model robustness with red team campaigns and adversarial techniques, such as federated learning, to minimize the impact of data perturbations.",
+          "link": "https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/"
+        },
+        {
+          "where": "NIST AI 600-1",
+          "quote": "structured human feedback exercises, e.g., GAI red-teaming",
+          "link": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+        }
+      ]
+    },
+    {
+      "id": "AIT-20",
+      "group": "Test",
+      "name": "Results for groups",
+      "level": "mandatory",
+      "when": "the model is used on or by different groups",
+      "meaning": "Quality is shown for languages and groups of people, not only as an average.",
+      "evidence": [
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "Model quality is sufficient on important data slices.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "AIT-21",
+      "group": "Release",
+      "name": "Card of the model",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Purpose, data, results, limits and licence stand on one page.",
+      "evidence": [
+        {
+          "where": "Hugging Face, model card",
+          "quote": "A limitation is a likely failure mode that can be addressed following the listed Recommendations.",
+          "link": "https://huggingface.co/docs/hub/model-card-annotated"
+        }
+      ]
+    },
+    {
+      "id": "AIT-22",
+      "group": "Release",
+      "name": "Licence of the result",
+      "level": "mandatory",
+      "when": "others get the model",
+      "meaning": "It is written what others may do with the weights and the code.",
+      "evidence": [
+        {
+          "where": "Hugging Face, licences",
+          "quote": "You are able to add a license to any repo that you create on the Hugging Face Hub to let other users know about the permissions that you want to attribute to your code or data.",
+          "link": "https://huggingface.co/docs/hub/repositories-licenses"
+        }
+      ]
+    },
+    {
+      "id": "AIT-23",
+      "group": "Release",
+      "name": "Way back to the last model",
+      "level": "mandatory",
+      "when": "the model is in use",
+      "meaning": "The model before can be put back at once.",
+      "evidence": [
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "Serving models can be rolled back.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "AIT-24",
+      "group": "Release",
+      "name": "Watched in use",
+      "level": "mandatory",
+      "when": "the model is in use",
+      "meaning": "Quality, cost and complaints are watched after the release.",
+      "evidence": [
+        {
+          "where": "Google, The ML Test Score",
+          "quote": "Prediction quality has not regressed.",
+          "link": "https://research.google.com/pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf"
+        }
+      ]
+    },
+    {
+      "id": "AIT-25",
+      "group": "Law",
+      "name": "People know that it is AI",
+      "level": "mandatory",
+      "when": "people talk to it or see what it makes",
+      "meaning": "Who talks to the model is told so, and made pictures, sound and text are marked.",
+      "evidence": [
+        {
+          "where": "AI Act, Regulation (EU) 2024/1689",
+          "quote": "Providers shall ensure that AI systems intended to interact directly with natural persons are designed and developed in such a way that the natural persons concerned are informed that they are interacting with an AI system, unless this is obvious from the point of view of a natural person who is reasonably well-informed, observant and circumspect, taking into account the circumstances and the context of use.",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng"
+        },
+        {
+          "where": "AI Act, Regulation (EU) 2024/1689",
+          "quote": "Providers of AI systems, including general-purpose AI systems, generating synthetic audio, image, video or text content, shall ensure that the outputs of the AI system are marked in a machine-readable format and detectable as artificially generated or manipulated.",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng"
+        }
+      ]
+    },
+    {
+      "id": "AIT-26",
+      "group": "Law",
+      "name": "Papers for a general-purpose model",
+      "level": "mandatory",
+      "when": "the model is a general-purpose one put on the market in the EU",
+      "meaning": "Technical papers and a public summary of the training data are ready.",
+      "evidence": [
+        {
+          "where": "AI Act, Regulation (EU) 2024/1689",
+          "quote": "In order to increase transparency on the data that is used in the pre-training and training of general-purpose AI models, including text and data protected by copyright law, it is adequate that providers of such models draw up and make publicly available a sufficiently detailed summary of the content used for training the general-purpose AI model.",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng"
+        },
+        {
+          "where": "AI Act, Regulation (EU) 2024/1689",
+          "quote": "draw up and keep up-to-date the technical documentation of the model, including its training and testing process and the results of its evaluation, which shall contain, at a minimum, the information set out in Annex XI for the purpose of providing it, upon request, to the AI Office and the national competent authorities;",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng"
+        }
+      ]
+    },
+    {
+      "id": "AIT-27",
+      "group": "Law",
+      "name": "Kind of risk by the AI Act",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "It is checked whether the use is forbidden, high-risk or neither, and the answer is written down.",
+      "evidence": [
+        {
+          "where": "AI Act, Regulation (EU) 2024/1689",
+          "quote": "High-risk AI systems shall technically allow for the automatic recording of events (logs) over the lifetime of the system.",
+          "link": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng"
+        }
+      ]
+    }
+  ]
+}
