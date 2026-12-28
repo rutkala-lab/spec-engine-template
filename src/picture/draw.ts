@@ -47,11 +47,11 @@ export function draw(p: Picture, when: string): string {
   const live = p.places.live.length;
   const is = (...names: string[]) => p.round?.steps.some((s) => s.state === 'now' && names.some((n) => s.name.startsWith(n))) ?? false;
   const stations: Station[] = [
-    { name: 'Waiting', moving: false, groups: [{ place: 'waits', words: 'for another issue to be finished', colour: COLOUR.wait }, { place: 'later', words: 'for a place in a later round', colour: COLOUR.wait }] },
+    { name: 'Waiting', moving: false, groups: [{ place: 'waits', words: 'for another issue to be finished', colour: COLOUR.wait }, { place: 'later', words: 'for a place in a later round', colour: COLOUR.wait }, { place: 'limit', words: 'for the limit of the coder', colour: COLOUR.wait }] },
     { name: 'Write and test', moving: is('Choose', 'Check', 'Try'), groups: [{ place: 'part', words: 'need another issue of this round first', colour: COLOUR.wait }, { place: 'writing', words: 'being written', colour: COLOUR.work }, { place: 'testing', words: 'written, being tested', colour: COLOUR.work }, { place: 'again', words: 'failed, get another try', colour: COLOUR.again }, { place: 'passed', words: 'passed their own tests', colour: COLOUR.pass }] },
     { name: 'Finished, not live yet', moving: is('Test', 'Save', 'Go'), groups: [{ place: 'written', words: 'written and tested, wait to go live', colour: COLOUR.pass }] },
     { name: 'Live', moving: false, groups: [{ place: 'live', words: 'done and closed', colour: COLOUR.live }] },
-    { name: 'Repair desk', moving: false, groups: [{ place: 'claude', words: 'too hard for the line, Claude does them', colour: COLOUR.claude }] },
+    { name: 'Repair desk', moving: false, groups: [{ place: 'claude', words: 'too hard for the line, Claude does them', colour: COLOUR.claude }, { place: 'owner', words: 'wait for the owner', colour: COLOUR.again }] },
   ];
   const out: string[] = [];
   out.push(text(34, 66, `${live} of ${all} issues are live`, 46, COLOUR.ink, 'font-weight="700"'));
@@ -81,7 +81,7 @@ export function draw(p: Picture, when: string): string {
     }
     if (!groups.length) { body.push(text(34, at + 20, 'empty', 26, COLOUR.soft)); at += 34; }
     out.push(`<rect x="14" y="${top}" width="${W - 28}" height="${at - top + 6}" rx="14" fill="${COLOUR.panel}"/>`);
-    out.push(`<circle ${s.moving ? 'class="now" ' : ''}cx="46" cy="${top + 35}" r="10" fill="${s.moving ? COLOUR.work : total ? s.groups.at(-1)!.colour : COLOUR.belt}"/>`);
+    out.push(`<circle ${s.moving ? 'class="now" ' : ''}cx="46" cy="${top + 35}" r="10" fill="${s.moving ? COLOUR.work : total ? groups.at(-1)!.colour : COLOUR.belt}"/>`);
     out.push(text(68, top + 46, s.name, 34, COLOUR.ink, 'font-weight="700"'), text(W - 34, top + 46, String(total), 38, COLOUR.ink, 'font-weight="700" text-anchor="end"'), ...body);
     y = at + 6;
     const next = seen[i + 1];

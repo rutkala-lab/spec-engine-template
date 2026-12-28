@@ -4,7 +4,7 @@ import { stateOf } from '../state.js';
 import { readTicket } from '../ticket/format.js';
 
 /** Where an issue stands on the assembly line, in the order of the belt. */
-export const PLACES = ['waits', 'later', 'part', 'again', 'writing', 'testing', 'passed', 'written', 'live', 'claude'] as const;
+export const PLACES = ['waits', 'later', 'limit', 'part', 'again', 'writing', 'testing', 'passed', 'written', 'live', 'claude', 'owner'] as const;
 export type Place = (typeof PLACES)[number];
 
 export interface Job { name: string; status: string; conclusion: string | null }
@@ -73,7 +73,9 @@ export function pictureOf(issues: Issue[], first: Start[], now: Map<number, Star
     if (state === 'written' || state === 'merged') return 'written';
     const s = now.get(i.number);
     if (s?.result === 'passed') return 'passed';
-    if (s?.result === 'for-architect' || (!s && ['for-architect', 'waiting-owner'].includes(state))) return 'claude';
+    if (s?.result === 'for-architect' || (!s && state === 'for-architect')) return 'claude';
+    if (!s && state === 'waiting-owner') return 'owner';
+    if (s?.result === 'waiting-quota' || (!s && state === 'waiting-quota')) return 'limit';
     if (s) {
       if ((s.needs ?? []).some((n) => now.get(n)?.result !== 'passed')) return 'part';
       if (s.answer) return 'testing';

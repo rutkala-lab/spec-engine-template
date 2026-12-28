@@ -18,15 +18,16 @@ test('the newest saved files of the newest round come last', () => {
 
 test('every issue stands at one place, by its label and by the newest result of the round', () => {
   const failure = { level: 1 as const, failed: 'x', files: [] };
-  const issues = [line(1, 'line:live', [], true), line(2, 'line:written'), line(3, 'for-architect'), line(4, 'line:inbox', [2]), line(5, 'line:inbox', [6]), line(6, 'line:inbox'), line(7, 'line:inbox'), line(8, 'line:inbox'), line(9, 'line:inbox', [8]), line(10, 'line:inbox'), line(11, 'line:ignored'), line(12, 'line:inbox')];
+  const issues = [line(1, 'line:live', [], true), line(2, 'line:written'), line(3, 'for-architect'), line(4, 'line:inbox', [2]), line(5, 'line:inbox', [6]), line(6, 'line:inbox'), line(7, 'line:inbox'), line(8, 'line:inbox'), line(9, 'line:inbox', [8]), line(10, 'line:inbox'), line(11, 'line:ignored'), line(12, 'line:inbox'), line(13, 'line:waiting-owner'), line(14, 'line:waiting-quota'), line(15, 'line:inbox')];
   // 7 had a failed try before this round, so it does not count as failed in it.
   const first = [start(6), start(7, { failures: [failure] }), start(8), start(9, { needs: [8] }), start(10), start(12)];
   const now = new Map(first.map((s) => [s.issue, s]));
   now.set(6, start(6, { failures: [failure] }));
   now.set(10, start(10, { result: 'passed' }));
   now.set(12, start(12, { answer: [['a', 'b']] }));
+  now.set(15, start(15, { result: 'waiting-quota' }));
   const p = pictureOf(issues, first, now, []);
-  assert.deepEqual(p.places, { waits: [5], later: [4], part: [9], again: [6], writing: [7, 8], testing: [12], passed: [10], written: [2], live: [1], claude: [3] });
+  assert.deepEqual(p.places, { waits: [5], later: [4], limit: [14, 15], part: [9], again: [6], writing: [7, 8], testing: [12], passed: [10], written: [2], live: [1], claude: [3], owner: [13] });
   assert.deepEqual(p.holders.map((h) => [h.issue, h.behind]), [[6, 1], [8, 1]]);
   assert.equal(p.round, undefined);
 });
