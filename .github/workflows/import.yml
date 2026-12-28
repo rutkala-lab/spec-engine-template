@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: rutkala/spec-engine-template
+          repository: rutkala-lab/spec-engine-template
           ref: ${{ inputs.line-ref }}
           path: .line
       - uses: actions/setup-node@v4

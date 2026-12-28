@@ -27,7 +27,7 @@ export function buildWorkflow(version: string, plan: Plan, numbers: Record<strin
   };
   const rounds = Array.from({ length: ROUNDS }, (_, i) => i);
   const all = plan.rounds.flatMap((r) => r.write.map(number));
-  const at = 'rutkala/spec-engine-template/.github/workflows';
+  const at = 'rutkala-lab/spec-engine-template/.github/workflows';
   const job = (i: number) => `  round${i + 1}:
     name: Round ${i + 1}
 ${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result == 'success' && needs.round${i}.outputs.left != '' }}\n` : ''}    uses: ${at}/round.yml@${version}  # version of the line

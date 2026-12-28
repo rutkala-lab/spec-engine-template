@@ -33,6 +33,8 @@ export interface Work {
   lists?: string[];
   /** what the issue names and its coder's files use, as heads or whole (src/neighbours.ts) */
   around?: string[];
+  /** what the helpers of its checks stand in for (src/neighbours.ts) */
+  helpers?: string[];
   /** functions that may hardly grow any more (tools/limits.py) */
   full?: string[];
 }
@@ -49,6 +51,8 @@ function show(path: string, text: string, mine: string[]): string {
   const lines = text.split('\n');
   const long = text.length > LONG;
   if (mine.includes(path)) return `--- ${path}\n${text}`;
+  // What a tool writes is read by a program only; its first lines show how it is built.
+  if (/(^|\/)package-lock\.json$/.test(path)) return `--- ${path} (its first lines of ${lines.length})\n${lines.slice(0, 60).join('\n')}`;
   const kept = long && path.endsWith('.md') ? excerpt(lines, mine) : lines;
   return `--- ${path}\n${kept.flatMap((l, i) => (l !== undefined ? [l] : kept[i - 1] !== undefined ? ['[lines left out]'] : [])).join('\n')}`;
 }
@@ -70,6 +74,7 @@ export function question(work: Work, model: string, thinking: Question['thinking
       `# Files\nYou write: ${mine.join(', ')}.${others.length ? ` Already written by the architect, not by you: ${others.join(', ')}.` : ''}${work.ticket.remove.length ? ` Removed by a script after your answer, so say nothing about it: ${work.ticket.remove.join(', ')}. What other files still need from there belongs into the files you write.` : ''}${long.length ? ` Long, so change it with find and replace: ${long.join(', ')}.` : ''}\n\n${files.join('\n')}`,
       ...(work.lists?.length ? [`# Lists of the product\nThe columns and the first row of the lists that the issue and its checks name. The checks use the same columns.\n\n${work.lists.join('\n')}`] : []),
       ...(work.around?.length ? [`# Around your files\nOther files of the product that the issue, its checks or your files name. You do not change them. Call their functions as their heads say, and make up no other names.\n\n${work.around.join('\n')}`] : []),
+      ...(work.helpers?.length ? [`# Helpers of the check\nThey stand in for the outside while the check runs, and know only what they say here. You do not change or import them.\n\n${work.helpers.join('\n')}`] : []),
       ...(work.full?.length ? [`# Functions that are full\nA function may not grow past the limit. Put new steps into new functions, and add to these at most one line that calls them.\n${work.full.map((l) => `- ${l}`).join('\n')}`] : []),
     ].join('\n\n') + again,
   };
@@ -193,17 +198,18 @@ const EMPTY = 'it used its whole answer for thinking, twice, and wrote nothing. 
 
 /**
  * On a hard issue the coder can use its whole answer for thinking and write nothing, and it does so again at every try
- * (29 of 112 failed tries in round 1 of 28 Dec 2026). It is asked once more at once, to think little and write. When
- * that is empty too, the issue goes to the architect with what the coder could not settle.
+ * (29 of 112 failed tries in round 1 of 28 Dec 2026), or think so long that the answer is cut off in the middle (OPER-009,
+ * five times). It is asked once more at once, to think little and write. When that is empty too, the issue goes to the
+ * architect with what the coder could not settle.
  */
 async function askPaid(paid: NonNullable<Net['claude']>, input: string, effort: 'low' | 'medium' | 'high', issue: number): Promise<Reply & { long?: true }> {
   const ask = async (how: 'low' | 'medium' | 'high') => {
     const r = await paid.ask(input, how);
-    console.log(`#${issue}: ${r.tokens} tokens, ${how} effort${r.text.trim() ? '' : ', and it only thought'}`);
+    console.log(`#${issue}: ${r.tokens} tokens, ${how} effort${!r.text.trim() ? ', and it only thought' : r.cut ? ', and the answer was cut off' : ''}`);
     return r;
   };
   const first = await ask(effort);
-  if (first.text.trim()) return first;
+  if (first.text.trim() && !first.cut) return first;
   const next = await ask('low');
   return { ...next, requests: first.requests + next.requests, tokens: first.tokens + next.tokens, long: true };
 }
@@ -227,7 +233,8 @@ export async function code(work: Work, tries: number, net: Net, issue = 0, think
   const paid = net.claude;
   const q = question(work, paid?.model ?? '');
   if (paid && q.input.length > LARGEST) return { requests: 0, tokens: 0, failed: `the question is too long for this model: ${q.input.length} characters of at most ${LARGEST}. The architect divides the issue` };
-  const reply: Reply & { long?: true } = await (paid ? askPaid(paid, q.input, thinksLong ? 'low' : tries ? 'high' : 'medium', issue) : run(both[0]!).catch((e: unknown) => {
+  // Asked to think more after a fault, it used up its answer in 26 of 44 repeats, at the first answer in 5 of 37.
+  const reply: Reply & { long?: true } = await (paid ? askPaid(paid, q.input, thinksLong ? 'low' : 'medium', issue) : run(both[0]!).catch((e: unknown) => {
     if (!(e instanceof ModelError)) throw e;
     console.log(`${both[0]}: ${e.message.replace(/\s+/g, ' ').slice(0, 300)}`);
     return run(both[1]!);

@@ -6,7 +6,7 @@
 - **What:** a framework that takes any idea through Specify → Plan → Tasks → Build (rules, templates, scripts, pipeline workflows).
 - **For:** every idea, software or not, gets a full spec and backlog before anything is built. AI only where a script can't do the job.
 - **Type:** framework / template, not an app.
-- **Where:** `rutkala/spec-engine-template` (master). Product repos are created from it as a GitHub template.
+- **Where:** `rutkala-lab/spec-engine-template` (master). Product repos are created from it as a GitHub template.
 - **Build mode:** conversational (prototyped with the architect, owner approves each change). The pipeline is one of its parts, built later.
 - **Roadmap:** 1) clean master, product-agnostic gates, layers and handoffs · 2) script the no-AI gates · 3) pilot a full reverse-engineering audit on one small repo · 4) GitHub Actions pipeline.
 

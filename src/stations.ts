@@ -9,7 +9,7 @@ import { loadConfig, type Config } from './config.js';
 import { inside } from './design.js';
 import { countFailure, type Failure } from './fix.js';
 import { ModelError, QuotaError, spend, type Net } from './model.js';
-import { neighbours } from './neighbours.js';
+import { helpers, neighbours } from './neighbours.js';
 import { agreedOf } from './plan.js';
 import { filesFor, git, listOf, openProduct, sizeIn, type Product } from './product.js';
 import { architecturalReview } from './review/architectural.js';
@@ -215,6 +215,7 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   const told = [s.body, ...[...w.files].filter(([f]) => isProof(f) || f.startsWith('.assembly/')).map(([, text]) => text)];
   w.lists = listsNamed(folder, told);
   w.around = neighbours(folder, told, new Map([...w.files, ...(w.last?.files ?? [])]), coderFiles(ticket, given), ticket.remove);
+  w.helpers = helpers(folder, w.files);
   try {
     tried = s.counters.level === 1 || net.claude ? await code(w, net.claude && s.last ? 1 : s.counters.tries, net, s.issue, s.counters.thinksLong) : await codeWithAgent(w, net);
   } catch (e) {

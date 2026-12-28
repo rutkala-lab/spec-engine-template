@@ -431,5 +431,5 @@ test('a paid coder starts with fresh tries, once, and the money of earlier round
   assert.deepEqual([coder, level, tries], ['claude-haiku-5-5', 1, 0]);
   assert.equal(latest([opened]).spent, 0);
   assert.deepEqual((await round(s, [a], paid)).written, [a]);
-  assert.deepEqual(asked, ['medium', 'high', 'low']);
+  assert.deepEqual(asked, ['medium', 'medium', 'low']);
 });

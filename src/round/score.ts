@@ -15,7 +15,7 @@ export interface Score {
   /** passed without a question to the coder: files divided by a script, prepared texts, saved answers */
   alone: number;
   asked: number;
-  /** how many passed at try 1, 2, … */
+  /** how many passed with their own first, second, … answer */
   at: number[];
   missed: { issue: string; tries: number; why: string }[];
   holding: { issue: string; others: number }[];
@@ -38,7 +38,9 @@ export function scoreOf(folder = 'in'): Score {
   const starts = [...end.values()];
   const good = (s?: Start) => s?.result === 'passed';
   const asked = starts.filter((s) => asks(s) > asks(before.get(s.issue)));
-  const at = states.map((now, i) => asked.filter((s) => good(now.get(s.issue)) && !(i > 0 && good(states[i - 1]!.get(s.issue)))).length);
+  // An issue that waited for others joins at a later try of the round, so its tries are counted from its own first question.
+  const own = asked.filter(good).map((s) => states.filter((now, i) => asks(now.get(s.issue)) > asks((states[i - 1] ?? before).get(s.issue))).length);
+  const at = states.map((_, i) => own.filter((n) => n === i + 1).length);
   const needs = new Map(starts.map((s) => [s.issue, readTicket(s.body).ticket.blockedBy]));
   const holds = (issue: number, seen = new Set<number>()): Set<number> => {
     for (const [n, all] of needs) if (all.includes(issue) && !seen.has(n) && !good(end.get(n))) holds(n, seen.add(n));

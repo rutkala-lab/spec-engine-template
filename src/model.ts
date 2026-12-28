@@ -10,7 +10,7 @@ export class ModelError extends Error {}
 export class QuotaError extends ModelError {}
 
 export interface Usage { requests: number; tokens: number }
-export interface Reply extends Usage { text: string; /** a summary of what a paid coder thought */ thoughts?: string }
+export interface Reply extends Usage { text: string; /** a summary of what a paid coder thought */ thoughts?: string; /** the longest answer was reached before it ended */ cut?: true }
 export interface Question { model: string; input: string; /** without one the answer is plain text */ schema?: object; thinking?: 'low' | 'medium' | 'high' }
 
 export interface Net { fetch: typeof fetch; wait: (ms: number) => Promise<void>; key: string; /** the paid coder, when the product has one; then no free model is asked */ claude?: Claude; /** models whose limit of the day is used up; they are not asked again by this job */ spent?: Set<string> }
