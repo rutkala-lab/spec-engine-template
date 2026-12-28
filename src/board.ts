@@ -1,8 +1,9 @@
 import type { App } from './app.js';
 import { stateLabel, stateOf, readCounters, type Counters, type Level, type State } from './state.js';
 import { readTicket } from './ticket/format.js';
-import type { Issue } from './github.js';
+import { HttpError, type Issue } from './github.js';
 import { pictureFor } from './picture/where.js';
+import { PICTURE } from './round/workflow.js';
 
 export const TITLE = 'Assembly line: board and numbers';
 /** The list of tickets holds only issues with a label of a state, so the board needs one; without it every step wrote a new board. */
@@ -20,7 +21,7 @@ const WORDS: [State, string][] = [
 
 const table = (head: string[], rows: (string | number)[][]) => [`| ${head.join(' | ')} |`, `| ${head.map((_, i) => (i ? '---:' : ':---')).join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 
-export function render(issues: Issue[], rows: Row[], repository: string): string {
+export function render(issues: Issue[], rows: Row[], repository: string, picture = false): string {
   const mine = issues.flatMap((i) => { const state = stateOf(i.labels); return state && state !== 'ignored' ? [{ ...i, state, module: readTicket(i.body).ticket.module || 'other' }] : []; });
   const of = (state: State) => mine.filter((i) => i.state === state);
   const now = WORDS.flatMap(([state, words]) => (of(state).length ? [`**${words}:** ${of(state).map((i) => `#${i.number}`).join(', ')}`] : []));
@@ -28,7 +29,7 @@ export function render(issues: Issue[], rows: Row[], repository: string): string
   const sum = (at: number) => rows.reduce((n, r) => n + r[at]!, 0);
   const levels = ([[1, 'The cheap model, first tries'], [2, 'Second level'], [3, 'Claude']] as [Level, string][]).map(([level, name]) => [name, rows.filter((r) => r[1] === level).length, sum(level + 4)]);
   return [
-    ...(pictureFor(repository).length ? [pictureFor(repository).join('\n').trim()] : []),
+    ...(picture ? [pictureFor(repository).join('\n').trim()] : []),
     `Written by script after every step. ${of('live').length} of ${mine.length} issues are live.`,
     now.join('\n\n') || 'Nothing is at work.',
     `**Waits for its turn:** ${of('inbox').length + of('ready').length}`,
@@ -59,7 +60,9 @@ export async function updateBoard(a: App, repository: string): Promise<void> {
     // One that was undone after it was live counts again when it is finished.
     const next = rows.filter((r) => live.some((i) => i.number === r[0]));
     for (const i of live) if (!known.has(i.number)) next.push(rowOf(i.number, readCounters(await a.gh.listComments(i.number), a.login)));
-    const text = render(issues, next, repository);
+    // A product whose issues go one by one has no run to draw.
+    const picture = await a.call('GET', `/repos/${repository}/contents/${PICTURE}`).then(() => true, (e: unknown) => !(e instanceof HttpError && e.status === 404));
+    const text = render(issues, next, repository, picture);
     if (board) await a.gh.setBody(board.number, text);
     else await a.gh.createIssue(TITLE, text, [LABEL]);
   } catch (e) {

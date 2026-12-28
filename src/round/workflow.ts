@@ -6,6 +6,9 @@ export class NotReady extends Error {}
 
 /** Every round takes what is open and chooses by the plan what can be written then; one after the last closed issue is left out. */
 const ROUNDS = 13;
+const AT = 'rutkala-lab/spec-engine-template/.github/workflows';
+const NAME = 'build the backlog';
+export const PICTURE = '.github/workflows/picture.yml';
 /** These build the stored tables however few issues wait for them. */
 const LAST = 3;
 
@@ -27,10 +30,9 @@ export function buildWorkflow(version: string, plan: Plan, numbers: Record<strin
   };
   const rounds = Array.from({ length: ROUNDS }, (_, i) => i);
   const all = plan.rounds.flatMap((r) => r.write.map(number));
-  const at = 'rutkala-lab/spec-engine-template/.github/workflows';
   const job = (i: number) => `  round${i + 1}:
     name: Round ${i + 1}
-${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result == 'success' && needs.round${i}.outputs.left != '' }}\n` : ''}    uses: ${at}/round.yml@${version}  # version of the line
+${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result == 'success' && needs.round${i}.outputs.left != '' }}\n` : ''}    uses: ${AT}/round.yml@${version}  # version of the line
     with:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
@@ -42,7 +44,7 @@ ${paid ? `      claude: \${{ vars.ANTHROPIC_FEDERATION_RULE_ID }} \${{ vars.ANTH
 ${paid ? '' : `      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}\n`}`;
   return `# Written by the assembly line from the plan of the backlog (src/round/workflow.ts there). One run builds all of it:
 # ${all.length} issues, each in the first round that finds what it needs. It is done when every issue is closed. A change of the backlog writes this file again.
-name: build the backlog
+name: ${NAME}
 run-name: '${kind}, ${all.length} issues'
 on:
   workflow_dispatch:
@@ -58,13 +60,40 @@ ${rounds.map(job).join('')}  end:
     name: Every issue is closed
     needs: [${rounds.map((_, i) => `round${i + 1}`).join(', ')}]
     if: \${{ !cancelled() }}
-    uses: ${at}/round-end.yml@${version}  # version of the line
+    uses: ${AT}/round-end.yml@${version}  # version of the line
     with:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
       issues: '${all.join(' ')}'
     secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
+`;
+}
+
+/** Draws the run while it is going, into the product's own repository. GitHub starts it with every run of the backlog. */
+export function pictureWorkflow(version: string): string {
+  if (!/^[0-9a-f]{40}$/.test(version)) throw new Error(`the version of the line is a full commit, not "${version}"`);
+  return `# Written by the assembly line (src/round/workflow.ts there). Draws where every issue stands, every few minutes while a run is going,
+# and puts the picture on the branch "picture" of this repository. It starts with every run of the backlog; no AI, and no key of the line.
+name: picture of the line
+on:
+  workflow_run:
+    workflows: ['${NAME}']
+    types: [requested]
+  workflow_dispatch:
+permissions:
+  contents: write # only for the branch "picture"
+  actions: write # reads the run, and starts its own successor, because a job may last six hours at most
+  issues: read
+concurrency:
+  group: picture
+  cancel-in-progress: false
+jobs:
+  draw:
+    name: Draw
+    uses: ${AT}/picture.yml@${version}  # version of the line
+    with:
+      line-ref: ${version}
 `;
 }
 

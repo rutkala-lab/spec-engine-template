@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { modeOf, newest, pictureOf, roundOf, type Job } from '../src/picture/data.js';
+import { newest, pictureOf, roundOf, type Job } from '../src/picture/data.js';
 import { draw } from '../src/picture/draw.js';
 import { closeText, openText, reasonOf } from '../src/round/text.js';
 import type { Start } from '../src/stations.js';
@@ -51,15 +51,9 @@ test('the drawing holds one box for each issue, and a title is text and no marku
 test('the text of the opening counts the reasons and folds the single issues', () => {
   const held = [{ issue: 5, why: 'it waits for #4' }, { issue: 6, why: 'it waits for #5' }, { issue: 7, why: 'the round is full' }, { issue: 8, why: 'something new' }];
   const text = openText('zohelo/zohelo-data', '01', 3, held).join('\n');
-  assert.ok(text.includes('zohelo-data.svg') && text.includes('- **2** wait for an earlier issue\n') && text.includes('- **1** wait for another reason'));
+  assert.ok(text.includes('https://raw.githubusercontent.com/zohelo/zohelo-data/picture/assembly-line.svg') && text.includes('- **2** wait for an earlier issue\n') && text.includes('- **1** wait for another reason'));
   assert.ok(text.indexOf('<details>') > text.indexOf('find the round full') && text.includes('- #6: it waits for #5'));
-  assert.ok(!openText('zohelo/zohelo-data', '02', 3, held).join('').includes('svg') && !openText('a/b', '01', 0, []).join('').includes('<'));
+  assert.ok(!openText('zohelo/zohelo-data', '02', 3, held).join('').includes('svg'));
   assert.equal(reasonOf('another issue of this round writes a, b'), 'change a file that another issue of this round changes');
   assert.ok(closeText([1], []).join('\n').includes('Not yet: none'));
-});
-
-test('the drawing goes on during a run and watches for the next one for a day', () => {
-  const now = Date.parse('2026-12-28T12:00:00Z');
-  const at = (status: string, updated_at: string) => modeOf({ status, updated_at }, now);
-  assert.deepEqual([at('in_progress', '2026-12-20T00:00:00Z'), at('queued', '2026-12-28T11:00:00Z'), at('completed', '2026-12-27T13:00:00Z'), at('completed', '2026-12-27T11:00:00Z'), modeOf(undefined, now)], ['going', 'going', 'watch', 'quiet', 'quiet']);
 });
