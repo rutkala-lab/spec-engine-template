@@ -18,19 +18,20 @@ export interface Claude {
   used: { requests: number; input: number; output: number; dollars: number };
 }
 
-interface Answer { stop: string; text: string; input: number; output: number }
+interface Answer { stop: string; text: string; thoughts: string; input: number; output: number }
 
 /** The answer comes in parts while it is written, because a long one takes minutes and a silent line is cut. */
 async function readParts(res: Response): Promise<Answer> {
-  const a: Answer = { stop: '', text: '', input: 0, output: 0 };
+  const a: Answer = { stop: '', text: '', thoughts: '', input: 0, output: 0 };
   const part = (line: string) => {
     if (!line.startsWith('data:')) return;
-    const e = JSON.parse(line.slice(5)) as { type: string; message?: { usage?: { input_tokens?: number } }; delta?: { type?: string; text?: string; stop_reason?: string }; usage?: { output_tokens?: number }; error?: { message?: string } };
+    const e = JSON.parse(line.slice(5)) as { type: string; message?: { usage?: { input_tokens?: number } }; delta?: { type?: string; text?: string; thinking?: string; stop_reason?: string }; usage?: { output_tokens?: number }; error?: { message?: string } };
     if (e.type === 'error') throw new ModelError(`the answer broke off: ${e.error?.message ?? ''}`);
     a.input = e.message?.usage?.input_tokens ?? a.input;
     a.output = e.usage?.output_tokens ?? a.output;
     a.stop = e.delta?.stop_reason ?? a.stop;
     if (e.delta?.type === 'text_delta') a.text += e.delta.text ?? '';
+    if (e.delta?.type === 'thinking_delta') a.thoughts += e.delta.thinking ?? '';
   };
   let rest = '';
   const words = new TextDecoder();
@@ -90,7 +91,7 @@ export function claude(model: string, sign: Sign, github: { url: string; token: 
         const res = await fetchFn(`${API}/v1/messages`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'anthropic-beta': SIGNED_IN, authorization: `Bearer ${await token()}` },
-          body: JSON.stringify({ model, stream: true, max_tokens: 64_000, output_config: { effort }, messages: [{ role: 'user', content: input }] }),
+          body: JSON.stringify({ model, stream: true, max_tokens: 64_000, thinking: { type: 'adaptive', display: 'summarized' }, output_config: { effort }, messages: [{ role: 'user', content: input }] }),
           signal: AbortSignal.timeout(1_500_000),
         }).catch((e: unknown) => {
           if (e instanceof ModelError) throw e;
@@ -107,7 +108,7 @@ export function claude(model: string, sign: Sign, github: { url: string; token: 
           if (a.stop === 'refusal') throw new ModelError('Claude gave no answer to this issue');
           // It says itself that it has finished, so a forgotten last line is no cut answer.
           const whole = a.stop === 'end_turn' && /^@@@ /m.test(a.text) && !/^@@@ end\s*$/m.test(a.text.trimEnd().split('\n').at(-1)!);
-          return { text: whole ? `${a.text.trimEnd()}\n@@@ end\n` : a.text, requests: 1, tokens: a.input + a.output };
+          return { text: whole ? `${a.text.trimEnd()}\n@@@ end\n` : a.text, requests: 1, tokens: a.input + a.output, thoughts: a.thoughts };
         }
         const why = `HTTP ${res.status}: ${(await res.text()).slice(0, 600)}`;
         if (res.status === 401 && !again) {

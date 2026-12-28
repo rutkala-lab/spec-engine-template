@@ -44,6 +44,8 @@ test('an old fault may stay, one more of the same rule may not', () => {
   assert.deepEqual(newFindings([f('old')], [f('old')]), []);
   assert.deepEqual(newFindings([f('old')], [f('old'), f('new')]), [f('new')]);
   assert.deepEqual(newFindings([f('old')], []), []);
+  const at = (text: string) => ({ ...f('no type for `client`'), text });
+  assert.deepEqual(newFindings([at('def a(client):')], [at('def a(client):'), at('def b(client):')]), [at('def b(client):')], 'the old line is not named');
   assert.deepEqual(newFindings([], [f('new', 'b.py')]), [f('new', 'b.py')]);
 });
 

@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import { moduleOf, type Design } from '../design.js';
 
-export interface Finding { file: string; rule: string; message: string; line?: number }
+export interface Finding { file: string; rule: string; message: string; line?: number; /** the line itself: an old line with an old fault is not the one that is new */ text?: string }
 
 export const BORDER = 'module-boundary';
 const TS_ENDINGS = ['', '.ts', '.tsx', '.js', '.jsx', '/index.ts', '/index.tsx', '/index.js'];
