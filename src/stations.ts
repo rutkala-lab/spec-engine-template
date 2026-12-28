@@ -33,6 +33,8 @@ export interface Start {
   counters: Counters;
   /** characters of the checks the coder reads; they tell best whether it will pass (src/question.ts) */
   check?: number;
+  /** characters of the programs that several checks share (folders named worlds); the rule about size leaves them out */
+  helpers?: number;
   last?: { files: [string, string][]; failed: string };
   failures: { level: Failure['level']; failed: string; files: [string, string][] }[];
   /** an answer not yet tested */
@@ -227,7 +229,8 @@ function workOf(p: Product, s: Start, ticket: Ticket, given: string[]): Work {
 }
 
 /** Characters of the checks that the coder reads. */
-export const checkLength = (w: Work): number => [...w.files].filter(([f]) => isProof(f)).reduce((sum, [, text]) => sum + text.length, 0);
+const lengthOf = (w: Work, helpers: boolean): number => [...w.files].filter(([f]) => isProof(f) && f.includes('/worlds/') === helpers).reduce((sum, [, text]) => sum + text.length, 0);
+export const checkLength = (w: Work): number => lengthOf(w, false);
 
 /** The first question of an issue as the coder gets it, for the one who prepares it (src/question.ts). */
 export function firstQuestion(folder: string, body: string): { text: string; work: Work } {
@@ -248,7 +251,7 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   if (made) return made;
   let tried: Tried;
   const w = workOf(p, s, ticket, given);
-  s = { ...s, check: checkLength(w) };
+  s = { ...s, check: checkLength(w), helpers: lengthOf(w, true) };
   try {
     tried = s.counters.level === 1 || net.claude ? await code(w, net.claude && s.last ? 1 : s.counters.tries, net, s.issue, s.counters.thinksLong) : await codeWithAgent(w, net);
   } catch (e) {

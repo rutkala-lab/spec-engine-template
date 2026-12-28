@@ -8,7 +8,7 @@ export type State = (typeof STATES)[number];
 const MOVES: Record<State, readonly State[]> = {
   inbox: ['written', 'working', 'ready', 'waiting-quota', 'for-architect', 'waiting-owner', 'ignored'],
   ready: ['written', 'working', 'waiting-quota', 'for-architect', 'waiting-owner'],
-  working: ['written', 'merged', 'ready', 'waiting-owner', 'waiting-quota', 'for-architect'],
+  working: ['inbox', 'written', 'merged', 'ready', 'waiting-owner', 'waiting-quota', 'for-architect'],
   written: ['merged', 'live', 'working', 'for-architect'],
   merged: ['live', 'working', 'ready', 'waiting-owner', 'for-architect'],
   live: ['waiting-owner'], // only the owner's undo
