@@ -8,7 +8,7 @@ on:
       base: { required: true, type: string }
       python: { required: true, type: string }
     secrets:
-      GEMINI_API_KEY: { required: true }
+      GEMINI_API_KEY: { required: false, description: 'Only for a product without a paid coder in its settings' }
     outputs:
       result:
         value: ${{ jobs.test.outputs.result || jobs.code.outputs.result }}

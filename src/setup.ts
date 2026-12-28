@@ -60,7 +60,7 @@ export function missingParts(repo: Repository): string[] {
 }
 
 /** The product's one workflow file. It names a commit, because a branch or a tag can change after the owner has seen it. */
-export function lineWorkflow(version: string, workflows: string[] = [], python = '3.12'): string {
+export function lineWorkflow(version: string, workflows: string[] = [], python = '3.12', paid = false): string {
   if (!/^[0-9a-f]{40}$/.test(version)) throw new Error(`the version of the line is a full commit, not "${version}"`);
   const unsafe = [...workflows, python].filter((w) => !/^[\p{L}\d_ .·&()/-]+$/u.test(w));
   if (unsafe.length) throw new Error(`not a name this file can hold: ${unsafe.join(', ')}`);
@@ -107,8 +107,7 @@ jobs:
       python: '${python}'
     secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
-      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
-`;
+${paid ? '' : `      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}\n`}`;
 }
 
 /** The button that stops or restarts the line in every repository of the organisation at once. */
@@ -159,9 +158,9 @@ async function main([folder = '', name = '', version = '']: string[]): Promise<v
   }
   const file = join(folder, '.github/workflows/line.yml');
   mkdirSync(dirname(file), { recursive: true });
-  const { pullRequest } = loadConfig(read('.assembly/config.json')!);
+  const { pullRequest, coder } = loadConfig(read('.assembly/config.json')!);
   const python = read('.python-version')?.trim();
-  writeFileSync(file, lineWorkflow(version, pullRequest?.workflows, python));
+  writeFileSync(file, lineWorkflow(version, pullRequest?.workflows, python, coder !== undefined));
   writeFileSync(join(folder, '.github/workflows/line-stop.yml'), stopWorkflow(version));
   console.log(`allowed: ${file} names ${version}`);
 }

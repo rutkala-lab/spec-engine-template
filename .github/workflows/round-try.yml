@@ -11,8 +11,9 @@ on:
       workers: { required: true, type: string }
       list: { required: true, type: string }
       python: { required: true, type: string }
+      claude: { type: string, default: '', description: 'How the job signs in to Claude: rule, organisation, account and workspace. No secret' }
     secrets:
-      GEMINI_API_KEY: { required: true }
+      GEMINI_API_KEY: { required: false, description: 'Only for a product without a paid coder in its settings' }
     outputs:
       answered:
         value: ${{ jobs.code.outputs.answered }}
@@ -22,6 +23,9 @@ jobs:
   code:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    permissions:
+      contents: read
+      id-token: write # the proof of this run, with which the paid coder is asked; no key for it is stored
     outputs:
       answered: ${{ steps.code.outputs.answered }}
     steps:
@@ -59,11 +63,12 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TRY: ${{ inputs.try }}
+          CLAUDE_SIGN: ${{ inputs.claude }}
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: round-${{ inputs.round }}-${{ inputs.try }}-a
-          path: out/batch.json
+          path: out/ # the results, and what a paid coder cost
           overwrite: true
   test:
     needs: code

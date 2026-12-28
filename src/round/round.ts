@@ -15,13 +15,14 @@ import { breakIt } from '../breaks.js';
 import { applyStep, codeStep, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, PASSED, type Start } from '../stations.js';
 import { updateSummary } from '../summary.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
+import { spentBefore } from './spent.js';
 import { BUILD, commitIssue, drop, fetchAll, has, keep, push, replay, writtenOn } from './branch.js';
 
 /**
  * The stations of one round of the run (design, L-31). Every station works on many issues; between the jobs they
  * travel as a file. A job that holds a key runs nothing of the product.
  */
-export interface Batch { base: string; starts: Start[] }
+export interface Batch { base: string; starts: Start[]; /** dollars the paid coder used before this round */ spent?: number }
 
 /** Moves an issue of the run. Nobody is notified: the run ends with one list of what is open (owner, 27 Dec 2026). */
 export async function mark(a: App, issue: Issue, state: State, counters?: Counters): Promise<void> {
@@ -128,13 +129,14 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
     for (const f of writesOf(ticket)) taken.set(f, n);
     if (stateOf(issue.labels) === 'for-architect') await mark(a, issue, 'inbox'); // level 3 has written it
     const comments = await a.gh.listComments(n);
-    const counters = again(readCounters(comments, a.login));
+    const before = readCounters(comments, a.login);
+    const counters = config.coder ? withCoder(before, config.coder.model) : again(before);
     starts.push({
       issue: n, title: issue.title, body: issue.body, base, result: 'open', why: [], ...(under.length ? { under } : {}), ...(needs.length ? { needs } : {}), ...(await lastFailure(a, issue, ticket)),
       counters: { ...counters, startedAt: counters.startedAt ?? new Date().toISOString(), level: counters.level === 1 ? startLevel(ticket) : counters.level, runs: [...new Set([...(counters.runs ?? []), a.run])] },
     });
   }
-  return { batch: { base, starts }, held };
+  return { batch: { base, starts, ...(config.coder ? { spent: spentBefore(repo) } : {}) }, held };
 }
 
 /**
@@ -143,6 +145,9 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
  */
 export const again = (c: Counters): Counters => (c.level === 2 && !c.tries && c.requests && !c.second ? { ...c, level: 1, second: true } : c);
 
+/** A new coder starts with fresh tries, on the best try there is. It gets them once: a paid model that failed so often will fail again. */
+export const withCoder = (c: Counters, coder: string): Counters => (c.coder === coder ? c : { ...c, coder, level: 1, tries: 0 });
+
 /** The part of one worker; the same worker gets the same issues at every try. */
 export const part = (b: Batch, worker: number, workers: number): Batch => ({ ...b, starts: b.starts.filter((_, i) => i % workers === worker) });
 
@@ -150,7 +155,8 @@ export const part = (b: Batch, worker: number, workers: number): Batch => ({ ...
 export function latest(batches: Batch[]): Batch {
   const found = new Map<number, Start>();
   for (const b of batches) for (const s of b.starts) found.set(s.issue, s);
-  return { base: batches[0]?.base ?? '', starts: [...found.values()] };
+  const spent = batches.find((b) => b.spent !== undefined)?.spent;
+  return { base: batches[0]?.base ?? '', ...(spent === undefined ? {} : { spent }), starts: [...found.values()] };
 }
 
 const fresh = (folder: string, base: string) => {
@@ -222,7 +228,7 @@ export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000
       if (now() > until) return;
       const { level } = next.s.counters;
       if (used.has(level)) {
-        starts[next.i] = { ...next.s, result: 'waiting-quota', why: ['the free limit is used up'] };
+        starts[next.i] = { ...next.s, result: 'waiting-quota', why: ['the limit of the model is used up'] };
         continue;
       }
       await net.wait(asked++ ? spacing : 0);
@@ -248,9 +254,9 @@ export async function codeAll(folder: string, b: Batch, net: Net, spacing = 5000
   for (const one of open) {
     const done = (await each({ ...b, starts: [one.s] }, () => true, (s) => (stand(folder, s, b), withoutModel(folder, s) ?? s), true)).starts[0]!;
     if (done !== one.s) starts[one.i] = done;
-    else (one.s.counters.level === 1 ? quick : agent).push(one);
+    else (one.s.counters.level === 1 || net.claude ? quick : agent).push(one);
   }
-  await Promise.all([worker(quick), worker(quick), worker(quick), worker(quick)]);
+  await Promise.all(Array.from({ length: net.claude ? 12 : 4 }, () => worker(quick)));
   const more = starts.some((s) => s.counters.level === 1 && s.result === 'reviewed' && s.answer);
   if (last || !more) await worker(agent, now() + AGENT_MINUTES * 60_000);
   return { batch: { ...b, starts }, quota: used.size > 0 };
@@ -393,7 +399,7 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
         push(repo, `refs/line/left/${s.issue}`, commit);
         git(repo, 'checkout', '-q', '-f', '--detach', before);
         const failed: Failed = { head: commit, level: s.failures.at(-1)?.level ?? s.counters.level };
-        await a.gh.addComment(s.issue, `<!-- assembly-line:failed ${JSON.stringify(failed)} -->\n**${state === 'working' ? 'The next round goes on with it' : 'The free limit of the model is used up; the line goes on by itself'}**\n${s.last.failed}`.slice(0, 60_000));
+        await a.gh.addComment(s.issue, `<!-- assembly-line:failed ${JSON.stringify(failed)} -->\n**${state === 'working' ? 'The next round goes on with it' : 'The limit of the model is used up'}**\n${s.last.failed}`.slice(0, 60_000));
       }
       await mark(a, issue, state, s.counters);
     };

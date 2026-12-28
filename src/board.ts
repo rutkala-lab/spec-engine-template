@@ -25,7 +25,7 @@ export function render(issues: Issue[], rows: Row[], repository: string): string
   const now = WORDS.flatMap(([state, words]) => (of(state).length ? [`**${words}:** ${of(state).map((i) => `#${i.number}`).join(', ')}`] : []));
   const modules = [...new Set(mine.map((i) => i.module))].sort();
   const sum = (at: number) => rows.reduce((n, r) => n + r[at]!, 0);
-  const levels = ([[1, 'Script with the cheapest model'], [2, 'Antigravity'], [3, 'Claude']] as [Level, string][]).map(([level, name]) => [name, rows.filter((r) => r[1] === level).length, sum(level + 4)]);
+  const levels = ([[1, 'The cheap model, first tries'], [2, 'Second level'], [3, 'Claude']] as [Level, string][]).map(([level, name]) => [name, rows.filter((r) => r[1] === level).length, sum(level + 4)]);
   return [
     `Written by script after every step. ${of('live').length} of ${mine.length} issues are live.`,
     now.join('\n\n') || 'Nothing is at work.',

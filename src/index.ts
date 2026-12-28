@@ -1,6 +1,6 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { afterLive, again, changesAt, corrected, failedFile, finish, lookAtPulls, lostLiveCheck, mergeOf, pick, undoTicket, type App, type Merged } from './app.js';
+import { afterLive, again, changesAt, corrected, failedFile, finish, lookAtPulls, lostLiveCheck, mergeOf, pick, settings, undoTicket, type App, type Merged } from './app.js';
 import { appKey } from './apptoken.js';
 import { updateBoard } from './board.js';
 import { productCommand, TESTS, type TestName } from './check.js';
@@ -12,7 +12,8 @@ import { reviewWaiting } from './waiting.js';
 import { isAgreed, planOf, renderPlan } from './plan.js';
 import { intake } from './intake.js';
 import { checkLive, deploys, deployState, pageFaults } from './live/check.js';
-import { net } from './model.js';
+import { claude, signOf } from './claude.js';
+import { net, type Net } from './model.js';
 import { notifyOwner } from './notify.js';
 import { openProduct } from './product.js';
 import { reading } from './reading.js';
@@ -22,6 +23,7 @@ import { loadAccounts } from './trust.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from './round/round.js';
 import { buildWorkflow, missingTests, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
+import { ofRound, sum, writeSpent } from './round/spent.js';
 import { answered, LEARN, learn, lessonsText, readRun, tellArchitect } from './lessons.js';
 
 function need(name: string): string {
@@ -86,19 +88,43 @@ function readBatch(): Batch {
 const saveBatch = (b: Batch) => save('out/batch.json', JSON.stringify(b));
 const mine = (b: Batch) => part(b, Number(need('WORKER')), Number(need('WORKERS')));
 
+/** The model that codes: the paid one of the settings, up to its limit in dollars, or the free ones. Never both. */
+async function coderOf(b: Batch): Promise<Net> {
+  const { coder } = openProduct(PRODUCT).config;
+  if (!coder) return net(need('GEMINI_API_KEY'));
+  const sign = signOf(process.env['CLAUDE_SIGN']);
+  if (!sign) throw new Error('the organisation does not name how to sign in to Claude: ANTHROPIC_FEDERATION_RULE_ID, ANTHROPIC_ORGANIZATION_ID, ANTHROPIC_SERVICE_ACCOUNT_ID and ANTHROPIC_WORKSPACE_ID');
+  const paid = claude(coder.model, sign, { url: need('ACTIONS_ID_TOKEN_REQUEST_URL'), token: need('ACTIONS_ID_TOKEN_REQUEST_TOKEN') }, coder.dollars - (b.spent ?? 0) - sum(ofRound().tries.values()));
+  await paid.ready();
+  return { ...net(''), claude: paid };
+}
+
+async function roundCode(): Promise<void> {
+  const b = readBatch();
+  const coder = await coderOf(b);
+  const mark = need('TRY');
+  const before = ofRound().tries.get(mark) ?? 0; // this job ran before and was started again
+  try {
+    const { batch, quota } = await codeAll(PRODUCT, b, coder, coder.claude ? 300 : 5000, mark === '6');
+    saveBatch(batch);
+    output(`answered=${batch.starts.some((s) => s.result === 'reviewed' && s.answer !== undefined)}`);
+    if (quota) console.log('::warning::The limit of the model is used up. What is finished goes live.');
+  } finally {
+    if (coder.claude) {
+      const { requests, input, output: out, dollars } = coder.claude.used;
+      save('out/spent.json', JSON.stringify({ dollars: before + dollars }));
+      console.log(`::notice title=Paid coder::${coder.claude.model}: ${requests} answers, ${input} tokens in, ${out} out, $${dollars.toFixed(3)}`);
+    }
+  }
+}
+
 /** The jobs of a round that hold no key, and the one that holds only the model's. */
 async function roundStation(command: string): Promise<boolean> {
   if (command === 'round-review') saveBatch(await reviewAll(PRODUCT, mine(readBatch())));
   else if (command === 'round-test') saveBatch(await testAll(PRODUCT, mine(readBatch()), readBatch()));
   else if (command === 'round-group') saveBatch(testGroup(PRODUCT, readBatch()));
-  else if (command === 'round-code') {
-    const { batch, quota } = await codeAll(PRODUCT, readBatch(), net(need('GEMINI_API_KEY')), 5000, need('TRY') === '6');
-    saveBatch(batch);
-    output(`answered=${batch.starts.some((s) => s.result === 'reviewed' && s.answer !== undefined)}`);
-    if (quota) {
-      console.log('::warning::The free limit of the model is used up. What is finished goes live, and the line goes on with the rest by itself.');
-    }
-  } else return false;
+  else if (command === 'round-code') await roundCode();
+  else return false;
   return true;
 }
 
@@ -178,8 +204,10 @@ export async function main([command = '', arg]: string[]) {
     output(`list=${JSON.stringify([...Array(workers).keys()])}`);
     summary([`${batch.starts.length} issues are written in this round.`, ...held.map((h) => `- #${h.issue} waits: ${h.why}`)]);
   } else if (command === 'round-close') {
+    const { round, tries } = ofRound();
+    const all = tries.size ? writeSpent(PRODUCT, `${process.env['GITHUB_RUN_ID'] ?? ''}/${round}`, sum(tries.values())) : undefined;
     const { written, left } = await closeRound(app, PRODUCT, readBatch());
-    summary([`Written and tested: ${written.map((n) => `#${n}`).join(', ') || 'none'}`, `Not yet: ${left.map((n) => `#${n}`).join(', ') || 'none'}`]);
+    summary([`Written and tested: ${written.map((n) => `#${n}`).join(', ') || 'none'}`, `Not yet: ${left.map((n) => `#${n}`).join(', ') || 'none'}`, ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`])]);
   } else if (command === 'round-land') {
     const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 60, sparing: process.env['SPARING'] === 'true' });
     summary([`Live: ${done.live.map((n) => `#${n}`).join(', ') || 'none'}`, `Went back: ${done.back.map((n) => `#${n}`).join(', ') || 'none'}`, ...done.waits.map((w) => `- #${w.issue} is written and waits: ${w.why}`)]);
@@ -217,8 +245,10 @@ export async function main([command = '', arg]: string[]) {
     const plan = planOf(whole, { done, first: config.first ?? [], agreed: (path) => isAgreed(path, existsSync) });
     const numbers = Object.fromEntries((await gh.listIssues()).filter((i) => i.author === login && taskOf(i.body)).map((i) => [taskOf(i.body)!, i.number]));
     const python = existsSync('.python-version') ? readFileSync('.python-version', 'utf8').trim() : undefined;
-    save('.github/workflows/build.yml', buildWorkflow(need('LINE_VERSION'), plan, numbers, python));
-    save('.github/workflows/build-go-on.yml', resumeWorkflow());
+    save('.github/workflows/build.yml', buildWorkflow(need('LINE_VERSION'), plan, numbers, python, config.coder !== undefined));
+    // Only a free limit starts again by itself. More money is the owner's decision.
+    if (config.coder) rmSync('.github/workflows/build-go-on.yml', { force: true });
+    else save('.github/workflows/build-go-on.yml', resumeWorkflow());
     console.log(renderPlan(plan));
   } else if (command === 'intake') {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
@@ -248,7 +278,8 @@ export async function main([command = '', arg]: string[]) {
     await afterLive(app, JSON.parse(readFileSync('work/merged.json', 'utf8')) as Merged, existsSync('work/faults.json') ? (JSON.parse(readFileSync('work/faults.json', 'utf8')) as string[]) : []);
     await updateBoard(app, repository);
   } else if (command === 'reading') {
-    console.log(await reading(app, Number(arg), net(need('GEMINI_API_KEY'))));
+    // With a paid coder in the settings no free model is asked for anything.
+    console.log((await settings(app, 'main')).config.coder ? 'not needed' : await reading(app, Number(arg), net(need('GEMINI_API_KEY'))));
   } else if (command === 'undo') {
     await undoTicket(app, await gh.getIssue(Number(arg)), await mergeOf(app, Number(arg)), `Undo was started by hand: ${app.run}`, false);
   } else if (command === 'corrected') {

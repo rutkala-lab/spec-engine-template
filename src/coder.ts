@@ -177,11 +177,10 @@ export interface Tried extends Usage { files?: Files; failed?: string; cannotDo?
  * One try of level 1. The two models take turns and repair the best try so far: what one does not see, the other often does.
  * (In the first round of the first full run a new start after three tries lost work with a single fault left.) `issue`
  * decides who begins, so that both free limits are used evenly. Whoever has no limit left or gives no answer is replaced
- * by the other.
+ * by the other. A paid coder in the settings makes every try, and no free model is asked.
  */
 export async function code(work: Work, tries: number, net: Net, issue = 0): Promise<Tried> {
-  const both = issue % 2 ? [MODELS.second, MODELS.first] : [MODELS.first, MODELS.second];
-  const turn = tries % 2;
+  const both = (issue + tries) % 2 ? [MODELS.second, MODELS.first] : [MODELS.first, MODELS.second];
   // The first answer is quick. With a fault to repair a small model repeats itself unless it thinks longer.
   const run = async (model: string) => {
     if (net.spent?.has(model)) throw new QuotaError(`the free limit of ${model} is used up`);
@@ -190,11 +189,12 @@ export async function code(work: Work, tries: number, net: Net, issue = 0): Prom
       throw e;
     });
   };
-  const reply = await run(both[turn]!).catch((e: unknown) => {
+  const paid = net.claude;
+  const reply = await (paid ? paid.ask(question(work, paid.model).input, tries ? 'high' : 'medium') : run(both[0]!).catch((e: unknown) => {
     if (!(e instanceof ModelError)) throw e;
-    console.log(`${both[turn]}: ${e.message.replace(/\s+/g, ' ').slice(0, 300)}`);
-    return run(both[1 - turn]!);
-  });
+    console.log(`${both[0]}: ${e.message.replace(/\s+/g, ' ').slice(0, 300)}`);
+    return run(both[1]!);
+  }));
   const used = { requests: reply.requests, tokens: reply.tokens };
   try {
     return { ...used, files: readAnswer(reply.text, work) };

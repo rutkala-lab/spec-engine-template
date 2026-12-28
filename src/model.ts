@@ -1,4 +1,6 @@
-/** Every request to a model goes through here: one place for the limits, the waiting and the counting. */
+import type { Claude } from './claude.js';
+
+/** Every request to a free model goes through here: one place for the limits, the waiting and the counting. */
 const BASE = process.env['GEMINI_BASE'] ?? 'https://generativelanguage.googleapis.com/v1beta';
 const REVISION = '2026-05-20';
 const TIMES_BUSY = 4;
@@ -11,7 +13,7 @@ export interface Usage { requests: number; tokens: number }
 export interface Reply extends Usage { text: string }
 export interface Question { model: string; input: string; /** without one the answer is plain text */ schema?: object; thinking?: 'low' | 'medium' | 'high' }
 
-export interface Net { fetch: typeof fetch; wait: (ms: number) => Promise<void>; key: string; /** models whose limit of the day is used up; they are not asked again by this job */ spent?: Set<string> }
+export interface Net { fetch: typeof fetch; wait: (ms: number) => Promise<void>; key: string; /** the paid coder, when the product has one; then no free model is asked */ claude?: Claude; /** models whose limit of the day is used up; they are not asked again by this job */ spent?: Set<string> }
 export const net = (key: string): Net => ({ fetch, wait: (ms) => new Promise((r) => setTimeout(r, ms)), key });
 
 export interface Interaction {
