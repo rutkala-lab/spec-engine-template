@@ -28,6 +28,11 @@ export function newest(names: string[]): { round: number; files: string[] } {
   return { round, files: found.filter((f) => f.round === round).sort((x, y) => x.at - y.at || x.name.localeCompare(y.name)).map((f) => f.name) };
 }
 
+/** GitHub may start a schedule hours late, so the drawing itself watches for the next run, up to a day after the last one. */
+const WATCH = 24 * 3600_000;
+export type Mode = 'going' | 'watch' | 'quiet';
+export const modeOf = (run: { status: string; updated_at: string } | undefined, now: number): Mode => (!run ? 'quiet' : run.status !== 'completed' ? 'going' : now - Date.parse(run.updated_at) < WATCH ? 'watch' : 'quiet');
+
 const TRIES = 6;
 const stateOfJobs = (jobs: Job[]): StepState => {
   if (jobs.some((j) => j.status === 'completed' && !['success', 'skipped'].includes(j.conclusion ?? ''))) return 'failed';

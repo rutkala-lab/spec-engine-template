@@ -1,12 +1,13 @@
-# Draws where every issue of the assembly line stands, again and again while a run is going, and puts the pictures on the
+# Draws where every issue of the assembly line stands, again and again while a run is going and for a day after it, and puts the pictures on the
 # branch `picture`. No AI and no key: it only reads the public product, so it can neither slow the run down nor break it.
 name: picture of the line
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *' # starts it when a run began; while it draws, the next start waits
+    - cron: '7,22,37,52 * * * *' # only a second way to start it: GitHub started none of these in the first three hours (28 Dec 2026)
   workflow_dispatch:
 permissions:
   contents: write # only for the branch `picture` of this repository
+  actions: write # it starts its own successor, because a job may last six hours at most
 concurrency:
   group: picture
   cancel-in-progress: false
@@ -22,7 +23,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
-      - name: Draw every three minutes while a run is going
+      - name: Draw every three minutes, and hand over to a new start after five hours
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -37,10 +38,11 @@ jobs:
               (cd out && { echo '# The assembly line now'; echo; cat *.md.part; } > README.md && git add README.md *.svg && git commit -q --amend --no-edit 2>/dev/null || git commit -q -m 'The assembly line now')
               git -C out push -q -f "https://github.com/$GITHUB_REPOSITORY" picture
               echo "$(date -u +%H:%M) $state"
-              [ "$state" = going ] || break
+              [ "$state" != quiet ] || exit 0
             else
               failed=$((failed + 1)); [ "$failed" -lt 5 ] || exit 1 # GitHub may not answer once; five times in a row is a fault
             fi
             [ "$SECONDS" -lt "$end" ] || break
             sleep 180
           done
+          curl -sSf -X POST -H "authorization: Bearer $GITHUB_TOKEN" -H 'accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/picture.yml/dispatches" -d "{\"ref\":\"$GITHUB_REF_NAME\"}"

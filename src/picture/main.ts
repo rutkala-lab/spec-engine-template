@@ -6,7 +6,7 @@ import type { Issue } from '../github.js';
 import type { Batch } from '../round/round.js';
 import type { Start } from '../stations.js';
 import { stateLabel, STATES } from '../state.js';
-import { newest, pictureOf, type Job } from './data.js';
+import { modeOf, newest, pictureOf, type Job, type Mode } from './data.js';
 import { draw } from './draw.js';
 import { fileOf, PRODUCTS } from './where.js';
 
@@ -45,11 +45,11 @@ async function starts(product: string, id: number): Promise<Start[]> {
 /** A saved file never changes, so each is fetched once. */
 const known = new Map<number, Start[]>();
 
-async function one(product: string, folder: string): Promise<boolean> {
+async function one(product: string, folder: string): Promise<Mode> {
   const labels = STATES.filter((l) => l !== 'ignored').map(stateLabel);
   const raw = new Map((await Promise.all(labels.map((l) => pages(`${product}/issues?state=all&labels=${encodeURIComponent(l)}`, (b: Raw[]) => b)))).flat().filter((i) => !i.pull_request).map((i) => [i.number, i]));
   const issues = [...raw.values()].map((i): Issue => ({ number: i.number, title: i.title, body: i.body ?? '', labels: i.labels.map((l) => l.name), author: i.user.login, closed: i.state === 'closed', createdAt: i.created_at }));
-  const [run] = ((await (await api(`${product}/actions/workflows/build.yml/runs?per_page=1`)).json()) as { workflow_runs: { id: number; status: string; html_url: string }[] }).workflow_runs;
+  const [run] = ((await (await api(`${product}/actions/workflows/build.yml/runs?per_page=1`)).json()) as { workflow_runs: { id: number; status: string; updated_at: string; html_url: string }[] }).workflow_runs;
   const going = run && run.status !== 'completed' ? run : undefined;
   const jobs = going ? await pages(`${product}/actions/runs/${going.id}/jobs`, (b: { jobs: Job[] }) => b.jobs) : [];
   const saved = going ? await pages(`${product}/actions/runs/${going.id}/artifacts`, (b: { artifacts: { id: number; name: string }[] }) => b.artifacts) : [];
@@ -64,15 +64,15 @@ async function one(product: string, folder: string): Promise<boolean> {
   writeFileSync(join(folder, fileOf(product)), draw(pictureOf(issues, found[0] ?? [], now, jobs), when));
   const name = product.split('/')[1]!;
   writeFileSync(join(folder, `${name}.md.part`), `## ${name}\n\n[![The assembly line of ${name}](${fileOf(product)})](${run?.html_url ?? `https://github.com/${product}/actions`})\n\nReload the page for the newest state. A tap on the picture opens the ${going ? 'run that is going' : 'last run'}.\n`);
-  return going !== undefined;
+  return modeOf(run, Date.now());
 }
 
-/** Draws every product into the folder and says whether a run is going, so that the workflow knows if it should draw again soon. */
+/** Draws every product into the folder and says whether a run is going or one ended lately, so that the workflow knows if it should draw again. */
 async function main([folder]: string[]): Promise<void> {
   if (!folder) throw new Error('needs the folder for the pictures');
-  let going = false;
-  for (const product of PRODUCTS) going = (await one(product, folder)) || going;
-  console.log(going ? 'going' : 'quiet');
+  const modes: Mode[] = [];
+  for (const product of PRODUCTS) modes.push(await one(product, folder));
+  console.log(modes.includes('going') ? 'going' : modes.includes('watch') ? 'watch' : 'quiet');
 }
 
 await main(process.argv.slice(2));
