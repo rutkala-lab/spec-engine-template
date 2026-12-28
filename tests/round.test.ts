@@ -108,6 +108,18 @@ test('S-PLN-012 two issues that change the same check and the same document each
   assert.doesNotMatch(s.git('ls-tree', '-r', '--name-only', 'main', '.assembly/proof'), /words|a\.mjs/);
 });
 
+test('the architect wrote the lines of a list of steps: the coder reads them, a script adds them, and two issues do not lose each other', async () => {
+  const file = 'src/steps.yaml';
+  const body = (id: string, word: string, over: Partial<Ticket> = {}) => `<!-- task-id: ${id} -->\n${ticket(word, { change: [`src/${word}.mjs`, file], ...over })}`;
+  const s = fakeServer({
+    ...files(), [file]: 'old: x:main\n', [`.assembly/proof/${file}.lines.N-001`]: 'a: a:main\n', [`.assembly/proof/${file}.lines.N-002`]: 'b: b:main\n',
+  }, [{ title: 'N-001: a', body: body('N-001', 'a') }, { title: 'N-002: b', body: body('N-002', 'b') }]);
+  assert.deepEqual((await round(s, [1, 2], modelOf({ a: ['new'], b: ['new'] }))).written, [1, 2]);
+  assert.deepEqual((await land(appOf(s), checkout(s), world(s))).live.sort(), [1, 2]);
+  assert.equal(s.git('show', `main:${file}`), 'old: x:main\na: a:main\nb: b:main');
+  assert.doesNotMatch(s.git('ls-tree', '-r', '--name-only', 'main', '.assembly/proof'), /steps/);
+});
+
 test('an issue without a file for the coder goes to the architect after its first failure', async () => {
   // Only the prepared text changes, and the check asks for a word that nobody writes.
   const body = `<!-- task-id: N-001 -->\n${ticket('a', { change: ['src/words.md'] })}`;

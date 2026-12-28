@@ -14,7 +14,7 @@ import { agreedOf } from './plan.js';
 import { filesFor, git, listOf, openProduct, sizeIn, type Product } from './product.js';
 import { architecturalReview } from './review/architectural.js';
 import { formalReview } from './review/formal.js';
-import { isList, isOurs, isProof, placeProof, runProof, waitingOf } from './review/proof.js';
+import { changeOf, isList, isOurs, isProof, isSteps, joinSteps, placeProof, runProof, waitingOf } from './review/proof.js';
 import { checkReview, sizeReview } from './review/technical.js';
 import { rework } from './rework.js';
 import { emptyCounters, type Counters } from './state.js';
@@ -67,9 +67,21 @@ const waits = (folder: string, t: Ticket) => (path: string) => waitingOf(path, t
  */
 const givenOf = (folder: string, t: Ticket): string[] => [...t.change, ...t.create].filter((f) => isList(f) && existsSync(join(folder, waits(folder, t)(f))));
 
+/** The lists of steps whose new lines the architect wrote, as they are after this issue. A script adds the lines (applyStep). */
+function linedOf(folder: string, t: Ticket): [string, string][] {
+  return [...t.change, ...t.create].filter(isSteps).flatMap((f): [string, string][] => {
+    const from = join(folder, waits(folder, t)(changeOf(f)!));
+    if (!existsSync(from)) return [];
+    return [[f, joinSteps(existsSync(join(folder, f)) ? readFileSync(join(folder, f), 'utf8') : '', readFileSync(from, 'utf8'))]];
+  });
+}
+
+/** What the coder of this issue does not write although the issue names it. */
+const finishedOf = (folder: string, t: Ticket): string[] => [...givenOf(folder, t), ...linedOf(folder, t).map(([f]) => f)];
+
 const work = (p: Product, s: Start, ticket: Ticket, given: string[]): Work => ({
-  ticket, context: p.context, given,
-  files: new Map([...filesFor(p, ticket, waits(p.folder, ticket)), ...given.map((f): [string, string] => [f, listOf(p.folder, f, waits(p.folder, ticket)(f), s.counters.level > 1)])]),
+  ticket, context: p.context, given: [...given, ...linedOf(p.folder, ticket).map(([f]) => f)],
+  files: new Map([...filesFor(p, ticket, waits(p.folder, ticket)), ...linedOf(p.folder, ticket), ...given.map((f): [string, string] => [f, listOf(p.folder, f, waits(p.folder, ticket)(f), s.counters.level > 1)])]),
   ...(s.last ? { last: { files: new Map(s.last.files), failed: s.last.failed } } : {}),
 });
 
@@ -78,7 +90,8 @@ export function review(folder: string, s: Start): Start {
   const p = openProduct(folder);
   const formal = formalReview(s.body, p.facts, p.config.data?.sourcePaths);
   const ticket = formal.ticket!;
-  const faults = [...formal.failures, ...sizeReview(ticket, sizeIn(folder), p.design.generated), ...architecturalReview(ticket, p.design)];
+  const answered = !!ticket.task && existsSync(join(folder, solvedOf(ticket.task)));
+  const faults = [...formal.failures, ...(answered ? [] : sizeReview(ticket, sizeIn(folder), p.design.generated, (f) => existsSync(join(folder, waits(folder, ticket)(f))))), ...architecturalReview(ticket, p.design)];
   // The architect's files are not part of what a coder may be asked to do.
   if (faults.length) return { ...s, result: 'open', why: faults };
   const ours = [...[...ticket.change, ...ticket.create].filter((f) => isOurs(f)), ...ticket.remove.filter((f) => isOurs(f, true))];
@@ -90,7 +103,7 @@ export function review(folder: string, s: Start): Start {
   const checks = checkReview(ticket, (path) => {
     const text = placeProof(folder, path, ticket.task);
     return text === undefined ? undefined : { text, run: runProof(folder, path, { PYTHONPATH: resolve(folder) }) };
-  });
+  }, !answered);
   return checks.length ? { ...s, result: 'for-architect', why: checks } : { ...s, result: 'reviewed', why: [] };
 }
 
@@ -170,7 +183,7 @@ export function withoutModel(folder: string, s: Start): Start | undefined {
   const ticket = parseTicket(s.body);
   const place = ticket.task ? join(folder, solvedOf(ticket.task)) : '';
   if (place && existsSync(place)) {
-    const answer = coderFiles(ticket, givenOf(folder, ticket)).filter((f) => existsSync(join(place, f))).map((f): [string, string] => [f, readFileSync(join(place, f), 'utf8')]);
+    const answer = coderFiles(ticket, finishedOf(folder, ticket)).filter((f) => existsSync(join(place, f))).map((f): [string, string] => [f, readFileSync(join(place, f), 'utf8')]);
     if (answer.length) return { ...s, answer, solved: true, given3: true, ...(ticket.divide.length ? { divided: true as const } : {}) };
   }
   const parts = divideByScript(folder, ticket);
@@ -208,7 +221,7 @@ function workOf(p: Product, s: Start, ticket: Ticket, given: string[]): Work {
   w.full = fullFunctions(w);
   const told = [s.body, ...[...w.files].filter(([f]) => isProof(f) || f.startsWith('.assembly/')).map(([, text]) => text)];
   w.lists = listsNamed(p.folder, told);
-  w.around = neighbours(p.folder, told, new Map([...w.files, ...(w.last?.files ?? [])]), coderFiles(ticket, given), ticket.remove);
+  w.around = neighbours(p.folder, told, new Map([...w.files, ...(w.last?.files ?? [])]), coderFiles(ticket, w.given), ticket.remove);
   w.helpers = helpers(p.folder, w.files);
   return w;
 }
@@ -230,7 +243,7 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   const ticket = parseTicket(s.body);
   const given = givenOf(folder, ticket);
   if (given.length) s = { ...s, given };
-  if (!coderFiles(ticket, given).length) return { ...s, answer: [] };
+  if (!coderFiles(ticket, finishedOf(folder, ticket)).length) return { ...s, answer: [] };
   const made = withoutModel(folder, s);
   if (made) return made;
   let tried: Tried;
@@ -286,6 +299,9 @@ export function applyStep(folder: string, s: Start): Start {
       return { ...s, result: 'for-architect', why: [`the text of the document no longer fits: ${path}`] };
     }
   }
+  const lined = linedOf(folder, ticket);
+  write(folder, lined);
+  for (const [path] of lined) rmSync(join(folder, waits(folder, ticket)(changeOf(path)!)));
   const waiting = [...named.filter(isProof), ...(s.given ?? [])];
   const files = named.filter((f) => !waiting.includes(f)).map((f): [string, string] => [f, readFileSync(join(folder, f), 'utf8')]);
   for (const path of waiting) if (placeProof(folder, path, ticket.task) !== undefined) rmSync(join(folder, waits(folder, ticket)(path)));

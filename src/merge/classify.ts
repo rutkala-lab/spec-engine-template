@@ -1,5 +1,5 @@
 import type { Config } from '../config.js';
-import { waitsFor } from '../review/proof.js';
+import { changeOf, waitsFor } from '../review/proof.js';
 
 export interface FileChange {
   path: string;
@@ -19,15 +19,15 @@ export function joinChecks(changes: FileChange[]): FileChange[] {
   return changes.filter((c) => !used.has(c.path)).map((c) => (from.has(c.path) ? { ...c, status: 'renamed', exact: true, oldPath: from.get(c.path)! } : c));
 }
 
-/** The architect's text of a document: the waiting patch is gone, because it stands in the document now. */
-const textsOf = (changes: FileChange[]): FileChange[] => changes.filter((c) => c.path.endsWith('.md') && c.status !== 'deleted' && changes.some((d) => d.status === 'deleted' && waitsFor(d.path, `${c.path}.patch`)));
+/** The architect's text of a document or lines of a list of steps: what waited is gone, because it stands in the file now. */
+const textsOf = (changes: FileChange[]): FileChange[] => changes.filter((c) => changeOf(c.path) && c.status !== 'deleted' && changes.some((d) => d.status === 'deleted' && waitsFor(d.path, changeOf(c.path)!)));
 
 /**
  * A waiting file that is gone because its part is done: the patch of a document that changed, or the check of an earlier
  * issue that the check of a later one of the same group replaced.
  */
 export const isSpent = (c: FileChange, changes: FileChange[]): boolean =>
-  c.status === 'deleted' && changes.some((o) => o.status !== 'deleted' && ((o.path.endsWith('.md') && waitsFor(c.path, `${o.path}.patch`)) || (o.status === 'renamed' && o.exact === true && !!o.oldPath && waitsFor(o.oldPath, o.path) && waitsFor(c.path, o.path))));
+  c.status === 'deleted' && changes.some((o) => o.status !== 'deleted' && ((changeOf(o.path) && waitsFor(c.path, changeOf(o.path)!)) || (o.status === 'renamed' && o.exact === true && !!o.oldPath && waitsFor(o.oldPath, o.path) && waitsFor(c.path, o.path))));
 
 export interface PackageJson { before?: string; after?: string }
 

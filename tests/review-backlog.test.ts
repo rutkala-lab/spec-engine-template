@@ -102,7 +102,7 @@ test('S-REV-105-1 a ticket over a limit names the limit', () => {
     read: ['src/home/big.ts'], acceptance_criteria_gherkin: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...s, id: `S-${n}` })),
   })));
   assert.deepEqual(found, [
-    'A: T-01 changed and new files: 6, the limit is 5', 'A: T-02 scenarios: 7, the limit is 6', 'A: T-03 bytes for the coder to read: 70100, the limit is 60000',
+    'A: T-01 files the coder writes: 6, the limit is 2', 'A: T-02 scenarios of an issue with two files: 7, the limit is 2', 'A: T-03 bytes for the coder to read: 70100, the limit is 60000',
   ]);
 });
 
@@ -203,4 +203,22 @@ test('what a finished ticket should have cleaned up is still named', () => {
   const there = { ...backlog(a, b), readers: () => ['src/home/a.ts'] };
   assert.deepEqual(faults(there), []);
   assert.deepEqual(faults({ ...there, finished: new Set(['A']) }), ['B: B-08 src/home/a.ts still names src/home/big.ts, which is removed here']);
+});
+
+test('an issue is as small as the limits say: one file with three scenarios, or two files with two', () => {
+  const s = ticket('A').acceptance_criteria_gherkin[0]!;
+  const size = (made: string[], n: number, over: Partial<BacklogTicket> = {}, b: Partial<Backlog> = {}) => faults({ ...backlog(ticket('A', {
+    target_files: ['src/home/a.ts', ...made], new_files: made, started_by: made.length ? ['src/home/a.ts'] : [],
+    acceptance_criteria_gherkin: Array.from({ length: n }, (_, i) => ({ ...s, id: `S-${i}` })), ...over,
+  })), ...b }).filter((f) => / T-/.test(f));
+  assert.deepEqual(size([], 3), []);
+  assert.deepEqual(size([], 4), ['A: T-02 scenarios: 4, the limit is 3']);
+  assert.deepEqual(size(['src/home/b.ts'], 2), []);
+  assert.deepEqual(size(['src/home/b.ts'], 3), ['A: T-02 scenarios of an issue with two files: 3, the limit is 2']);
+  assert.deepEqual(size(['src/home/b.ts', 'src/home/c.ts'], 1), ['A: T-01 files the coder writes: 3, the limit is 2']);
+  assert.deepEqual(size(['src/home/b.ts'], 3, { divide: ['src/home/a.ts'] }), [], 'moving code is not writing it');
+  assert.deepEqual(size(['src/home/b.csv', 'src/home/c.md'], 3), [], 'no coder writes a table or a document');
+  const list = { fileExists: (p: string) => files.has(p) || p === '.assembly/proof/src/home/b.yml.A' };
+  assert.deepEqual(size(['src/home/b.yml'], 3, {}, list), [], 'the architect wrote that list');
+  assert.deepEqual(size(['src/home/b.ts', 'src/home/c.ts'], 7, {}, { answered: new Set(['A']) }), [], 'its code is written already');
 });

@@ -1,7 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
-/** Starting values (design L-5). The scoreboard shows whether to move them. */
-export const LIMITS = { files: 5, scenarios: 6, readBytes: 60_000 };
+/**
+ * How small an issue is (owner, 28 Dec 2026: as atomic as possible, and one issue that is too big refuses the backlog).
+ * Counted on the 65 issues the cheap model was asked that day: inside these limits 19 of 19 passed within three answers,
+ * over them 19 of 46. The limits were chosen on the same issues, so every run counts both sides again.
+ */
+export const LIMITS = { files: 2, scenarios: 3, scenariosOfTwo: 2, checkChars: 7_000, readBytes: 60_000 };
 
 /** Words that leave the decision to the coder. */
 export const OPEN_WORDS = ['if needed', 'as needed', 'if necessary', 'if possible', 'where possible', 'if appropriate', 'as appropriate', 'where appropriate', 'and so on', 'etc', 'to be decided', 'TBD', 'TODO', 'user-friendly', 'easy to use'];
@@ -27,13 +31,14 @@ export const RULES = {
   'F-14': 'A new program says what starts it: a file of this issue, a file it reads, a later issue, or a command run by hand. A document or the new program itself is no answer.',
   'F-15': 'Every issue it waits for is merged. Until then it waits; this is not a rework.',
 
-  'T-01': `It changes and creates at most ${LIMITS.files} files. Removed files, and files only a tool writes, do not count; nor does the check of an issue that divides a file.`,
-  'T-02': `It has at most ${LIMITS.scenarios} scenarios.`,
+  'T-01': `The coder writes at most ${LIMITS.files} files. Not counted, because the coder does not write them: the check, documents, lists of steps (steps.yaml), tables (.csv), other lists the architect prepared, files only a tool writes, removed files.`,
+  'T-02': `It has at most ${LIMITS.scenarios} scenarios, and at most ${LIMITS.scenariosOfTwo} when the coder writes two files. An issue that divides a file may have ${LIMITS.scenarios}: it writes nothing new.`,
   'T-03': `The coder reads at most ${LIMITS.readBytes.toLocaleString('en-US')} bytes. The one file to divide, and files only a tool writes, do not count.`,
 
   'C-01': 'Every scenario has its own case in the check of the issue. The architect writes the check, never the coder. An issue that divides a file may leave it out: it changes no behaviour, so the tests that exist are the proof.',
   'C-02': 'The check holds the exact result of every example.',
   'C-03': 'Before the coding, the check runs to its end and at least one case of every scenario fails. A check that crashes or passes already proves nothing.',
+  'C-04': `The check of an issue is shorter than ${LIMITS.checkChars.toLocaleString('en-US')} characters. A longer one shows that the issue is too big: it is split, with its check.`,
 
   'A-01': 'Its module is in the approved design.',
   'A-02': 'Every file it changes, creates or removes lies inside its module.',

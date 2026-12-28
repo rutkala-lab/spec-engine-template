@@ -1,8 +1,8 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { git } from '../product.js';
 import { refused, PublishError, type Change } from '../publish.js';
-import { waitingOf } from '../review/proof.js';
+import { changeOf, isSteps, joinSteps, waitingOf } from '../review/proof.js';
 
 /**
  * The branch of the run (design, L-31): the main branch and on top of it one commit for every issue that is written,
@@ -49,6 +49,10 @@ export function replaced(repo: string, w: Written, place: string): boolean {
 export function replay(repo: string, onto: string, commits: Written[]): { head: string; left: Written[] } {
   git(repo, 'checkout', '-q', '-f', '--detach', onto);
   git(repo, 'clean', '-ffdqx');
+  // Two issues may add a step to the same list; both lines stay.
+  const attributes = resolve(repo, git(repo, 'rev-parse', '--git-path', 'info/attributes'));
+  mkdirSync(dirname(attributes), { recursive: true });
+  writeFileSync(attributes, 'steps.yaml merge=union\n');
   const left: Written[] = [];
   for (const c of commits) {
     try {
@@ -74,7 +78,7 @@ export function commitIssue(repo: string, c: Pick<Change, 'issue' | 'title' | 't
     if (git(repo, 'ls-files', '-s', '--', path).startsWith('120000')) throw new PublishError(`the file is a link: ${path}`);
     const scratch = join(repo, '.git', 'line-text');
     mkdirSync(dirname(scratch), { recursive: true });
-    writeFileSync(scratch, text);
+    writeFileSync(scratch, isSteps(path) && git(repo, 'ls-files', '--', path) ? joinSteps(git(repo, 'show', `:${path}`), text) : text);
     const blob = git(repo, 'hash-object', '-w', '--no-filters', scratch);
     rmSync(scratch);
     git(repo, 'update-index', '--add', '--cacheinfo', `${mode},${blob},${path}`);
@@ -87,7 +91,7 @@ export function commitIssue(repo: string, c: Pick<Change, 'issue' | 'title' | 't
     git(repo, 'update-index', '--add', '--cacheinfo', `${waiting[1]},${waiting[2]},${path}`);
     git(repo, 'update-index', '--force-remove', '--', place);
   }
-  for (const path of [...c.files.keys()].filter((p) => p.endsWith('.md'))) git(repo, 'rm', '-q', '--cached', '--ignore-unmatch', '--', waitingOf(`${path}.patch`, c.ticket.task, known));
+  for (const path of [...c.files.keys()].filter((p) => changeOf(p))) git(repo, 'rm', '-q', '--cached', '--ignore-unmatch', '--', waitingOf(changeOf(path)!, c.ticket.task, known));
   for (const path of c.ticket.remove) git(repo, 'rm', '-rq', '--cached', '--ignore-unmatch', '--', path);
   git(repo, ...AS, 'commit', '-q', '--allow-empty', '-m', message(c.title, c.issue));
   git(repo, 'checkout', '-q', '-f', 'HEAD');

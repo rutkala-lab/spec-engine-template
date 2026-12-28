@@ -29,6 +29,23 @@ export const isList = (path: string) => /\.(csv|json|ya?ml|ipynb)$/.test(path);
 /** Where a check waits until its ticket is coded, so that the main branch never holds a check that fails. */
 export const pendingOf = (path: string) => `.assembly/proof/${path}`;
 
+/**
+ * Where the architect's change of a file waits that no coder writes: the patch of a document, or the lines that a list of
+ * steps gets. Undefined for every other file.
+ */
+export const changeOf = (path: string): string | undefined => (path.endsWith('.md') ? `${path}.patch` : /(^|\/)steps\.yaml$/.test(path) ? `${path}.lines` : undefined);
+
+/** A list of steps gets lines only, so several issues may add to one at the same time. */
+export const isSteps = (path: string): boolean => changeOf(path)?.endsWith('.lines') ?? false;
+
+/** The list with every step of `more` that it does not have by name. A step may take several lines, the later ones set in. */
+export function joinSteps(now: string, more: string): string {
+  const entries = (text: string) => text.trimEnd().split(/\n(?=\S)/).filter((e) => e.trim());
+  const name = (e: string) => /^[^\s#][^:]*(?=:)/m.exec(e)?.[0] ?? e;
+  const have = new Set(entries(now).map(name));
+  return `${[...entries(now), ...entries(more).filter((e) => !have.has(name(e)))].join('\n')}\n`;
+}
+
 /** Where it waits for this issue. When several issues change one file, the id of the issue stands behind its name. */
 export function waitingOf(path: string, task: string | undefined, has: (path: string) => boolean): string {
   const own = `${pendingOf(path)}.${task}`;

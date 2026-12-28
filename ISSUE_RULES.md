@@ -32,8 +32,8 @@ By script. Is the issue small enough for a cheap model?
 
 | Rule | Mandatory |
 | :--- | :--- |
-| T-01 | It changes and creates at most 5 files. Removed files, and files only a tool writes, do not count; nor does the check of an issue that divides a file. |
-| T-02 | It has at most 6 scenarios. |
+| T-01 | The coder writes at most 2 files. Not counted, because the coder does not write them: the check, documents, lists of steps (steps.yaml), tables (.csv), other lists the architect prepared, files only a tool writes, removed files. |
+| T-02 | It has at most 3 scenarios, and at most 2 when the coder writes two files. An issue that divides a file may have 3: it writes nothing new. |
 | T-03 | The coder reads at most 60,000 bytes. The one file to divide, and files only a tool writes, do not count. |
 
 ## Scenario checks
@@ -45,6 +45,7 @@ By script, when the issue enters the line. A fault goes to the architect at once
 | C-01 | Every scenario has its own case in the check of the issue. The architect writes the check, never the coder. An issue that divides a file may leave it out: it changes no behaviour, so the tests that exist are the proof. |
 | C-02 | The check holds the exact result of every example. |
 | C-03 | Before the coding, the check runs to its end and at least one case of every scenario fails. A check that crashes or passes already proves nothing. |
+| C-04 | The check of an issue is shorter than 7,000 characters. A longer one shows that the issue is too big: it is split, with its check. |
 
 ## Architectural review
 
