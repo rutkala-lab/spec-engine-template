@@ -26,10 +26,14 @@ export interface State {
 
 type Read = (file: string) => string | undefined;
 
-/** The seal of a step covers its files and the seal before it, so a change to an earlier step opens every later one. */
-export function seal(step: StepName, before: string, read: Read): string {
+/**
+ * The seal of a step covers its files and the seal before it, so a change to an earlier step opens every later one.
+ * For a product with standard elements the specification also covers the names of the sets and `elements.md`.
+ */
+export function seal(step: StepName, before: string, read: Read, sets?: string[]): string {
   const hash = createHash('sha256').update(before);
   for (const f of STEPS.find((s) => s.name === step)!.files) hash.update(`\0${f}\0`).update(read(f) ?? '');
+  if (sets && step === 'specification') hash.update(`\0sets\0${JSON.stringify(sets)}\0elements.md\0`).update(read('elements.md') ?? '');
   return hash.digest('hex');
 }
 
@@ -52,7 +56,7 @@ export function checkOrder(state: State, read: Read, base?: State): string[] {
       continue;
     }
     for (const f of step.files) if (!read(f)?.trim()) faults.push(`${step.name} is closed without ${f}`);
-    const now = seal(step.name, before, read);
+    const now = seal(step.name, before, read, state.sets);
     if (closed.seal !== now) {
       faults.push(`${step.name} was changed after it was closed, or a step before it was: close it again`);
       open = step.name;

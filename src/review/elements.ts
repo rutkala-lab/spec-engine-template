@@ -59,8 +59,9 @@ export function compareElements(sets: ElementSet[], text: string, spec: string):
     }
     const requirements = what.split(',').map((x) => x.trim()).filter(Boolean);
     if (!requirements.length) add(`${title} names no requirement`);
-    for (const r of requirements) if (!inSpec.has(r)) add(`${title}: ${r} is not a requirement of the specification`);
-    result.covered.push(title);
+    const unknown = requirements.filter((r) => !inSpec.has(r));
+    for (const r of unknown) add(`${title}: ${r} is not a requirement of the specification`);
+    if (requirements.length && !unknown.length) result.covered.push(title);
   }
   for (const e of elements.values()) {
     if (answered.has(e.id)) continue;
@@ -72,7 +73,7 @@ export function compareElements(sets: ElementSet[], text: string, spec: string):
 
 /** What the owner sees before he approves: the count, and by name everything the product goes without. */
 export function printComparison(c: Comparison): void {
-  console.log(`${c.covered.length} standard elements are covered, ${c.elsewhere.length} come from another product, the product goes without ${c.without.length}`);
+  console.log(`${c.covered.length} standard elements are covered, ${c.elsewhere.length} come from another product (the requirement there is not opened by this script), the product goes without ${c.without.length}`);
   for (const w of [...c.elsewhere, ...c.without]) console.log(`  ${w}`);
 }
 

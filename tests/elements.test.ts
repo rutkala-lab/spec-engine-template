@@ -25,6 +25,7 @@ test('what is missing, unknown or without a reason is refused by name', () => {
   assert.match(faults('- X-1 | AB-1\n').join('\n'), /^B-14 missing: X-2 name of X-2/);
   const rest = '- X-2 | AB-1\n';
   assert.match(faults(`- X-1 | AB-9\n${rest}`)[0]!, /X-1 .*AB-9 is not a requirement/);
+  assert.deepEqual(compareElements(SETS, `- X-1 | AB-9\n${rest}`, SPEC).covered, ['X-2 name of X-2'], 'an unknown requirement covers nothing');
   assert.match(faults(`- X-1 |\n${rest}`)[0]!, /names no requirement/);
   assert.match(faults(`- X-1 | not needed |\n${rest}`)[0]!, /without a reason/);
   assert.match(faults(`- X-1 | from shop | they do it\n${rest}`)[0]!, /without the requirement over there/);

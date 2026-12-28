@@ -55,7 +55,7 @@ export function main(args: string[]): number {
     faults = earlier.length ? earlier : content(name);
     if (!faults.length) {
       state.steps[name] = {
-        seal: seal(name, i ? state.steps[STEPS[i - 1]!.name]!.seal : '', read),
+        seal: seal(name, i ? state.steps[STEPS[i - 1]!.name]!.seal : '', read, state.sets),
         ...(v.words && v.link && v.date ? { approval: { words: v.words, link: v.link, date: v.date } } : {}),
       };
       faults = checkOrder(state, read);
