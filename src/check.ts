@@ -8,7 +8,7 @@ import type { Config } from './config.js';
 import type { Design } from './design.js';
 import { joinChecks, type FileChange } from './merge/classify.js';
 import { agreedOf } from './plan.js';
-import { isNeeded, isProof, proofEnv, runProof, type ProofRun } from './review/proof.js';
+import { isHelper, isNeeded, isProof, proofEnv, runProof, type ProofRun } from './review/proof.js';
 import { newRuleFaults } from './rules/check.js';
 import type { Ticket } from './ticket/format.js';
 
@@ -96,7 +96,7 @@ function madeUp(head: string, log: string): string {
 function scenarios(c: Change): { ok: boolean; log: string } {
   const changed = c.changes.flatMap((x) => [x.path, x.oldPath ?? x.path]);
   const text = (p: string) => (existsSync(join(c.head, p)) ? readFileSync(join(c.head, p), 'utf8') : '');
-  const all = git(c.head, 'ls-files').split('\n').filter((p) => isProof(p) && isNeeded(p, text(p), changed));
+  const all = git(c.head, 'ls-files').split('\n').filter((p) => isProof(p) && !isHelper(p) && isNeeded(p, text(p), changed));
   const mine = [...c.ticket.create, ...c.ticket.change].filter(isProof);
   const faults: string[] = [];
   let count = 0;
