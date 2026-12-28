@@ -24,6 +24,8 @@ export interface Score {
   at: number[];
   /** by the size of the check: how many of the issues it got passed within three answers */
   sizes: Record<Size, [passed: number, of: number]>;
+  /** the same for small checks that stand on 7,000 characters or more together with the programs they share */
+  shared: [passed: number, of: number];
   /** the coder said that these cannot be done as written */
   refused: number;
   missed: { issue: string; tries: number; why: string }[];
@@ -51,10 +53,16 @@ export function scoreOf(folder = 'in'): Score {
   const tries = (s: Start) => states.filter((now, i) => asks(now.get(s.issue)) > asks((states[i - 1] ?? before).get(s.issue))).length;
   const own = asked.filter(good).map(tries);
   const sizes: Score['sizes'] = { small: [0, 0], middle: [0, 0], large: [0, 0] };
+  const shared: Score['shared'] = [0, 0];
   for (const s of asked) {
     const one = sizes[sizeOf(s.check ?? 0)];
     one[1]++;
-    if (good(s) && tries(s) <= 3) one[0]++;
+    const soon = good(s) && tries(s) <= 3;
+    if (soon) one[0]++;
+    if (sizeOf(s.check ?? 0) === 'small' && sizeOf((s.check ?? 0) + (s.helpers ?? 0)) !== 'small') {
+      shared[1]++;
+      if (soon) shared[0]++;
+    }
   }
   const at = states.map((_, i) => own.filter((n) => n === i + 1).length);
   const needs = new Map(starts.map((s) => [s.issue, readTicket(s.body).ticket.blockedBy]));
@@ -65,7 +73,7 @@ export function scoreOf(folder = 'in'): Score {
   const left = starts.filter((s) => !good(s));
   const waiting = left.filter((s) => needs.get(s.issue)!.some((n) => end.has(n) && !good(end.get(n))));
   return {
-    chosen: starts.length, alone: starts.filter((s) => good(s) && !asked.includes(s)).length, asked: asked.length, at, sizes,
+    chosen: starts.length, alone: starts.filter((s) => good(s) && !asked.includes(s)).length, asked: asked.length, at, sizes, shared,
     refused: asked.filter((s) => s.result === 'for-architect' && /^the coder says it cannot be done/.test(s.why[0] ?? '')).length,
     missed: asked.filter((s) => !good(s)).map((s) => ({
       issue: id(s), tries: s.failures.length,
@@ -85,7 +93,7 @@ export function scoreText(s: Score): string[] {
     '### How well the coder worked alone', '',
     `- The coder got **${s.asked}** of ${s.chosen} issues. ${s.alone} passed without it, ${s.waiting} waited for others.`,
     `- **${share(s.at[0] ?? 0, s.asked)}** passed at the first try, **${share(sum(s.at.slice(0, 3)), s.asked)}** within three, ${share(sum(s.at), s.asked)} in the end (${s.at.map((n, i) => `try ${i + 1}: ${n}`).join(', ')}).`,
-    `- Within three by the size of the check: ${(Object.entries(s.sizes)).filter(([, [, of]]) => of).map(([size, [n, of]]) => `${size} ${n} of ${of}`).join(', ') || 'none'}. The coder said of ${s.refused} (${share(s.refused, s.asked)}) that they cannot be done as written.`,
+    `- Within three by the size of the check: ${(Object.entries(s.sizes)).filter(([, [, of]]) => of).map(([size, [n, of]]) => `${size} ${n} of ${of}`).join(', ') || 'none'}${s.shared[1] ? ` (of the small ones ${s.shared[0]} of ${s.shared[1]} read long shared programs)` : ''}. The coder said of ${s.refused} (${share(s.refused, s.asked)}) that they cannot be done as written.`,
     ...(s.holding.length ? [`- Held up most others: ${s.holding.map((h) => `${h.issue} (${h.others})`).join(', ')}.`] : []),
     ...(s.missed.length ? ['', '| Not passed | Failed tries | Why |', '| :--- | :--- | :--- |', ...s.missed.map((m) => `| ${m.issue} | ${m.tries} | ${cell(m.why)} |`)] : []), '',
   ];

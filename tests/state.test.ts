@@ -7,6 +7,10 @@ test('S-CORE-004-1 a ready ticket that starts is working', () => {
   assert.equal(stateOf(move(['line:ready', 'bug'], 'working')), 'working');
 });
 
+test('a corrected issue goes back from its work to the start', () => {
+  assert.equal(stateOf(move(['line:working'], 'inbox')), 'inbox');
+});
+
 test('S-CORE-004-2 a live ticket cannot go back to working', () => {
   assert.throws(() => move(['line:live'], 'working'), /illegal move/);
 });
