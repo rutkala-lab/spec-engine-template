@@ -8,6 +8,7 @@ import { formalReview } from '../src/review/formal.js';
 import { findReaders } from '../src/review/readers.js';
 import { readRun } from '../src/review/proof.js';
 import { compareElements, loadSets } from '../src/review/elements.js';
+import { reviewFeasibility } from '../src/review/feasibility.js';
 import { renderRules, RULES, type RuleId } from '../src/review/rules.js';
 import { checkReview } from '../src/review/technical.js';
 import { readTree } from '../src/review/tree.js';
@@ -78,6 +79,7 @@ const BROKEN: Record<Exclude<RuleId, `R-${string}` | 'B-12' | 'F-15'>, () => str
   'B-10': one({ objective: 'Another issue does the rest' }),
   'B-11': () => faults([ticket('A-001'), api('B-001')], { design: { ...design, modules: design.modules.slice(0, 1) } }),
   'B-13': () => reviewNotes('', []).map((f) => f.fault),
+  'B-15': () => reviewFeasibility('', readTree('- WS-1 Loads')).faults,
   'B-14': () => compareElements(loadSets([]), '', '').faults,
 };
 

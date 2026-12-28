@@ -29,7 +29,8 @@ export function loadSets(names: string[], folder = FOLDER): ElementSet[] {
 
 /**
  * `elements.md` of a product, one line for each element:
- * `- BI-01 | DAT-01, DAT-03`, `- BI-04 | from other-product | KPI-01` (another product of ours brings it),
+ * `- BI-01 | DAT-01, DAT-03`, `- BI-04 | from other-product | KPI-01 | DAT-01` (another
+ * product of ours brings it by KPI-01, and DAT-01 of this one connects it),
  * `- CORE-12 | does not apply | reason` or `- BI-30 | not needed | reason`.
  */
 export function compareElements(sets: ElementSet[], text: string, spec: string): Comparison {
@@ -53,7 +54,10 @@ export function compareElements(sets: ElementSet[], text: string, spec: string):
       continue;
     }
     if (/^from [\w.-]+$/.test(what)) {
-      if (!requirementIds(reason).length) add(`${title}: "${what}" without the requirement over there`);
+      if (!requirementIds(rest[0] ?? '').length) add(`${title}: "${what}" without the requirement over there`);
+      const own = (rest[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+      if (!own.length) add(`${title}: "${what}" without the requirement that connects it here`);
+      for (const r of own) if (!inSpec.has(r)) add(`${title}: ${r} is not a requirement of the specification`);
       result.elsewhere.push(`${title} | ${what} | ${reason}`);
       continue;
     }

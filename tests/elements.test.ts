@@ -16,9 +16,9 @@ test('every mandatory element is covered, or a reason says why not', () => {
 });
 
 test('an element another product brings stays on the list, with the requirement over there', () => {
-  const c = compareElements(SETS, '- X-1 | from shop | SH-4\n- X-2 | AB-1\n', SPEC);
+  const c = compareElements(SETS, '- X-1 | from shop | SH-4 | AB-2\n- X-2 | AB-1\n', SPEC);
   assert.deepEqual(c.faults, []);
-  assert.deepEqual(c.elsewhere, ['X-1 name of X-1 | from shop | SH-4']);
+  assert.deepEqual(c.elsewhere, ['X-1 name of X-1 | from shop | SH-4|AB-2']);
 });
 
 test('what is missing, unknown or without a reason is refused by name', () => {
@@ -29,6 +29,7 @@ test('what is missing, unknown or without a reason is refused by name', () => {
   assert.match(faults(`- X-1 |\n${rest}`)[0]!, /names no requirement/);
   assert.match(faults(`- X-1 | not needed |\n${rest}`)[0]!, /without a reason/);
   assert.match(faults(`- X-1 | from shop | they do it\n${rest}`)[0]!, /without the requirement over there/);
+  assert.match(faults(`- X-1 | from shop | SH-4\n${rest}`)[0]!, /without the requirement that connects it here/);
   assert.match(faults(`- X-1 | does not apply | we say so\n${rest}`)[0]!, /applies to every product/);
   assert.match(faults(`- X-1 | AB-1\n- X-1 | AB-2\n${rest}`)[0]!, /two lines/);
   assert.match(faults(`- X-1 | AB-1\n- X-9 | AB-1\n${rest}`)[0]!, /no such element.*X-9/);

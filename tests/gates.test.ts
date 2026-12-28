@@ -199,5 +199,6 @@ test('the seal of a product without sets is the one it always had', () => {
   const old = createHash('sha256').update('before').update('\0' + '01_SRS.md' + '\0').update('spec').digest('hex');
   assert.equal(seal('specification', 'before', read), old);
   assert.notEqual(seal('specification', 'before', read, []), old);
-  assert.equal(seal('design', 'before', read, ['bi']), seal('design', 'before', read));
+  assert.equal(seal('backlog', 'before', read, ['bi']), seal('backlog', 'before', read));
+  assert.notEqual(seal('design', 'before', read, ['bi']), seal('design', 'before', read), 'the study is sealed with the design');
 });
