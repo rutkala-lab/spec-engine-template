@@ -16,7 +16,7 @@ import { applyStep, codeStep, notReady, review, solvedOf, testsOf, testStep, uni
 import { updateSummary } from '../summary.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
 import { spentBefore } from './spent.js';
-import { BUILD, commitIssue, drop, fetchAll, has, keep, push, replay, writtenOn } from './branch.js';
+import { BUILD, commitIssue, drop, fetchAll, has, keep, push, replaced, replay, writtenOn } from './branch.js';
 
 /**
  * The stations of one round of the run (design, L-31). Every station works on many issues; between the jobs they
@@ -67,7 +67,8 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
   const at = new Map(issues.map((i) => [i.number, i]));
   // What went live leaves the branch of the run, and what no longer fits the main branch is written again.
   const alive = writtenOn(repo).filter((w) => at.get(w.issue) && !isDone(at.get(w.issue)!));
-  const left = keep(repo, alive);
+  const old = alive.filter((w) => replaced(repo, w, solvedOf(readTicket(at.get(w.issue)!.body).ticket.task ?? '?')));
+  const left = [...old, ...keep(repo, alive.filter((w) => !old.includes(w)))];
   for (const w of left) await mark(a, at.get(w.issue)!, 'working');
   const written = new Set(alive.filter((w) => !left.includes(w)).map((w) => w.issue));
   const base = git(repo, 'rev-parse', `origin/${BUILD}`);
