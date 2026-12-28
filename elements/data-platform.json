@@ -1,0 +1,1733 @@
+{
+  "set": "data-platform",
+  "title": "Data platform",
+  "checked": "2026-12-28",
+  "note": "Compared: Databricks, Snowflake, Microsoft Fabric, Google Cloud, Amazon Web Services, Palantir Foundry, from their official documentation. mandatory: found in at least 5 of the 6. to consider: found in 3 or 4. A product that is not named was searched and nothing clear was found; that is no proof that it lacks the element.",
+  "elements": [
+    {
+      "id": "DP-01",
+      "group": "Get",
+      "name": "Connect to files, databases and programs",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The platform reads from files, databases and interfaces of others by ready connectors.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Connect to data sources and services",
+          "link": "https://docs.databricks.com/aws/en/connect/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Connect your data sources using Openflow connectors",
+          "link": "https://docs.snowflake.com/en/user-guide/data-integration/openflow/about"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Use a connector to query a lakehouse, warehouse, SQL database in Fabric, semantic model, or Eventhouse KQL database without configuring a separate data service.",
+          "link": "https://learn.microsoft.com/en-us/fabric/apps/connectors"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "The BigQuery Data Transfer Service lets you automate scheduled, managed data transfers",
+          "link": "https://docs.cloud.google.com/bigquery/docs/dts-introduction"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Connect to a wide variety of data sources",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Data Connection is an application used to synchronize data from external systems and other Foundry instances for use in Foundry.",
+          "link": "https://www.palantir.com/docs/foundry/data-connection/overview/"
+        }
+      ]
+    },
+    {
+      "id": "DP-02",
+      "group": "Get",
+      "name": "Register of connections and sources",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Each source stands in one list, with its address and the key it uses.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "A connection is a securable object in Unity Catalog that stores the endpoint and credentials needed to access an external system.",
+          "link": "https://docs.databricks.com/aws/en/connect/uc-connections"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "These connections can be managed on a per-shortcut basis, but you can also view and update connections in bulk to keep all of your shortcuts working efficiently.",
+          "link": "https://learn.microsoft.com/en-us/fabric/onelake/manage-shortcut-connections"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "On the Connections page, click Create connection.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/cross-cloud-connections"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "When you create a connection, it is stored in the AWS Glue Data Catalog.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/glue-connections.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "All major concepts in Data Connection — agents, sources, and syncs — are managed in Foundry as resources.",
+          "link": "https://www.palantir.com/docs/foundry/data-connection/permissions/"
+        }
+      ]
+    },
+    {
+      "id": "DP-03",
+      "group": "Get",
+      "name": "Fetch only what is new",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A later run fetches only what was added or changed.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Incremental ingestion instead reads only the data that has changed since the last pipeline update.",
+          "link": "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/workday-reports-incremental"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "You can enable incremental replication on either a new or an existing connector instance.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-integration/openflow/connectors/oracle/incremental-replication"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Incremental copy: The first run copies everything, and subsequent runs only move new or changed data since the last run.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-factory/incremental-copy-job"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "strictly unloads only new rows inserted in source table and appends transferred data without checking for existing records, so this mode can potentially cause data duplication in the destination table.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/migration/snowflake-incremental"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "The following diagram shows that with the incremental crawl setting enabled, the crawler will only detect and add the newly added folder, month=March, to the catalog.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/incremental-crawls.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Using incremental computation allows you to process only the data that changed since the last run rather than reprocessing the whole input every time.",
+          "link": "https://www.palantir.com/docs/foundry/iceberg/incremental-overview/"
+        }
+      ]
+    },
+    {
+      "id": "DP-04",
+      "group": "Get",
+      "name": "Data as they arrive (streaming)",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Data can be taken in continuously, not only in batches.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "You can use Databricks to query streaming data sources using Structured Streaming.",
+          "link": "https://docs.databricks.com/aws/en/query/streaming"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "A common use for streams is in continuous data pipelines.",
+          "link": "https://docs.snowflake.com/en/user-guide/streams-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Real-Time hub in Fabric is a single, tenant-wide, unified, logical place for streaming data-in-motion.",
+          "link": "https://learn.microsoft.com/en-us/fabric/real-time-hub/"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "To use these best practices, batch or stream your data into BigQuery.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/optimize-load-jobs"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Using the Apache Spark Streaming framework, AWS Glue Streaming provides a serverless service that can handle streaming data at scale.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/streaming-chapter.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Similar to a dataset, a stream is a representation of data from when it lands in Foundry through when it is processed by a downstream system.",
+          "link": "https://www.palantir.com/docs/foundry/data-integration/streams/"
+        }
+      ]
+    },
+    {
+      "id": "DP-05",
+      "group": "Get",
+      "name": "Changes and history of a record",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Changes at the source are followed, and earlier states of a record are kept.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Lakeflow pipelines simplify change data capture (CDC) with the AUTO CDC and AUTO CDC FROM SNAPSHOT APIs.",
+          "link": "https://docs.databricks.com/aws/en/ldp/cdc"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "This process is referred to as change data capture (CDC).",
+          "link": "https://docs.snowflake.com/en/user-guide/streams-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "CDC in copy job provides built-in support for SCD Type 2 as a write method.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-factory/cdc-copy-job"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Stream updates with change data capture ingestion",
+          "link": "https://docs.cloud.google.com/bigquery/docs/tags"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "To enable Incremental Transfer using Change Data Capture (CDC) for ODP-enabled entities that support it, follow these steps:",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/sap-odata-incremental-transfers.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Foundry supports syncing, processing, and storing data from systems that produce change data capture feeds.",
+          "link": "https://www.palantir.com/docs/foundry/data-integration/change-data-capture/"
+        }
+      ]
+    },
+    {
+      "id": "DP-06",
+      "group": "Shape",
+      "name": "Layers from raw to ready",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Data as received stay apart from cleaned data and from data ready for use.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "The terms bronze (raw), silver (validated), and gold (enriched) describe the quality of the data in each of these layers.",
+          "link": "https://docs.databricks.com/aws/en/lakehouse/medallion"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "As with bulk loading, WHERE clauses, FLATTEN, joins, and GROUP BY aren’t supported, so load the raw data first and transform it downstream when you need that logic.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Your data starts in its raw form, and the original copies are preserved as a source of truth while your pipelines of validations and transformations prepares the data for analytics.",
+          "link": "https://learn.microsoft.com/en-us/fabric/onelake/onelake-medallion-lakehouse-architecture"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "The medallion architecture follows the modern lakehouse paradigm, which embraces \"schema-on-read\" in the raw data layer.",
+          "link": "https://cloud.google.com/discover/what-is-medallion-architecture"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Data Connection: Syncs land raw data from source systems into a Datasource project.",
+          "link": "https://www.palantir.com/docs/foundry/building-pipelines/recommended-project-structure/"
+        }
+      ]
+    },
+    {
+      "id": "DP-07",
+      "group": "Shape",
+      "name": "Transformations kept as code",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The rules that change data are written as code or SQL, so they can be read and repeated.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Use the Lakeflow Pipelines Editor to edit notebooks, or Python or SQL code files for a pipeline.",
+          "link": "https://docs.databricks.com/aws/en/ldp/notebook-devex"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "dbt projects define all your data transformations in code, so frequent updates can easily introduce errors.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-engineering/dbt-projects-on-snowflake-ci-cd"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Your dbt project stays in the GitHub repository and Fabric pulls the code and handles execution.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-factory/dbt-run-github"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Dataform lets you manage data transformation in the Extraction,",
+          "link": "https://docs.cloud.google.com/dataform/docs/overview"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "You can call these transforms from your ETL script.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/machine-learning.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Transforms repositories support authoring data transformation logic, and include features to enable previewing and debugging transforms.",
+          "link": "https://www.palantir.com/docs/foundry/code-repositories/overview/"
+        }
+      ]
+    },
+    {
+      "id": "DP-08",
+      "group": "Shape",
+      "name": "Open table format",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Tables are kept in a format that programs of others can read.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Apache Iceberg is an open-source table format for analytics workloads that supports features like schema evolution, time travel, and hidden partitioning.",
+          "link": "https://docs.databricks.com/aws/en/iceberg/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Snowflake supports Iceberg tables that use the Apache Parquet™ file format.",
+          "link": "https://docs.snowflake.com/en/user-guide/tables-iceberg"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Once ingested, all data lands in OneLake in open Delta Parquet format.",
+          "link": "https://learn.microsoft.com/en-us/fabric/fundamentals/data-lifecycle"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Iceberg is an open source table format that supports",
+          "link": "https://docs.cloud.google.com/bigquery/docs/iceberg-external-tables"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "support DDL operations on Iceberg tables that are registered with Lake Formation.",
+          "link": "https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Interoperability: Open Iceberg format means third-party tools can more easily read and write Palantir Iceberg tables.",
+          "link": "https://www.palantir.com/docs/foundry/iceberg/iceberg-vs-datasets/"
+        }
+      ]
+    },
+    {
+      "id": "DP-09",
+      "group": "Shape",
+      "name": "One definition of each measure",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A measure is defined once, in the platform, for all who use it.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Metric views: Reusable SQL objects that define and govern business KPIs.",
+          "link": "https://docs.databricks.com/aws/en/uc-semantics/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Semantic views are the recommended approach for defining business semantics in Snowflake.",
+          "link": "https://docs.snowflake.com/en/user-guide/views-semantic/semantic-view-yaml-spec"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "In Microsoft Fabric, Power BI semantic models are a logical description of an analytical domain, with metrics, business friendly terminology, and representation, to enable deeper analysis.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-warehouse/semantic-models"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "By incorporating ML models, the Ontology becomes a single source of truth for the organization, not just in terms of data, but also in terms of logic.",
+          "link": "https://www.palantir.com/docs/foundry/ontology/models/"
+        }
+      ]
+    },
+    {
+      "id": "DP-10",
+      "group": "Run",
+      "name": "Schedule",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Runs start by themselves at a set time.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "You can also schedule a notebook job directly in the notebook UI.",
+          "link": "https://docs.databricks.com/aws/en/jobs/scheduled"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Tasks can run at scheduled times or can be triggered by events, such as when new data arrives in a stream.",
+          "link": "https://docs.snowflake.com/en/user-guide/tasks-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "The job scheduler is a built-in tool that lets you schedule jobs to run automatically at specified times.",
+          "link": "https://learn.microsoft.com/en-us/fabric/fundamentals/job-scheduler"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Schedule runs with Workflows and Cloud Scheduler",
+          "link": "https://docs.cloud.google.com/dataform/docs/overview"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "You can create a trigger for a set of jobs or crawlers based on a schedule.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/about-triggers.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "A schedule defines a set of resources Foundry recomputes as part of a build.",
+          "link": "https://www.palantir.com/docs/foundry/action-types/trigger-schedule-build/"
+        }
+      ]
+    },
+    {
+      "id": "DP-11",
+      "group": "Run",
+      "name": "Order of the steps",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A step waits for the steps it needs, and the whole flow can be seen.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "You can orchestrate multiple tasks in Lakeflow Jobs to implement a data processing workflow.",
+          "link": "https://docs.databricks.com/aws/en/ldp/workflows"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "For complex workflows, you can create sequences of tasks called task graphs.",
+          "link": "https://docs.snowflake.com/en/user-guide/tasks-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Chain with other activities in your pipeline using success, failure, or completion dependencies.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-factory/dbt-job-activity"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "that determines the order in which Dataform runs your workflow actions.",
+          "link": "https://docs.cloud.google.com/dataform/docs/dependencies"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "In AWS Glue, you can use workflows to create and visualize complex extract, transform, and",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/workflows_overview.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "WAITING: The initial state of a job; the job is waiting for its dependent jobs to complete and has not been invoked.",
+          "link": "https://www.palantir.com/docs/foundry/data-integration/builds/"
+        }
+      ]
+    },
+    {
+      "id": "DP-12",
+      "group": "Run",
+      "name": "Try again after a failure",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A step that failed for a passing reason is tried again a set number of times.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "When consecutive failures of a continuous job exceed a threshold, Lakeflow Jobs uses exponential backoff to retry the job.",
+          "link": "https://docs.databricks.com/aws/en/jobs/repair-job-failures"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "To retry the latest graph run, use EXECUTE TASK … RETRY LAST to attempt to run the task graph from the last failed task.",
+          "link": "https://docs.snowflake.com/en/user-guide/tasks-graphs"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "When an activity fails due to a transient error (a throttled API, a brief service outage, or a flapping dependency), you can configure it to automatically retry a set number of times before marking the activity as failed.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-factory/activity-retries"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "The number of automatic retry attempts for this job run.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/view-job-runs.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Customize the number of attempts for failed jobs: The number of run attempts for failed jobs.",
+          "link": "https://www.palantir.com/docs/foundry/building-pipelines/create-schedule/"
+        }
+      ]
+    },
+    {
+      "id": "DP-13",
+      "group": "Run",
+      "name": "Record of every run",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "For each run one sees when it ran, how it ended and why.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "The Databricks UI lets you view the jobs you have access to, browse a history of runs for each job, and inspect the details of individual job runs.",
+          "link": "https://docs.databricks.com/aws/en/jobs/monitor"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "View the task history for your account",
+          "link": "https://docs.snowflake.com/en/user-guide/tasks-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "After running, you can monitor the pipeline execution and view run history from the Output tab below the canvas.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-factory/notebook-activity"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Look for errors in the Run history tab of the scheduled query.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/create-alert-scheduled-query"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "status of the job run, and access the logs for the job run.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/job-editor-features.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "The run history displays executions from the past 30 days, sorted by timestamp.",
+          "link": "https://www.palantir.com/docs/foundry/aip-observability/run-history/"
+        }
+      ]
+    },
+    {
+      "id": "DP-14",
+      "group": "Run",
+      "name": "Alert when a run fails",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A person is told when a run or a check fails.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "(Optional) Use Notifications to notify email addresses or webhooks when runs of this task begin, complete, or fail:",
+          "link": "https://docs.databricks.com/aws/en/jobs/tasks/alert"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Tasks that use error notifications send notifications for each failed retry attempt.",
+          "link": "https://docs.snowflake.com/en/user-guide/tasks-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Instead of checking each item individually to find out whether it ran, you can get automatic notifications when a job fails or reaches another state you want to monitor.",
+          "link": "https://learn.microsoft.com/en-us/fabric/admin/monitoring-hub-alerts"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Configure alerts for failed workflow invocations.",
+          "link": "https://docs.cloud.google.com/dataform/docs/monitor-runs"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "With this, you can easily setup alerts when data quality rules fail.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/data-quality-alerts.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "As a watcher of a check, you can also enable email notifications for failed checks.",
+          "link": "https://www.palantir.com/docs/foundry/health-checks/notifications/"
+        }
+      ]
+    },
+    {
+      "id": "DP-15",
+      "group": "Trust",
+      "name": "Check of the structure",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A new or missing column is noticed before it reaches a table.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Databricks validates data quality by enforcing schema on write for Delta Lake tables.",
+          "link": "https://docs.databricks.com/aws/en/tables/schema-enforcement"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Schema evolution is a standalone feature but can be used in conjunction with the schema detection support for retrieving the column definitions from a set of files in cloud storage.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-load-schema-evolution"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "In the console, editing the schema definition or compatibility mode will change the checkpoint to the latest version by default.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/schema-registry.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "You can monitor for potential issues related to dataset status, time, size, content, and schema using customizable checks.",
+          "link": "https://www.palantir.com/docs/foundry/data-health/overview/"
+        }
+      ]
+    },
+    {
+      "id": "DP-16",
+      "group": "Trust",
+      "name": "Rules of data quality",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Written rules test the data on every run.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Expectations are optional clauses in pipeline materialized view, streaming table, or view creation statements that apply data quality checks on each record passing through a query.",
+          "link": "https://docs.databricks.com/aws/en/ldp/expectations"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "The DMFs that power data quality checks use serverless compute resources that incur costs.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-quality-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "When you create a materialized lake view, you can define constraints — data quality rules that validate each row during a refresh.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-engineering/materialized-lake-views/data-quality"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Use this file to specify the data quality rules for the scan.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/data-quality-scan"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "which is a domain specific language that you use to define data quality rules.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Pipeline protection - Because Expectations run as part of the build, you can abort builds on failed expectations and prevent downstream failures and bad data from propagating to downstream resources.",
+          "link": "https://www.palantir.com/docs/foundry/maintaining-pipelines/define-data-expectations/"
+        }
+      ]
+    },
+    {
+      "id": "DP-17",
+      "group": "Trust",
+      "name": "Bad rows are set aside or stopped",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Rows that break a rule are kept apart, dropped by a rule or stop the run, and they are counted.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "You can also implement advanced logic to quarantine invalid records without failing or dropping data.",
+          "link": "https://docs.databricks.com/aws/en/ldp/expectations"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Correct and reload rejected rows: How to correct these rows and load them again.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-load-overview"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "DROP: Continues processing and removes records that violate the constraint.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-engineering/materialized-lake-views/data-quality"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "provides a query to retrieve the failed records.",
+          "link": "https://docs.cloud.google.com/dataplex/docs/auto-data-quality-overview"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "filter out bad data before you load a data set",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Pipeline protection - Because Expectations run as part of the build, you can abort builds on failed expectations and prevent downstream failures and bad data from propagating to downstream resources.",
+          "link": "https://www.palantir.com/docs/foundry/maintaining-pipelines/define-data-expectations/"
+        }
+      ]
+    },
+    {
+      "id": "DP-18",
+      "group": "Trust",
+      "name": "Freshness is watched",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The platform notices when a table is older than it should be.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Anomaly detection monitors enabled tables for freshness and completeness.",
+          "link": "https://docs.databricks.com/aws/en/data-quality-monitoring/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Snowflake can automatically detect anomalies in the volume and freshness of your data.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-quality-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Break down scanned items by type or location, and review the last evaluation time to assess data freshness and trigger a new scan if needed.",
+          "link": "https://learn.microsoft.com/en-us/fabric/governance/onelake-catalog-govern"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Freshness checks evaluate time intervals or timestamps to verify",
+          "link": "https://docs.cloud.google.com/dataplex/docs/auto-data-quality-overview"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "for particular characteristics like data freshness or integrity.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/glue-data-quality.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Freshness checks: Validate that data is being kept up-to-date.",
+          "link": "https://www.palantir.com/docs/foundry/pipeline-builder/dataexpectations-configure-health-check/"
+        }
+      ]
+    },
+    {
+      "id": "DP-19",
+      "group": "Trust",
+      "name": "Mark of checked data",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "Checked data carry a mark, so that a user can tell them from a draft.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "You can certify a data asset to signal that it meets your organization's standards, or deprecate it to warn that it's outdated and shouldn't be used.",
+          "link": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/certify-deprecate-data"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Endorsement is a Fabric and Power BI feature that makes it easier for users in an organization to find high-quality, trust-worthy content and data.",
+          "link": "https://learn.microsoft.com/en-us/fabric/governance/endorsement-overview"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "The Data Catalog is an interactive view of curated data and other resources in Foundry.",
+          "link": "https://www.palantir.com/docs/foundry/compass/data-catalog/"
+        }
+      ]
+    },
+    {
+      "id": "DP-20",
+      "group": "Trust",
+      "name": "Earlier state of a table",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A table can be read as it was at an earlier time.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Time travel supports querying previous table versions based on timestamp or table version (as recorded in the transaction log).",
+          "link": "https://docs.databricks.com/aws/en/tables/history"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Using Time Travel, you can perform the following actions within a defined period of time:",
+          "link": "https://docs.snowflake.com/en/user-guide/data-time-travel"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Time travel in a data warehouse is a low-cost and efficient capability to quickly query prior versions of data.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-warehouse/time-travel"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "You can query a table's historical data from any point in time within the",
+          "link": "https://docs.cloud.google.com/bigquery/docs/access-historical-data"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Perform time travel and version travel queries",
+          "link": "https://docs.aws.amazon.com/athena/latest/ug/querying-iceberg.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "You can view the data and schema at an earlier point in time, view changes across a range of versions, and find the specific version where a row or value changed.",
+          "link": "https://www.palantir.com/docs/foundry/dataset-preview/time-travel/"
+        }
+      ]
+    },
+    {
+      "id": "DP-21",
+      "group": "Trust",
+      "name": "Return after a loss",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A lost or spoiled table can be brought back.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Rewind restores table data, source offsets, and operator state together to an earlier point and reprocesses only the affected data, preserving operator state.",
+          "link": "https://docs.databricks.com/aws/en/ldp/recover-streaming"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "You can back up and restore individual table objects, or container objects such as entire schemas or databases.",
+          "link": "https://docs.snowflake.com/en/user-guide/backups"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "When you delete workspaces or items, they enter a retention period during which you can restore them.",
+          "link": "https://learn.microsoft.com/en-us/fabric/admin/retention-recovery"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "You can restore a table snapshot into a new table by using one of the following options:",
+          "link": "https://docs.cloud.google.com/bigquery/docs/table-snapshots-restore"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Restore backups of Amazon S3 data to a point in time that you specify.",
+          "link": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/backup-for-s3.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Palantir uses a service called Rescue to back up and restore the metadata and configuration of the services that make up the platform.",
+          "link": "https://www.palantir.com/docs/foundry/security/disaster-recovery/"
+        }
+      ]
+    },
+    {
+      "id": "DP-22",
+      "group": "Trust",
+      "name": "Second place for a large outage",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Data are also kept in a second region or place.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Disaster recovery (DR) for Databricks replicates workspaces, data, and configurations across cloud regions so your teams keep working when a regional outage takes your primary deployment offline.",
+          "link": "https://docs.databricks.com/aws/en/admin/disaster-recovery"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "This topic describes the main use cases for replication and failover across regions and cloud platforms.",
+          "link": "https://docs.snowflake.com/en/user-guide/replication-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "To protect your data from a region-wide outage, you can enable disaster recovery to replicate your OneLake data to a secondary geographic region.",
+          "link": "https://learn.microsoft.com/en-us/fabric/onelake/onelake-disaster-recovery"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "can enable or disable turbo replication on a dual-region bucket.",
+          "link": "https://docs.cloud.google.com/storage/docs/managing-turbo-replication"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "This page describes disaster recovery for fully managed cloud deployments.",
+          "link": "https://www.palantir.com/docs/foundry/security/disaster-recovery/"
+        }
+      ]
+    },
+    {
+      "id": "DP-23",
+      "group": "Find",
+      "name": "Catalogue of all data",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "One place lists all tables with what is known about them.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "To learn how to use Catalog Explorer to discover data, see Discover data and the articles listed below.",
+          "link": "https://docs.databricks.com/aws/en/catalog-explorer/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Search your data catalog, understand lineage, and find relevant tables:",
+          "link": "https://docs.snowflake.com/en/user-guide/cortex-code/workflows"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "The Govern section in the OneLake catalog is your centralized destination for governing and managing your organization's Fabric data estate.",
+          "link": "https://learn.microsoft.com/en-us/fabric/governance/onelake-catalog-govern"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Search for data assets in Knowledge Catalog | Google Cloud Documentation",
+          "link": "https://docs.cloud.google.com/dataplex/docs/search-assets"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "You can use the AWS Glue Data Catalog (Data Catalog) to discover and understand your data.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/access_catalog.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "The Data Catalog is an interactive view of curated data and other resources in Foundry.",
+          "link": "https://www.palantir.com/docs/foundry/compass/data-catalog/"
+        }
+      ]
+    },
+    {
+      "id": "DP-24",
+      "group": "Find",
+      "name": "Descriptions and business terms",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Tables, columns and terms are described in words of the subject.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "You can also add comments to table columns.",
+          "link": "https://docs.databricks.com/aws/en/comments/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Semantic views are schema-level objects that define business concepts over your data, making it easier for users to query and analyze data using business terminology.",
+          "link": "https://docs.snowflake.com/en/user-guide/views-semantic/semantic-view-yaml-spec"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "In Microsoft Fabric, Power BI semantic models are a logical description of an analytical domain, with metrics, business friendly terminology, and representation, to enable deeper analysis.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-warehouse/semantic-models"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Manage a business glossary | Knowledge Catalog | Google Cloud Documentation",
+          "link": "https://docs.cloud.google.com/dataplex/docs/create-glossary"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "want to use by using Amazon DataZone business glossaries.",
+          "link": "https://docs.aws.amazon.com/datazone/latest/userguide/what-is-datazone.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Search on various fields: Search for descriptions, column names, file paths, and more.",
+          "link": "https://www.palantir.com/docs/foundry/compass/quicksearch/"
+        }
+      ]
+    },
+    {
+      "id": "DP-25",
+      "group": "Find",
+      "name": "Search",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A table is found by words of its name or description.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Click the Search field in the top bar of the Databricks workspace or use the keyboard shortcut Command-P.",
+          "link": "https://docs.databricks.com/aws/en/search/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Search Snowflake objects and resources | Snowflake Documentation",
+          "link": "https://docs.snowflake.com/en/user-guide/ui-snowsight-universal-search"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Search by name or by words in an item's or object's description.",
+          "link": "https://learn.microsoft.com/en-us/fabric/governance/onelake-catalog-search"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Search for data assets in Knowledge Catalog | Google Cloud Documentation",
+          "link": "https://docs.cloud.google.com/dataplex/docs/search-assets"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Search for and view assets in the Amazon DataZone catalog - Amazon DataZone",
+          "link": "https://docs.aws.amazon.com/datazone/latest/userguide/search-for-data.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Search on various fields: Search for descriptions, column names, file paths, and more.",
+          "link": "https://www.palantir.com/docs/foundry/compass/quicksearch/"
+        }
+      ]
+    },
+    {
+      "id": "DP-26",
+      "group": "Find",
+      "name": "Lineage",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "For each table one sees what it is made from and what is made from it.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "For lineage history beyond the system table retention window, use Catalog Explorer or the lineage API, which indefinitely retain lineage captured after September 1, 2024.",
+          "link": "https://docs.databricks.com/aws/en/admin/system-tables/lineage"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Data lineage lets you trace how data flows between objects in your account.",
+          "link": "https://docs.snowflake.com/en/user-guide/lineage-streams"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Every workspace automatically has a lineage view.",
+          "link": "https://learn.microsoft.com/en-us/fabric/governance/lineage"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "You can configure the ingestion of data lineage to enable or deactivate automatic data lineage ingestion for BigQuery or Managed Service for Apache Spark.",
+          "link": "https://docs.cloud.google.com/composer/docs/composer-3/create-environments"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "You can view the lineage graph in the following places.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/catalog-lineage-view.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Click the double-chevron to expand all the way to the raw data (or all the way to the final descendants).",
+          "link": "https://www.palantir.com/docs/foundry/data-lineage/explore-lineage/"
+        }
+      ]
+    },
+    {
+      "id": "DP-27",
+      "group": "Work",
+      "name": "SQL editor",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A person writes and runs a query in the platform.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "The Databricks UI includes a SQL editor that you can use to write queries, collaborate with colleagues, find available data, and create visualizations.",
+          "link": "https://docs.databricks.com/aws/en/sql/user/sql-editor/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Executing SQL or Python code in worksheets consumes warehouse credits.",
+          "link": "https://docs.snowflake.com/en/user-guide/ui-snowsight-worksheets"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "This article describes how to use the SQL query editor in the Fabric portal.",
+          "link": "https://learn.microsoft.com/en-us/fabric/database/sql/query-editor"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "You use the query editor to create SQL queries, run SQL queries, and view the",
+          "link": "https://docs.cloud.google.com/bigquery/docs/bigquery-web-ui"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "You can use query editor v2 to query data cataloged in your AWS Glue Data Catalog by using specific SQL",
+          "link": "https://docs.aws.amazon.com/redshift/latest/mgmt/query-editor-v2-glue.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Worksheets are the primary way to organize SQL work in SQL Studio.",
+          "link": "https://www.palantir.com/docs/foundry/sql-warehousing/worksheets/"
+        }
+      ]
+    },
+    {
+      "id": "DP-28",
+      "group": "Work",
+      "name": "Notebooks",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Code, text and results stand on one page for analysis.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Learn the basics for how to effectively use and edit notebooks, including cell types, keyboard shortcuts, and essential editing features.",
+          "link": "https://docs.databricks.com/aws/en/notebooks/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Snowflake Notebooks is a unified development interface in Snowsight that offers an interactive, cell-based programming environment for Python, SQL, and Markdown.",
+          "link": "https://docs.snowflake.com/en/user-guide/ui-snowsight/notebooks"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Analyze data across raw formats (CSV, txt, JSON, etc.), processed file formats (parquet, Delta Lake, etc.), using powerful Spark capabilities.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-engineering/how-to-use-notebook"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "In the notebook, click Connect, or run any cell in the notebook.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/create-notebooks"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "The Athena notebook editor is an interactive environment for writing and running code.",
+          "link": "https://docs.aws.amazon.com/athena/latest/ug/notebooks-spark-editor.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Code Workspaces supports both R transforms and Python/Jupyter® transforms.",
+          "link": "https://www.palantir.com/docs/foundry/code-workspaces/overview/"
+        }
+      ]
+    },
+    {
+      "id": "DP-29",
+      "group": "Work",
+      "name": "Models trained on the same data",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A model can be trained on the data without moving them elsewhere.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "For machine learning (ML) model development, MLflow provides experiment tracking, model evaluation capabilities, a production model registry, and model deployment tools.",
+          "link": "https://docs.databricks.com/aws/en/mlflow/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Train: Build an XGBoost model on the seed audience joined with publisher user features.",
+          "link": "https://docs.snowflake.com/en/user-guide/cleanrooms/collab-lookalike-modeling"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "In Microsoft Fabric, machine learning experiments and models consist of files and metadata.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-science/data-science-disaster-recovery"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "(ML) models directly over your BigQuery data using SQL.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/model-overview"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "prepare your data for ML model training and deployment.",
+          "link": "https://docs.aws.amazon.com/redshift/latest/dg/machine_learning_overview.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Just like mapping datasets to Ontology concepts provides benefits for workflow development and decision-making, mapping models to the Ontology provides a number of benefits:",
+          "link": "https://www.palantir.com/docs/foundry/ontology/models/"
+        }
+      ]
+    },
+    {
+      "id": "DP-30",
+      "group": "Work",
+      "name": "Help by AI",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A question or a query is written with the help of an assistant.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Describe a task in English, and Genie Code generates Python code or SQL queries, explains complex code, and fixes errors automatically.",
+          "link": "https://docs.databricks.com/aws/en/notebooks/code-assistant"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "You can interact with Copilot in SQL Worksheets in Snowsight.",
+          "link": "https://docs.snowflake.com/en/user-guide/snowflake-copilot"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Copilot chat pane: Use the chat pane to ask questions to Copilot through natural language.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-warehouse/copilot"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "natural language statement or question to generate Python code.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/write-sql-gemini"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Amazon Q data integration in AWS Glue is a new generative AI capability of AWS Glue that enables data engineers and ETL developers to build data integration jobs using natural language.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/doc-history.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "You can now use AIP in Code Repositories to explain the purpose of code snippets or entire files.",
+          "link": "https://www.palantir.com/docs/foundry/code-repositories/aip-features/"
+        }
+      ]
+    },
+    {
+      "id": "DP-31",
+      "group": "Give",
+      "name": "Interface for other programs",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Other programs read data or start runs by a documented address.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "For lineage history beyond the system table retention window, use Catalog Explorer or the lineage API, which indefinitely retain lineage captured after September 1, 2024.",
+          "link": "https://docs.databricks.com/aws/en/admin/system-tables/lineage"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "To load files from your own application instead, create the pipe without AUTO_INGEST = TRUE (the default is FALSE), and then call the Snowpipe REST API with the names of the files to load.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "The REST API enables you to manage auditing consistently across all databases in a workspace using PowerShell scripts.",
+          "link": "https://learn.microsoft.com/en-us/fabric/database/sql/auditing"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "make different requests when using the JSON API.",
+          "link": "https://docs.cloud.google.com/storage/docs/apis"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Tools use the AWS Glue Web API Reference to communicate with AWS.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/aws-glue-api.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "S3-compatible API for Foundry datasets",
+          "link": "https://www.palantir.com/docs/foundry/transforms-python/tables-api/"
+        }
+      ]
+    },
+    {
+      "id": "DP-32",
+      "group": "Give",
+      "name": "Sharing with people outside",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Chosen data are given to others without a copy by hand.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "OpenSharing is the secure data sharing platform in Databricks that lets you share data and AI assets with users outside your organization, regardless of whether they use Databricks.",
+          "link": "https://docs.databricks.com/aws/en/opensharing/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Use the information provided here to share a database and its objects with one or more accounts by creating a share.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-sharing-gs"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "For more information, see OneLake Catalog and External data sharing in Microsoft Fabric.",
+          "link": "https://learn.microsoft.com/en-us/fabric/fundamentals/microsoft-fabric-overview"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "BigQuery sharing (formerly Analytics Hub) is a data exchange platform that",
+          "link": "https://docs.cloud.google.com/bigquery/docs/analytics-hub-introduction"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Use datashares to share data in the same AWS account or different AWS accounts.",
+          "link": "https://docs.aws.amazon.com/redshift/latest/dg/datashare-types.html"
+        }
+      ]
+    },
+    {
+      "id": "DP-33",
+      "group": "Give",
+      "name": "Data offered as a product",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Data that belong together are published as one package that others find and ask for.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "To request access to data products in the Marketplace, you must use the Marketplace on a Databricks workspace.",
+          "link": "https://docs.databricks.com/aws/en/marketplace/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "You can explore, access, and provide listings to consumers privately and on the Snowflake Marketplace.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-marketplace"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "About data products | Knowledge Catalog | Google Cloud Documentation",
+          "link": "https://docs.cloud.google.com/dataplex/docs/data-products-overview"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "packages called data products that are tailored for specific business use-cases.",
+          "link": "https://docs.aws.amazon.com/datazone/latest/userguide/working-with-data-products.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "The Marketplace storefront provides discoverability and facilitates installation of published data products.",
+          "link": "https://www.palantir.com/docs/foundry/marketplace/overview/"
+        }
+      ]
+    },
+    {
+      "id": "DP-34",
+      "group": "Protect",
+      "name": "Rights on tables",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Who may read or change a table is granted by role.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Privileges and ownership control who can access what, using grants on securable objects.",
+          "link": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "and then grants access to resources to service principals by assigning catalog roles to principal roles.",
+          "link": "https://docs.snowflake.com/en/user-guide/opencatalog/access-control"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Microsoft Fabric has a flexible permission model that allows you to control access to data in your organization.",
+          "link": "https://learn.microsoft.com/en-us/fabric/security/permission-model"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "When granted on a dataset, this role grants these permissions:",
+          "link": "https://docs.cloud.google.com/bigquery/docs/access-control"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Lake Formation provides its own permissions model that augments the IAM permissions model.",
+          "link": "https://docs.aws.amazon.com/lake-formation/latest/dg/what-is-lake-formation.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "To access a resource, a user must be a member of all markings applied to a resource to access it.",
+          "link": "https://www.palantir.com/docs/foundry/security/markings/"
+        }
+      ]
+    },
+    {
+      "id": "DP-35",
+      "group": "Protect",
+      "name": "Rights on rows and columns",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A person sees only the rows and columns meant for them.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Row filters restrict which rows a user can see.",
+          "link": "https://docs.databricks.com/aws/en/ldp/privileges"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Snowflake supports row-level security through the use of row access policies to determine which rows to return in the query result.",
+          "link": "https://docs.snowflake.com/en/user-guide/security-row-intro"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Row-level security (RLS) enables you to use group membership or execution context to control access to rows in a database table.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-warehouse/row-level-security"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "* This is a primary mechanism for implementing column-level security in BigQuery.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/column-data-masking"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "It supports data access controls defined in Lake Formation at the catalog, database, table, column, row, and tag levels.",
+          "link": "https://docs.aws.amazon.com/athena/latest/ug/connectors-gcs.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Row and column access controls (including restricted views, object security policies, and property security policies) filter what a user can read when invoking an action.",
+          "link": "https://www.palantir.com/docs/foundry/action-types/permissions/"
+        }
+      ]
+    },
+    {
+      "id": "DP-36",
+      "group": "Protect",
+      "name": "Masking",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A private value is shown changed or hidden to those who may not see it.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "The mask is a SQL UDF that takes the column value as input and returns the original value or a masked version.",
+          "link": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "This topic provides concepts about tag-based masking policies and examples of tag-based masking policies to protect column data.",
+          "link": "https://docs.snowflake.com/en/user-guide/tag-based-masking-policies"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Dynamic data masking is a data protection feature that limits sensitive data exposure by masking it to nonprivileged users.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-warehouse/dynamic-data-masking"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "You can configure dynamic data masking directly on a column.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/column-data-masking-intro"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Use SVV_MASKING_POLICY to view all masking policies created on the cluster.",
+          "link": "https://docs.aws.amazon.com/redshift/latest/dg/r_SVV_MASKING_POLICY.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Cipher is a service that allows users to obfuscate data using cryptographic operations (encryption, decryption, or hashing).",
+          "link": "https://www.palantir.com/docs/foundry/cipher/overview/"
+        }
+      ]
+    },
+    {
+      "id": "DP-37",
+      "group": "Protect",
+      "name": "Private data found and marked",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A script finds columns with personal data and marks them.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "The table stores detections for sensitive data classes at the column level across enabled catalogs in your metastore.",
+          "link": "https://docs.databricks.com/aws/en/admin/system-tables/data-classification"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "The following sections describe how to use SQL to set up the automatic classification of sensitive data within a database.",
+          "link": "https://docs.snowflake.com/en/user-guide/classify-auto"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Data loss prevention policies for Fabric help organizations protect their sensitive data by detecting upload of sensitive data in supported item types.",
+          "link": "https://learn.microsoft.com/en-us/fabric/governance/data-loss-prevention-configure"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Learn about your data through discovery and inspection",
+          "link": "https://docs.cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "The Detect PII transform provides the ability to detect, mask, or remove entities that you define, or are pre-defined by AWS.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/detect-PII.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Sensitive Data Scanner • Create a sensitive data scan • Palantir",
+          "link": "https://www.palantir.com/docs/foundry/sensitive-data-scanner/create-a-sensitive-data-scan/"
+        }
+      ]
+    },
+    {
+      "id": "DP-38",
+      "group": "Protect",
+      "name": "Record of who read and changed what",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Reads and changes are recorded and can be looked up.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "All queries access the audit logs table, which is a system table that stores records for all audit events from workspaces in your region.",
+          "link": "https://docs.databricks.com/aws/en/ai-bi/admin/audit"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "This topic provides concepts on the user access history in Snowflake.",
+          "link": "https://docs.snowflake.com/en/user-guide/access-history"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Auditing for SQL databases in Fabric is a critical security and compliance feature that enables organizations to track and log database activities.",
+          "link": "https://learn.microsoft.com/en-us/fabric/database/sql/auditing"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Cloud Audit Logs records API operations performed in Cloud Storage to help",
+          "link": "https://docs.cloud.google.com/storage/docs/audit-logging"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Integrating Amazon Redshift data sharing with AWS CloudTrail",
+          "link": "https://docs.aws.amazon.com/redshift/latest/dg/auditing.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "All audit log analyses should use the new and improved audit.3 schema logs to maintain continuity as we are in the process of fully migrating audit log archival from audit.2 to audit.3 for new audit logs.",
+          "link": "https://www.palantir.com/docs/foundry/security/audit-logs-overview/"
+        }
+      ]
+    },
+    {
+      "id": "DP-39",
+      "group": "Protect",
+      "name": "Encryption with an own key",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Stored data are encrypted, and the owner can hold the key.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Databricks supports adding a customer-managed key to help protect and control access to data.",
+          "link": "https://docs.databricks.com/aws/en/security/keys/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "For client-side encryption, Snowflake supports using a master key stored in Snowflake; using a master key stored in AWS Key Management Service (AWS KMS) is not supported.",
+          "link": "https://docs.snowflake.com/en/user-guide/data-load-s3-encrypt"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "With customer-managed keys for Fabric workspaces, you can use your Azure Key Vault keys to add another layer of protection to the data in your Microsoft Fabric workspaces, including all data in SQL database in Microsoft Fabric.",
+          "link": "https://learn.microsoft.com/en-us/fabric/database/sql/encryption"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Compliance and control: Use CMEK when you need to control the lifecycle of your encryption keys to meet specific compliance standards (for example, PCI-DSS or HIPAA).",
+          "link": "https://docs.cloud.google.com/storage/docs/encryption"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "instead specify a AWS KMS customer managed key for the workgroup.",
+          "link": "https://docs.aws.amazon.com/athena/latest/ug/encryption.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "For customer-managed buckets, you must enable SSE on your bucket to ensure your data is encrypted at rest.",
+          "link": "https://www.palantir.com/docs/foundry/iceberg/iceberg-settings/"
+        }
+      ]
+    },
+    {
+      "id": "DP-40",
+      "group": "Keep",
+      "name": "Development and production apart",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A change is tried where it cannot harm the data people use.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Choose the right repos and branches for each stage (development, integration, staging, production).",
+          "link": "https://docs.databricks.com/aws/en/repos/ci-cd"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Snowflake provides tools and practices for managing your Snowflake environments as code, validating changes before they reach",
+          "link": "https://docs.snowflake.com/en/developer-guide/builders/devops"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Deployment pipelines use the pre-deployment and post-deployment designations when promoting a warehouse across the Development, Test, and Production stages.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-warehouse/deployment-scripts"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "lifecycle, for example, development, staging, and production.",
+          "link": "https://docs.cloud.google.com/dataform/docs/managing-code-lifecycle"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "These operations are isolated to the branch they run against and do not affect the table's main (master) branch or any other branch.",
+          "link": "https://www.palantir.com/docs/foundry/iceberg/branching/"
+        }
+      ]
+    },
+    {
+      "id": "DP-41",
+      "group": "Keep",
+      "name": "Version control of the code",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The code of the pipelines is kept in Git, and earlier versions can be brought back.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Using a remote Git repository as described here automatically pulls new source, if available, at job run time.",
+          "link": "https://docs.databricks.com/aws/en/jobs/git"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Use a Git workspace to edit, commit, and push files in a Git repository from Snowflake, including the files for the following:",
+          "link": "https://docs.snowflake.com/en/user-guide/ui-snowsight/workspaces-git"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "If your team already maintains a dbt project in a GitHub repository, you can connect it to a Microsoft Fabric dbt job and run it there.",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-factory/dbt-run-github"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "Optional: Connect your repository to a third-party Git repository.",
+          "link": "https://docs.cloud.google.com/dataform/docs/version-control"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Using Git version control systems in AWS Glue",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/notebooks-chapter.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "We took best practices from software development and applied them to writing data pipelines, harnessing a common feature of version control systems called branching.",
+          "link": "https://www.palantir.com/docs/foundry/data-integration/branching/"
+        }
+      ]
+    },
+    {
+      "id": "DP-42",
+      "group": "Keep",
+      "name": "Cost seen by cause",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "One sees what each job, team or table costs.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "For a guide on analyzing costs using system tables, see Monitor costs using system tables.",
+          "link": "https://docs.databricks.com/aws/en/admin/usage/"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Attributing cost | Snowflake Documentation",
+          "link": "https://docs.snowflake.com/en/user-guide/cost-attributing"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "In Microsoft Cost Management, your cost analysis and invoice show multiple meters related to your Fabric capacity resource.",
+          "link": "https://learn.microsoft.com/en-us/fabric/enterprise/azure-billing"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "lets you break down your billed charges by label.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/labels-intro"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Analyzing your costs and usage with AWS Cost Explorer - AWS Cost Management",
+          "link": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Resource Management's budget functionality allows users to track usage spend over some period of time.",
+          "link": "https://www.palantir.com/docs/foundry/resource-management/budgets/"
+        }
+      ]
+    },
+    {
+      "id": "DP-43",
+      "group": "Keep",
+      "name": "Limit on cost or computing",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A limit warns or stops before the cost runs away.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Account admins can use budgets to set cost controls.",
+          "link": "https://docs.databricks.com/aws/en/genie/budgets"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "For both types of budgets, you must set up the spending limit and specify how you want to receive notifications.",
+          "link": "https://docs.snowflake.com/en/user-guide/budgets"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Throttling occurs when operations consume more capacity unit (CU) seconds than the capacity SKU allows.",
+          "link": "https://learn.microsoft.com/en-us/fabric/enterprise/throttling"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "configure project-level or user-level daily quotas.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/controlling-costs"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Configure per-query and per-workgroup data usage controls - Amazon Athena",
+          "link": "https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Use the Foundry usage & limits page in Resource Management to identify when usage approaches or exceeds an enrollment-level limit and determine which organizations contribute to the enrollment's usage.",
+          "link": "https://www.palantir.com/docs/foundry/resource-management/foundry-usage-and-limits/"
+        }
+      ]
+    },
+    {
+      "id": "DP-44",
+      "group": "Keep",
+      "name": "Time limit for keeping data",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A written rule says how long data are kept, and a script deletes them.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "You define an expiration period in days and specify a timestamp column for comparison.",
+          "link": "https://docs.databricks.com/aws/en/tables/operations/auto-ttl"
+        },
+        {
+          "where": "Snowflake",
+          "quote": "Automatically meet compliance requirements by configuring policies to archive or expire data according to regulatory standards.",
+          "link": "https://docs.snowflake.com/en/user-guide/storage-management/storage-lifecycle-policies"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "When you delete a supported item, it enters a retention period during which workspace contributors, members, and admins can recover it.",
+          "link": "https://learn.microsoft.com/en-us/fabric/admin/item-recovery"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "transition objects to colder storage classes or delete expired data.",
+          "link": "https://docs.cloud.google.com/storage/docs/managing-lifecycles"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "snapshot retention period and the number of snapshots to be retained.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/enable-snapshot-retention.html"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "To exclude a space or a project from a platform-managed retention policy, also known as a recommended policy, contact Palantir Support.",
+          "link": "https://www.palantir.com/docs/foundry/retention/manage-retention-policies/"
+        }
+      ]
+    },
+    {
+      "id": "DP-45",
+      "group": "Keep",
+      "name": "Upkeep of the tables",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Small files are joined and dead files removed by schedule.",
+      "evidence": [
+        {
+          "where": "Databricks",
+          "quote": "Predictive optimization: Runs OPTIMIZE, VACUUM, and ANALYZE on Unity Catalog managed tables automatically, so you don't need to schedule table maintenance.",
+          "link": "https://docs.databricks.com/aws/en/optimizations/"
+        },
+        {
+          "where": "Microsoft Fabric",
+          "quote": "Run Delta table maintenance in lakehouse",
+          "link": "https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-table-maintenance"
+        },
+        {
+          "where": "Amazon Web Services",
+          "quote": "Data compaction supports a variety of data types and compression formats for reading and writing data, including reading data from encrypted tables.",
+          "link": "https://docs.aws.amazon.com/glue/latest/dg/optimizer-notes.html"
+        },
+        {
+          "where": "Google Cloud",
+          "quote": "A clustered table maintains the sort properties in the context of each operation that modifies it.",
+          "link": "https://docs.cloud.google.com/bigquery/docs/clustered-tables"
+        },
+        {
+          "where": "Palantir Foundry",
+          "quote": "Example 1: A non-incremental table with regular compaction can accumulate snapshots that do not represent logically different versions of the table:",
+          "link": "https://www.palantir.com/docs/foundry/iceberg/retention/"
+        }
+      ]
+    }
+  ]
+}
