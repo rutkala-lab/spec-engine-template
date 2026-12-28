@@ -7,6 +7,14 @@ import { emptyCounters } from '../src/state.js';
 import { pickNext } from '../src/scheduler.js';
 import { renderTicket, type Ticket } from '../src/ticket/format.js';
 
+test('a paid coder gets three answers, and then the architect decides', () => {
+  const paid = { ...emptyCounters(), coder: 'claude-haiku-5-5' };
+  assert.equal(countFailure({ ...paid, tries: 1 }).state, 'working');
+  const end = countFailure({ ...paid, tries: 2 });
+  assert.deepEqual([end.state, end.counters.level, end.counters.tries, end.counters.fixTries], ['for-architect', 3, 0, 1]);
+  assert.equal(countFailure({ ...paid, level: 2, tries: 2 }).state, 'for-architect');
+});
+
 const at = (level: 1 | 2 | 3, tries: number) => countFailure({ ...emptyCounters(), level, tries });
 const ticket: Ticket = {
   goal: 'g', module: 'm', feature: 'f', requirements: ['R-1'], change: ['src/a.py'], create: [], startedBy: [], remove: [], divide: [], read: [], uses: [], severity: 'none', blockedBy: [],

@@ -109,10 +109,27 @@ function nearly(lines: string[], find: string[]): { at: number; by: number }[] {
 }
 const shift = (line: string, by: number) => (!line.trim() ? line : by > 0 ? ' '.repeat(by) + line : line.slice(Math.min(-by, depth(line))));
 
+/** A long stretch goes by its ends: the lines between them stand as `[...]` in the part "find". Each end is at one place, the second one the first after it. */
+const GAP = '[...]';
+function stretch(path: string, lines: string[], find: string[]): string[] {
+  const at = find.findIndex((l) => l.trim() === GAP);
+  const [head, tail] = [inner(find.slice(0, at)), inner(find.slice(at + 1))];
+  if (at < 0 || lines.some((l) => l.trim() === GAP)) return find;
+  if (!head.length || !tail.length || tail.some((l) => l.trim() === GAP)) throw new TryFailed(`${path}: a part "find" with ${GAP} needs lines before and after it, and ${GAP} once`);
+  const from = placesOf(lines, head);
+  const to = from.length === 1 ? placesOf(lines, tail).find((p) => p.at >= from[0]!.at + head.length) : undefined;
+  if (!to) {
+    const [what, quoted] = from.length === 1 ? ['after', tail] : ['before', head];
+    throw new TryFailed(`${path}: the lines ${what} ${GAP} of a part "find" stand ${from.length > 1 ? `${from.length} times in the file; add lines until the place is the only one` : 'nowhere in the file; copy them exactly as they are, with their spaces'}:\n${quoted.slice(0, 6).map((l) => `    ${l}`).join('\n')}`);
+  }
+  return lines.slice(from[0]!.at, to.at + tail.length);
+}
+
 /** An edit names its place by the lines themselves: a small model miscounts line numbers (third trial, 27 Dec 2026). */
 function applyEdits(path: string, before: string, edits: Edit[]): string {
   let lines = before.split('\n');
-  for (const e of edits) {
+  for (const { find, replace } of edits) {
+    const e = { find: stretch(path, lines, find), replace };
     const there = placesOf(lines, e.find);
     const at = there.length ? there : nearly(lines, e.find);
     if (!e.find.some((l) => l.trim())) throw new TryFailed(`${path}: a part "find" is empty`);

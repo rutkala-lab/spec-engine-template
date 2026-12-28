@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { basename, dirname, join, resolve } from 'node:path';
 import { changesOf, failureText, productCommand, QUICK, runTests, type TestName, type TestResult } from './check.js';
 import { codeWithAgent } from './coder-agent.js';
-import { code, coderFiles, type Files, type Tried, type Work } from './coder.js';
+import { code, coderFiles, question, type Files, type Tried, type Work } from './coder.js';
 import { touchesData } from './check-data.js';
 import { loadConfig, type Config } from './config.js';
 import { inside } from './design.js';
@@ -17,7 +17,7 @@ import { formalReview } from './review/formal.js';
 import { isList, isOurs, isProof, placeProof, runProof, waitingOf } from './review/proof.js';
 import { checkReview, sizeReview } from './review/technical.js';
 import { rework } from './rework.js';
-import type { Counters } from './state.js';
+import { emptyCounters, type Counters } from './state.js';
 import { parseTicket, readTicket, type Ticket } from './ticket/format.js';
 
 /**
@@ -31,6 +31,8 @@ export interface Start {
   /** commit of the main branch this start works on */
   base: string;
   counters: Counters;
+  /** characters of the checks the coder reads; they tell best whether it will pass (src/question.ts) */
+  check?: number;
   last?: { files: [string, string][]; failed: string };
   failures: { level: Failure['level']; failed: string; files: [string, string][] }[];
   /** an answer not yet tested */
@@ -136,7 +138,7 @@ function failed(s: Start, reason: string, files: [string, string][]): Start {
   const { counters, state } = countFailure(s.counters);
   const { answer: _, files: __, divided: ___, solved: ____, ...rest } = s;
   const last = keepBest(s.last, reason, files);
-  return { ...rest, counters, last, failures: [...s.failures, { level: s.counters.level, failed: reason, files }], result: state === 'working' ? 'reviewed' : 'for-architect', why: state === 'working' ? [] : ['every try of the first two levels is used'] };
+  return { ...rest, counters, last, failures: [...s.failures, { level: s.counters.level, failed: reason, files }], result: state === 'working' ? 'reviewed' : 'for-architect', why: state === 'working' ? [] : [s.counters.coder ? 'its three answers are used. The issue comes back only changed' : 'every try of the first two levels is used'] };
 }
 
 const tool = (name: string) => new URL(`../../tools/${name}`, import.meta.url).pathname;
@@ -200,6 +202,28 @@ export function listsNamed(folder: string, texts: string[]): string[] {
   return [...first.values()].slice(0, 8).map((path) => `--- ${path}\n${readFileSync(join(folder, path), 'utf8').split('\n').slice(0, 2).map((l) => l.slice(0, 600)).join('\n')}`);
 }
 
+/** All that the coder is told of an issue. */
+function workOf(p: Product, s: Start, ticket: Ticket, given: string[]): Work {
+  const w = work(p, s, ticket, given);
+  w.full = fullFunctions(w);
+  const told = [s.body, ...[...w.files].filter(([f]) => isProof(f) || f.startsWith('.assembly/')).map(([, text]) => text)];
+  w.lists = listsNamed(p.folder, told);
+  w.around = neighbours(p.folder, told, new Map([...w.files, ...(w.last?.files ?? [])]), coderFiles(ticket, given), ticket.remove);
+  w.helpers = helpers(p.folder, w.files);
+  return w;
+}
+
+/** Characters of the checks that the coder reads. */
+export const checkLength = (w: Work): number => [...w.files].filter(([f]) => isProof(f)).reduce((sum, [, text]) => sum + text.length, 0);
+
+/** The first question of an issue as the coder gets it, for the one who prepares it (src/question.ts). */
+export function firstQuestion(folder: string, body: string): { text: string; work: Work } {
+  const p = openProduct(folder);
+  const ticket = parseTicket(body);
+  const w = workOf(p, { body, counters: emptyCounters() } as Start, ticket, givenOf(folder, ticket));
+  return { text: question(w, 'none').input, work: w };
+}
+
 /** One try of the coder. Holds the model key and runs nothing. */
 export async function codeStep(folder: string, s: Start, net: Net): Promise<Start> {
   const p = openProduct(folder);
@@ -210,12 +234,8 @@ export async function codeStep(folder: string, s: Start, net: Net): Promise<Star
   const made = withoutModel(folder, s);
   if (made) return made;
   let tried: Tried;
-  const w = work(p, s, ticket, given);
-  w.full = fullFunctions(w);
-  const told = [s.body, ...[...w.files].filter(([f]) => isProof(f) || f.startsWith('.assembly/')).map(([, text]) => text)];
-  w.lists = listsNamed(folder, told);
-  w.around = neighbours(folder, told, new Map([...w.files, ...(w.last?.files ?? [])]), coderFiles(ticket, given), ticket.remove);
-  w.helpers = helpers(folder, w.files);
+  const w = workOf(p, s, ticket, given);
+  s = { ...s, check: checkLength(w) };
   try {
     tried = s.counters.level === 1 || net.claude ? await code(w, net.claude && s.last ? 1 : s.counters.tries, net, s.issue, s.counters.thinksLong) : await codeWithAgent(w, net);
   } catch (e) {

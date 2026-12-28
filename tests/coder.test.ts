@@ -118,6 +118,10 @@ test('S-COD-002-2 a cut answer, an empty file or wrong lines refuse the answer',
   assert.equal(moved.get('src/long.py'), 'def a():\n    if y:\n        go()\n        end()\n');
   const named = answered(right).replace('src/long.py find', 'src/long.py (long: x) find').replace('@@@ replace', '@@@ src/long.py replace');
   assert.match(readAnswer(named, work).get('src/long.py')!, /two = 2/);
+  const cut = readAnswer(answered({ ...right, 'src/long.py': [{ find: 'line_2 = 1\n[...]\nline_40 = 1', replace: 'short = 1' }] }), work).get('src/long.py')!;
+  assert.match(cut, /line_1 = 1\nshort = 1\nline_41 = 1/);
+  wrong('line_2 = 1\n[...]\nline_1 = 1', /after \[\.\.\.\] .* nowhere in the file/);
+  wrong('line_2 = 1\n[...]', /needs lines before and after/);
   assert.throws(() => readAnswer('@@@ src/a.py find\na = 1\n@@@ end\n', work), /always stand together/);
 });
 
