@@ -21,6 +21,7 @@ permissions:
   contents: read
 jobs:
   code:
+    name: Write
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     permissions:
@@ -71,6 +72,7 @@ jobs:
           path: out/ # the results, and what a paid coder cost
           overwrite: true
   test:
+    name: Test
     needs: code
     if: needs.code.outputs.answered == 'true'
     runs-on: ubuntu-24.04

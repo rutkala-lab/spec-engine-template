@@ -334,6 +334,22 @@ test('S-COD-005 what Claude wrote at level 3 is tested and lands like any answer
   assert.deepEqual((await round(models, [2], modelOf({ b: ['new'] }))).written, []);
 });
 
+test('S-COD-005 an answer that Claude corrected after it was written does not go live, the next round takes the new one', async () => {
+  const place = '.assembly/solved/N-001/src/a.mjs';
+  const answer = (note: string) => `export const word = 'new'; // ${note}\n`;
+  const s = fakeServer({ ...files(), [place]: answer('first'), 'second.mjs': answer('second') }, [{ title: 'N-001: a', body: `<!-- task-id: N-001 -->\n${ticket('a')}` }]);
+  assert.deepEqual((await round(s, [1], modelOf({}))).written, [1]);
+  const blob = s.git('rev-parse', 'main:second.mjs');
+  const { sha } = await s.call<{ sha: string }>('POST', '/git/trees', { base_tree: 'main', tree: [{ path: place, mode: '100644', type: 'blob', sha: blob }] });
+  s.git('update-ref', 'refs/heads/main', s.git('commit-tree', sha, '-p', 'main', '-m', 'corrected'));
+  const early = await land(appOf(s), checkout(s), world(s));
+  assert.deepEqual([early.live, early.waits.map((w) => w.issue)], [[], [1]]);
+  assert.match(early.waits[0]!.why, /corrected his answer/);
+  assert.deepEqual((await round(s, [1], modelOf({}))).written, [1]);
+  assert.deepEqual((await land(appOf(s), checkout(s), world(s))).live, [1]);
+  assert.equal(s.git('show', 'main:src/a.mjs'), answer('second').trim());
+});
+
 test('the coder sees the columns of the lists that a check names', () => {
   const s = fakeServer({ ...files(), 'lists/kpi/_shared.csv': 'kpi_key,name_en\n', 'lists/kpi/nbp.csv': 'kpi_key,name_en\nrate,Rate\n', 'seeds/age.csv': 'age_key,sort\n_T,1\n', 'seeds/sex.csv': 'sex_key\n' }, []);
   assert.deepEqual(listsNamed(checkout(s), ['lists({"kpi": []}) for nbp, and age.csv']), ['--- lists/kpi/_shared.csv\nkpi_key,name_en\n', '--- seeds/age.csv\nage_key,sort\n_T,1']);

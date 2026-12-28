@@ -39,6 +39,12 @@ export function writtenOn(repo: string): Written[] {
   });
 }
 
+/** The architect corrected an answer of his after it was written, so what is written no longer counts. `place` holds his answer. */
+export function replaced(repo: string, w: Written, place: string): boolean {
+  const at = (ref: string, path: string) => git(repo, 'ls-tree', '-r', '-z', ref, '--', path).split('\0').filter(Boolean).map((l) => l.split('\t') as [string, string]);
+  return at('origin/main', `${place}/`).some(([blob, path]) => w.files.includes(path.slice(place.length + 1)) && at(w.commit, path.slice(place.length + 1))[0]?.[0] !== blob);
+}
+
 /** Puts these commits on top of another one. A commit that no longer fits is left out and named. */
 export function replay(repo: string, onto: string, commits: Written[]): { head: string; left: Written[] } {
   git(repo, 'checkout', '-q', '-f', '--detach', onto);

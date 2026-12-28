@@ -9,7 +9,8 @@ import { git } from '../product.js';
 import { startCheck } from '../publish.js';
 import { HALT, readCounters, stateOf } from '../state.js';
 import { readTicket } from '../ticket/format.js';
-import { AS, drop, fetchAll, keep, push, replay, writtenOn, type Written } from './branch.js';
+import { solvedOf } from '../stations.js';
+import { AS, drop, fetchAll, keep, push, replaced, replay, writtenOn, type Written } from './branch.js';
 import { isDone, mark, storesData } from './round.js';
 
 /** What the outside gives: waiting, and how the pages of the product look. */
@@ -143,6 +144,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     }
     const ticket = (n: number) => readTicket(issues.get(n)!.body).ticket;
     const needs = (n: number) => [...new Set([...before.get(n)!, ...ticket(n).blockedBy.filter((b) => !issues.has(b) || !isDone(issues.get(b)!))])];
+    for (const w of alive) if (replaced(repo, w, solvedOf(ticket(w.issue).task ?? '?'))) late.set(w.issue, 'the architect corrected his answer, the next round takes the new one');
     const free = alive.filter((w) => !late.has(w.issue) && (config.stored || !stores(ticket(w.issue))));
     const group = wholeGroup(free.map((w) => w.issue), needs);
     out.waits = alive.filter((w) => !group.has(w.issue)).map((w) => ({ issue: w.issue, why: late.get(w.issue) ?? (free.includes(w) ? `needs ${needs(w.issue).filter((x) => !group.has(x)).map((x) => `#${x}`).join(', ')}` : 'it changes stored data, and the product cannot save a copy yet') }));
