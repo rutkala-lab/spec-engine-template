@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { lastFailure, settings, type App, type Failed } from '../app.js';
 import { changesOf, failureText, productCommand, type TestName } from '../check.js';
 import { licenceReasons } from '../check/scan.js';
@@ -9,7 +10,7 @@ import { classify, matches } from '../merge/classify.js';
 import { ModelError, type Net } from '../model.js';
 import { git, openProduct } from '../product.js';
 import { toQueue } from '../queue.js';
-import { isProof, isSteps } from '../review/proof.js';
+import { isProof, isSteps, waitingOf } from '../review/proof.js';
 import { HALT, readCounters, setState, stateOf, type Counters, type State } from '../state.js';
 import { breakIt } from '../breaks.js';
 import { applyStep, codeStep, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, PASSED, type Start } from '../stations.js';
@@ -79,6 +80,17 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
   const starts: Start[] = [];
   const held: Opened['held'] = [];
   const isSolved = (n: number) => [...paths].some((p) => p.startsWith(`${solvedOf(tickets.get(n)?.task ?? '?')}/`));
+  // An issue whose words or check changed since its last try is a new question, also when it waits for the architect.
+  const toldNow = (i: Issue): string => {
+    const t = tickets.get(i.number)!;
+    const checks = [...t.change, ...t.create].filter(isProof).map((f) => waitingOf(f, t.task, (p) => paths.has(p))).filter((p) => paths.has(p));
+    return createHash('sha256').update([i.body, ...checks.map((p) => git(repo, 'rev-parse', `${base}:${p}`))].join('\n')).digest('hex').slice(0, 16);
+  };
+  const counted = new Map<number, Counters>();
+  for (const n of wanted) {
+    const issue = at.get(n);
+    if (issue && stateOf(issue.labels) === 'for-architect') counted.set(n, readCounters(await a.gh.listComments(n), a.login));
+  }
   const holdsUp = waitingFor(tickets, (n) => !isDone(at.get(n)!) && !written.has(n));
   const depth = new Map<number, number>();
   for (const n of [...new Set(wanted)].sort((x, y) => holdsUp(y) - holdsUp(x) || x - y)) {
@@ -94,7 +106,9 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
     const hold = (): string | undefined => {
       const state = left.some((w) => w.issue === n) ? 'working' : stateOf(issue.labels)!;
       const solved = isSolved(n);
-      if (!['inbox', 'ready', 'working', 'written', 'waiting-quota', ...(solved ? ['for-architect'] : [])].includes(state)) return `it stands at "${state}"`;
+      const told = counted.get(n)?.told;
+      const corrected = told !== undefined && told !== toldNow(issue);
+      if (!['inbox', 'ready', 'working', 'written', 'waiting-quota', ...(solved || corrected ? ['for-architect'] : [])].includes(state)) return `it stands at "${state}"`;
       if (!toQueue([issue], a.accounts, a.login).length) return 'it was not made by the line or the owner';
       const open: Start[] = [];
       for (const b of ticket.blockedBy) {
@@ -128,12 +142,15 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
       continue;
     }
     for (const f of writesOf(ticket)) taken.set(f, n);
-    if (stateOf(issue.labels) === 'for-architect') await mark(a, issue, 'inbox'); // level 3 has written it
+    if (stateOf(issue.labels) === 'for-architect') await mark(a, issue, 'inbox'); // level 3 has written it, or its question is a new one
     const comments = await a.gh.listComments(n);
     const before = readCounters(comments, a.login);
-    const counters = config.coder ? withCoder(before, config.coder.model) : again(before);
+    const told = toldNow(issue);
+    const isNew = before.told !== undefined && before.told !== told;
+    const { thinksLong: _, ...rest } = before;
+    const counters = { ...(isNew ? { ...rest, level: 1 as const, tries: 0 } : config.coder ? withCoder(before, config.coder.model) : again(before)), told };
     starts.push({
-      issue: n, title: issue.title, body: issue.body, base, result: 'open', why: [], ...(under.length ? { under } : {}), ...(needs.length ? { needs } : {}), ...(await lastFailure(a, issue, ticket)),
+      issue: n, title: issue.title, body: issue.body, base, result: 'open', why: [], ...(under.length ? { under } : {}), ...(needs.length ? { needs } : {}), ...(isNew ? { failures: [] } : await lastFailure(a, issue, ticket)),
       counters: { ...counters, startedAt: counters.startedAt ?? new Date().toISOString(), level: counters.level === 1 ? startLevel(ticket) : counters.level, runs: [...new Set([...(counters.runs ?? []), a.run])] },
     });
   }

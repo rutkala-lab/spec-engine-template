@@ -286,7 +286,7 @@ export async function main([command = '', arg]: string[]) {
   } else if (command === 'undo') {
     await undoTicket(app, await gh.getIssue(Number(arg)), await mergeOf(app, Number(arg)), `Undo was started by hand: ${app.run}`, false);
   } else if (command === 'corrected') {
-    await corrected(app, Number(arg));
+    for (const n of (arg ?? '').split(/\s+/).filter(Boolean)) await corrected(app, Number(n));
   } else if (command === 'import' && arg) {
     const backlog = JSON.parse(readFileSync(arg, 'utf8')) as { tickets: BacklogTicket[] };
     const result = await importBacklog(gh, backlog.tickets, login, undefined, process.env['ISSUE_TYPE']);

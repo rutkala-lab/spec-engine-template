@@ -10,7 +10,7 @@ In the product's repository: Actions, `line`, Run workflow.
 | :--- | :--- | :--- |
 | Start one issue now | `start` | its number |
 | Bring back the version before a change | `undo` | its number |
-| An issue or its check was corrected by the architect | `corrected` | its number |
+| An issue or its check was corrected by the architect | `corrected` | its number, or several with a space between them. In the run of a backlog this is not needed: the next round sees that the words of the issue or its check changed |
 
 To stop everything: Actions, `line stop`, Run workflow, `stop`. It works for every repository of the organisation at once, from any product. `restart` lets them go on. If one could not be stopped, the run is red and names it.
 

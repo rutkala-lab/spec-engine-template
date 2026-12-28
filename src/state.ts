@@ -60,6 +60,8 @@ export interface Counters {
   second?: true;
   /** the paid model that makes the tries; when it changes, the tries start again */
   coder?: string;
+  /** the words of the issue and of its check at the last try; when they change, the tries start again and nothing of the old answer is shown */
+  told?: string;
   /** the coder once used its whole answer for thinking; it is asked to think little from then on */
   thinksLong?: true;
   /** failed tries at all levels */
