@@ -51,7 +51,8 @@ export function main(args: string[]): number {
     if (name !== 'backlog') return faults;
     const at = (f: string) => join(folder, f);
     const built = existsSync(at('baseline.md')) ? ['--baseline', at('baseline.md')] : [];
-    const failed = reviewBacklog(['--backlog', at('03_BACKLOG.json'), '--spec', at('01_SRS.md'), ...built, '--design', at('design.json'), '--repo', v.repo, '--initial', at('initial-spec.md'), '--research', at('research.md'), '--notes', at('backlog-notes.md'), ...(v.finished ? ['--finished', v.finished] : []), ...(v.answered ? ['--answered', v.answered] : [])]);
+    const later = existsSync(at('releases.json')) ? ['--releases', at('releases.json')] : [];
+    const failed = reviewBacklog(['--backlog', at('03_BACKLOG.json'), ...later, '--spec', at('01_SRS.md'), ...built, '--design', at('design.json'), '--repo', v.repo, '--initial', at('initial-spec.md'), '--research', at('research.md'), '--notes', at('backlog-notes.md'), ...(v.finished ? ['--finished', v.finished] : []), ...(v.answered ? ['--answered', v.answered] : [])]);
     return failed ? [...faults, 'backlog: the review of the whole backlog fails, see above'] : faults;
   };
 

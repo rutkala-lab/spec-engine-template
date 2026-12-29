@@ -11,6 +11,7 @@ import { waitingOf } from './proof.js';
 import { readersOf } from './readers.js';
 import { fault } from './rules.js';
 import { modulesOf } from '../gates/steps.js';
+import { laterOf, readReleases, releaseFaults, type Releases } from './releases.js';
 import { readResearch, reviewSources } from './research.js';
 import { sizeReview } from './technical.js';
 import { compareDesign, orderFaults, placeFaults, readTree, renderTree, requirementIds, type Tree } from './tree.js';
@@ -28,6 +29,8 @@ export interface Backlog {
   finished?: Set<string>;
   /** tickets whose code is written and passed its tests: nobody is asked again, so their size does not matter */
   answered?: Set<string>;
+  /** the releases whose issues are written later (releases.json); without it the backlog holds all */
+  releases?: Releases;
   /** files of the repository as it is now */
   fileExists(path: string): boolean;
   size(path: string): number;
@@ -144,7 +147,9 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
   if (!only) {
     for (const text of compareDesign(b.tree, b.design)) faults.push({ ticket: 'design', fault: text });
     const covered = new Set(b.tickets.flatMap((t) => t.requirements));
-    for (const r of b.requirements) if (!covered.has(r) && b.tree.requirements.get(r)?.status !== 'built') faults.push({ ticket: 'backlog', fault: fault('B-06', `no ticket covers requirement ${r}`) });
+    const later = laterOf(b.releases);
+    if (b.releases) faults.push(...releaseFaults(b.releases, b.tickets, b.tree));
+    for (const r of b.requirements) if (!covered.has(r) && !later.has(r) && b.tree.requirements.get(r)?.status !== 'built') faults.push({ ticket: 'backlog', fault: fault('B-06', `no ticket covers requirement ${r}`) });
   }
   return faults;
 }
@@ -175,11 +180,11 @@ export function main(args: string[]): number {
     args,
     options: {
       backlog: { type: 'string' }, spec: { type: 'string', multiple: true }, baseline: { type: 'string', multiple: true }, design: { type: 'string' },
-      repo: { type: 'string', default: '.' }, notes: { type: 'string' }, research: { type: 'string' }, initial: { type: 'string' }, ticket: { type: 'string' }, tree: { type: 'string' }, finished: { type: 'string' }, answered: { type: 'string' },
+      repo: { type: 'string', default: '.' }, notes: { type: 'string' }, research: { type: 'string' }, initial: { type: 'string' }, ticket: { type: 'string' }, tree: { type: 'string' }, finished: { type: 'string' }, answered: { type: 'string' }, releases: { type: 'string' },
     },
   });
   if (!values.backlog || !values.spec?.length || !values.design || (!values.ticket && !(values.notes && values.research && values.initial))) {
-    console.error('usage: --backlog <json> --spec <md>... [--baseline <md>...] --design <json> [--repo <folder>] (--initial <md> --research <md> --notes <md> | --ticket <id>) [--finished <file with the ids of merged tickets>] [--answered <file with the ids of written tickets>] [--tree <file to write>]');
+    console.error('usage: --backlog <json> --spec <md>... [--baseline <md>...] --design <json> [--repo <folder>] (--initial <md> --research <md> --notes <md> | --ticket <id>) [--finished <file with the ids of merged tickets>] [--answered <file with the ids of written tickets>] [--releases <releases.json>] [--tree <file to write>]');
     return 2;
   }
   const { tickets } = JSON.parse(readFileSync(values.backlog, 'utf8')) as { tickets: BacklogTicket[] };
@@ -188,12 +193,14 @@ export function main(args: string[]): number {
   const listed = (file?: string) => new Set(file ? readFileSync(file, 'utf8').split(/\s+/).filter(Boolean) : []);
   const design = loadDesign(readFileSync(values.design, 'utf8'));
   const tree = readTree(values.spec.map((f) => readFileSync(f, 'utf8')).join('\n'));
-  if (values.tree) writeFileSync(values.tree, renderTree(tree, tickets));
+  const releases = values.releases ? readReleases(readFileSync(values.releases, 'utf8')) : undefined;
+  if (values.tree) writeFileSync(values.tree, renderTree(tree, tickets, releases));
   const workflows: string[] = [];
   const faults = reviewBacklog({
     tickets,
     workflows,
     tree,
+    releases,
     design,
     requirements: ids(values.spec),
     baseline: ids(values.baseline),
@@ -210,6 +217,7 @@ export function main(args: string[]): number {
     faults.push(...[...research.faults, ...sources.faults].map((f) => ({ ...f, fault: fault('B-12', f.fault) })));
     console.log(`${sources.proposals.length} requirements are the architect's own proposal${sources.proposals.length ? `: ${sources.proposals.join(', ')}` : ''}`);
   }
+  if (releases) console.log(`issues are written up to release ${releases.written}; later: ${Object.entries(releases.later).map(([n, l]) => `release ${n} with ${l.length} requirements`).join(', ') || 'nothing, this is the last one'}`);
   const stored = tickets.filter((t) => touchesStoredData(design, [...t.target_files, ...(t.remove ?? [])])).map((t) => t.ticket_id);
   console.log(`${stored.length} tickets touch stored data${stored.length ? `: ${stored.join(', ')}` : ''}`);
   if (workflows.length) console.log(`for the architect, before these files go:\n${workflows.map((w) => `  ${w}`).join('\n')}`);
