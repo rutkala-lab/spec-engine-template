@@ -45,7 +45,7 @@ function initial(f: Facts): string[] {
       if (path) {
         if (!f.files.some((x) => x === path || x.startsWith(`${path}/`))) faults.push(`module ${name}: no such file in this repository: ${path}`);
       } else if (!/^(issue #\d+|owner https?:\/\/\S+)$/.test(s) && !(f.kind === 'new' && s === 'brief')) {
-        faults.push(`module ${name}: ${s} is not from the input`);
+        faults.push(`module ${name}: ${s} is not from the input. A source is "existing <path>", "issue #12"${f.kind === 'new' ? ', "brief"' : ''} or "owner <link>", with the bare link to the owner's message${f.kind === 'existing' && s === 'brief' ? ': an existing product has no brief, also not when it began with a message of the owner' : ''}`);
       }
     }
   }

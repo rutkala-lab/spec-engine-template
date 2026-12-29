@@ -157,6 +157,8 @@ test('a module comes from this repository, its issues or the owner, not from ano
   assert.match(from('Source: existing portal/pages'), /no such file in this repository/);
   assert.match(from('Source: proposal'), /is not from the input/);
   assert.match(from('text'), /names no source/);
+  assert.match(from('Source: brief'), /"owner <link>".*an existing product has no brief/);
+  assert.equal(from(`Source: owner ${MESSAGE}`), '', 'the first message of the owner is named by its link');
 });
 
 test('research only on modules of the initial specification, and on all of them', () => {
