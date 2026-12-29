@@ -57,10 +57,22 @@ test('a quote that is not on its page is a fault; a page that does not open is n
     if (url.includes('closed')) throw new Error('403');
     return '<style>x</style><p>Sort &amp; <b>filter</b>\n by area</p>' + (url.includes('empty') ? '' : '<p>more words</p>'.repeat(30));
   };
-  const r = await checkQuotes(findings, open);
+  const r = await checkQuotes(findings, open, 0);
   assert.deepEqual(r.faults.map((f) => f.fault), ['R-2: the quoted words are not on the page: https://a.example/']);
   assert.deepEqual(r.notChecked, ['R-3: 403: https://closed.example/', 'R-4: the page came back almost empty: https://empty.example/']);
-  assert.equal(opened, 3);
+  assert.equal(opened, 6, 'each of the three pages twice');
   assert.equal(plainText('5 &le; 6 &times; 7&deg;, caf&eacute; &euro;3 &yuml; &unknown;'), '5 \u2264 6 \u00d7 7\u00b0, caf\u00e9 \u20ac3 \u00ff &unknown;');
   assert.equal(plainText('a\u00a0\u201cb\u201d &#39;c&#39;'), 'a "b" \'c\'');
+});
+
+test('a page that refuses once, and words that stand only in a script, are no wrong quote', async () => {
+  const found = (id: string, quote: string, link: string) => ({ id, module: 'm', topic: 'standard' as const, quote, link });
+  const answers: Record<string, string[]> = { 'https://busy/': ['<p>please wait</p>', '<p>the words</p>'], 'https://script/': [`<p>${'x '.repeat(200)}</p><script>{"t":"It\\u0027s \\"here\\""}</script>`], 'https://later/': ['', '<p>late</p>'] };
+  const open = async (url: string) => {
+    const now = answers[url]!.length > 1 ? answers[url]!.shift()! : answers[url]![0]!;
+    if (!now) throw new Error('503');
+    return now;
+  };
+  const r = await checkQuotes([found('R-1', 'the words', 'https://busy/'), found('R-2', 'It\'s "here"', 'https://script/'), found('R-3', 'late', 'https://later/')], open, 0);
+  assert.deepEqual(r, { faults: [], notChecked: [] });
 });

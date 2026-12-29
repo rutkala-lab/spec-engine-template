@@ -1,0 +1,443 @@
+{
+  "set": "offline-app",
+  "title": "Web app on the phone, offline, data only on the device",
+  "checked": "2026-12-29",
+  "note": "For one user, without a server that holds the data. Only what core does not cover. Sources: MDN, web.dev, Chrome, WebKit, Microsoft and Ink & Switch. mandatory: a named guide asks for it, or the data or the use offline would otherwise be lost. to consider: a source recommends it. Which rules are taken up was decided by one reading. No source was found for one more: raw data can still be saved when the app itself fails.",
+  "elements": [
+    {
+      "id": "OFF-01",
+      "group": "Install",
+      "name": "Installable, with name, icon and start page",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "It can be put on the home screen and opens there in its own window, with its own name and icon.",
+      "evidence": [
+        {
+          "where": "MDN, Making PWAs installable",
+          "quote": "for it to be installable it must include a manifest",
+          "link": "https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable"
+        },
+        {
+          "where": "MDN, Making PWAs installable",
+          "quote": "must contain a 192px and a 512px icon",
+          "link": "https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable"
+        }
+      ]
+    },
+    {
+      "id": "OFF-02",
+      "group": "Install",
+      "name": "Way to install is explained",
+      "level": "to consider",
+      "when": "the browser offers no prompt of its own",
+      "meaning": "The app says in a few words how to put it on the home screen of each phone it supports.",
+      "evidence": [
+        {
+          "where": "web.dev, Learn PWA, Installation",
+          "quote": "have to be added manually to the home screen",
+          "link": "https://web.dev/learn/pwa/installation"
+        }
+      ]
+    },
+    {
+      "id": "OFF-24",
+      "group": "Install",
+      "name": "The installed app starts with its own storage",
+      "level": "mandatory",
+      "when": "it can be installed on an iPhone or iPad",
+      "meaning": "What was entered in the browser is not in the installed app. The app says so before the first entry, or the data moves by a file.",
+      "evidence": [
+        {
+          "where": "web.dev, Learn PWA, Installation",
+          "quote": "Each installation has its own isolated storage and is treated as a different application.",
+          "link": "https://web.dev/learn/pwa/installation"
+        }
+      ]
+    },
+    {
+      "id": "OFF-03",
+      "group": "Offline",
+      "name": "Opens and works without a connection",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Every main function works without a connection, also after the phone was restarted.",
+      "evidence": [
+        {
+          "where": "MDN, best practices for PWAs",
+          "quote": "Users of installed apps expect them to always work;",
+          "link": "https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Best_practices"
+        },
+        {
+          "where": "Ink & Switch, Local-first software",
+          "quote": "the user can read and write this data anytime, even while offline",
+          "link": "https://inkandswitch.com/essay/local-first/"
+        }
+      ]
+    },
+    {
+      "id": "OFF-04",
+      "group": "Offline",
+      "name": "Own page when a part is missing",
+      "level": "mandatory",
+      "when": "a part needs a connection",
+      "meaning": "What cannot be shown without a connection is replaced by a page or line of the app, never by an error page of the browser.",
+      "evidence": [
+        {
+          "where": "MDN, best practices for PWAs",
+          "quote": "At the very least, your PWA should provide a custom offline page that informs the user that they are offline instead of showing the generic browser error page.",
+          "link": "https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Best_practices"
+        }
+      ]
+    },
+    {
+      "id": "OFF-25",
+      "group": "Offline",
+      "name": "A sign-in in front does not stop the app",
+      "level": "mandatory",
+      "when": "a sign-in stands in front of the app",
+      "meaning": "Without a connection, or when the sign-in has run out, the installed app still opens and shows its data.",
+      "evidence": [
+        {
+          "where": "Microsoft, Blazor progressive web app",
+          "quote": "You must design a UI flow that allows the user perform useful tasks while offline without attempting to authenticate the user or obtain access tokens.",
+          "link": "https://learn.microsoft.com/en-us/aspnet/core/blazor/progressive-web-app"
+        }
+      ]
+    },
+    {
+      "id": "OFF-05",
+      "group": "Update",
+      "name": "One version at a time",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A new version never mixes with files of the old one and never takes over in the middle of work.",
+      "evidence": [
+        {
+          "where": "web.dev, service worker lifecycle",
+          "quote": "Ensure there's only one version of your site running at once.",
+          "link": "https://web.dev/articles/service-worker-lifecycle"
+        }
+      ]
+    },
+    {
+      "id": "OFF-06",
+      "group": "Update",
+      "name": "The user learns of a new version",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "The app shows that a new version waits. The user starts it, or it starts at the next opening.",
+      "evidence": [
+        {
+          "where": "web.dev, Learn PWA, Update",
+          "quote": "You'll want to let the user know there is an update waiting",
+          "link": "https://web.dev/learn/pwa/update"
+        }
+      ]
+    },
+    {
+      "id": "OFF-07",
+      "group": "Update",
+      "name": "Old stored files are removed",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Program files of earlier versions do not fill the storage that the data needs.",
+      "evidence": [
+        {
+          "where": "web.dev, Learn PWA, Update",
+          "quote": "Installing a new service worker version doesn't automatically remove previously cached assets.",
+          "link": "https://web.dev/learn/pwa/update"
+        },
+        {
+          "where": "web.dev, Learn PWA, Update",
+          "quote": "should explicitly delete assets you no longer need",
+          "link": "https://web.dev/learn/pwa/update"
+        }
+      ]
+    },
+    {
+      "id": "OFF-26",
+      "group": "Update",
+      "name": "A faulty version can be taken back from the phones",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "More than the way back in core: the phone keeps the program it has. How a faulty one is replaced there without touching the data is written down and was tried once.",
+      "evidence": [
+        {
+          "where": "Chrome, Removing buggy service workers",
+          "quote": "Planning ahead, and ensuring that everyone on your team knows how to handle a no-op service worker deployment",
+          "link": "https://developer.chrome.com/docs/workbox/remove-buggy-service-workers"
+        }
+      ]
+    },
+    {
+      "id": "OFF-08",
+      "group": "Data on the device",
+      "name": "Storage that the browser may delete",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The app asks for permanent storage when the user first saves something that matters, and says when it was refused.",
+      "evidence": [
+        {
+          "where": "web.dev, Storage for the web",
+          "quote": "the browser may evict site data at its discretion",
+          "link": "https://web.dev/articles/storage-for-the-web"
+        },
+        {
+          "where": "web.dev, Storage for the web",
+          "quote": "Persistent storage is not automatically cleared when storage is low.",
+          "link": "https://web.dev/articles/storage-for-the-web"
+        },
+        {
+          "where": "web.dev, Persistent storage",
+          "quote": "The best time to request your storage be marked as persistent is when you save critical user data",
+          "link": "https://web.dev/articles/persistent-storage"
+        }
+      ]
+    },
+    {
+      "id": "OFF-09",
+      "group": "Data on the device",
+      "name": "Storage runs full",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A write that does not fit is noticed, nothing is half saved, and the user is warned before it happens.",
+      "evidence": [
+        {
+          "where": "web.dev, Storage for the web",
+          "quote": "you should always catch and handle write errors, whether it's a QuotaExceededError or something else.",
+          "link": "https://web.dev/articles/storage-for-the-web"
+        }
+      ]
+    },
+    {
+      "id": "OFF-10",
+      "group": "Data on the device",
+      "name": "Entries survive a sudden end",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "What was entered is stored at once; the phone may close the app without a word.",
+      "evidence": [
+        {
+          "where": "Chrome, Page Lifecycle API",
+          "quote": "persist any unsaved application state",
+          "link": "https://developer.chrome.com/docs/web-platform/page-lifecycle-api"
+        }
+      ]
+    },
+    {
+      "id": "OFF-11",
+      "group": "Data on the device",
+      "name": "Upgrade from every earlier version",
+      "level": "mandatory",
+      "when": "the form of the stored data can change",
+      "meaning": "Data of any version ever released opens in the newest one, and this is tested; nobody can repair it from outside.",
+      "evidence": [
+        {
+          "where": "web.dev, best practices for IndexedDB",
+          "quote": "you still need to write your upgrade code in such a way that it can handle the user coming from a previous version",
+          "link": "https://web.dev/articles/indexeddb-best-practices"
+        },
+        {
+          "where": "web.dev, best practices for IndexedDB",
+          "quote": "Unit tests can be very helpful here, as it's often not feasible to manually test all possible upgrade paths and cases.",
+          "link": "https://web.dev/articles/indexeddb-best-practices"
+        }
+      ]
+    },
+    {
+      "id": "OFF-12",
+      "group": "Data on the device",
+      "name": "Older program meets newer data",
+      "level": "mandatory",
+      "when": "the form of the stored data can change",
+      "meaning": "The app says so and changes nothing. It never opens as if empty.",
+      "evidence": [
+        {
+          "where": "MDN, Using IndexedDB",
+          "quote": "This is an error case that must always be handled by the error handler.",
+          "link": "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB"
+        }
+      ]
+    },
+    {
+      "id": "OFF-13",
+      "group": "Data on the device",
+      "name": "Open twice at the same time",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "With two windows open neither overwrites the other, and an upgrade does not hang.",
+      "evidence": [
+        {
+          "where": "MDN, Using IndexedDB",
+          "quote": "you need to consider what happens if the user has the old version of your app open in one tab and then loads the new version of your app in another.",
+          "link": "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB"
+        }
+      ]
+    },
+    {
+      "id": "OFF-14",
+      "group": "Data on the device",
+      "name": "What deletes the data is told",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "The app says that clearing the browser or losing the phone deletes everything.",
+      "evidence": [
+        {
+          "where": "web.dev, Learn PWA, Offline data",
+          "quote": "users are always in charge, and they can delete the storage at any time.",
+          "link": "https://web.dev/learn/pwa/offline-data"
+        }
+      ]
+    },
+    {
+      "id": "OFF-15",
+      "group": "Data on the device",
+      "name": "Copy outside the phone, and a reminder",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "No schedule can make a copy here, so the user makes a file in a common format, and the app says how old the last one is. The way back from the file is tried (core, backup).",
+      "evidence": [
+        {
+          "where": "Ink & Switch, Local-first software",
+          "quote": "With data ownership comes responsibility: maintaining backups or other preventative measures against data loss.",
+          "link": "https://inkandswitch.com/essay/local-first/"
+        },
+        {
+          "where": "Ink & Switch, Local-first software",
+          "quote": "Make sure your software can easily export to flattened, standard formats like JSON or PDF.",
+          "link": "https://inkandswitch.com/essay/local-first/"
+        }
+      ]
+    },
+    {
+      "id": "OFF-16",
+      "group": "Data on the device",
+      "name": "Deleted after days without use",
+      "level": "mandatory",
+      "when": "it runs in Safari",
+      "meaning": "A browser may delete everything after some days without a visit. The app tells the user to put it on the home screen, where this does not count.",
+      "evidence": [
+        {
+          "where": "WebKit, 24 March 2020",
+          "quote": "have their own counter of days of use",
+          "link": "https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/"
+        }
+      ]
+    },
+    {
+      "id": "OFF-23",
+      "group": "Data on the device",
+      "name": "A new address starts empty",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The data belongs to the address of the app. The address is chosen to last, and before it changes, the data moves by a file.",
+      "evidence": [
+        {
+          "where": "web.dev, Learn PWA, Offline data",
+          "quote": "is tied not just to the PWA it is used for, but to the PWA's origin, too.",
+          "link": "https://web.dev/learn/pwa/offline-data"
+        },
+        {
+          "where": "MDN, Storage quotas and eviction",
+          "quote": "An origin is defined by a scheme (such as HTTPS), a hostname, and a port.",
+          "link": "https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria"
+        }
+      ]
+    },
+    {
+      "id": "OFF-17",
+      "group": "Privacy",
+      "name": "The page cannot send data away",
+      "level": "mandatory",
+      "when": "the product promises that data stays on the device",
+      "meaning": "A rule in the browser names the addresses that scripts may reach. Pictures and forms need their own rules (img-src, form-action).",
+      "evidence": [
+        {
+          "where": "MDN, Content-Security-Policy: connect-src",
+          "quote": "directive restricts the URLs which can be loaded using script interfaces",
+          "link": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src"
+        }
+      ]
+    },
+    {
+      "id": "OFF-18",
+      "group": "On the phone",
+      "name": "Every screen size, nothing under the cut-out",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "It fits each phone; nothing important lies under the camera, the corners or the bar at the bottom.",
+      "evidence": [
+        {
+          "where": "web.dev, PWA checklist",
+          "quote": "Responsive to any screen size",
+          "link": "https://web.dev/articles/pwa-checklist"
+        },
+        {
+          "where": "MDN, env()",
+          "quote": "defining where it is safe to place content into without risking it being cut off",
+          "link": "https://developer.mozilla.org/en-US/docs/Web/CSS/env"
+        }
+      ]
+    },
+    {
+      "id": "OFF-19",
+      "group": "On the phone",
+      "name": "Back goes back one screen",
+      "level": "mandatory",
+      "when": "it has more than one screen",
+      "meaning": "The back button or gesture goes to the screen before and does not close the app.",
+      "evidence": [
+        {
+          "where": "MDN, Working with the History API",
+          "quote": "it breaks the expected behavior of the browser's \"Back\" and \"Forward\" buttons.",
+          "link": "https://developer.mozilla.org/en-US/docs/Web/API/History_API/Working_with_the_History_API"
+        }
+      ]
+    },
+    {
+      "id": "OFF-20",
+      "group": "On the phone",
+      "name": "Time stays right while the app sleeps",
+      "level": "mandatory",
+      "when": "the app measures time",
+      "meaning": "Times are worked out from a stored start or end, not counted by a timer.",
+      "evidence": [
+        {
+          "where": "Chrome, timer throttling",
+          "quote": "the browser will check timers in this group once per minute.",
+          "link": "https://developer.chrome.com/blog/timer-throttling-in-chrome-88"
+        }
+      ]
+    },
+    {
+      "id": "OFF-21",
+      "group": "On the phone",
+      "name": "The screen stays on while it is needed",
+      "level": "to consider",
+      "when": "the user looks at it with busy hands",
+      "meaning": "During such work the screen does not go dark, and only then, because it costs battery.",
+      "evidence": [
+        {
+          "where": "Chrome, Screen Wake Lock API",
+          "quote": "A recipe app that keeps the screen on while you bake a cake",
+          "link": "https://developer.chrome.com/docs/capabilities/web-apis/wake-lock"
+        }
+      ]
+    },
+    {
+      "id": "OFF-22",
+      "group": "On the phone",
+      "name": "Light and dark",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "It follows the setting of the phone.",
+      "evidence": [
+        {
+          "where": "web.dev, Learn PWA, App design",
+          "quote": "consider offering dark and light modes using",
+          "link": "https://web.dev/learn/pwa/app-design"
+        }
+      ]
+    }
+  ]
+}
