@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BacklogTicket } from '../src/import.js';
-import { buildWorkflow, clashes, grownTooLarge, missingTests, named, unfitTests, withoutCheck, pictureWorkflow } from '../src/round/workflow.js';
+import { buildWorkflow, clashes, grownTooLarge, missingTests, partOf, unfitTests, withoutCheck, pictureWorkflow } from '../src/round/workflow.js';
+import { leftText } from '../src/round/text.js';
 import { hierarchyText, linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
 
 const ticket = (id: string, files: string[], after: string[] = [], read: string[] = []): BacklogTicket => ({
@@ -106,11 +107,25 @@ test('the picture starts with every run of the backlog, in the product itself, a
   assert.throws(() => pictureWorkflow('main'), /full commit/);
 });
 
-test('a run of named issues says so, and a name that is no issue is refused', () => {
-  const all = [ticket('A', ['a']), ticket('B', ['b'])];
-  assert.deepEqual([named(all), named(all, ['B'])], [all, [all[1]]]);
-  assert.throws(() => named(all, ['B', 'X']), /not in the backlog: X/);
-  assert.match(buildWorkflow('a'.repeat(40), planOf([all[1]!], facts()), { B: 12 }, undefined, true, 'Only named'), /'Only named, 1 issues'/);
+test('S-PLN-025 a part of a backlog holds the named issues or modules and everything they wait for, and names what is left out', () => {
+  const m = (t: BacklogTicket, module: string) => ({ ...t, module });
+  const all = [m(ticket('A', ['a']), 'core'), m(ticket('B', ['b'], ['A']), 'core'), m(ticket('C', ['c'], ['B']), 'shop'), m(ticket('D', ['d']), 'shop'), m(ticket('E', ['e'], ['C']), 'mail')];
+  const ids = (names?: string[], live: string[] = []) => partOf(all, names, new Set(live)).map((t) => t.ticket_id);
+  assert.deepEqual(ids(), ['A', 'B', 'C', 'D', 'E']);
+  assert.deepEqual(ids(['C']), ['A', 'B', 'C'], 'also what stands two steps before it');
+  assert.deepEqual(ids(['shop']), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(ids(['shop'], ['B']), ['C', 'D'], 'nothing behind what is live');
+  assert.throws(() => ids(['B', 'X']), /no issue and no module of the backlog: X/);
+  const plan = planOf(all, facts({ done: new Set(['D', 'E']) }));
+  const numbers = { A: 11, B: 12, C: 13, D: 14 };
+  const text = buildWorkflow('a'.repeat(40), plan, numbers, undefined, true, ['D', 'E']);
+  assert.match(text, /\|\| 'Part of the backlog, 3 of 5 open issues' \}\}/);
+  assert.match(text, /# Not in this part, 2 open issues: #14 E\n/);
+  assert.match(text, /name: Every issue of this part is closed[\s\S]*issues: '11 12 13'\n {6}left-out: '#14 E'\n/);
+  assert.doesNotMatch(buildWorkflow('a'.repeat(40), plan, numbers), /left-out|Not in this part/);
+  assert.match(hierarchyText(plan, new Map([['D', 'the cart']]), numbers, ['D', 'E']), /## Not in this part\n\n2 open issues .*\n\n- #14 the cart\n- E\n$/);
+  assert.match(renderPlan(plan, ['D', 'E']), /Not in this part, 2 open issues: D, E$/);
+  assert.match(leftText(3, [], ['#14', 'E']).join('\n'), /3 issues are closed, 0 are open.*2 more issues were not in it[\s\S]*- #14\n- E/);
 });
 
 test('S-PLN-011: a trial run of some issues counts the rest of the backlog as done', () => {

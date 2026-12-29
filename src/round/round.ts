@@ -664,7 +664,8 @@ export async function report(a: App, repo: string, wanted: number[]): Promise<{ 
   const at = new Map((await a.gh.listTickets()).map((i) => [i.number, i]));
   const open = wanted.filter((n) => !at.has(n) || !isDone(at.get(n)!)).map((n) => ({ issue: n, why: at.has(n) ? (stateOf(at.get(n)!.labels) ?? 'no state') : 'no issue of the line' }));
   fetchAll(repo);
-  if (!open.length) drop(repo, BUILD);
+  // An issue of another part may be written there and not live yet.
+  if (!open.length && writtenOn(repo).every((w) => at.has(w.issue) && isDone(at.get(w.issue)!))) drop(repo, BUILD);
   return { done: wanted.length - open.length, open };
 }
 

@@ -23,7 +23,7 @@ import { loadAccounts } from './trust.js';
 import { openBacklog } from './gates/steps.js';
 import { mayRun } from './released.js';
 import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from './round/round.js';
-import { buildWorkflow, clashes, grownTooLarge, missingTests, named, unfitTests, withoutCheck, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
+import { buildWorkflow, clashes, grownTooLarge, missingTests, partOf, unfitTests, withoutCheck, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
 import { askedIn, isOpen, mayPay, moneyText, neverPaid, ofOldRound, setAside, settle, standsThere, writeSpent } from './round/spent.js';
@@ -316,7 +316,7 @@ export async function main([command = '', arg]: string[]) {
   } else if (command === 'round-left' || command === 'round-report') {
     const { done, open } = await report(app, PRODUCT, numbers(need('ISSUES')));
     output(`left=${open.map((o) => o.issue).join(' ')}`);
-    summary(leftText(done, open));
+    summary(leftText(done, open, process.env['LEFT_OUT']?.split(/\s+/).filter(Boolean)));
     if (command === 'round-report' && open.length) process.exitCode = 1;
   } else if (command === 'lessons') {
     // `lessons <folder with the saved batches of a run>`: why tries failed, grouped by script. The architect answers the groups.
@@ -335,17 +335,20 @@ export async function main([command = '', arg]: string[]) {
     console.log(renderPlan(plan));
   } else if (command === 'workflow') {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
-    // `workflow <backlog.json>[:ID,ID]`: with names, a run of these only. The checks of the whole backlog must be there all the same (LIFECYCLE.md, step 2, points 11 and 12).
-    const [path, ids] = arg!.split(':');
+    // `workflow <backlog.json>[:name,name]`: a part of the backlog, by issues or modules, with everything these wait for (LIFECYCLE.md, step 2, point 12).
+    const [path, ...rest] = arg!.split(':');
+    const names = rest.length ? rest.join(':').split(',').map((n) => n.trim()).filter(Boolean) : undefined;
+    if (names && !names.length) throw new Error('a part of the backlog needs at least one issue or module after the colon');
     const whole = closedBacklog(path!).tickets;
-    const tickets = named(whole, ids?.split(','));
-    if (!ids && (await gh.listIssues()).some((i) => i.title === LEARN && i.author === login && !i.closed)) throw new Error(`the issue "${LEARN}" is still open: its causes get their answers first`);
+    if ((await gh.listIssues()).some((i) => i.title === LEARN && i.author === login && !i.closed)) throw new Error(`the issue "${LEARN}" is still open: its causes get their answers first`);
     const live = await doneTickets(gh, login);
-    const done = new Set(live);
-    for (const t of whole) if (!tickets.includes(t)) done.add(t.ticket_id); // the round itself holds an issue that waits for one of these
-    const bare = withoutCheck(whole.filter((t) => !live.has(t.ticket_id)));
+    const tickets = partOf(whole, names, live);
+    const left = whole.filter((t) => !live.has(t.ticket_id) && !tickets.includes(t)).map((t) => t.ticket_id);
+    const done = new Set([...live, ...left]);
+    if (tickets.every((t) => live.has(t.ticket_id))) throw new Error('every issue of this part is live already');
+    const bare = withoutCheck(tickets.filter((t) => !live.has(t.ticket_id)));
     if (bare.length) throw new Error(`${bare.length} issues have scenarios and name no check, so nothing could decide on their code (docs/runbook.md, "Adding checks after the import"):\n${bare.join(' ')}`);
-    const missing = missingTests(whole, live, existsSync);
+    const missing = missingTests(tickets, live, existsSync);
     if (missing.length) throw new Error(`${missing.length} tests are not written yet:\n${missing.join('\n')}`);
     const unfit = unfitTests(whole, done, existsSync, (path) => readFileSync(path, 'utf8'));
     if (unfit.lacks.length) throw new Error(`${unfit.lacks.length} tests no answer can pass:\n${unfit.lacks.join('\n')}`);
@@ -359,13 +362,13 @@ export async function main([command = '', arg]: string[]) {
     const plan = planOf(whole, { done, first: config.first ?? [], agreed: (path) => isAgreed(path, existsSync) });
     const numbers = Object.fromEntries((await gh.listIssues()).filter((i) => i.author === login && taskOf(i.body)).map((i) => [taskOf(i.body)!, i.number]));
     const python = existsSync('.python-version') ? readFileSync('.python-version', 'utf8').trim() : undefined;
-    save('.github/workflows/build.yml', buildWorkflow(need('LINE_VERSION'), plan, numbers, python, config.coder !== undefined, ids ? 'Only named' : undefined));
+    save('.github/workflows/build.yml', buildWorkflow(need('LINE_VERSION'), plan, numbers, python, config.coder !== undefined, left));
     save(PICTURE, pictureWorkflow(need('LINE_VERSION')));
-    save(PLAN, hierarchyText(plan, new Map(whole.map((x) => [x.ticket_id, x.title])), numbers));
+    save(PLAN, hierarchyText(plan, new Map(whole.map((x) => [x.ticket_id, x.title])), numbers, left));
     // Only a free limit starts again by itself. More money is the owner's decision.
     if (config.coder) rmSync('.github/workflows/build-go-on.yml', { force: true });
     else save('.github/workflows/build-go-on.yml', resumeWorkflow());
-    console.log(renderPlan(plan));
+    console.log(renderPlan(plan, left));
   } else if (command === 'pick') {
     const start = await pick(app, arg ? Number(arg) : undefined);
     if (start) saveStart(start);

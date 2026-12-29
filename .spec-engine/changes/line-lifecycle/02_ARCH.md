@@ -91,7 +91,7 @@ Each product has one file, `.github/workflows/line.yml`, which calls one shared 
 - **A job works on several issues**, as a worker of a database works on many rows. Reason: GitHub allows 256 jobs of a matrix in one run. The run may take 35 days and can be started again 50 times; both are GitHub's documented limits.
 - **Weak points:** that two issues without a common file can be written apart is read from the backlog, not proven; the group test finds where it is wrong. A run keeps the workflow it began with, so after a repair of the line a new run is planned from the issues that are still open.
 
-**L-31. The run of a backlog** (LFR-020, LFR-021). `src/round/`, `round.yml`; the command `workflow <backlog.json>` writes the product's own `build.yml`.
+**L-31. The run of a backlog** (LFR-020, LFR-021). `src/round/`, `round.yml`; the command `workflow <backlog.json>` writes the product's own `build.yml`. With names behind a colon it writes one part (`partOf` in `src/round/workflow.ts`); the branch of the run stays while an issue of another part is written and not live.
 - **One round:** open, review, six tries, group test, commits, live. Between the jobs many issues travel as one file. A job that holds a key runs nothing of the product, as before.
 - **The branch of the run** (`line/build`) is the main branch and one commit for each issue that is written and not live. Git holds the whole state, so a run that broke goes on where it stopped. New label: `line:written`.
 - **Every round looks at the facts again.** The plan says which issues belong to a round. What really can be written is decided when the round opens, from what is written by then. What is left goes to the next round, and three more rounds stand at the end.

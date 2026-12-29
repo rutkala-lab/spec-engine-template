@@ -17,14 +17,21 @@ export const PICTURE = '.github/workflows/picture.yml';
 /** These build the stored tables however few issues wait for them. */
 const LAST = 3;
 
-/** The issues with these names, or all of them without names. */
-export function named(tickets: BacklogTicket[], ids?: string[]): BacklogTicket[] {
-  const unknown = ids?.filter((id) => !tickets.some((t) => t.ticket_id === id)) ?? [];
-  if (unknown.length) throw new Error(`not in the backlog: ${unknown.join(', ')}`);
-  return ids ? tickets.filter((t) => ids.includes(t.ticket_id)) : tickets;
+/**
+ * One part of a backlog: the issues with these ids or of these modules, and everything they wait for that is not live yet.
+ * Without names it is the whole backlog.
+ */
+export function partOf(tickets: BacklogTicket[], names?: string[], live: Set<string> = new Set()): BacklogTicket[] {
+  if (!names) return tickets;
+  const by = new Map(tickets.map((t) => [t.ticket_id, t]));
+  const unknown = names.filter((n) => !by.has(n) && !tickets.some((t) => t.module === n));
+  if (unknown.length) throw new Error(`no issue and no module of the backlog: ${unknown.join(', ')}`);
+  const part = new Set(tickets.filter((t) => names.includes(t.ticket_id) || names.includes(t.module)).map((t) => t.ticket_id));
+  for (const id of part) if (!live.has(id)) for (const d of by.get(id)?.depends_on ?? []) if (!live.has(d)) part.add(d);
+  return tickets.filter((t) => part.has(t.ticket_id));
 }
 
-/** Every test and every text of a document of the backlog that is not written yet. No coder writes them. The run does not start while there is one (owner, 27 Dec 2026). */
+/** Every test and every text of a document of the backlog that is not written yet. No coder writes them. The run of its part does not start while there is one (owner, 27 Dec 2026). */
 export function missingTests(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean): string[] {
   return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => (isProof(f) && !has(waitingOf(f, t.ticket_id, has))) || (changeOf(f) && !has(waitingOf(changeOf(f)!, t.ticket_id, has)) && !has(`.assembly/solved/${t.ticket_id}/${f}`))).map((f) => `${t.ticket_id}: ${f}`));
 }
@@ -121,7 +128,7 @@ const names = (text: string, path: string) => new RegExp(`(?<![\\w/])${path.repl
  * The product's own workflow, written from the plan of its backlog: one run holds every issue. A round gets all that
  * are open and starts those whose needs are written, the ones that hold up most others first (openRound).
  */
-export function buildWorkflow(version: string, plan: Plan, numbers: Record<string, number>, python = '3.12', paid = false, kind = 'Full run'): string {
+export function buildWorkflow(version: string, plan: Plan, numbers: Record<string, number>, python = '3.12', paid = false, left: string[] = []): string {
   if (!/^[0-9a-f]{40}$/.test(version)) throw new Error(`the version of the line is a full commit, not "${version}"`);
   if (!/^[\d.]+$/.test(python)) throw new Error(`not a version of Python: ${python}`);
   const number = (id: string) => {
@@ -130,6 +137,9 @@ export function buildWorkflow(version: string, plan: Plan, numbers: Record<strin
   };
   const rounds = Array.from({ length: ROUNDS }, (_, i) => i);
   const all = plan.rounds.flatMap((r) => r.write.map(number));
+  // Imported issues are named by their number; one that is not imported yet by its id.
+  const outside = left.map((id) => (numbers[id] ? `#${numbers[id]}` : id));
+  const kind = left.length ? `Part of the backlog, ${all.length} of ${all.length + left.length} open issues` : `Full run, ${all.length} issues`;
   const job = (i: number) => `  round${i + 1}:
     name: Round ${i + 1}
 ${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result == 'success' && needs.round${i}.outputs.left != '' && inputs.first == '' }}\n` : ''}    uses: ${AT}/round.yml@${version}  # version of the line
@@ -155,10 +165,12 @@ ${i ? `    needs: [round${i}, live${i - 1}]
 ${i === 1 ? `      sparing: \${{ inputs.first == '' }}  # after a trial nothing more comes, so the stored tables are built for a few issues too\n` : i <= ROUNDS - LAST ? '      sparing: true  # the stored tables are built only when many issues need it\n' : ''}    secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
 `;
-  return `# Written by the assembly line from the plan of the backlog (src/round/workflow.ts there). One run builds all of it:
-# ${all.length} issues, each in the first round that finds what it needs. It is done when every issue is closed. A change of the backlog writes this file again.
+  return `# Written by the assembly line from the plan of the backlog (src/round/workflow.ts there). One run builds ${left.length ? 'one part of it' : 'all of it'}:
+# ${all.length} issues, each in the first round that finds what it needs. It is done when every one of them is closed.${left.length ? `
+# Not in this part, ${left.length} open issues: ${outside.join(' ')}
+#` : ''} A change of the backlog writes this file again.
 name: ${NAME}
-run-name: \${{ inputs.first != '' && format('${TRIAL} {0} issues', inputs.first) || '${kind}, ${all.length} issues' }}
+run-name: \${{ inputs.first != '' && format('${TRIAL} {0} issues', inputs.first) || '${kind}' }}
 on:
   workflow_dispatch:
     inputs:
@@ -175,7 +187,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
 ${landing(0)}${rounds.map((i) => job(i) + landing(i + 1)).join('')}  end:
-    name: Every issue is closed
+    name: Every issue ${left.length ? 'of this part ' : ''}is closed
     needs: [${['live0', ...rounds.flatMap((i) => [`round${i + 1}`, `live${i + 1}`])].join(', ')}]
     if: \${{ !cancelled() && inputs.first == '' }}
     uses: ${AT}/round-end.yml@${version}  # version of the line
@@ -183,7 +195,7 @@ ${landing(0)}${rounds.map((i) => job(i) + landing(i + 1)).join('')}  end:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
       issues: '${all.join(' ')}'
-    secrets:
+${left.length ? `      left-out: '${outside.join(' ')}'\n` : ''}    secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
 `;
 }
