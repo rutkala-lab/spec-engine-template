@@ -35,7 +35,7 @@ type Read = (file: string) => string | undefined;
  * The seal of a step covers its files and the seal before it, so a change to an earlier step opens every later one.
  * For a product with standard elements the specification also covers the names of the sets and `elements.md`,
  * and the design covers `feasibility.md`. The backlog covers `releases.json`, and the
- * specification `owner-check.md`, where a product has one; the design of a website `look-check.md`.
+ * specification `owner-check.md`, where a product has one; the design of a website `look-check.md`, and the research `research-check.md`.
  */
 export function seal(step: StepName, before: string, read: Read, sets?: string[]): string {
   const hash = createHash('sha256').update(before);
@@ -46,6 +46,8 @@ export function seal(step: StepName, before: string, read: Read, sets?: string[]
   if (compared !== undefined) hash.update('\0owner-check.md\0').update(compared);
   const look = step === 'design' && sets?.includes('website') ? read('look-check.md') : undefined;
   if (look !== undefined) hash.update('\0look-check.md\0').update(look);
+  const tried = step === 'research' ? read('research-check.md') : undefined;
+  if (tried !== undefined) hash.update('\0research-check.md\0').update(tried);
   const releases = step === 'backlog' ? read('releases.json') : undefined;
   if (releases !== undefined) hash.update('\0releases.json\0').update(releases);
   return hash.digest('hex');
