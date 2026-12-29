@@ -3,8 +3,8 @@
 What and why. A change to the lab itself, so `src/gates/` was not run. **Owner** = his request of 29 Dec 2026 for one reusable layout and one set of colours for all his web pages, taken from zohelo, with logos. **P** = proposed by the architect.
 
 ## Weak points
-- zohelo has two looks. The website has a newspaper look, which the owner picked there on pictures on 27 Dec 2026 (its `merge.md`, line for issue 350). The portal has a blue one. Which of them he means is open until he picks on a picture.
-- With the newspaper look, the portal and its charts stay blue until the owner wants that changed.
+- zohelo has two looks. The website has a newspaper look, which the owner picked there on pictures on 27 Dec 2026 (its `merge.md`, line for issue 350). The portal has a blue one. He picked the newspaper look on pictures on 29 Dec 2026.
+- The portal and its charts stay blue for now, so tools and websites differ.
 - The live sites could not be opened from the working environment. Everything is read from their repositories, and the live website still shows an older mix of the look.
 
 ## Requirements

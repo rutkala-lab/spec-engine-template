@@ -2,7 +2,7 @@
 
 Requirements: `01_SRS.md`. How to use it: `theme/README.md`. Technical decisions are the architect's; the look is the owner's.
 
-- **W-1 The newspaper look is proposed, not the blue one.** It is the owner's latest choice for a public website, made on pictures. The portal's look is made for tools with a side bar.
+- **W-1 The newspaper look, not the blue one.** The owner picked it on 29 Dec 2026 between two pictures of the same page. The portal's look is made for tools with a side bar, and the portal keeps it for now.
 - **W-2 Plain CSS with names, not components.** Products use Astro, React and plain pages; CSS with classes serves all of them, and a site can take only the names.
 - **W-3 Kept from zohelo:** grounds, ink, teal `#2c6e76`, lines, the three typefaces, the first two chart colours, width 1168 with a side column of 340, white header of 70 pixels with a firm line, key figures under a teal line, lists with thin lines.
 - **W-4 Changed or added:** one filled and one outlined button; tinted and dark sections; a boxed card; three more chart colours; fluid title sizes; the darker edge of fields, because zohelo's line is too weak for them. zohelo tells two lines apart by a broken line; in the lab's charts a broken line means a forecast, so point shapes do that.

@@ -67,7 +67,7 @@ for (const set of ["light", "dark"]) {
         assert.ok(c >= 3, `${l} on ${g}: ${c.toFixed(2)}`);
       }
     for (let i = 1; i <= 5; i++) {
-      assert.ok(contrast(value(set, `--series-${i}`), value(set, "--surface")) >= 3, `--series-${i}`);
+      for (const g of grounds) assert.ok(contrast(value(set, `--series-${i}`), value(set, g)) >= 3, `--series-${i} on ${g}`);
       assert.ok(contrast(value(set, `--on-series-${i}`), value(set, `--series-${i}`)) >= 4.5, `--on-series-${i}`);
     }
   });

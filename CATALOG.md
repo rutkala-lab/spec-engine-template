@@ -22,7 +22,7 @@ States: **in the lab** (use it from here, at a fixed commit), **moving** (the ow
 | Review and design agents | moving | [zohelo-data](https://github.com/zohelo/zohelo-data/tree/main/.claude/agents) | zohelo-data, zohelo-bi | Without the zohelo rules at the top |
 | Quality rules and role checklists | moving | [zohelo-data](https://github.com/zohelo/zohelo-data/tree/main/docs/standards) | zohelo-data | |
 | Guard against private data in git | moving | [workbench](https://github.com/rutkala-company/workbench/tree/main/framework/git) | workbench, my-house | |
-| Web page theme: colours, letters, layout, header, footer, basic parts, logo style | waits | [zohelo](https://github.com/zohelo/zohelo/blob/main/.spec-engine/changes/zohelo-com/02_ARCH.md) | zohelo | The owner picks the look on a picture first. Draft in `theme/README.md` |
+| Web page theme: colours, letters, layout, header, footer, basic parts, logo style | in the lab | `theme/README.md` | | From the design of [zohelo.com](https://github.com/zohelo/zohelo/blob/main/.spec-engine/changes/zohelo-com/02_ARCH.md), which builds its own |
 | Design template of the portal: side bar, dashboards, tables | stays | [zohelo-bi](https://github.com/zohelo/zohelo-bi/tree/main/packages/design-template) | zohelo-bi | For tools with a side bar; until the owner wants one look for tools too |
 | Storage on Cloudflare R2 | waits | [zohelo-data](https://github.com/zohelo/zohelo-data/blob/main/ingestion/common/r2.py) | zohelo-data, job-radar | Two versions; needs one design |
 | Plugin kit: import borders and conformance tests | waits | [my-house](https://github.com/rutkala-personal/my-house/tree/main/app/src/sdk) | my-house | Until a second product has plugins |

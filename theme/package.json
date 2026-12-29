@@ -1,6 +1,6 @@
 {
   "name": "theme",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -8,6 +8,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "browsers": "node browsers.mjs",
     "check": "prettier --check .",
     "format": "prettier --write .",
     "sample": "node sample/build.mjs",

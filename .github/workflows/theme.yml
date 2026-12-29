@@ -1,4 +1,5 @@
-# The checks of the shared web page theme (theme/): form, tests, and the accessibility check on its sample pages.
+# The checks of the shared web page theme (theme/): form, tests, the accessibility
+# check and three browsers on its sample pages.
 name: theme
 on:
   pull_request:
@@ -33,3 +34,25 @@ jobs:
         with:
           config: a11y.config.mjs
           working-directory: theme
+  browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+        working-directory: charts
+      - run: npm ci --ignore-scripts
+        working-directory: theme
+      - run: npx --no-install playwright install --with-deps ${{ matrix.browser }}
+        working-directory: charts
+      - run: npm run sample && npm run browsers -- ${{ matrix.browser }}
+        working-directory: theme
