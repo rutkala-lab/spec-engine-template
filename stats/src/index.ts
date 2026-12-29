@@ -5,7 +5,7 @@ export { beforeAfter, type BeforeAfter } from "./before-after";
 export { betaConvergence, dispersion, type BetaConvergence } from "./convergence";
 export { correlation, crossCorrelation, type Correlation } from "./correlation";
 export { direction, type Direction } from "./direction";
-export { forecast, type Backtest, type Forecast } from "./forecast";
+export { forecast, type Backtest, type Forecast, type Limits } from "./forecast";
 export { changeParts, constantPrices, gini, scenario, similar, yearlyRate, type Pair } from "./measures";
 export { decompose, type Decomposition } from "./season";
 export { stl, type Stl } from "./stl";

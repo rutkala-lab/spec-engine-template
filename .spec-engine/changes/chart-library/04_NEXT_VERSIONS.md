@@ -9,6 +9,7 @@ From the approved chart issues of zohelo-bi, as corrected in [its backlog](https
 | 1.1.0, built | [CHART-012](https://github.com/zohelo/zohelo-bi/issues/540) colours of the page | field `colours` | which colour belongs to whom |
 | 1.2.0, built | [CHART-016](https://github.com/zohelo/zohelo-bi/issues/620) one level down | field `down`, small menu | the steps, the way back |
 | 1.2.1, built | [CHART-011](https://github.com/zohelo/zohelo-bi/issues/539), repairs | text colours, more shapes in narrow charts, line ends | its text colours |
+| 1.2.2, built | repairs found by zohelo | darker ends of the diverging scale, lighter circles, longer names, a test in three browsers | its own red |
 | 1.3.0 | [CHART-014](https://github.com/zohelo/zohelo-bi/issues/618) borders of counties | program, source and its terms, 16 files in `charts/src/maps/` | nothing |
 
 [CHART-015](https://github.com/zohelo/zohelo-bi/issues/619) (map of counties) stays in zohelo-bi: it joins the files of CHART-014 into one map, and the library draws any map since 1.0.0.
@@ -34,6 +35,13 @@ zohelo tried 1.1.0 with its new colours and found three faults. Our check of 801
 - **The distance between shapes follows the plot:** a fifth of its width, from 36 to 80 pixels. Each of five crossing lines has at least three.
 - **Shapes make room.** Where a shape would cover another one or a label, the line shows it at its next free point before that. The end of a line is no longer sure to have one.
 - **Found on the way, repaired too:** the name of a reference line was hidden behind columns, and the values in the circles of a map had 2.8 to 1.
+
+## Decided for 1.2.2
+zohelo tried 1.2.1 on its live pages and reported three small things.
+- **White on the red of the diverging scale had 4.46 to 1.** Now 4.63. The blue end (4.42) and `--seq-2` of the dark set (4.28) had the same fault and are repaired too: 4.67 and 4.60.
+- **Dark text on a blue circle of the map** had 4.7 to 1 at best. The circles are a little lighter: 5.1, and the circle itself keeps 3.1 to 1 against the land.
+- **Long names at line ends were cut a letter or more earlier than with 1.0.1,** because 1.1.0 measures letters correctly and they need more room than the old estimate gave. In a narrow chart they may take 40% of the width, not 36%.
+- **Three browsers.** All samples run in Chromium, Firefox and WebKit on GitHub for every pull request. WebKit is the engine of Safari, not Safari on a phone.
 
 ## Colours of zohelo
 Its choice `#1359c3`, `#db5d42`, `#04573f`, `#d57f00`, `#bb358d`, computed here again: neighbours at least 15.4 points of lightness apart, contrast on white at least 3.06, closest pair for colour-blind readers 23.3 (CIELAB). That holds on white. On a dark ground (`#191919`) the first and third reach only 2.7 and 2.0, so a dark design needs a set of its own. By the stricter OKLab measure orange and amber stay close (5.6, wanted 8); the shapes carry that pair. `theme.css` keeps its own colours, which have a dark set.

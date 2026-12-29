@@ -1,6 +1,6 @@
 # Rules for trend, growth, links and forecasts
 
-For every product that says "rises", "falls", "these two move together" or "next year about", in any language. A program that follows these rules and passes the cases gives the same answers as `stats/src`. Rules version 3.0.0; name the commit of this repository that you follow.
+For every product that says "rises", "falls", "these two move together" or "next year about", in any language. A program that follows these rules and passes the cases gives the same answers as `stats/src`. Rules version 3.1.0; name the commit of this repository that you follow.
 
 `n`: how many values. `m`: periods in a year (12, 4 or 1). Places count from 0. `p`: the chance of a result at least this clear when nothing is there.
 
@@ -73,6 +73,8 @@ h: how many periods ahead. Fewer than two whole years, or 8 values of a yearly s
 
 **The range.** Multiply the uncertainty by `1 + (0.7m + 2) / n × max(0, c)²`, c being the carry-over of section 2, worked out on the values as they are. The past of a short series shows too little of how far a series that carries over can wander. The 80% range is the forecast ± 1.2816 × uncertainty.
 
+**Limits.** Whoever calls may say what the values can't pass: at least 0 for an amount, at most 100 for a share in per cent. Forecast, both ends of the range and the test forecasts are then cut there; the uncertainty stays. A limit that the series itself has passed is ignored.
+
 **Before and after a date.** Forecast from the values before the date, at least three whole years, and compare at least 3 values after it.
 
 Sources: Holt 1957, Winters 1960, Gardner and McKenzie 1985 (damped slope). The factor for the range is ours, found by trial and measured on other made-up series than those it was chosen on.
@@ -94,7 +96,7 @@ Equal means: within one part in a million, or 1e-9 near zero. `cases/make.py` is
 - **No trend there, 36 to 240 months, carry-over 0 to 1:** a direction is named in at most 5.5% (24 quarters 6.1%, 15 years 6.3%). The rule of 1.0.0 did so in 64 to 67% at carry-over 0.9 and 80 to 92% for random walks.
 - **No link there, same range:** at most 6.2%.
 - **The 80% range of a forecast** holds 79 to 92% of later values, for 24 to 120 months, 24 and 48 quarters and 10 to 25 years, for a carry-over of 0 to 1, with and without a season (500 series for each number, so it can be off by 2 or 3). In 2.0.0 it held 70 to 87%.
-- **Before and after:** when nothing happened, more than half of the values lie outside on one side in 0 to 20% of cases. It is 6 to 20% with only 3 months after the date, 0 to 11% with 12 months.
+- **Before and after**, when nothing happened, "more than half of the values lie outside on one side" is still true at about 1 in 8 dates for monthly and quarterly series and at 1 in 4 for yearly ones. This is zohelo's measurement on its published series, at dates chosen at random (29 Dec 2026). 12 values after the date were no better than 3. Our made-up series gave 6 to 20% with 3 months and 0 to 11% with 12; the second figure was too good, because their growth does not go on by itself as real growth does. So tell readers how often it happens by chance, and give no answer for yearly series.
 - **A real trend is still found.** A walk that drifts by 0.4 of its usual step: 58% at 36 months, 82% at 60, 99% at 120. A line of six spreads: 98% at 36 months.
 - **A real link is still found.** r = 0.7 between two walks: 47% at 36 months, 58% at 60, 88% at 120. r = 0.9: 89% at 36.
 
@@ -103,5 +105,6 @@ Equal means: within one part in a million, or 1e-9 near zero. `cases/make.py` is
 - A slow line in values that carry over by 0.8 is mostly missed under 240 months (7 to 10% at 36 to 60 months, 34% at 120). Such a series looks like a walk; no test can tell them apart in so short a time.
 - A random walk seen through strong noise (two steps wide) is still called a trend too often: 19% at 36 months, 48% at 120. With noise of half a step: at most 6%.
 - Growth that carries over by half from month to month: 8 to 12% false, in 15 years 20%.
+- On zohelo's 837 published series the 80% range held about 90% of the monthly and quarterly values and 73% of the yearly ones (zohelo's measurement, 29 Dec 2026). The yearly range is too narrow; until it is repaired, call it "7 cases out of 10".
 - The 80% range holds only 74 to 84% where growth goes on by itself: a walk that drifts, or one whose steps carry over by half.
 - A series that breaks (a new definition, a crisis) is not covered.

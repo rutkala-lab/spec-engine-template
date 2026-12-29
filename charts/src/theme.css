@@ -38,9 +38,9 @@
   --seq-3: #2a78d6;
   --seq-4: #1c5cab;
   --seq-5: #104281;
-  --div-negative: #d0484a;
+  --div-negative: #cd4547;
   --div-mid: #f0efec;
-  --div-positive: var(--series-1);
+  --div-positive: #2874d0;
   --change-good-fg: #1b5e3f;
   --change-bad-fg: #a3261f;
 }
@@ -77,7 +77,7 @@
   --band: #1f2f45;
   --band-edge: #6f95c8;
   --seq-1: #1757ac;
-  --seq-2: #2370cd;
+  --seq-2: #216bc5;
   --seq-3: #338ced;
   --seq-4: #6aabf1;
   --seq-5: #b6d5f8;

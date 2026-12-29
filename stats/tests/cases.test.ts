@@ -5,7 +5,14 @@ import { change, comparable, correlation, crossCorrelation, decompose, forecast,
 
 // The cases of RULES.md, with answers by cases/make.py. Every product that follows the rules passes the same ones.
 type Series = (number | null)[];
-type Ahead = { method: string; mean: number[]; sd: number[]; mae: { smoothing: number | null; naive: number | null } };
+type Ahead = {
+  method: string;
+  mean: number[];
+  sd: number[];
+  low: number[];
+  high: number[];
+  mae: { smoothing: number | null; naive: number | null };
+};
 type Cases = {
   comparable: { name: string; y: Series; m: number; kind: "level" | "rate" | "change"; expect: Series }[];
   correlation: { name: string; a: Series; b: Series; expect: Correlation | null }[];
@@ -17,7 +24,7 @@ type Cases = {
     leads: number | null;
     expect: ({ lag: number } & Correlation)[];
   }[];
-  forecast: { name: string; y: number[]; m: number; h: number; expect: Ahead | null }[];
+  forecast: { name: string; y: number[]; m: number; h: number; min?: number; max?: number; expect: Ahead | null }[];
   trend: {
     name: string;
     y: Series;
@@ -55,11 +62,17 @@ describe("the cases of the rules", () => {
       carryOver: near(want.carryOver),
     });
   });
-  it.each(cases.forecast)("forecast: $name", ({ y, m, h, expect: want }) => {
-    const got = forecast(y, m, h);
+  it.each(cases.forecast)("forecast: $name", ({ y, m, h, min, max, expect: want }) => {
+    const got = forecast(y, m, h, { min, max });
     if (!want) return expect(got).toBeNull();
     const all = (v: number[]) => v.map((x) => expect.closeTo(x, 6) as number);
-    expect(got!.forecast).toMatchObject({ method: want.method, mean: all(want.mean), sd: all(want.sd) });
+    expect(got!.forecast).toMatchObject({
+      method: want.method,
+      mean: all(want.mean),
+      sd: all(want.sd),
+      low: all(want.low),
+      high: all(want.high),
+    });
     const { smoothing, naive } = want.mae;
     expect(got!.backtest.mae).toEqual({ smoothing: smoothing && expect.closeTo(smoothing, 6), naive: naive && expect.closeTo(naive, 6) });
   });

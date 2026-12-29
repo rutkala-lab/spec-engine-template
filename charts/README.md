@@ -72,7 +72,6 @@ Text on a series colour needs 4.5 to 1. Give each colour its text colour: `--on-
 
 ## Limits
 
-- In `theme.css` three pairs of text and colour stay a little under 4.5 to 1: white on the red and blue ends of the diverging scale (4.5 rounded and 4.4) and, in the dark set, light text on `--seq-2` (4.3).
 - With `markers` every point has its shape, so shapes of lines that run together do cover each other.
 - Text widths are computed for the typeface Inter. With another one, labels can be cut or sit a little too far apart.
 - Two languages, `pl` and `en`. Descriptions of variants in the catalogue use Poland as the example.
@@ -84,7 +83,7 @@ A page loads only what it uses: a number format 0.4 kB, the chart with all types
 
 ## Change it
 
-`npm run check && npm test`. `tests/drawings.json` holds a sum of every sample; a change that alters a drawing names the samples. When the change is wanted, `npm run drawings`, and say in the table what looks different.
+`npm run check && npm test`. `npm run browsers` draws every sample in Chromium, Firefox and WebKit (the engine of Safari, not Safari itself) and tries labels, mouse, finger and keyboard; GitHub runs it for every pull request. `tests/drawings.json` holds a sum of every sample; a change that alters a drawing names the samples. When the change is wanted, `npm run drawings`, and say in the table what looks different.
 
 ## Versions
 
@@ -95,5 +94,6 @@ A page loads only what it uses: a number format 0.4 kB, the chart with all types
 | 1.1.0   | `a9090e6569a06d43348a35c4d3f97bffed90b603` | New: `colours`, `short` for series, one unit on one scale. **Looks different:** coloured lines have point shapes; labels are measured exactly, so names that were cut or covered fit now and plots move by a few pixels; a name without room becomes its short name; on a phone whole names stay where they fit                                                                                                                                                    |
 | 1.2.0   | `a0a0b55836acb62b6a1e13b623aea1aacf8625d7` | New: `down`, one level down from a mark. No drawing changed. **Behaves differently:** a tap shows the value under the finger; before, it showed the last or first value unless the finger moved                                                                                                                                                                                                                                                                    |
 | 1.2.1   | `cd43f064a296d122022dc4934e710efc484c4e71` | New: a text colour for each series colour, `--on-series-1` to `--on-series-5`. **Looks different:** lines in a narrow plot have more point shapes; a shape never covers another one or a label, so of lines that end together only one has its shape at the end; names stand 5 pixels further from line ends with shapes; values in the circles of a map are dark, or stand on a stronger grey; the name of a reference line lies over the columns, not under them |
+| 1.2.2   | named after the merge                      | Every sample is tried in Chromium, Firefox and WebKit. **Looks different:** the red and the blue at the ends of the diverging scale are a little darker, and so is `--seq-2` in the dark set, so that text on them has 4.5 to 1; circles of a map without a scale are a little lighter; in a narrow chart, names at line ends may take 40% of the width, not 36%                                                                                                   |
 
 A new version gets a line here and a pull request in every repository that uses it. No tags: the reason stands in `safety/README.md`.

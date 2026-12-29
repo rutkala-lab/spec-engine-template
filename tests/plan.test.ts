@@ -73,9 +73,15 @@ test('S-PLN-010: the workflow of a backlog holds every issue once and may start 
   assert.match(text, /\n {2}round2:\n.*\n {4}needs: round1\n/);
   assert.match(text, /\n {2}live2:\n.*\n {4}needs: \[round2, live1\]\n[\s\S]*?round-land\.yml@/);
   assert.match(text, /\n {2}live0:\n {4}name: Go live 0\n {4}uses:/); // what an earlier run left written
-  assert.equal(text.match(/sparing: true/g)!.length, 11);
+  assert.equal(text.match(/sparing: true/g)!.length, 10);
+  // A trial: only the first round, with the first issues, and what it wrote goes live.
+  assert.match(text, /\n {2}round1:\n[\s\S]*?\n {6}first: \$\{\{ inputs\.first \}\}\n[\s\S]*?\n {2}live1:\n[\s\S]*?sparing: \$\{\{ inputs\.first == '' \}\}/);
+  assert.equal(text.match(/first: \$\{\{/g)!.length, 1);
+  const later = text.split(/\n(?= {2}\w+:\n)/).filter((j) => /^ {2}(round(?!1:)\d+|end):/.test(j));
+  assert.equal(later.length, 13);
+  for (const j of later) assert.match(j, /\n {4}if: .*inputs\.first == ''/);
   assert.match(text, /^ {2}actions: write/m);
-  assert.match(text, /^run-name: 'Full run, 3 issues'$/m);
+  assert.match(text, /^run-name: \$\{\{ inputs\.first != '' && format\('Trial with the first \{0\} issues', inputs\.first\) \|\| 'Full run, 3 issues' \}\}$/m);
   assert.match(text, /GEMINI/);
   const paid = buildWorkflow('a'.repeat(40), plan, { A: 11, B: 12, C: 13 }, '3.12', true);
   assert.match(paid, /claude: \$\{\{ vars\.ANTHROPIC_FEDERATION_RULE_ID \}\}/);

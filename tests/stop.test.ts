@@ -65,10 +65,11 @@ test('stop ends the full run of a backlog, but not in the middle of a group that
 });
 
 test('restart starts a full run that the button ended, and no other', async () => {
-  const at = (state: string, conclusion: string | null) => repo('o/a', { 'GET /git/ref/heads/main': { object: { sha: 'abc' } }, 'GET /actions/runs?per_page=100&event=push&head_sha=abc': { workflow_runs: [] }, 'GET /actions/workflows/build.yml': { state }, 'GET /actions/workflows/build.yml/runs?per_page=1': { workflow_runs: [run(7, { path: FULL, conclusion })] } });
+  const at = (state: string, conclusion: string | null, display_title = 'Full run, 3 issues') => repo('o/a', { 'GET /git/ref/heads/main': { object: { sha: 'abc' } }, 'GET /actions/runs?per_page=100&event=push&head_sha=abc': { workflow_runs: [] }, 'GET /actions/workflows/build.yml': { state }, 'GET /actions/workflows/build.yml/runs?per_page=1': { workflow_runs: [{ ...run(7, { path: FULL, conclusion }), display_title }] } });
   const started = async (r: ReturnType<typeof repo>) => { assert.deepEqual((await everywhere([r], 'restart')).failed, []); return r.calls.includes('POST /actions/workflows/build.yml/dispatches'); };
   assert.equal(await started(at('disabled_manually', 'cancelled')), true);
   assert.equal(await started(at('disabled_manually', 'success')), false);
   assert.equal(await started(at('disabled_manually', null)), false);
   assert.equal(await started(at('active', 'cancelled')), false);
+  assert.equal(await started(at('disabled_manually', 'cancelled', 'Trial with the first 3 issues')), false, 'a trial never becomes a full run');
 });

@@ -69,7 +69,7 @@ const BASE = 'refs/line/base/now';
  * these the one that holds up most others. An issue may need others of the same round: its first try is made as soon as they passed, on top of them. (Until
  * 28 Dec 2026 it was written beside them, and 46 of 49 such issues failed because what they need was missing.)
  */
-export async function openRound(a: App, repo: string, wanted: number[]): Promise<Opened> {
+export async function openRound(a: App, repo: string, wanted: number[], most = LARGEST): Promise<Opened> {
   const issues = await a.gh.listTickets();
   if (a.switches.stopped || issues.some((i) => i.labels.includes(HALT))) throw new Error('the line is stopped');
   fetchAll(repo);
@@ -147,7 +147,7 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
       depth.set(n, ready ? 1 : row);
       const missing = notReady(issue.body, (p) => paths.has(p), config.stored ? [] : design.storedData, config);
       if (missing) return missing;
-      return starts.length >= LARGEST ? 'the round is full' : undefined;
+      return starts.length >= Math.min(most, LARGEST) ? 'the round is full' : undefined;
     };
     const why = hold();
     if (why) {

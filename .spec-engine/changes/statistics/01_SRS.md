@@ -40,3 +40,5 @@ The first check of the forecast range used yearly walks only (77 to 81% held), a
 - **STA-11 One rule for growth** (zohelo, as above), for a figure a year and a month.
 - **STA-12 The methods of ANALYS-006 and 008 to 013** (zohelo, as above). Numbers only, null when there is no answer.
 - **STA-13 The caller says what a series is** (zohelo, as above): an amount, a rate, or already a change.
+- **STA-14 A range stays within what is possible** (zohelo, as above): the caller can set a lower and an upper limit.
+- **STA-15 The ranges hold on real series too** (zohelo, as above). Open: yearly 73%, monthly and quarterly about 90%.

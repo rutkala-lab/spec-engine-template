@@ -4,6 +4,7 @@ import { answers } from './answers.mjs';
 import { connect } from './api.mjs';
 import { ensureDomains, ensureProject, ensureRuntime } from './pages.mjs';
 import { environment, readAll, validate } from './settings.mjs';
+import { otherWays } from './ways.mjs';
 
 export function messages(hide, print, github) {
   const clean = (text) => [...hide].filter(Boolean).sort((x, y) => y.length - x.length).reduce((out, secret) => out.replaceAll(secret, '***'), text);
@@ -26,7 +27,8 @@ export async function setup(settings, { env: variables = process.env, live = fal
     const api = connect({ token: env.secret('CLOUDFLARE_API_TOKEN'), check, fetch, wait });
     const a = `/accounts/${account}`;
     const { pages, worker, zone, domains = [], access } = settings;
-    if (after) return await answers({ api, a, settings, live, branch, say, warn, ask, wait });
+    const name = (ways) => ways.forEach(({ text }) => warn('second way to go live', text));
+    if (after) return await answers({ api, a, settings, live, branch, say, name, ask, wait });
 
     readAll(settings, env);
     let project;
@@ -34,6 +36,8 @@ export async function setup(settings, { env: variables = process.env, live = fal
     if (pages) {
       project = live || !access ? await ensureProject({ api, a, settings: pages, say }) : await api.get(`${a}/pages/projects/${pages.project}`);
       if (!project) throw new Error(`the project ${pages.project} does not exist yet: put the main branch online first`);
+      // Named, not stopped: the deploy that follows is what puts the right site back.
+      name(await otherWays({ api, a, project }));
       target = { hosts: [...domains, project.subdomain, `*.${project.subdomain}`] };
     } else {
       let thing = (await api.list(`${a}/workers/workers`)).find((w) => w.name === worker);
@@ -43,6 +47,7 @@ export async function setup(settings, { env: variables = process.env, live = fal
         thing = { id: '(new)', ...(await api.write('POST', `${a}/workers/workers`, { name: worker })) };
         say('worker', `created ${worker}, still without code`);
       }
+      name(await otherWays({ api, a, worker: thing }));
       target = { workerId: thing.id };
     }
 
