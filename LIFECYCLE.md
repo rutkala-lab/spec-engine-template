@@ -39,6 +39,8 @@ To the owner:
 
 Every new idea starts in the ideation tool and ends in a brief with seven parts (`templates/brief.md`). The brief is pasted once into the project chat. It is scanned for personal details before it is filed as `ideas/<topic>.md`; if any are found, nothing is filed until the owner answers. The architect restates the brief in a few lines. The initial specification starts only after the owner says yes or corrects it. The architect writes the product card from the confirmed brief.
 
+**Every brief is researched in two ways** (owner, 29 Dec 2026: in all projects). Claude searches the web itself, with several separate searches; this needs no computer of the owner. Claude also writes one text with questions for Google AI Mode, with no private details, client names or keys in it. The owner pastes it into AI Mode, on a phone or a computer, and pastes the answer back, if possible before confirming the brief. The answer only gives leads: Claude opens and checks each source before it goes into the brief. A missing answer never stops the work; the brief then says "Google AI Mode was not asked". Claude does not operate AI Mode itself, because Google forbids automated access to its search without its permission (`templates/brief.md`).
+
 ## 2. Prototyping: design only
 
 Everything made here is a document or a throwaway trial, never the product. Always in this order. A script holds the architect to points 1 to 7 (`src/gates/`): each step leaves its file, a later file is refused while an earlier step is open, a change to an earlier step opens every later one, and one pull request closes one step. What the script cannot see is under "Not proven or not decided".
