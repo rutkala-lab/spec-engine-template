@@ -3,10 +3,12 @@ import { HttpError, restCall, type Call } from '../github.js';
 const LINE = '/actions/workflows/line.yml';
 /** The full run of a backlog; only a product that builds one has it. */
 export const FULL_RUN = '/actions/workflows/build.yml';
+/** How the page names a run with only the first issues (src/round/workflow.ts). It never becomes a full run by itself. */
+export const TRIAL = 'Trial with the first';
 /** The job of a full run that changes the live product (src/round/workflow.ts). */
 export const GO_LIVE = 'Go live';
 
-interface Run { id: number; path: string; event: string; status: string; conclusion: string | null }
+interface Run { id: number; path: string; event: string; status: string; conclusion: string | null; display_title?: string }
 const runs = async (call: Call, query: string) => (await call<{ workflow_runs: Run[] }>('GET', `/actions/runs?per_page=100${query}`)).workflow_runs;
 
 const none = (e: unknown) => {
@@ -55,7 +57,9 @@ async function restart(call: Call): Promise<void> {
   for (const r of await runs(call, `&event=push&head_sha=${object.sha}`)) if (r.conclusion === 'cancelled') await call('POST', `/actions/runs/${r.id}/rerun`);
   await call('POST', `${LINE}/dispatches`, { ref: 'main', inputs: { ticket: '' } });
   // One that still finishes its group sees that the button is up again and goes on by itself.
-  if (stopped && (await call<{ workflow_runs: Run[] }>('GET', `${FULL_RUN}/runs?per_page=1`)).workflow_runs[0]?.conclusion === 'cancelled') await call('POST', `${FULL_RUN}/dispatches`, { ref: 'main' });
+  if (!stopped) return;
+  const [last] = (await call<{ workflow_runs: Run[] }>('GET', `${FULL_RUN}/runs?per_page=1`)).workflow_runs;
+  if (last?.conclusion === 'cancelled' && !last.display_title?.startsWith(TRIAL)) await call('POST', `${FULL_RUN}/dispatches`, { ref: 'main' });
 }
 
 export interface Repo { name: string; call: Call }

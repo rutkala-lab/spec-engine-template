@@ -25,7 +25,7 @@ import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, repo
 import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, withoutCheck, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
-import { askedIn, isOpen, mayPay, moneyText, ofOldRound, setAside, settle, standsThere, writeSpent } from './round/spent.js';
+import { askedIn, isOpen, mayPay, moneyText, neverPaid, ofOldRound, setAside, settle, standsThere, writeSpent } from './round/spent.js';
 import { addEnded, endedIn, lastText } from './round/last.js';
 import { scoreOf, scoreText } from './round/score.js';
 import { answered, LEARN, learn, lessonsText, readRun, tellArchitect } from './lessons.js';
@@ -266,13 +266,19 @@ export async function main([command = '', arg]: string[]) {
       summary([`The issues say what the backlog says: ${texts} texts changed, ${added} links added, ${removed} removed.`]);
     }
     const { coder } = openProduct(PRODUCT).config;
-    if (coder) summary(await settle(app.actions, PRODUCT));
-    let { batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES')));
+    if (coder) {
+      await neverPaid(app.call, app.actions, PRODUCT, login, thisRun());
+      summary(await settle(app.actions, PRODUCT));
+    }
+    const first = process.env['FIRST'] || undefined; // a trial with a few issues
+    if (first !== undefined && !/^[1-9]\d*$/.test(first)) throw new Error(`"first" is a number of issues, not "${first}"`);
+    const open = () => openRound(app, PRODUCT, numbers(need('ISSUES')), first === undefined ? undefined : Number(first));
+    let { batch, held } = await open();
     // An earlier round still goes live beside this one. When nothing can be written, what comes back from there can.
     for (let i = 0; !batch.starts.length && i < 100; i++) {
       await new Promise((r) => setTimeout(r, i ? 180_000 : 60_000));
       if (!(await goesLive(app))) break;
-      ({ batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES'))));
+      ({ batch, held } = await open());
     }
     if (coder && batch.starts.length) setAside(PRODUCT, `${thisRun()}/${need('ROUND')}`, coder.dollars);
     saveBatch(batch);

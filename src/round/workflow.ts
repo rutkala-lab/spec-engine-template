@@ -1,3 +1,4 @@
+import { TRIAL } from '../control/stop.js';
 import { posix } from 'node:path';
 import { toTicket, type BacklogTicket } from '../import.js';
 import { merge3 } from '../merge3.js';
@@ -124,13 +125,13 @@ export function buildWorkflow(version: string, plan: Plan, numbers: Record<strin
   const all = plan.rounds.flatMap((r) => r.write.map(number));
   const job = (i: number) => `  round${i + 1}:
     name: Round ${i + 1}
-${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result == 'success' && needs.round${i}.outputs.left != '' }}\n` : ''}    uses: ${AT}/round.yml@${version}  # version of the line
+${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result == 'success' && needs.round${i}.outputs.left != '' && inputs.first == '' }}\n` : ''}    uses: ${AT}/round.yml@${version}  # version of the line
     with:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
       round: '${String(i + 1).padStart(2, '0')}'
       issues: '${i ? `\${{ needs.round${i}.outputs.left }}` : all.join(' ')}'
-      python: '${python}'
+${i ? '' : `      first: \${{ inputs.first }}\n`}      python: '${python}'
 ${paid ? `      claude: \${{ vars.ANTHROPIC_FEDERATION_RULE_ID }} \${{ vars.ANTHROPIC_ORGANIZATION_ID }} \${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }} \${{ vars.ANTHROPIC_WORKSPACE_ID }}\n` : ''}    secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
 ${paid ? '' : `      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}\n`}`;
@@ -144,15 +145,20 @@ ${i ? `    needs: [round${i}, live${i - 1}]
     with:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
-${i <= ROUNDS - LAST ? '      sparing: true  # the stored tables are built only when many issues need it\n' : ''}    secrets:
+${i === 1 ? `      sparing: \${{ inputs.first == '' }}  # after a trial nothing more comes, so the stored tables are built for a few issues too\n` : i <= ROUNDS - LAST ? '      sparing: true  # the stored tables are built only when many issues need it\n' : ''}    secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
 `;
   return `# Written by the assembly line from the plan of the backlog (src/round/workflow.ts there). One run builds all of it:
 # ${all.length} issues, each in the first round that finds what it needs. It is done when every issue is closed. A change of the backlog writes this file again.
 name: ${NAME}
-run-name: '${kind}, ${all.length} issues'
+run-name: \${{ inputs.first != '' && format('${TRIAL} {0} issues', inputs.first) || '${kind}, ${all.length} issues' }}
 on:
   workflow_dispatch:
+    inputs:
+      first:
+        description: Only the first N issues, in one round, for a trial (empty for all)
+        type: string
+        default: ''
 permissions:
   contents: read
   actions: write # the step to the live product starts the product's own runs around a change of stored tables
@@ -164,7 +170,7 @@ jobs:
 ${landing(0)}${rounds.map((i) => job(i) + landing(i + 1)).join('')}  end:
     name: Every issue is closed
     needs: [${['live0', ...rounds.flatMap((i) => [`round${i + 1}`, `live${i + 1}`])].join(', ')}]
-    if: \${{ !cancelled() }}
+    if: \${{ !cancelled() && inputs.first == '' }}
     uses: ${AT}/round-end.yml@${version}  # version of the line
     with:
       line-ref: ${version}
@@ -221,7 +227,7 @@ jobs:
           GH_TOKEN: \${{ github.token }}
         run: |
           api="repos/$GITHUB_REPOSITORY"
-          last=$(gh api "$api/actions/workflows/build.yml/runs?per_page=1" --jq '.workflow_runs[0].conclusion // empty')
+          last=$(gh api "$api/actions/workflows/build.yml/runs?per_page=1" --jq '.workflow_runs[0] | select((.display_title // "" | startswith("${TRIAL}")) | not) | .conclusion // empty')
           waiting=$(gh api "$api/issues?state=open&labels=line:waiting-quota&per_page=100" --jq length)
           echo "last run: \${last:-none}, waiting for the free limit: $waiting"
           if [ "$last" = failure ] && [ "$waiting" != 0 ]; then gh api -X POST "$api/actions/workflows/build.yml/dispatches" -f ref=main; fi
