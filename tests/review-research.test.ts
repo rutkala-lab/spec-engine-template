@@ -58,7 +58,7 @@ test('a quote that is not on its page is a fault; a page that does not open is n
     return '<style>x</style><p>Sort &amp; <b>filter</b>\n by area</p>' + (url.includes('empty') ? '' : '<p>more words</p>'.repeat(30));
   };
   const r = await checkQuotes(findings, open, 0);
-  assert.deepEqual(r.faults.map((f) => f.fault), ['R-2: the quoted words are not on the page: https://a.example/']);
+  assert.deepEqual(r.faults.map((f) => f.fault.split('\n')[0]), ['R-2: the quoted words are not on the page: https://a.example/']);
   assert.deepEqual(r.notChecked, ['R-3: 403: https://closed.example/', 'R-4: the page came back almost empty: https://empty.example/']);
   assert.equal(opened, 6, 'each of the three pages twice');
   assert.equal(plainText('5 &le; 6 &times; 7&deg;, caf&eacute; &euro;3 &yuml; &unknown;'), '5 \u2264 6 \u00d7 7\u00b0, caf\u00e9 \u20ac3 \u00ff &unknown;');
