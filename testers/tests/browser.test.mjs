@@ -92,6 +92,7 @@ test("a tester stays in the product, without files, code or other websites", asy
   for (const a of ["eval", "errors"]) assert.match(last(await act({ a, js: "1" })).error, /only the screen/);
   assert.match(last(await act({ a: "click", selector: "#buy" })).error, /only the screen/);
   assert.match(last(await act({ a: "upload", file: "../site/index.html", click: { x: 1, y: 1 } })).error, /plan\.txt/);
+  assert.match(last(await act({ a: "upload", path: "/etc/hostname", click: { x: 1, y: 1 } })).error, /only the screen/);
   assert.match(last(await act({ a: "constructor" })).error, /unknown action/);
   await act(click("Break"));
   assert.match(readFileSync(join(dir, "anna", "log.jsonl"), "utf8"), /"behind":"error of the page","text":"boom"/);
@@ -177,6 +178,7 @@ test("an open start has no role, and stored values and the limit of steps work",
   assert.match(greeting.text, /good morning/);
   assert.equal(made.value, "1");
   assert.match(last(await act({ a: "upload", file: "plan.txt", click: { selector: "#file" } }, words)).text, /file plan\.txt/);
+  assert.match(last(await act({ a: "upload", path: join(top, "README.md"), click: { selector: "#file" } })).error, /time/);
   assert.match(last(await act({ a: "look" })).error, /time of this test is over/);
   assert.match((await tester("start", "--any-version", "--config", file, "--open", "--id", "dev")).words, /earlier test/);
   assert.match((await tester("stop", "--id", "dev", "--clean")).out, /dev: closed and removed/);

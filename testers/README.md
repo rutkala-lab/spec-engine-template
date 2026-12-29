@@ -51,7 +51,7 @@ A task is a sentence, or `{ text, proof }`. `proof` is a function of the page th
 
 Copy `first-time-user.md` to `.claude/agents/` of the product. Its hook lets the tester use only its browser and its pictures. Claude Code runs the hook only in a folder that you have marked as trusted. The report says whether the guard was seen. Another AI can be a tester too: give it the same sentence; then only the brief holds it.
 
-An expert with a brief of its own, or a developer, starts without a role: `start --config ... --open --id <name>`. Then `{"a":"click","selector":"#x"}`, `{"a":"eval","js":"..."}` and `{"a":"errors"}` work too. All actions are in `brief.md`.
+An expert with a brief of its own, or a developer, starts without a role: `start --config ... --open --id <name>`. Then `{"a":"click","selector":"#x"}`, `{"a":"eval","js":"..."}` `{"a":"errors"}` and `"path"` of any file in `upload` work too. All actions are in `brief.md`.
 
 ## Versions
 

@@ -127,10 +127,11 @@ export const ACTIONS = {
     return {};
   },
   async upload(round, act) {
-    if (!act.file || !act.click) throw new Error('upload needs file and click: {"a":"upload","file":"plan.pdf","click":{"text":"Add a file"}}');
+    if (!(act.file || (round.open && act.path)) || !act.click) throw new Error('upload needs file and click: {"a":"upload","file":"plan.pdf","click":{"text":"Add a file"}}');
+    if (act.path && !round.open) throw new Error("you see only the screen");
     const names = round.files ? readdirSync(round.files) : [];
     // Only the names of the folder count, so a path never leads out of it.
-    if (!names.includes(act.file)) throw new Error(`you have ${names.length ? `these files: ${names.join(", ")}` : "no files"}`);
+    if (!act.path && !names.includes(act.file)) throw new Error(`you have ${names.length ? `these files: ${names.join(", ")}` : "no files"}`);
     const { at } = await locate(round, act.click);
     const [chooser] = await Promise.all([
       round.page.waitForEvent("filechooser", { timeout: 8000 }).catch(() => {
@@ -138,8 +139,8 @@ export const ACTIONS = {
       }),
       press(round, at),
     ]);
-    await chooser.setFiles(join(round.files, act.file));
-    return { chosen: act.file };
+    await chooser.setFiles(act.path ? resolve(act.path) : join(round.files, act.file));
+    return { chosen: act.file ?? act.path };
   },
   async wait(round, act) {
     await sleep(Math.min(act.ms ?? 1000, 30_000));
