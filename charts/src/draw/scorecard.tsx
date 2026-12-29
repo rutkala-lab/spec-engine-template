@@ -50,10 +50,12 @@ export function drawScorecard(c: Ctx): Scene {
   const here = homeName(c.p);
   const valW = Math.max(textWidth(here, 11, 500), ...rows.map((r) => textWidth(r.value, 13, 600)));
   const gap = c.phone ? 12 : 18;
-  const xVer = c.W - verW;
-  const xEu1 = xVer - gap;
+  const xLast = c.W - verW;
+  // 2 pixels to the left, because Chromium on a screen of single density rounds each letter up to whole pixels.
+  const xVer = xLast - 2;
+  const xEu1 = xLast - gap;
   const xYd0 = xEu1 - euW - (c.phone ? 0 : gap) - ydW;
-  const xVal1 = c.phone ? xVer - gap : xYd0 - gap;
+  const xVal1 = c.phone ? xLast - gap : xYd0 - gap;
   const xSpark1 = xVal1 - valW - gap;
   // The trend only where at least 80 pixels stay for the names.
   const wanted = Math.min(110, c.W * 0.14);

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { all } from '../app.js';
 import type { Call } from '../github.js';
 import { git } from '../product.js';
+import { readCounters, type Comment } from '../state.js';
 import { push } from './branch.js';
 
 /**
@@ -75,10 +76,13 @@ function write(repo: string, all: Record<string, number>): number {
   return sum(Object.values(all));
 }
 
-/** Writes one round down, in place of what was set aside for it. The same round again replaces its number. Returns the sum. */
+/**
+ * Writes one round down, in place of what was set aside for it. The same round again counts with the higher number: what
+ * was counted once never becomes less, whatever happens to the run. Returns the sum.
+ */
 export function writeSpent(repo: string, name: string, dollars: number): number {
   const { [name + OPEN]: _, ...rest } = list(repo);
-  return write(repo, { ...rest, [name]: dollars });
+  return write(repo, { ...rest, [name]: Math.max(rest[name] ?? 0, dollars) });
 }
 
 /** Sets the whole rest of the limit aside for a round that is about to ask. */
@@ -88,6 +92,26 @@ export const setAside = (repo: string, name: string, limit: number): number => {
 };
 
 export const isOpen = (repo: string, name: string): boolean => name + OPEN in list(repo);
+
+/**
+ * A list that is not there means $0 only for a product that never paid. Somebody can have deleted it, so two other places
+ * are asked: the comments of the line on the issues, which name the paid coder, and the runs, which name what they paid.
+ */
+export async function neverPaid(call: Call, actions: Call, repo: string, login: string, run: number): Promise<void> {
+  if (git(repo, 'ls-remote', 'origin', LIST)) return;
+  const stop = (where: string) => new Error(`the list of what the paid coder cost (${LIST}) is gone, but ${where}. Nothing is asked until the list is back: docs/runbook.md, "The money of the paid coder"`);
+  for (let page = 1; ; page++) {
+    const part = await call<{ body?: string; user?: { login: string }; html_url: string }[]>('GET', `/issues/comments?per_page=100&page=${page}`);
+    const paid = part.find((c) => readCounters([{ author: c.user?.login ?? '', body: c.body ?? '' } as Comment], login).coder);
+    if (paid) throw stop(`an issue was worked on by it: ${paid.html_url}`);
+    if (part.length < 100) break;
+  }
+  const { workflow_id } = await actions<{ workflow_id: number }>('GET', `/actions/runs/${run}`);
+  for (const { id } of await all<{ id: number }>(actions, `/actions/workflows/${workflow_id}/runs`, (p) => (p as { workflow_runs: { id: number }[] }).workflow_runs)) {
+    const paid = [...(await askedIn(actions, id)).values()].reduce((a, b) => a + b, 0);
+    if (paid > 0) throw stop(`run ${id} counts with $${paid.toFixed(2)}`);
+  }
+}
 
 /**
  * Settles every round that was opened and never came to its end. No job asks while a round is chosen: a product has one run
@@ -104,7 +128,8 @@ export async function settle(actions: Call, repo: string): Promise<string[]> {
     } catch (e) {
       if (![404, 410].includes((e as { status?: number }).status ?? 0)) throw e; // the run is gone; any other fault ends the round before it asks
     }
-    writeSpent(repo, name, dollars ?? held);
+    // What is set aside is the rest without what an earlier start of this round paid, so that comes on top.
+    writeSpent(repo, name, dollars ?? held + (list(repo)[name] ?? 0));
     said.push(`Round ${round} of run ${run} never came to its end. ${dollars === undefined ? `What it paid can no longer be seen, so all that was set aside counts: $${held.toFixed(2)}. The Claude Console shows the real cost` : `It counts with $${dollars.toFixed(2)}`}.`);
   }
   return said;

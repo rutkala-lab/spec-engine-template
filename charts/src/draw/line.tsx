@@ -102,7 +102,7 @@ export function drawLineHighlight(c: Ctx): Scene {
   const showEnds = c.p.opts?.endLabels !== false;
   // Context (grey) series may go unlabelled at the line ends (opts.contextLabels = false): the legend names them.
   const labelled = (i: number) => showEnds && (c.p.opts?.contextLabels !== false || i === hero || colors[i] !== COL.context);
-  const maxLabel = c.W * (c.phone ? 0.36 : 0.3);
+  const maxLabel = c.W * (c.phone ? 0.4 : 0.3);
   const fullW = Math.max(0, ...labels.map((l, i) => (labelled(i) ? textWidth(`${l.name} ${l.val}`, 11, i === hero ? 600 : 400) : 0)));
   const labelW = showEnds ? Math.min(fullW, maxLabel) : 0;
   const gap = nameGap(ids, 6);
