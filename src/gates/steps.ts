@@ -43,8 +43,11 @@ export function seal(step: StepName, before: string, read: Read, sets?: string[]
 
 const approvalNeeded = (step: (typeof STEPS)[number], kind: State['kind']) => step.approval === 'always' || (step.approval === 'new' && kind === 'new');
 
-/** `base` is the state on the main branch: one pull request may close one step. */
-export function checkOrder(state: State, read: Read, base?: State): string[] {
+/**
+ * `base` is the state on the main branch: one pull request may close one step. `onMain` reads a file as it is there:
+ * a product that goes back to an earlier step keeps its later files as they are on main until their step comes again.
+ */
+export function checkOrder(state: State, read: Read, base?: State, onMain: Read = () => undefined): string[] {
   const faults: string[] = [];
   let before = '';
   let open: StepName | undefined;
@@ -52,7 +55,11 @@ export function checkOrder(state: State, read: Read, base?: State): string[] {
     const closed = state.steps[step.name];
     if (open) {
       if (closed) faults.push(`${step.name} is closed before ${open}`);
-      for (const f of step.files) if (read(f) !== undefined) faults.push(`${f} exists before the step ${open} is closed`);
+      for (const f of step.files) {
+        const [now, main] = [read(f), onMain(f)];
+        if (now === undefined || now === main) continue;
+        faults.push(main === undefined ? `${f} exists before the step ${open} is closed` : `${f} is not as it is on main, and the step ${open} is still open`);
+      }
       continue;
     }
     if (!closed) {
@@ -74,6 +81,16 @@ export function checkOrder(state: State, read: Read, base?: State): string[] {
   const moved = STEPS.filter((s) => state.steps[s.name] && state.steps[s.name]?.seal !== base?.steps[s.name]?.seal).map((s) => s.name);
   if (base && moved.length > 1) faults.push(`one pull request closes one step, this one closes ${moved.join(', ')}`);
   return faults;
+}
+
+/** Why nothing may be made from a backlog: its step is open. A folder without `state.json` has no steps. */
+export function openBacklog(read: Read): string | undefined {
+  const text = read('state.json');
+  if (text === undefined) return undefined;
+  const state = JSON.parse(text) as State;
+  const faults = checkOrder(state, read);
+  if (state.steps.backlog && !faults.length) return undefined;
+  return `the step backlog is not closed, so nothing is made from it${faults.length ? `:\n${faults.join('\n')}` : ''}`;
 }
 
 /** Modules of the initial specification, and those the research added. */

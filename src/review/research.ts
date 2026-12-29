@@ -7,6 +7,9 @@ type Topic = (typeof TOPICS)[number];
 
 export interface Finding { id: string; module: string; topic: Topic; quote: string; link: string }
 
+/** Words that put research off. "Searched, nothing found" is a reason when it says where. */
+const NO_REASON = /^(not (yet )?(done|researched|searched|checked)( yet)?|to ?do|later|tbd|open|unknown|none|n\/a|the old version stays|(searched, )?(nothing|no sources?)( was| were)?( found)?( yet)?)[.!]?$|\bto (do|be done) (later|before|after)\b|\bno sources?\b.*\b(yet|looked for)\b/i;
+
 /**
  * Lines of the research file (templates/research.md):
  * - R-1 | basket | layout | "quoted words" | https://... | 2026-12-26
@@ -22,14 +25,17 @@ export function readResearch(text: string, initial: string[]): { findings: Findi
   const modules = [...new Set([...initial, ...added])];
   for (const line of text.replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((l) => l.startsWith('- '))) {
     const found = /^- (R-\d+) \| ([^|]+) \| (\w+) \| "(.+)" \| (https?:\/\/\S+) \| \d{4}-\d{2}-\d{2}\s*$/.exec(line);
-    const none = /^- none \| ([^|]+) \| (\w+) \| \S.*$/.exec(line);
+    const none = /^- none \| ([^|]+) \| (\w+) \| (\S.*)$/.exec(line);
     const [module, topic] = found ? [found[2]!, found[3]!] : none ? [none[1]!, none[2]!] : [];
     if (!module || !topic) add(`bad finding (it needs id, module, topic, quoted words, link and date): ${line}`);
     else if (!modules.includes(module)) add(`module is not in the initial specification, and the research does not add it: ${line}`);
     else if (!TOPICS.includes(topic as Topic)) add(`unknown topic ${topic} (use ${TOPICS.join(', ')}): ${line}`);
     else {
       covered.add(`${module}|${topic}`);
-      if (!found) continue;
+      if (!found) {
+        if (NO_REASON.test(none![3]!.trim())) add(`this is no reason why the topic needs no research (nothing found? say where was searched): ${line}`);
+        continue;
+      }
       if (findings.some((f) => f.id === found[1])) add(`finding id is used twice: ${found[1]}`);
       findings.push({ id: found[1]!, module, topic: topic as Topic, quote: found[4]!, link: found[5]! });
     }

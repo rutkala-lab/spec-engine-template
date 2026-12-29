@@ -60,5 +60,6 @@ test('a quote that is not on its page is a fault; a page that does not open is n
   assert.deepEqual(r.faults.map((f) => f.fault), ['R-2: the quoted words are not on the page: https://a.example/']);
   assert.deepEqual(r.notChecked, ['R-3: 403: https://closed.example/']);
   assert.equal(opened, 2);
+  assert.equal(plainText('5 &le; 6 &times; 7&deg;, caf&eacute; &euro;3 &yuml; &unknown;'), '5 \u2264 6 \u00d7 7\u00b0, caf\u00e9 \u20ac3 \u00ff &unknown;');
   assert.equal(plainText('a\u00a0\u201cb\u201d &#39;c&#39;'), 'a "b" \'c\'');
 });
