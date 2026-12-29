@@ -98,6 +98,10 @@ test('no scenario check, rule or workflow can be changed on the way', () => {
 test('the text of a failure leaves out what passed and the inside of a crash', () => {
   const log = "ok S-1 a\nFAILED S-2 b\n  found ['Traceback (most recent call last)', 'x', 'KeyError: 1']\n2 cases, 1 failed";
   assert.equal(proofFaults('p', readRun(log, 1)), 'p\nFAILED S-2 b\n  found the program crashed: KeyError: 1');
+  // a program that the check started broke off, and seven later cases passed: the reason is still told
+  const passed = [1, 2, 3, 4, 5, 6, 7].map((n) => `ok S-${n} x`).join('\n');
+  const child = { ...readRun(`Traceback (most recent call last)\n  File "b.py"\nAttributeError: 'list' object has no attribute 'replace'\nFAILED S-9 back, found RuntimeError\n    at a.py, line 95\n${passed}\n8 cases, 1 failed`, 1), crashed: true };
+  assert.match(proofFaults('p', child), /^p did not run to its end:\nAttributeError: 'list'.*\nFAILED S-9 back, found RuntimeError\n    at a\.py, line 95\nok S-3 x\n/);
 });
 
 test('S-DAT-002-1 a failed data test is named', () => {
