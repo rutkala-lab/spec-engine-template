@@ -11,8 +11,8 @@ on:
       workers: { required: true, type: string }
       list: { required: true, type: string }
       python: { required: true, type: string }
-      claude: { type: string, default: '', description: 'How the job signs in to Claude: rule, organisation, account and workspace. No secret' }
     secrets:
+      CLAUDE_SIGN: { required: false, description: 'How the job signs in to Claude: rule, organisation, account and workspace. No key, but as a secret GitHub hides it in the log' }
       GEMINI_API_KEY: { required: false, description: 'Only for a product without a paid coder in its settings' }
     outputs:
       answered:
@@ -77,7 +77,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TRY: ${{ inputs.try }}
-          CLAUDE_SIGN: ${{ inputs.claude }}
+          CLAUDE_SIGN: ${{ secrets.CLAUDE_SIGN }}
       # Also after a stop: what broke off counts with the most it can have cost.
       - id: paid
         name: What the coder cost

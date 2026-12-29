@@ -84,7 +84,7 @@ test('S-PLN-010: the workflow of a backlog holds every issue once and may start 
   assert.match(text, /^run-name: \$\{\{ inputs\.first != '' && format\('Trial with the first \{0\} issues', inputs\.first\) \|\| 'Full run, 3 issues' \}\}$/m);
   assert.match(text, /GEMINI/);
   const paid = buildWorkflow('a'.repeat(40), plan, { A: 11, B: 12, C: 13 }, '3.12', true);
-  assert.match(paid, /claude: \$\{\{ vars\.ANTHROPIC_FEDERATION_RULE_ID \}\}/);
+  assert.match(paid, /secrets:\n.*\n      CLAUDE_SIGN: \$\{\{ vars\.ANTHROPIC_FEDERATION_RULE_ID \}\}/);
   assert.doesNotMatch(paid, /GEMINI/);
   assert.throws(() => buildWorkflow('a'.repeat(40), plan, { A: 11 }), /is no issue yet/);
   assert.deepEqual(missingTests([{ ...ticket('A', ['ops/proof/app/a.py']), target_files: ['ops/proof/app/a.py'] }], new Set(), () => false), ['A: ops/proof/app/a.py']);
