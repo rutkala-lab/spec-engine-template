@@ -43,6 +43,12 @@ describe("before and after a date", () => {
     expect(none).toMatchObject({ difference: near(0), above: 0, below: 0 });
     expect(none.expected).toHaveLength(12);
   });
+  it("keeps to the limits that the caller sets", () => {
+    const poverty = [6.1, 5.2, 4.6, 3.9, 3.1, 2.6, 1.9, 1.4, 0.8, 0.5, 0.3, 0.6];
+    expect(Math.min(...beforeAfter(poverty, 1, 9)!.low)).toBeLessThan(0);
+    const got = beforeAfter(poverty, 1, 9, { min: 0 })!;
+    expect(Math.min(...got.low, ...got.expected)).toBe(0);
+  });
   it("needs three whole years before (yearly: 8 values) and three values after", () => {
     expect(beforeAfter(line(5), 12, 35)).toBeNull();
     expect(beforeAfter(line(5), 12, 58)).toBeNull();
