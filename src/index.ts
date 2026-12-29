@@ -20,7 +20,7 @@ import { reading } from './reading.js';
 import { breakIt } from './breaks.js';
 import { applyStep, codeStep, pullTests, review, reworkStep, testStep, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
-import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from './round/round.js';
+import { closeRound, codeAll, latest, openRound, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from './round/round.js';
 import { buildWorkflow, missingTests, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
@@ -122,7 +122,10 @@ async function roundCode(): Promise<void> {
 
 /** The jobs of a round that hold no key, and the one that holds only the model's. */
 async function roundStation(command: string): Promise<boolean> {
-  if (command === 'round-review') saveBatch(await reviewAll(PRODUCT, mine(readBatch())));
+  if (command === 'round-review') {
+    if (need('WORKER') === '0') soundStart(PRODUCT, readBatch());
+    saveBatch(await reviewAll(PRODUCT, mine(readBatch())));
+  }
   else if (command === 'round-test') saveBatch(await testAll(PRODUCT, mine(readBatch()), readBatch()));
   else if (command === 'round-group') saveBatch(testGroup(PRODUCT, readBatch()));
   else if (command === 'round-code') await roundCode();

@@ -10,7 +10,7 @@ import { TESTS } from '../src/check.js';
 import type { Net } from '../src/model.js';
 import { git as gitIn } from '../src/product.js';
 import { land, named, units, type World } from '../src/round/land.js';
-import { closeRound, codeAll, latest, openRound, part, report, reviewAll, testAll, testGroup, type Batch } from '../src/round/round.js';
+import { closeRound, codeAll, latest, openRound, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from '../src/round/round.js';
 import { readCounters, stateOf } from '../src/state.js';
 import { listsNamed, distance, keepBest, pullTests } from '../src/stations.js';
 import { renderTicket, type Ticket } from '../src/ticket/format.js';
@@ -312,6 +312,36 @@ test('S-PLN-010 while issues are still to be written, a few of them do not start
   assert.deepEqual([landed.live, landed.waits.map((w) => w.issue)], [[1, 3], [2, 4]]);
   assert.match(landed.waits[0]!.why, /built when 40 issues need it/);
   assert.deepEqual(flowsOf(s), []);
+});
+
+test('S-PLN-018 a check corrected on the main branch after the answer was written keeps the answer, and its group is tested with the new check', async () => {
+  const correct = async (s: Server, text: string) => {
+    const place = '.assembly/proof/ops/proof/home/a.mjs';
+    const { sha } = await s.call<{ sha: string }>('POST', '/git/trees', { base_tree: 'main', tree: [{ path: place, mode: '100644', type: 'blob', content: text }] });
+    s.git('update-ref', 'refs/heads/main', s.git('commit-tree', sha, '-p', 'main', '-m', 'the check is corrected'));
+  };
+  const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }]);
+  await round(s, [1], modelOf({ a: ['new'] }));
+  await correct(s, `${proof('a')}// corrected\n`);
+  assert.deepEqual((await round(s, [1, 2], modelOf({ b: ['new'] }))).written, [2]); // the first one is not asked again
+  assert.deepEqual((await land(appOf(s), checkout(s), world(s))).live.sort(), [1, 2]);
+  assert.match(s.git('show', 'main:ops/proof/home/a.mjs'), /corrected$/);
+  assert.doesNotMatch(s.git('ls-tree', '-r', '--name-only', 'main', '.assembly/proof'), /a\.mjs/);
+  // An answer the new check refuses does not go live.
+  const t = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }]);
+  await round(t, [1], modelOf({ a: ['new'] }));
+  await correct(t, proof('a', 'newest'));
+  assert.deepEqual((await land(appOf(t), checkout(t), world(t))).back, [1]);
+});
+
+test('S-PLN-019 a round does not ask the coder when the product breaks its own rules before anything is written', async () => {
+  const s = fakeServer(files({}, { lint: 'grep -q old src/b.mjs || { echo "b is broken"; exit 1; }' }), [{ title: 'N-001: a', body: ticket('a') }]);
+  const { batch } = await openRound(appOf(s), checkout(s), [1]);
+  soundStart(checkout(s, batch.base), batch);
+  const t = fakeServer({ ...files({}, { lint: 'echo "b is broken"; exit 1' }), '.assembly/solved/N-002/src/b.mjs': 'x\n' }, [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: `<!-- task-id: N-002 -->\n${ticket('b')}` }]);
+  const both = (await openRound(appOf(t), checkout(t), [1, 2])).batch;
+  assert.throws(() => soundStart(checkout(t, both.base), both), /breaks its own rules[^]*b is broken/);
+  soundStart(checkout(t, both.base), { ...both, starts: both.starts.filter((x) => x.issue === 2) }); // a ready answer may be the repair
 });
 
 test('S-PLN-017 the stored tables are marked only when the tests of the group are green, and not when the job is almost over', async () => {
