@@ -405,6 +405,12 @@ test('what a cut-off round had finished passes in the next one without a questio
   assert.deepEqual(states(s), ['written', 'written']);
 });
 
+test('a trial takes only the first issues, and the others say why they wait', async () => {
+  const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }, { title: 'N-003: c', body: ticket('c') }]);
+  const { batch, held } = await openRound(appOf(s), checkout(s), [1, 2, 3], 2);
+  assert.deepEqual([batch.starts.map((x) => x.issue), held], [[1, 2], [{ issue: 3, why: 'the round is full' }]]);
+});
+
 test('only the last run that chose issues can have a cut-off round', async () => {
   const job = (name: string, conclusion: string | null = 'success') => ({ name, conclusion });
   const lost = (jobs: Record<number, ReturnType<typeof job>[]>) => lostRound({

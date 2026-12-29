@@ -18,6 +18,9 @@ The button also ends the full run of a backlog (`build the backlog`). If that ru
 
 An undo brings back the code only. Stored data stays as the change left it. The issue then waits with the label `line:waiting-owner`; to build it again, change that label to `line:ready`.
 
+## A small first run
+Actions, `build the backlog`, Run workflow, `first`: a number, such as 3. The run takes at most that many issues, those that wait for nothing and hold up most others first, writes them in one round, brings them to the live product and ends. Nothing more is asked, and `restart` does not make a full run of it. A later run without a number goes on with the rest. It costs from the same money: for a first try set `coder.dollars` low, and raise it afterwards.
+
 ## When a run was cut off
 Start the run again; nothing is repaired by hand. The next landing finishes the group that was on its way or takes it back, and the first round takes over the saved answers of the round that was cut off. Saved answers are kept by GitHub for a limited time; after that the issues are written again.
 
@@ -33,6 +36,8 @@ The checks are written after the backlog is approved and imported (`LIFECYCLE.md
 `coder.dollars` in the product's settings holds for the whole backlog: over all rounds, runs, restarts and lost jobs. Before a question goes out, the most it can cost is set aside; what it did not use comes back with its whole answer. An answer that broke off, and a question that was out when the job was cancelled, count with the most they can have cost.
 
 - **A cancelled or failed job** still says what it used. The next round counts it (`src/round/spent.ts`).
+- **The limit can change during a run.** Every round reads it from the main branch when it begins, so a higher or lower number counts from the next round on, also in the run that is going.
+- **The list of what was paid** stands in the product's repository under `refs/line/spent`. No branch shows it, and only the line should write it. When it is gone although something was paid, the line asks nothing more. Bring it back with the real cost from the Claude Console, here $3.20, in a clone of the product: `git push origin $(echo '{"before": 3.20}' | git hash-object -w --stdin):refs/line/spent`.
 - **A machine that GitHub took away** says nothing, so all it was allowed counts, which is the whole rest of the limit. Then the line asks no more. Look in the Claude Console what the run really cost, and raise `coder.dollars` by the difference. That is the owner's decision.
 - **Before that version** (`VERSIONS.md`) a cancelled job and a broken-off answer were not counted. There, look in the Console before every new start.
 

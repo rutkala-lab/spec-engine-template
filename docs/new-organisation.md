@@ -27,7 +27,20 @@ No key is stored: each job proves with GitHub's word which run it is. In the Cla
 
 - **Audience:** `https://api.anthropic.com` (`src/claude.ts`).
 - **Subject:** the product's repository on `main`, never only the organisation: Anthropic warns that a rule for `repo:<organisation>/*` lets in pull requests from forks. One rule for each product.
-- **One rule for several products** is possible with a condition in place of the subject. It names every repository in full and the main branch: `claims.repository in ["<owner>/<repository>", "<owner>/<other>"] && claims.ref == "refs/heads/main" && claims.event_name == "workflow_dispatch"`. A new product is added by name. Never `startsWith` with an organisation or a part of a name, which lets in repositories nobody thought of; Anthropic calls these conditions "security boundaries" ([reference](https://platform.claude.com/docs/en/manage-claude/wif-reference)). The products then share the service account and its workspace, so the Console's limit holds for all of them together. A repository that is renamed or handed over has to be taken out first, because its old name can be taken by someone else.
+- **One rule for several products.** Two ways, by who can write in the repositories. Both use a condition ([Anthropic's reference](https://platform.claude.com/docs/en/manage-claude/wif-reference)), and both end with the same three lines:
+
+  ```
+  && claims.ref == "refs/heads/main"
+  && claims.event_name == "workflow_dispatch"
+  && claims.job_workflow_ref.startsWith("rutkala-lab/spec-engine-template/.github/workflows/round-try.yml@")
+  ```
+
+  - **Only the owner can write in the whole organisation:** `claims.repository_owner_id in ["<id>", "<id>"]`. The ids stand in quotes: GitHub sends them as text, and a number never matches. A new product needs no new rule. The id, not the name, because a name can be given up and taken by someone else.
+  - **Others can write too:** `claims.repository_id in ["<id>", "<id>"]`, each repository by its own id. A new product is added by hand.
+
+  **The last line matters most in the first way.** Without it every workflow of every repository there that is started by hand on `main` and may ask for GitHub's word can sign in, also one with a harmful update of an outside action. With it only the job of the line that asks the coder can ([GitHub](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-with-reusable-workflows)). It does not stop somebody who can change `main` of such a repository: that person can start the line with other settings. So protect `main` (`safety/README.md`), and look at the rule again when another person or app gets write access.
+- **A shared rule shares the money and the workspace.** `coder.dollars` counts for one product and knows nothing of the others. What holds for all together is the spend limit of the workspace, which counts [by the month](https://platform.claude.com/docs/en/manage-claude/workspaces): one product can use it up, and then the others stop too. The limit belongs on the workspace whose id stands in `ANTHROPIC_WORKSPACE_ID`: the line always signs in to that one, and the rule has to be enabled for it. On the default workspace a limit "might not count or stop some usage", such as the playground and Managed Agents ([the same page](https://platform.claude.com/docs/en/manage-claude/workspaces)). The line uses none of those named there, but the list is not said to be complete; the organization's own limit applies to all of that usage.
+- **For later: a workspace only for the coder.** A sign-in reaches the files and batches of the whole workspace, so nothing else should be kept in it. It costs one more setup by hand.
 - **The form of the subject depends on the age of the repository.** Up to 15 July 2026: `repo:<owner>/<repository>:ref:refs/heads/main`. Created later: `repo:<owner>@<owner id>/<repository>@<repository id>:ref:refs/heads/main` ([GitHub](https://docs.github.com/en/actions/reference/security/oidc)). The numbers are `owner.id` and `id` in `gh api repos/<owner>/<repository>`.
 - **Claims:** `repository_owner` and `ref: refs/heads/main` as a second lock.
 - A workspace of its own keeps the cost of the product apart. The line stops at `coder.dollars` in the product's settings (`docs/runbook.md`, "The money of the paid coder"); a limit in the Console holds even when the line is wrong.
@@ -54,9 +67,9 @@ With a rule for each product, `ANTHROPIC_FEDERATION_RULE_ID` stands in the repos
 3. The import of the backlog: `templates/import-backlog.yml`. Start it by hand with the first 3 entries, look at the issues, then start it for all.
 4. **A product that nobody has yet** says `"released": false` in its settings. Then the setup does not ask for `undoTried`, and changes of stored data go in on the tests alone, because there is no live product and no data of anyone. It is refused for a product with `live` or `stored`, for the type `data`, and as soon as GitHub shows a release or Pages. A deploy elsewhere is not seen by the script: whoever starts the first one takes the line out before it, and tries the undo once on the live product. Until then no new round starts.
 5. Protect the main branch and switch on GitHub's scans: `safety/README.md`, "Settings on GitHub". The required checks are those in `pullRequest.checks` of the product's settings. Do it while no run is going.
-6. One issue by hand before the first full run (`LIFECYCLE.md`, "Keeping the line honest").
+6. One issue before the first full run (`LIFECYCLE.md`, "Keeping the line honest"): the run of the backlog with `first` = 1 (`docs/runbook.md`, "A small first run").
 
 ## Not checked
-- The condition for several products: written from Anthropic's reference, not yet used in a run.
+- The conditions for several products: written from the references of Anthropic and GitHub, not yet used to sign in to Claude. A trial inside this repository showed that `job_workflow_ref` names the innermost of three workflows that call each other; a call from another organisation was not tried. The first condition was run in Google's CEL program with 15 cases that must fail and one, made by hand, that must pass.
 - Whether a rule in the Console already in use covers a second organisation.
 - That GitHub names the product and not the lab in the subject when the product calls the lab's workflow. GitHub's example shows it, its text does not say it.

@@ -8,7 +8,8 @@ import { answered } from './answer.js';
 import { claude, mostFor, signOf } from '../src/claude.js';
 import { code } from '../src/coder.js';
 import { ModelError, QuotaError, type Net } from '../src/model.js';
-import { askedIn, isOpen, mayPay, moneyText, ofOldRound, setAside, settle, spentBefore, standsThere, writeSpent } from '../src/round/spent.js';
+import { askedIn, isOpen, mayPay, moneyText, neverPaid, ofOldRound, setAside, settle, spentBefore, standsThere, writeSpent } from '../src/round/spent.js';
+import { emptyCounters, renderCounters } from '../src/state.js';
 import type { Ticket } from '../src/ticket/format.js';
 
 const sign = signOf('fdrl_1 org svac_1 wrkspc_1')!;
@@ -237,6 +238,7 @@ test('what a round cost stays in the repository, and takes the place of what was
   assert.equal(writeSpent(repo, '7/01', 0.5), 0.5);
   assert.equal(isOpen(repo, '7/01'), false);
   writeSpent(repo, '7/01', 0.75);
+  assert.equal(writeSpent(repo, '7/01', 0.1), 0.75, 'what was counted once never becomes less');
   assert.equal(setAside(repo, '7/02', 15), 15, 'the rest of the limit, not all of it again');
   assert.equal(writeSpent(repo, '7/02', 1), 1.75);
 });
@@ -277,6 +279,46 @@ test('a job may pay what all other rounds and its own earlier jobs left, and an 
   runs[2] = [];
   assert.equal(await mayPay(actions, repo, 2, '01', 15), 10);
   await assert.rejects(mayPay(actions, repo, 1, '01', 15), /start a new run/);
+});
+
+test('a round that was started again, crashed and was deleted does not lose what its first start paid', async () => {
+  const { repo, runs, actions } = product();
+  setAside(repo, '1/01', 2);
+  writeSpent(repo, '1/01', 0.5); // it came to its end
+  setAside(repo, '1/01', 2); // the whole run is started again
+  await settle(actions, repo); // GitHub no longer knows it
+  assert.equal(spentBefore(repo), 2);
+  // GitHub still knows it, but shows less than was counted.
+  setAside(repo, '2/01', 5);
+  writeSpent(repo, '2/01', 1);
+  setAside(repo, '2/01', 5);
+  runs[2] = [write(1, 1, '3.0000', '0.2000')];
+  await settle(actions, repo);
+  assert.equal(spentBefore(repo), 3);
+});
+
+test('a list that is gone stops the line once anything was paid, and means nothing at a real first start', async () => {
+  const { repo, runs, actions } = product();
+  const comments: { body: string; user: { login: string }; html_url: string }[] = [];
+  const call = (async (_: string, path: string) => (path.endsWith('page=1') ? comments : [])) as unknown as Parameters<typeof settle>[0];
+  const github = (async (method: string, path: string) => {
+    if (path === '/actions/runs/5') return { workflow_id: 3 };
+    if (path.startsWith('/actions/workflows/3/runs')) return { workflow_runs: Object.keys(runs).map((id) => ({ id: Number(id) })) };
+    return actions(method, path);
+  }) as unknown as typeof actions;
+  const check = () => neverPaid(call, github, repo, 'line[bot]', 5);
+  runs[5] = [write(1, 1)];
+  runs[4] = [write(1, 1, '15.0000', '0.0000')]; // it signed in and asked nothing
+  const free = renderCounters({ ...emptyCounters(), requests: 3 });
+  comments.push({ body: free, user: { login: 'line[bot]' }, html_url: 'https://x/1' }, { body: renderCounters({ ...emptyCounters(), coder: HAIKU }), user: { login: 'somebody' }, html_url: 'https://x/2' });
+  await check(); // a first start, also after a time with the free models
+  runs[4] = [write(1, 1, '15.0000', '0.2000')];
+  await assert.rejects(check(), /is gone, but run 4 counts with \$0\.20.*runbook/);
+  runs[4] = [];
+  comments.push({ body: renderCounters({ ...emptyCounters(), coder: HAIKU }), user: { login: 'line[bot]' }, html_url: 'https://x/3' });
+  await assert.rejects(check(), /is gone, but an issue was worked on by it: https:\/\/x\/3/);
+  setAside(repo, '5/01', 15);
+  await check(); // the list is there
 });
 
 test('a run that GitHub has forgotten counts with all that was set aside, and a silent GitHub starts nothing', async () => {
