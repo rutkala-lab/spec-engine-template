@@ -40,6 +40,9 @@ test('the count of a round says at which try issues passed, why the others did n
   assert.deepEqual(score.missed.map((m) => [m.issue, m.tries]), [['N-003', 2]]);
   assert.match(scoreText(score).join('\n'), /\*\*33%\*\* passed at the first try, \*\*67%\*\* within three/);
   assert.match(score.missed[0]!.why, /BLE001/);
+  assert.equal(score.untested, 0);
+  put('round-01-3-a', [{ ...asked(all[2]!, 3, { failures: [failure, failure] }), answer: [['src/a.mjs', 'x']] }]);
+  assert.match(scoreText(scoreOf(folder)).join('\n'), /\*\*1\*\* answers were never tested/);
 });
 
 test('the coder is measured over the last hundred issues that ended, with the numbers that show a trick', () => {

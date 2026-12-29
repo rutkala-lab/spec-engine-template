@@ -2,7 +2,7 @@
 
 After every run of every product a script groups the reasons of all failed tries (`src/lessons.ts`), and the architect answers each group here, once, for all products (owner, 27 December 2026: "we make it better and better"). The first column is the name the script gives the cause. When a cause with an answer comes back, the script says so: then the answer did not help and gets a better one.
 
-An answer is, in this order of preference: a script that repairs it, a script that tells the coder before it writes, a sentence in the prompt or in the product's `.assembly/context.md`, a rule for issues in `ISSUE_RULES.md`, a better test.
+An answer is, in this order of preference: a script that repairs it, a script that tells the coder before it writes, a sentence in the prompt or in the product's page for coders (`.assembly/context.md`), a rule for issues in `ISSUE_RULES.md`, a better test.
 
 Counted on zohelo-data, 27 December 2026: three trials and round 1 of the full run, 43 issues, 217 tries, 190 failed. One try can fail for several causes.
 

@@ -31,6 +31,8 @@ export interface Score {
   missed: { issue: string; tries: number; why: string }[];
   holding: { issue: string; others: number }[];
   waiting: number;
+  /** answers that no test machine reached */
+  untested: number;
 }
 
 const id = (s: Start) => s.title.split(':')[0]!;
@@ -81,6 +83,7 @@ export function scoreOf(folder = 'in'): Score {
     })),
     holding: left.filter((s) => !waiting.includes(s)).map((s) => ({ issue: id(s), others: holds(s.issue).size })).filter((h) => h.others > 0).sort((a, b) => b.others - a.others).slice(0, 10),
     waiting: waiting.length,
+    untested: starts.filter((s) => s.result === 'reviewed' && s.answer !== undefined).length,
   };
 }
 
@@ -94,6 +97,7 @@ export function scoreText(s: Score): string[] {
     `- The coder got **${s.asked}** of ${s.chosen} issues. ${s.alone} passed without it, ${s.waiting} waited for others.`,
     `- **${share(s.at[0] ?? 0, s.asked)}** passed at the first try, **${share(sum(s.at.slice(0, 3)), s.asked)}** within three, ${share(sum(s.at), s.asked)} in the end (${s.at.map((n, i) => `try ${i + 1}: ${n}`).join(', ')}).`,
     `- Within three by the size of the check: ${(Object.entries(s.sizes)).filter(([, [, of]]) => of).map(([size, [n, of]]) => `${size} ${n} of ${of}`).join(', ') || 'none'}${s.shared[1] ? ` (of the small ones ${s.shared[0]} of ${s.shared[1]} read long shared programs)` : ''}. The coder said of ${s.refused} (${share(s.refused, s.asked)}) that they cannot be done as written.`,
+    ...(s.untested ? [`- **${s.untested}** answers were never tested, because GitHub took their test machine away or it broke. The next round writes them again.`] : []),
     ...(s.holding.length ? [`- Held up most others: ${s.holding.map((h) => `${h.issue} (${h.others})`).join(', ')}.`] : []),
     ...(s.missed.length ? ['', '| Not passed | Failed tries | Why |', '| :--- | :--- | :--- |', ...s.missed.map((m) => `| ${m.issue} | ${m.tries} | ${cell(m.why)} |`)] : []), '',
   ];

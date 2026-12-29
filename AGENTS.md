@@ -29,7 +29,7 @@ The gates sit inside the workflow in `LIFECYCLE.md`. The user approves Gates 1, 
 - **Gate 4 — `IMPLEMENT`:** Execute one atomic ticket per clean session, verify every Gherkin scenario, and mark the ticket complete.
 
 ## 3a. Build Mode (decided at `PLAN`)
-- `ASSEMBLY_LINE`: every product, whatever its type. Tickets become GitHub Issues and run through the automated pipeline.
+- `ASSEMBLY_LINE`: every product, whatever its type. Tickets become GitHub Issues and run through the automated pipeline. Today the setup accepts only public repositories of the types `web` and `data` (`src/setup.ts`); any other product waits with its build until the tests for its type exist.
 - `CONVERSATIONAL`: only the framework and the line itself, which cannot build themselves. Same gates, but the build happens with the architect in conversation, and the user approves each change.
 
 ## 3b. Brownfield Mode (an existing product with code, tests or issues but no spec)

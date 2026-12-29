@@ -10,7 +10,7 @@ Tests must save tokens, not cost them (owner, 27 Dec 2026). Take the first of th
 2. **Exact steps, run by the shared program.** The issue is about something a user or a command can see: a page and its text, a saved file, a command and its answer, a function and its result. The architect adds the exact steps to the example in the backlog (which page, language and screen, which data, what is pressed, what must appear or must not). One program for each product runs all of them. It is written once and tested once. An example says what a person must see; without the exact steps no script can run it.
 3. **A check by hand.** Only for what the shared program cannot do: time and movement, a comparison before and after, several programs together, the checks of the test program itself. When a third issue needs the same kind, the kind goes into the shared program instead.
 
-The steps below are for the third kind. The backlog of zohelo-data was tested before this rule, with one check for each issue.
+The steps below are for the third kind.
 
 ## Steps for one issue
 
