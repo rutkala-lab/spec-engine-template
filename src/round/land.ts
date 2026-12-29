@@ -10,6 +10,8 @@ import { startCheck } from '../publish.js';
 import { HALT, readCounters, stateOf } from '../state.js';
 import { readTicket } from '../ticket/format.js';
 import { solvedOf } from '../stations.js';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { AS, drop, fetchAll, keep, push, replaced, replay, writtenOn, type Written } from './branch.js';
 import { isDone, mark, storesData } from './round.js';
 
@@ -24,7 +26,7 @@ export interface World {
   left?(): number;
 }
 /** Without so many minutes for its checks a group is not begun; the next job that brings things live takes it. */
-const CHECKS = 75;
+const CHECKS = 90;
 
 /** The product builds its stored tables only a few times a day, and a build takes hours. */
 const MANY = 40;
@@ -61,6 +63,24 @@ export function units(commits: Written[], needs: (issue: number) => number[]): W
     out.push(knot);
   }
   return out;
+}
+
+/**
+ * The group that is on its way, written down in the product's repository, outside its branches. A job that GitHub ends
+ * leaves it there, and the next one finishes it (29 Dec 2026: this was done by hand).
+ */
+interface OnItsWay { branch: string; numbers: number[]; copy: string; heavy: boolean; marked?: boolean; /** it is going back, for this reason */ back?: string }
+const NOTE = 'refs/line/landing';
+const remember = (repo: string, note: OnItsWay) => {
+  const place = join(repo, '.git', 'line-landing');
+  writeFileSync(place, JSON.stringify(note));
+  push(repo, NOTE, git(repo, 'hash-object', '-w', '--no-filters', place));
+};
+const forget = (repo: string) => { if (git(repo, 'ls-remote', 'origin', NOTE)) git(repo, 'push', '-q', 'origin', `:${NOTE}`); };
+function remembered(repo: string): OnItsWay | undefined {
+  if (!git(repo, 'ls-remote', 'origin', NOTE)) return undefined;
+  git(repo, 'fetch', '-q', 'origin', NOTE);
+  return JSON.parse(git(repo, 'cat-file', 'blob', 'FETCH_HEAD')) as OnItsWay;
 }
 
 type Result = { ok: true } | { ok: false; why: string };
@@ -146,6 +166,67 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   // The tables are built a few times a day, so how far a red group was halved is kept as a mark in git.
   const halves = 'refs/line/stored-limit/';
   const small = () => Math.min(...git(repo, 'ls-remote', 'origin', `${halves}*`).split('\n').filter(Boolean).map((x) => Number(x.split(halves)[1])));
+  /** What follows a merge: the live check and the stored tables. On a fault code and tables come back; it is returned then. */
+  const settle = async (note: OnItsWay, merge: string, first: Issue, back?: string): Promise<string | undefined> => {
+    const tables = (action: Action) => storedStep(a, config.stored!, action, note.copy, world.wait);
+    let fault = back;
+    if (!fault) {
+      const faults = await liveFaults(a, merge, repo, world);
+      if (note.heavy && !faults.length) faults.push(...[(await buildTables(a, config.stored!, world.wait)) ?? (await tables('check'))].filter((f) => f !== undefined));
+      if (!faults.length) {
+        if (note.heavy) await tables('end');
+        return undefined;
+      }
+      fault = `The live check failed: ${faults.join('; ')}`;
+      remember(repo, { ...note, back: fault });
+    }
+    const undone = git(repo, 'log', '--format=%s', `${merge}..origin/main`).split('\n').some((l) => l.startsWith(`Undo ${merge.slice(0, 7)}`));
+    if (undone) for (const n of note.numbers) await a.gh.reopen(n);
+    else if (!(await takeBack(a, repo, merge, first, note.numbers, fault, world))) {
+      forget(repo);
+      throw new Error('the version before could not be brought back');
+    }
+    if (note.heavy) {
+      const lost = await tables('restore');
+      if (lost) {
+        forget(repo);
+        await halt(a, first, `The code is back, but the stored tables are not: ${lost}\nThe copy ${note.copy} is still there.`);
+        throw new Error('the stored tables could not be brought back');
+      }
+      await tables('end');
+    }
+    return fault;
+  };
+  const cut = remembered(repo);
+  if (cut) {
+    const issues = new Map((await a.gh.listTickets()).map((i) => [i.number, i]));
+    if (a.switches.stopped || [...issues.values()].some((i) => i.labels.includes(HALT))) throw new Error('the line is stopped');
+    fetchAll(repo);
+    const pulls = async (state: string) => a.call<(Pull & { merged_at: string | null; merge_commit_sha: string })[]>('GET', `/pulls?state=${state}&head=${a.owner}:${encodeURIComponent(cut.branch)}`);
+    const merge = (await pulls('closed')).find((p) => p.merged_at)?.merge_commit_sha;
+    console.log(`an earlier job was cut off with ${cut.numbers.map((n) => `#${n}`).join(' ')}, ${merge ? 'after' : 'before'} the merge`);
+    if (!merge) {
+      for (const p of await pulls('open')) await a.call('PATCH', `/pulls/${p.number}`, { state: 'closed' });
+      drop(repo, cut.branch);
+      if (cut.marked) await storedStep(a, config.stored!, 'end', cut.copy, world.wait);
+    } else if (cut.back || cut.numbers.some((n) => issues.get(n)?.closed && stateOf(issues.get(n)!.labels) !== 'live')) {
+      // One that is live already says that the checks after the merge were green.
+      const checked = !cut.back && cut.numbers.some((n) => stateOf(issues.get(n)!.labels) === 'live');
+      const fault = checked ? undefined : await settle(cut, merge, issues.get(cut.numbers[0]!)!, cut.back);
+      built = cut.heavy;
+      if (!fault) {
+        for (const n of cut.numbers) await mark(a, issues.get(n)!, 'live');
+        fetchAll(repo);
+        keep(repo, (w) => !cut.numbers.includes(w.issue));
+        out.live.push(...cut.numbers);
+      } else {
+        // Its issues are open again and still written, so the group is halved below like any other that came back.
+        limit = Math.ceil(cut.numbers.length / 2);
+        if (cut.heavy) push(repo, `${halves}${limit}`, git(repo, 'rev-parse', 'origin/main'));
+      }
+    } // else every issue is live, or a person opened them again and took care of it
+    forget(repo);
+  }
   for (let turn = 1; ; turn++) {
     const issues = new Map((await a.gh.listTickets()).map((i) => [i.number, i]));
     if (a.switches.stopped || [...issues.values()].some((i) => i.labels.includes(HALT))) throw new Error('the line is stopped');
@@ -201,10 +282,13 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     const tables = (action: Action) => storedStep(a, config.stored!, action, copy, world.wait);
     // Marking every table takes a quarter of an hour, so it waits until the tests of the group are green.
     let marked = false;
-    const save = () => { marked = true; return tables('save'); };
-    const done = await through(a, repo, `line/group-${a.run.split('/').at(-1)}-${turn}`, head, title, numbers, 'Written and tested by the run of the backlog', world, light.length ? undefined : save);
+    const note: OnItsWay = { branch: `line/group-${a.run.split('/').at(-1)}-${turn}`, numbers, copy, heavy: !light.length };
+    const save = () => { marked = true; remember(repo, { ...note, marked }); return tables('save'); };
+    remember(repo, note);
+    const done = await through(a, repo, note.branch, head, title, numbers, 'Written and tested by the run of the backlog', world, light.length ? undefined : save);
     let fault = done.ok ? undefined : done.why;
     if (marked && !done.merge) await tables('end');
+    if (!done.merge) forget(repo);
     if (done.unready) {
       // Nothing was merged. The next run of the day after tries again.
       for (const n of heavy) late.set(n, `the stored tables could not be marked, so nothing was changed: ${done.unready}`);
@@ -213,27 +297,17 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     if (done.behind) continue;
     if (done.merge) {
       fetchAll(repo);
-      const faults = await liveFaults(a, done.merge, repo, world);
       if (!light.length) built = true;
-      if (!light.length && !faults.length) faults.push(...[(await buildTables(a, config.stored!, world.wait)) ?? (await tables('check'))].filter((f) => f !== undefined));
-      if (!faults.length) {
-        if (!light.length) await tables('end');
+      fault = await settle({ ...note, marked }, done.merge, issues.get(numbers[0]!)!);
+      if (!fault) {
         for (const n of numbers) await mark(a, issues.get(n)!, 'live');
         without(numbers);
+        forget(repo);
         out.live.push(...numbers);
         limit = Math.min(size, limit * 2);
         continue;
       }
-      fault = `The live check failed: ${faults.join('; ')}`;
-      if (!(await takeBack(a, repo, done.merge, issues.get(numbers[0]!)!, numbers, fault, world))) throw new Error('the version before could not be brought back');
-      if (!light.length) {
-        const lost = await tables('restore');
-        if (lost) {
-          await halt(a, issues.get(numbers[0]!)!, `The code is back, but the stored tables are not: ${lost}\nThe copy ${copy} is still there.`);
-          throw new Error('the stored tables could not be brought back');
-        }
-        await tables('end');
-      }
+      forget(repo);
     }
     // A build names the table that broke; then only the issue that wrote it goes back.
     const blamed = light.length || !done.merge ? [] : named(taken, fault!);

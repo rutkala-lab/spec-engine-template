@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { addEnded, endedIn, lastText, WINDOW, type Ended } from '../src/round/last.js';
 import { scoreOf, scoreText } from '../src/round/score.js';
 import { emptyCounters } from '../src/state.js';
 import type { Start } from '../src/stations.js';
@@ -38,4 +40,31 @@ test('the count of a round says at which try issues passed, why the others did n
   assert.deepEqual(score.missed.map((m) => [m.issue, m.tries]), [['N-003', 2]]);
   assert.match(scoreText(score).join('\n'), /\*\*33%\*\* passed at the first try, \*\*67%\*\* within three/);
   assert.match(score.missed[0]!.why, /BLE001/);
+});
+
+test('the coder is measured over the last hundred issues that ended, with the numbers that show a trick', () => {
+  const s = (issue: number, over: Partial<Start>, counters: Partial<Start['counters']> = {}): Start => ({ ...start(issue), ...over, counters: { ...emptyCounters(), requests: 1, ...counters } });
+  const ended = endedIn([
+    s(1, { result: 'passed', check: 1000, noticed: [3, 4] }, { fixTries: 2 }), s(2, { result: 'passed', check: 8000 }, { fixTries: 3 }), s(3, { result: 'passed' }, { reworded: true }),
+    s(4, { result: 'for-architect', why: ['the coder says it cannot be done: no'] }), s(5, { result: 'for-architect', why: ['it broke: no disk'] }), s(6, { result: 'reviewed' }),
+    s(7, { result: 'passed', solved: true }), s(8, { result: 'passed' }, { requests: 0 }), s(9, { result: 'for-architect', why: ['every try is used'] }, { fixTries: 5 }),
+  ], [1, 2, 3, 7, 8]);
+  assert.deepEqual(ended.map((x) => [x.issue, x.how, x.tries]), [['N-001', 'passed', 3], ['N-002', 'passed', 4], ['N-003', 'passed', 1], ['N-004', 'refused', 1], ['N-005', 'broke', 1], ['N-009', 'failed', 5]]);
+  const text = lastText(ended).join('\n');
+  assert.match(text, /last 5 issues/);
+  assert.match(text, /within 3 tries: \*\*40% \(2 of 5\)\*\*\. By the size of the check: small 50% \(2 of 4\), middle 0% \(0 of 1\)/);
+  assert.match(text, /without a correction by the architect: 20% \(1 of 5\)/);
+  assert.match(text, /impossible: 20%.*\n.*noticed: 75% \(3 of 4\)\.\n- Not counted above: 1 /);
+  const many: Ended[] = Array.from({ length: WINDOW + 50 }, (_, i) => ({ issue: `M-${i}`, how: i < 50 ? 'failed' : 'passed', tries: 1, size: 'small', corrected: false }));
+  assert.match(lastText(many).join(), /100% \(100 of 100\)/);
+  assert.deepEqual(lastText([]), []);
+});
+
+test('the list of what ended stays in the product over all rounds, each issue once', () => {
+  const at = mkdtempSync(join(tmpdir(), 'last-'));
+  execFileSync('git', ['init', '-q', '--bare', join(at, 'server')]);
+  execFileSync('git', ['clone', '-q', join(at, 'server'), join(at, 'a')], { stdio: 'ignore' });
+  const one = (issue: string, how: Ended['how']): Ended => ({ issue, how, tries: 1, size: 'small', corrected: false });
+  addEnded(join(at, 'a'), [one('A', 'refused'), one('B', 'passed')]);
+  assert.deepEqual(addEnded(join(at, 'a'), [one('A', 'passed')]).map((x) => [x.issue, x.how]), [['B', 'passed'], ['A', 'passed']]);
 });

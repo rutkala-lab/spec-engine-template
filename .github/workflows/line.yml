@@ -204,7 +204,7 @@ jobs:
   tests:
     needs: ticket
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75 # 15 of them for the finished checks a group does not touch (src/stations.ts)
     permissions:
       contents: read
     steps:

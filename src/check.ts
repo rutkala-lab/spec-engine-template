@@ -32,6 +32,8 @@ export interface Change {
   /** `git diff -U0` between the two */
   diff: string;
   ruff: string;
+  /** issues that go live together: every finished check runs, not only those of the changed files, for so many minutes */
+  whole?: number;
 }
 
 /** An answer is compared with the product it was written on, not with the main branch: what others wrote before was looked at already. */
@@ -122,7 +124,36 @@ function scenarios(c: Change): { ok: boolean; log: string } {
     const bad = run.crashed || run.cases.some((x) => x.result !== 'ok');
     if (bad) faults.push(`${mine.includes(path) ? '' : 'The change broke something finished earlier. '}${proofFaults(path, run)}${madeUp(c.head, run.log)}`);
   }
-  return { ok: !faults.length, log: faults.join('\n\n') || `${count} cases passed` };
+  const others = c.whole === undefined || faults.length ? undefined : finished(c, c.whole, new Set([...mine, ...all]));
+  if (others) faults.push(...others.faults);
+  return { ok: !faults.length, log: [...faults, ...(others?.notes ?? [])].join('\n\n') || `${count} cases passed` };
+}
+
+/**
+ * The finished checks that name none of the changed files. Each issue passed alone, and the group broke such a check all the
+ * same (29 Dec 2026). A check that is red in the same way without the group is no fault of it; it is named. When the time
+ * is over the rest is counted, not called green. Each landing starts at another place, so that in time all are asked.
+ */
+function finished(c: Change, minutes: number, asked: Set<string>): { faults: string[]; notes: string[] } {
+  const end = Date.now() + minutes * 60_000;
+  const list = git(c.head, 'ls-files').split('\n').filter((p) => isProof(p) && !isHelper(p) && !asked.has(p) && isNeeded(p, readFileSync(join(c.head, p), 'utf8'), [p]));
+  const from = list.length ? parseInt(git(c.head, 'rev-parse', 'HEAD').slice(0, 8), 16) % list.length : 0;
+  const faults: string[] = [];
+  const old: string[] = [];
+  let left = list.length;
+  for (const path of [...list.slice(from), ...list.slice(0, from)]) {
+    if (Date.now() > end) break;
+    left--;
+    const result = (folder: string) => runProof(folder, path, { PYTHONPATH: folder });
+    const run = result(c.head);
+    if (!run.crashed && run.cases.every((x) => x.result === 'ok')) continue;
+    if (existsSync(join(c.base, path)) && proofFaults(path, result(c.base)) === proofFaults(path, run)) old.push(path);
+    else faults.push(`The change broke something finished earlier. ${proofFaults(path, run)}`);
+  }
+  return { faults, notes: [
+    ...(old.length ? [`These finished checks are red on the main branch too, so this group did not break them: ${old.join(', ')}`] : []),
+    `${list.length - left} of ${list.length} finished checks of other files were asked${left ? `, ${left} were not, because the time was over` : ''}`,
+  ] };
 }
 
 const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefined> = {
@@ -132,7 +163,7 @@ const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefi
   },
   rules: (c) => {
     const checks = [...c.ticket.create, ...c.ticket.change].filter((p) => isProof(p) && existsSync(join(c.head, p))).map((p) => readFileSync(join(c.head, p), 'utf8')).join('\n');
-    const faults = newRuleFaults(c.base, c.head, c.changes.filter((x) => x.status !== 'deleted' && !isProof(x.path)).map((x) => x.path), c.design, c.ruff, c.ticket.divide.length ? [...c.ticket.divide, ...c.ticket.create] : [], checks);
+    const faults = newRuleFaults(c.base, c.head, c.changes.filter((x) => x.status !== 'deleted' && !isProof(x.path)).map((x) => x.path), c.design, c.ruff, c.ticket.divide.length ? [...c.ticket.divide, ...c.ticket.create] : [], checks, c.whole !== undefined);
     if (faults.length) return { ok: false, log: faults.join('\n') };
     // A product of several parts can look at CHANGED_FILES and check only the part that changed.
     for (const command of [c.config.commands.lint, c.config.commands.typecheck]) {

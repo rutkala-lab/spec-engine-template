@@ -21,11 +21,12 @@ import { reading } from './reading.js';
 import { breakIt } from './breaks.js';
 import { applyStep, codeStep, pullTests, review, reworkStep, testStep, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
-import { closeRound, codeAll, latest, openRound, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from './round/round.js';
+import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from './round/round.js';
 import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
 import { ofRound, sum, writeSpent } from './round/spent.js';
+import { addEnded, endedIn, lastText } from './round/last.js';
 import { scoreOf, scoreText } from './round/score.js';
 import { answered, LEARN, learn, lessonsText, readRun, tellArchitect } from './lessons.js';
 
@@ -223,7 +224,16 @@ export async function main([command = '', arg]: string[]) {
     console.log(lines.join('\n'));
     if (process.env['GITHUB_STEP_SUMMARY']) appendFileSync(process.env['GITHUB_STEP_SUMMARY'], `${lines.join('\n')}\n`);
   };
-  if (command === 'round-open') {
+  if (command === 'round-lost') {
+    const lost = Number(need('ROUND')) === 1 ? await lostRound(app) : undefined;
+    output(`run=${lost?.run ?? ''}`);
+    output(`round=${lost?.round ?? ''}`);
+  } else if (command === 'round-take-over') {
+    const { round, tries } = ofRound();
+    if (tries.size) writeSpent(PRODUCT, `${need('LOST_RUN')}/${round}`, sum(tries.values()));
+    const kept = await takeOver(app, PRODUCT, readBatch());
+    summary([`Round ${need('LOST_ROUND')} of run ${need('LOST_RUN')} was cut off. ${kept.length} answers that had passed are tested again without asking the coder${kept.length ? `: ${kept.map((n) => `#${n}`).join(' ')}` : ''}. It had paid $${sum(tries.values()).toFixed(2)}, which now counts.`]);
+  } else if (command === 'round-open') {
     // Between two rounds of a run the issues stay as they are: an answer to an older text would be dropped.
     const backlog = resolve(PRODUCT, openProduct(PRODUCT).config.spec ?? '.spec-engine', '03_BACKLOG.json');
     if (Number(need('ROUND')) === 1 && existsSync(backlog)) {
@@ -247,10 +257,17 @@ export async function main([command = '', arg]: string[]) {
   } else if (command === 'round-close') {
     const { round, tries } = ofRound();
     const all = tries.size ? writeSpent(PRODUCT, `${process.env['GITHUB_RUN_ID'] ?? ''}/${round}`, sum(tries.values())) : undefined;
-    const { written, left } = await closeRound(app, PRODUCT, readBatch());
-    summary([...closeText(written, left), ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`]), '', ...scoreText(scoreOf())]);
+    const last = readBatch();
+    const { written, left } = await closeRound(app, PRODUCT, last);
+    let coder: string[];
+    try {
+      coder = lastText(addEnded(PRODUCT, endedIn(last.starts, written)));
+    } catch (e) {
+      coder = [`The count over the last issues failed: ${(e as Error).message}`]; // the round is saved; a count never makes it red
+    }
+    summary([...closeText(written, left), ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`]), '', ...scoreText(scoreOf()), ...coder]);
   } else if (command === 'round-land') {
-    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 60, sparing: process.env['SPARING'] === 'true', left: () => 350 - process.uptime() / 60 });
+    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 75, sparing: process.env['SPARING'] === 'true', left: () => 350 - process.uptime() / 60 });
     summary(landText(done));
   } else if (command === 'round-left' || command === 'round-report') {
     const { done, open } = await report(app, PRODUCT, numbers(need('ISSUES')));

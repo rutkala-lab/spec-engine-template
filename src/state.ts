@@ -62,6 +62,8 @@ export interface Counters {
   coder?: string;
   /** the words of the issue and of its check at the last try; when they change, the tries start again and nothing of the old answer is shown */
   told?: string;
+  /** the words of the issue or of its check changed after a try (src/round/last.ts) */
+  reworded?: true;
   /** the coder once used its whole answer for thinking; it is asked to think little from then on */
   thinksLong?: true;
   /** failed tries at all levels */

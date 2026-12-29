@@ -46,6 +46,8 @@ export interface Start {
   under?: Pick<Start, 'issue' | 'title' | 'body'>[];
   /** issues of the same round it needs, in their order: it is written and tested on top of them, as soon as they passed */
   needs?: number[];
+  /** faults made on purpose in the new code: how many its check noticed, and how many were made */
+  noticed?: [number, number];
   /** it passed, but not what it needs; its answer is kept although no try failed */
   kept?: true;
   /** the answer is Claude's own from `.assembly/solved/`: its imports stand where they stand for a reason */
@@ -362,9 +364,9 @@ export function unite(tickets: Ticket[]): Ticket {
 /** The words of a download that did not come, or of a store beside the test that did not answer. They say nothing about an answer. */
 const NO_LINE = /Could not connect to server|Could not establish connection|Failed to download|Temporary failure in name resolution|EAI_AGAIN|ETIMEDOUT|ECONNRESET|Connection reset by peer|Read timed out/;
 
-export function testsOf(folder: string, base: string, ticket: Ticket, names: readonly TestName[], tests: typeof runTests = runTests): TestResult[] {
+export function testsOf(folder: string, base: string, ticket: Ticket, names: readonly TestName[], tests: typeof runTests = runTests, whole?: number): TestResult[] {
   const p = openProduct(folder);
-  const run = (some: readonly TestName[]) => tests({ ticket, config: p.config, design: p.design, base: before(folder, base), head: resolve(folder), ...changesOf(folder, base), ruff: ruffConfig(folder), ...(names === QUICK ? { on: git(folder, 'rev-parse', base) } : {}) }, some);
+  const run = (some: readonly TestName[]) => tests({ ticket, config: p.config, design: p.design, base: before(folder, base), head: resolve(folder), ...changesOf(folder, base), ruff: ruffConfig(folder), ...(names === QUICK ? { on: git(folder, 'rev-parse', base) } : {}), ...(whole === undefined ? {} : { whole }) }, some);
   const first = run(names);
   const lost = first.filter((r) => r.result === 'failed' && NO_LINE.test(r.log)).map((r) => r.name);
   if (!lost.length) return first;
@@ -373,14 +375,18 @@ export function testsOf(folder: string, base: string, ticket: Ticket, names: rea
   return first.map((r) => again.find((x) => x.name === r.name) ?? r);
 }
 
+/** Minutes for the finished checks that a group does not touch. line.yml and round/land.ts leave room for them. */
+const ALL_CHECKS = 15;
+
 /**
  * Tests of a pull request of the line. An undo brings back files that were on the main branch before: the issue does
- * not name them, and its own scenario check waits again, so only what is finished has to pass.
+ * not name them, and its own scenario check waits again, so only what is finished has to pass. A group (its issues come
+ * as a list) is asked with every finished check of the product; an undo is not, because it must not wait.
  */
 export function pullTests(folder: string, body: string | string[], undone: boolean, names: readonly TestName[]): TestResult[] {
   const ticket = unite([body].flat().map((b) => parseTicket(b)));
   const wanted = undone ? names.filter((n) => n !== 'files' && n !== 'rules') : names;
-  return testsOf(folder, git(folder, 'merge-base', 'origin/main', 'HEAD'), undone ? { ...ticket, change: [], create: [] } : ticket, wanted);
+  return testsOf(folder, git(folder, 'merge-base', 'origin/main', 'HEAD'), undone ? { ...ticket, change: [], create: [] } : ticket, wanted, runTests, Array.isArray(body) && !undone ? ALL_CHECKS : undefined);
 }
 
 /** The quick tests of one answer. No key. A failure goes to the next try, and the last one to the architect. */

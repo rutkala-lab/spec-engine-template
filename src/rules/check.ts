@@ -49,12 +49,12 @@ export function syntaxFaults(file: string, text: string): Finding[] {
   }));
 }
 
-function findings(repo: string, changed: string[], design: Design, ruffConfig?: string, checks = ''): Finding[] {
+function findings(repo: string, changed: string[], design: Design, ruffConfig?: string, checks = '', whole = false): Finding[] {
   const files = new Set(execFileSync('git', ['-C', repo, 'ls-files', '-co', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean));
   const here = changed.filter((f) => existsSync(join(repo, f)));
   const read = (f: string) => (existsSync(join(repo, f)) ? readFileSync(join(repo, f), 'utf8') : undefined);
   return [
-    ...here.flatMap((f) => boundaryFindings(design, f, read(f)!, files, read)),
+    ...(whole ? [...files].filter((f) => /\.(py|[jt]sx?|sql)$/.test(f) && existsSync(join(repo, f))) : here).flatMap((f) => boundaryFindings(design, f, read(f)!, files, read)),
     ...here.flatMap((f) => syntaxFaults(f, read(f)!)),
     ...(ruffConfig ? ruff(repo, here, resolve(ruffConfig)).filter((f) => !isAgreed(repo, f, checks)) : []),
   ].map((f) => (f.line ? { ...f, text: read(f.file)?.split('\n')[f.line - 1]?.trim() } : f));
@@ -85,9 +85,12 @@ export function isAgreed(repo: string, f: Finding, checks = ''): boolean {
   return readdirSync(folder).some((n) => (n === basename(f.file) || n.startsWith(`${basename(f.file)}.`)) && new RegExp(`\\bdef ${name}\\(`).test(readFileSync(join(folder, n), 'utf8')));
 }
 
-/** New faults with the line, its text and what to do. At most four, so that the coder corrects the first ones first. */
-export function newRuleFaults(base: string, head: string, changed: string[], design: Design, ruffConfig?: string, parts: string[] = [], checks = ''): string[] {
-  const worse = newFindings(findings(base, changed, design, ruffConfig, checks), findings(head, changed, design, ruffConfig, checks), parts);
+/**
+ * New faults with the line, its text and what to do. At most four, so that the coder corrects the first ones first. With
+ * `whole` the borders of the design are looked at in every file, because one group can move a file that others use.
+ */
+export function newRuleFaults(base: string, head: string, changed: string[], design: Design, ruffConfig?: string, parts: string[] = [], checks = '', whole = false): string[] {
+  const worse = newFindings(findings(base, changed, design, ruffConfig, checks, whole), findings(head, changed, design, ruffConfig, checks, whole), parts);
   // One broken line gives many syntax faults; the first of a file tells it all.
   const told = worse.filter((f, i) => f.rule !== 'syntax-error' || worse.findIndex((g) => g.rule === f.rule && g.file === f.file) === i);
   return told.slice(0, 4).map((f) => {
