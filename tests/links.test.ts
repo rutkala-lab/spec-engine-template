@@ -65,6 +65,14 @@ test('setting links waits the time GitHub asks for', async () => {
   assert.ok(waited.includes(7));
 });
 
+test('an issue that GitHub does not list yet is waited for', async () => {
+  const { gh } = made(CHAIN);
+  const list = gh.listIssues;
+  let asked = 0;
+  gh.listIssues = async () => (await list()).slice(0, asked++ ? undefined : 2);
+  assert.equal((await setLinks(gh, waits(CHAIN), LINE, quick)).added, 3);
+});
+
 test('the check names every issue whose links differ from the backlog', async () => {
   const { gh, links } = made(CHAIN);
   links.set(2, [1]).set(4, [1]);

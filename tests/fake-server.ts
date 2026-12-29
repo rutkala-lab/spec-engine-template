@@ -38,6 +38,8 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
   const reruns: string[] = [];
   /** workflows of the product that the line started and waited for, and which of them fail */
   const flows: string[] = [];
+  /** what the page of releases shows */
+  const releases: { draft: boolean; tag_name: string }[] = [];
   const flowRed = { is: (_: string): boolean => false };
   const attempt = { n: 1 };
   const sha = (ref: string) => git('rev-parse', ref);
@@ -118,6 +120,8 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
       const red = flowRed.is(flows[Number(p[2]) - 9001]!);
       return p[3] ? { jobs: [{ id: 8, conclusion: red ? 'failure' : 'success' }] } : { status: 'completed', conclusion: red ? 'failure' : 'success', html_url: `https://example.org/${p[2]}` };
     }
+    if (method === 'GET' && where === '') return { has_pages: false };
+    if (where === '/releases') return releases;
     if (where === '/actions/workflows/build.yml') return { state: 'active' };
     if (where === '/actions/runs') {
       const found = steps.get(q.get('head_sha')!);
@@ -138,5 +142,5 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
     throw new Error(`the pretend GitHub does not know ${method} ${path}`);
   };
   const call: Call = async <T>(method: string, path: string, body?: unknown): Promise<T> => answer(method, path, body) as T;
-  return { ...github, call, folder, git, pulls, starts, steps, checks, lineTests, logs, reruns, flows, flowRed, attempt, sha };
+  return { ...github, call, folder, git, pulls, starts, steps, checks, lineTests, logs, reruns, flows, releases, flowRed, attempt, sha };
 }

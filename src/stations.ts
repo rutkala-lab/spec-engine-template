@@ -1,4 +1,5 @@
 import { merge3 } from './merge3.js';
+import { nobodyHasIt } from './released.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -439,6 +440,7 @@ export function notReady(body: string, has: (path: string) => boolean, stored: s
   const proofs = [...ticket.create, ...ticket.change].filter(isProof);
   const missing = proofs.filter((p) => !has(waitingOf(p, ticket.task, has)));
   if (missing.length) return `its scenario check is not written yet: ${missing.join(', ')}`;
+  if (nobodyHasIt(config)) return undefined; // there is no data yet that a change could lose
   const files = [...ticket.change, ...ticket.create, ...ticket.remove];
   if (!config.commands.data && touchesData(files.map((path) => ({ path })), config)) return 'it changes data, and the product has no throwaway store to test that yet (commands.data)';
   if (!config.commands.tables && files.some((f) => stored.some((d) => inside(f, d) || inside(d, f)))) return 'it touches stored data, and the product cannot compare its tables yet (commands.tables)';

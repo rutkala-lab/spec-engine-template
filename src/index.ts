@@ -20,6 +20,7 @@ import { reading } from './reading.js';
 import { breakIt } from './breaks.js';
 import { applyStep, codeStep, pullTests, review, reworkStep, testStep, writtenOnto, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
+import { mayRun } from './released.js';
 import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from './round/round.js';
 import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
@@ -233,6 +234,7 @@ export async function main([command = '', arg]: string[]) {
     const kept = await takeOver(app, PRODUCT, readBatch());
     summary([`Round ${need('LOST_ROUND')} of run ${need('LOST_RUN')} was cut off. ${kept.length} answers that had passed are tested again without asking the coder${kept.length ? `: ${kept.map((n) => `#${n}`).join(' ')}` : ''}. It had paid $${sum(tries.values()).toFixed(2)}, which now counts.`]);
   } else if (command === 'round-open') {
+    await mayRun(app.call, openProduct(PRODUCT).config);
     // Between two rounds of a run the issues stay as they are: an answer to an older text would be dropped.
     const backlog = resolve(PRODUCT, openProduct(PRODUCT).config.spec ?? '.spec-engine', '03_BACKLOG.json');
     if (Number(need('ROUND')) === 1 && existsSync(backlog)) {
@@ -266,6 +268,7 @@ export async function main([command = '', arg]: string[]) {
     }
     summary([...closeText(written, left), ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`]), '', ...scoreText(scoreOf()), ...coder]);
   } else if (command === 'round-land') {
+    await mayRun(app.call, openProduct(PRODUCT).config);
     const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 75, sparing: process.env['SPARING'] === 'true', left: () => 350 - process.uptime() / 60 });
     summary(landText(done));
   } else if (command === 'round-left' || command === 'round-report') {
