@@ -194,6 +194,36 @@
      "then": "it draws the two, names the third under the chart, and the table has all three with their units"
     }
    ]
+  },
+  {
+   "ticket_id": "CHL-T9",
+   "epic": "CHART_LIBRARY",
+   "title": "One level down",
+   "status": "DONE",
+   "depends_on": [
+    "CHL-T4"
+   ],
+   "requirements": [
+    "CHL-12"
+   ],
+   "target_files": [
+    "charts/src/down.tsx",
+    "charts/src/Chart.tsx"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CHL-T9-1",
+     "given": "a column of 2025 with the step \"By quarter\"",
+     "when": "it is reached by keyboard and Enter is pressed twice",
+     "then": "the menu opens and go(\"2025\") is called once"
+    },
+    {
+     "id": "S-CHL-T9-2",
+     "given": "a chart without steps",
+     "when": "a column is pressed",
+     "then": "only the value of that column is shown"
+    }
+   ]
   }
  ]
 }

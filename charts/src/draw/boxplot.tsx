@@ -78,6 +78,7 @@ export function drawBoxplot(c: Ctx): Scene {
       x: cx + bw / 2,
       y: ax.sy(s.med),
       title: xLabel(c, g.label) || g.label,
+      at: { series: g.id },
       rows: [
         { label: pl ? "Maksimum" : "Maximum", value: f(s.max) },
         { label: pl ? "Kwartyl górny" : "Upper quartile", value: f(s.q3) },

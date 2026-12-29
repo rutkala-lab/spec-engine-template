@@ -53,6 +53,7 @@ export function drawChoropleth(c: Ctx): Scene {
       x,
       y,
       title: c.p.categories?.find((q) => q.key === g)?.label ?? (c.lang === "pl" ? t.name_pl : t.name_en),
+      at: { x: g },
       rows: [
         {
           label: s?.label ?? "",

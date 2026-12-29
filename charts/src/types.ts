@@ -288,7 +288,18 @@ export type ChartData = {
   opts?: ChartOptions;
 };
 
+/** What a mark stands for: the x of its points (period, category, region), the id of its series, or both. */
+export type MarkKey = { x?: string; series?: string };
+
+/** One step down from a mark ("By quarter"). `go` is told the x of the mark ("2025"), or its series where it has no x. */
+export type DownStep = { label: string; go: (key: string, mark: MarkKey) => void };
+
 export type ChartProps = ChartData & {
+  /**
+   * The steps one level down that the page offers for a mark; an empty list offers none. Click, touch and Enter on
+   * such a mark open a menu. The page draws the next level and the way back.
+   */
+  down?: (mark: MarkKey) => DownStep[];
   /** Pixel height at desktop width; phone variants may reduce it. Default per type (row charts size to rows). */
   height?: number;
   /** Optional fixed pixel width; by default the chart measures its container (ResizeObserver). */

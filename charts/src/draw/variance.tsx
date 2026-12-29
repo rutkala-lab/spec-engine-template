@@ -172,6 +172,7 @@ export function drawIbcsColumns(c: Ctx): Scene {
     x: k.cx(i),
     y: sy(Math.max(acts[i]!.v ?? 0, pys[i] ?? 0)),
     title: xLabel(c, x),
+    at: { x },
     rows: varianceRows(c, "", sc, x),
     band: [k.cx(i) - k.step / 2, 0, k.step, height - 20],
   }));
@@ -231,6 +232,7 @@ export function drawVarianceColumns(c: Ctx): Scene {
     x: k.cx(i),
     y: sy(Math.max(acs[i] ?? 0, pys[i] ?? 0)),
     title: xLabel(c, x),
+    at: { x },
     rows: varianceRows(c, "", sc, x),
     band: [k.cx(i) - k.step / 2, 0, k.step, height - 4],
   }));
@@ -323,7 +325,14 @@ export function drawIbcsBars(c: Ctx): Scene {
       c.d.rect(pMid + w - 4, mid - 4, 8, 8, col);
       c.d.text(pMid + w + (pc >= 0 ? 8 : -8), mid + 4, `${fmtSigned(pc, c.lang, 1)}%`, { anchor: pc >= 0 ? "start" : "end", tone: "ink" });
     }
-    stops.push({ x: sx(a ?? 0), y: mid, title: catLabel(c.p, key), rows: varianceRows(c, "", sc, key), band: [0, y, c.W, rowH] });
+    stops.push({
+      x: sx(a ?? 0),
+      y: mid,
+      title: catLabel(c.p, key),
+      at: { x: key },
+      rows: varianceRows(c, "", sc, key),
+      band: [0, y, c.W, rowH],
+    });
   });
   if (!keys.length) c.d.text(0, head + 16, pl ? "Brak danych" : "No data", { tone: "ink-3" });
   return { height: yEnd + 6, els: c.d.els, stops, pick: "y" };
@@ -380,7 +389,14 @@ export function drawVarianceBars(c: Ctx): Scene {
       c.d.rect(pMid + w - 4, mid - 4, 8, 8, col);
       c.d.text(pMid + w + (pc >= 0 ? 8 : -8), mid + 4, `${fmtSigned(pc, c.lang, 1)}%`, { anchor: pc >= 0 ? "start" : "end", tone: "ink" });
     }
-    stops.push({ x: sx(a ?? 0), y: mid, title: catLabel(c.p, key), rows: varianceRows(c, "", sc, key), band: [0, y, c.W, rowH] });
+    stops.push({
+      x: sx(a ?? 0),
+      y: mid,
+      title: catLabel(c.p, key),
+      at: { x: key },
+      rows: varianceRows(c, "", sc, key),
+      band: [0, y, c.W, rowH],
+    });
   });
   return { height: yEnd + 6, els: c.d.els, stops, pick: "y" };
 }
@@ -443,6 +459,7 @@ export function drawBridge(c: Ctx): Scene {
       x: x + bw / 2,
       y: sy(Math.max(a, b)),
       title: catLabel(c.p, keys[i]!),
+      at: { x: keys[i]! },
       rows: [
         { label: s?.label ?? "", value: fmtSigned(v, c.lang, c.unit.decimals), color: col },
         { label: pl ? "Narastająco" : "Running total", value: fmtVal(b, c.unit, c.lang) },

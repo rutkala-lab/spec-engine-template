@@ -65,6 +65,7 @@ export function drawDumbbell(c: Ctx): Scene {
       x: right,
       y,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [
         { label: a?.label ?? "", value: fmtVal(va, c.unit, c.lang), color: ca },
         { label: b?.label ?? "", value: fmtVal(vb, c.unit, c.lang), color: cb },
@@ -142,6 +143,7 @@ export function drawSlope(c: Ctx): Scene {
       x: xb,
       y: sy(vb ?? lo),
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [
         { label: a?.label ?? "", value: fmtVal(va, c.unit, c.lang), color: color(k) },
         { label: b?.label ?? "", value: fmtVal(vb, c.unit, c.lang), color: color(k) },
@@ -207,6 +209,7 @@ export function drawDiverging(c: Ctx): Scene {
       x: v >= 0 ? zx + w : zx - w,
       y: y + barH / 2,
       title: catLabel(c.p, key),
+      at: { x: key },
       rows: [{ label: s?.label ?? "", value: fmtVal(valueAt(s, key), c.unit, c.lang), color: v >= 0 ? COL.positive : COL.negative }],
       band: [0, y - (rowH - barH) / 2, c.W, rowH],
     });
@@ -248,6 +251,7 @@ export function drawBullet(c: Ctx): Scene {
       x: v === null ? x0 : sx(v),
       y: y + trackH / 2,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [
         { label: s?.label ?? "", value: labels[i]!, color: COL.series(1) },
         ...(target ? [{ label: target.label, value: fmtVal(target.value, c.unit, c.lang) }] : []),
@@ -318,6 +322,7 @@ export function drawWaterfall(c: Ctx): Scene {
       x: x + bw / 2,
       y: ya,
       title: catLabel(c.p, keys[i]!),
+      at: { x: keys[i]! },
       rows: [
         { label: s?.label ?? "", value: fmtDiff(v, c.unit, c.lang), color: v >= 0 ? COL.positive : COL.negative },
         { label: c.lang === "pl" ? "Narastająco" : "Running total", value: fmtVal(b, c.unit, c.lang) },

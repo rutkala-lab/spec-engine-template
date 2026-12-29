@@ -83,6 +83,7 @@ export function drawSmallMultiples(c: Ctx): Scene {
         x: gxp,
         y: v === null ? top : ax.sy(v),
         title: tipTitle(c, x),
+        at: { x, series: s.id },
         rows: [{ label: s.label, value: fmtVal(v, s.unit ?? c.unit, c.lang), color: COL.series(1) }],
         guide: [gxp, top + 2, gxp, top + plotH - 2],
         dots: v === null ? [] : [{ x: gxp, y: ax.sy(v), color: COL.series(1) }],
@@ -145,6 +146,7 @@ export function drawAreaShare(c: Ctx): Scene {
     x: X(i),
     y: y0,
     title: tipTitle(c, x),
+    at: { x },
     rows: series.map((s, k) => ({ label: s.label, value: `${fmtNum(share(s, i), c.lang, c.unit.decimals || 1)}%`, color: colors[k] })),
     guide: [X(i), y0, X(i), y1] as [number, number, number, number],
   }));

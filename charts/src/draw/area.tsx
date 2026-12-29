@@ -164,6 +164,7 @@ export function drawStackedArea(c: Ctx): Scene {
       x: X,
       y: f.sy(total),
       title: tipTitle(c, x),
+      at: { x },
       rows: [
         ...series.map((s, j) => ({ label: s.label, value: value(s), color: colors[j] })).reverse(),
         { label: c.lang === "pl" ? "Razem" : "Total", value: fmtVal(pct ? totals[i] : total, c.unit, c.lang) },
@@ -224,6 +225,7 @@ export function drawCombo(c: Ctx): Scene {
     x: f.cx(i),
     y: Math.min(f.sy(valueAt(a, x) ?? 0), pts[i]?.y ?? f.y1),
     title: tipTitle(c, x),
+    at: { x },
     rows: [
       { label: a?.label ?? "", value: fmtVal(valueAt(a, x), c.unit, c.lang), color: barColor },
       { label: b?.label ?? "", value: fmtVal(valueAt(b, x), c.unit, c.lang), color: lineColor },

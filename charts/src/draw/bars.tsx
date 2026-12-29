@@ -106,6 +106,7 @@ export function drawRankedBars(c: Ctx): Scene {
       x: v === null || v === undefined ? x0 : sx(v),
       y: y + barH / 2,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [{ label: s?.label ?? "", value: fmtVal(v, c.unit, c.lang), color }],
       band: [0, y - (rowH - barH) / 2, c.W, rowH],
     });
@@ -195,6 +196,7 @@ export function drawGroupedBars(c: Ctx): Scene {
       x: x0 + gs * (i + 0.5),
       y: topY,
       title: catLabel(c.p, key),
+      at: { x: key },
       rows: series.map((s, j) => ({ label: s.label, value: fmtVal(valueAt(s, key), c.unit, c.lang), color: colors[j] })),
       band: [x0 + gs * i, y0 - 8, gs, y1 - y0 + 8],
     });
@@ -235,6 +237,7 @@ function drawGroupedBarsH(c: Ctx): Scene {
       x: end,
       y: f.rowY(i) + rowH / 2,
       title: catLabel(c.p, key),
+      at: { x: key },
       rows: series.map((s, j) => ({ label: s.label, value: fmtVal(valueAt(s, key), c.unit, c.lang), color: colors[j] })),
       band: [0, f.rowY(i), c.W, rowH],
     });

@@ -66,6 +66,7 @@ export function drawSparklineTable(c: Ctx): Scene {
       x: xSpark1,
       y: y + 8,
       title: s.label,
+      at: { series: s.id },
       rows: [
         ...(row.last ? [{ label: periodLabel(row.last.x, c.lang, "long"), value: row.value, color: COL.series(1) }] : []),
         ...(row.prev ? [{ label: periodLabel(row.prev.x, c.lang, "long"), value: fmtVal(row.prev.y, row.unit, c.lang) }] : []),

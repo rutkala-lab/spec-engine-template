@@ -123,6 +123,7 @@ function drawTreemapHierarchy(c: Ctx, groups: { group: string; total: number; ke
         x: rc.x + rc.w / 2,
         y: rc.y + rc.h / 2,
         title: catLabel(c.p, k),
+        at: { x: k },
         rows: [
           { label: s?.label ?? "", value: fmtVal(v, c.unit, c.lang), color },
           { label: pl ? "Udział" : "Share", value: share },
@@ -163,6 +164,7 @@ export function drawTreemap(c: Ctx): Scene {
       x: rc.x + rc.w / 2,
       y: rc.y + rc.h / 2,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [
         { label: s?.label ?? "", value: fmtVal(vals[i], c.unit, c.lang), color: ramp[cls] },
         { label: c.lang === "pl" ? "Udział" : "Share", value: share },

@@ -107,6 +107,7 @@ export function drawScorecard(c: Ctx): Scene {
       x: xVal1,
       y: y + 8,
       title: r.s.label,
+      at: { series: r.s.id },
       rows: [
         { label: r.measure || homeName(c.p), value: `${r.value}${r.period ? ` (${r.period})` : ""}`, color: COL.series(1) },
         { label: pl ? "Próg" : "Yardstick", value: r.yardstick },
