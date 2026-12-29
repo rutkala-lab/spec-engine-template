@@ -1,0 +1,35 @@
+name: Finding about the framework
+description: Something a project learned that every project should profit from
+labels: [finding]
+body:
+  - type: markdown
+    attributes:
+      value: "**This repository is public.** No names of private projects, no personal details, no keys, nothing from private data."
+  - type: input
+    id: project
+    attributes:
+      label: Project
+      description: The public name of the repository, or "a private project"
+    validations: {required: true}
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What it is about
+      options: [A fault in a script or workflow, A rule or a step that is missing or wrong, A guide that is missing or wrong, A part other projects could reuse, Something else]
+    validations: {required: true}
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations: {required: true}
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: File and line, a link to the run, the commit of the framework. Say what you did not check.
+    validations: {required: true}
+  - type: textarea
+    id: change
+    attributes:
+      label: Suggested change
+    validations: {required: true}

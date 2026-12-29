@@ -1,0 +1,15 @@
+# Versions
+
+A product names one exact commit of this repository and changes it only on purpose. This page says which one, and what is new. The lab sets no tags (`safety/README.md`, Versions).
+
+**Recommended for the assembly line: `986236d70c302e98324ee1bc1e954d09763d409e`** (29 Dec 2026).
+
+A commit is recommended when its tests are green and a product runs its real backlog with it. A line that is running takes a new version only between two rounds. `docs/runbook.md`, "Versions", says how to raise it. Run the setup itself from the newest `main`, and give it the recommended commit.
+
+The safety set has its own versions, in `safety/README.md`.
+
+| Commit | State | What changed for a product | What a product has to do |
+| :--- | :--- | :--- | :--- |
+| `986236d70c302e98324ee1bc1e954d09763d409e` | **Recommended.** zohelo-data names it since 29 Dec; the lab has not seen a finished round with it | A Python check gets at most 6 GB of address space; a lost test machine no longer ends the round; a silent test store costs no try; the plan is refused while a check lacks the result of an example (118) | Programs in checks that reserve much memory, such as DuckDB, have to be tried first |
+| `ff183046de4424a464a1b792962cc638d19a13b0` | Replaced | The next round is written while the one before goes live (114); GitHub shows which issue waits for which (113, new rule B-16); an answer is compared with the product it was written on (116, 117) | Write `build.yml` again, and use the newest `templates/import-backlog.yml` |
+| `f1c38b6ce5abe4370b84df8f6194e59ce02753ad` | Replaced | A round takes every free issue; every plan holds the hierarchy of the issues (110) | |

@@ -1,0 +1,1258 @@
+{
+  "set": "design-tool",
+  "title": "Browser design tool",
+  "checked": "2026-12-29",
+  "note": "Compared: Figma, Penpot, tldraw, draw.io, Onshape, SketchUp for Web, from their official documentation. mandatory: found in at least 5 of the 6. to consider: found in 3 or 4. A product that is not named was searched and nothing clear was found; that is no proof that it lacks the element. Quotes of Penpot and tldraw were compared with the source of their documentation by a script; the quotes of the other four were read through a page-reading tool and not compared letter by letter. tldraw is a building kit for such tools, so its quotes say what the kit offers.",
+  "elements": [
+    {
+      "id": "DES-01",
+      "group": "Saving",
+      "name": "Saves by itself",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Work is stored without a save button, and the user sees whether the latest change is stored.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Figma records a new checkpoint every 30 minutes and keeps the current version up to date with your file changes.",
+          "link": "https://help.figma.com/hc/en-us/articles/360038006754-View-a-file-s-version-history"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Penpot saves your changes automatically. The file status in the header shows whether your latest changes are saved.",
+          "link": "https://help.penpot.app/user-guide/designing/workspace-basics/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "With this prop, the editor loads the document from IndexedDB on mount and saves changes automatically.",
+          "link": "https://tldraw.dev/sdk-features/persistence"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Autosave saves your changes shortly after you make them",
+          "link": "https://www.drawio.com/docs/manual/file-storage-locations-compare/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "You never have to worry about constantly saving your work.",
+          "link": "https://cad.onshape.com/help/Content/docmanagement.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "SketchUp for Web auto-saves your current model every five minutes by default.",
+          "link": "https://help.sketchup.com/en/sketchup-web/saving-models"
+        }
+      ]
+    },
+    {
+      "id": "DES-02",
+      "group": "Saving",
+      "name": "Version history with a way back",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Earlier states of a drawing are kept, and the user can return to one.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Keep track of changes you've made to your files with version history.",
+          "link": "https://help.figma.com/hc/en-us/articles/360038006754-View-a-file-s-version-history"
+        },
+        {
+          "where": "Penpot",
+          "quote": "can be restored, reverting the file back to its state at the selected time.",
+          "link": "https://help.penpot.app/user-guide/designing/workspace-basics/"
+        },
+        {
+          "where": "draw.io",
+          "quote": "On these platforms, you can roll back to an earlier version of your diagram.",
+          "link": "https://www.drawio.com/docs/manual/file-storage-locations-compare/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "At any time, you can restore a document to a specific moment in its history.",
+          "link": "https://cad.onshape.com/help/Content/docmanagement.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "Trimble Connect creates a new version of your model.",
+          "link": "https://help.sketchup.com/en/sketchup-web/saving-models"
+        }
+      ]
+    },
+    {
+      "id": "DES-03",
+      "group": "Saving",
+      "name": "Undo and redo",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Every change can be taken back step by step, and made again.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Tap to undo, or to redo an action.",
+          "link": "https://help.figma.com/hc/en-us/articles/4502073572247-FigJam-for-iPad"
+        },
+        {
+          "where": "Penpot",
+          "quote": "You can undo/redo to walk the changes and expand each one of them to get detailed information.",
+          "link": "https://help.penpot.app/user-guide/first-steps/the-interface/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "so users can undo and redo them.",
+          "link": "https://tldraw.dev/sdk-features/history"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Undo or redo your changes.",
+          "link": "https://www.drawio.com/docs/manual/editor/toolbars/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Undo and redo; undo the last successful action, redo the last undone action; available per user, per tab, per session.",
+          "link": "https://cad.onshape.com/help/Content/ui-basics.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-04",
+      "group": "Saving",
+      "name": "Work survives a lost connection",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "When the connection drops, changes are kept and sent later, or the user is told plainly what was not saved.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "If you continue working, Figma will store any changes you make in your browser, and sync them when you're back online.",
+          "link": "https://help.figma.com/hc/en-us/articles/360040328553-What-can-I-do-offline-in-Figma"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Changes made after the last successful save can't be recovered.",
+          "link": "https://help.penpot.app/user-guide/designing/workspace-basics/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "While offline, the sync client keeps your changes in memory and sends them when it reconnects.",
+          "link": "https://tldraw.dev/sdk-features/collaboration"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "SketchUp for Web will attempt to load this backup file the next time you open it in the following cases:",
+          "link": "https://help.sketchup.com/en/sketchup-web/saving-models"
+        }
+      ]
+    },
+    {
+      "id": "DES-05",
+      "group": "Files",
+      "name": "List of drawings with search",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "All drawings of the user are in one place and can be found by name.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "field to find files, folders, and people across all teams in your account.",
+          "link": "https://help.figma.com/hc/en-us/articles/14381406380183-Guide-to-the-file-browser"
+        },
+        {
+          "where": "Penpot",
+          "quote": "If you are looking for a specific file just type its title at the search box.",
+          "link": "https://help.penpot.app/user-guide/first-steps/the-interface/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "When using the search box to search for a document, the search is conducted within the currently selected filter",
+          "link": "https://cad.onshape.com/help/Content/Document/documents_page.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-06",
+      "group": "Files",
+      "name": "Deleted drawings can be brought back",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A deleted drawing goes to a bin first.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Restoring a file moves the file from trash back to its original folder.",
+          "link": "https://help.figma.com/hc/en-us/articles/360047512294-Delete-and-restore-files"
+        },
+        {
+          "where": "Penpot",
+          "quote": "You can recover deleted files from the trash area within a certain time period.",
+          "link": "https://help.penpot.app/user-guide/account-teams/projects-files/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "The Trash filter lists all documents that you have sent to trash (deleted).",
+          "link": "https://cad.onshape.com/help/Content/Document/documents_page.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-07",
+      "group": "Files",
+      "name": "Import of files made elsewhere",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Drawings or pictures from other programs can be opened or placed; the accepted types are listed.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "You can import the following file types using the file browser:",
+          "link": "https://help.figma.com/hc/en-us/articles/360041003114-Import-files-to-the-file-browser"
+        },
+        {
+          "where": "Penpot",
+          "quote": "You can export Penpot files to your computer and import them from your computer to your projects.",
+          "link": "https://help.penpot.app/user-guide/export-import/export-import-files/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "The external content system handles content from outside the editor: pasted text, dropped files, embedded URLs, and more.",
+          "link": "https://tldraw.dev/sdk-features/external-content"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Right now, you can import diagrams and components in the following file formats:",
+          "link": "https://www.drawio.com/docs/manual/import/import-formats/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "You can import (upload) any type of file into Onshape",
+          "link": "https://cad.onshape.com/help/Content/Document/importing_files.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "Following are the SketchUp for Web supported file types for free users and SketchUp subscribers.",
+          "link": "https://help.sketchup.com/en/sketchup-web/file-management"
+        }
+      ]
+    },
+    {
+      "id": "DES-08",
+      "group": "Files",
+      "name": "Export as a picture or a PDF",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The result can be used outside the program: a picture, a PDF or a common drawing format.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Copy as PNG or Copy as SVG",
+          "link": "https://help.figma.com/hc/en-us/articles/360040028114"
+        },
+        {
+          "where": "Penpot",
+          "quote": "In Penpot you can setup export presets for different file formats and scales.",
+          "link": "https://help.penpot.app/user-guide/export-import/exporting-layers/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "You can export shapes as SVG, PNG, JPEG, or WebP images.",
+          "link": "https://tldraw.dev/sdk-features/image-export"
+        },
+        {
+          "where": "draw.io",
+          "quote": "`.pdf` generates a PDF document.",
+          "link": "https://www.drawio.com/docs/manual/export/export-diagram/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Options are PDF, DWG, DXF, DWT, SVG, PNG, JPEG, TIFF,",
+          "link": "https://cad.onshape.com/help/Content/File/exporting_files.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-09",
+      "group": "Files",
+      "name": "Whole drawing as a file of one's own",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "The complete, editable drawing can be downloaded and opened again, so the work is not tied to the service.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "The entire file as a .fig file.",
+          "link": "https://help.figma.com/hc/en-us/articles/360040028114"
+        },
+        {
+          "where": "Penpot",
+          "quote": "you want to have a backup of your files outside Penpot",
+          "link": "https://help.penpot.app/user-guide/export-import/export-import-files/"
+        },
+        {
+          "where": "draw.io",
+          "quote": "save file formats contain your full diagram, and can be opened in draw.io.",
+          "link": "https://www.drawio.com/docs/manual/export/export-diagram/"
+        }
+      ]
+    },
+    {
+      "id": "DES-10",
+      "group": "Drawing surface",
+      "name": "Zoom, pan and fit to the screen",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The user moves around the drawing, zooms, and sees all of it with one step.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "When you first open a file, the default zoom level will be set to Zoom to fit.",
+          "link": "https://help.figma.com/hc/en-us/articles/360041065034-Adjust-your-view-settings-in-design-files"
+        },
+        {
+          "where": "Penpot",
+          "quote": "To zoom in and out hold Ctrl (or ⌘ if using macOS) and use the scroll wheel on your mouse.",
+          "link": "https://help.penpot.app/user-guide/designing/workspace-basics/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "responds to user input like wheel, trackpad, keyboard, and touch.",
+          "link": "https://tldraw.dev/sdk-features/camera"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Pan and scroll the drawing canvas, zoom in and out, or use the outline dialog to navigate large diagrams.",
+          "link": "https://www.drawio.com/docs/manual/editor/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Select to resize the graphics area to fit the screen.",
+          "link": "https://cad.onshape.com/help/Content/View/camera_and_render_options.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "Zoom in to focus on a specific area as you draw, and zoom out to see more of your model.",
+          "link": "https://help.sketchup.com/en/sketchup/viewing-model"
+        }
+      ]
+    },
+    {
+      "id": "DES-11",
+      "group": "Drawing surface",
+      "name": "Snapping and guides",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "While something is drawn or moved, it catches on edges, middles and corners of what is near, and lines show it.",
+      "evidence": [
+        {
+          "where": "Penpot",
+          "quote": "Dynamic alignment also snaps the layer that is being moved to those guides",
+          "link": "https://help.penpot.app/user-guide/designing/workspace-basics/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "When you move or resize shapes, tldraw snaps them to key geometry on nearby shapes.",
+          "link": "https://tldraw.dev/sdk-features/snapping"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Blue horizontal and vertical lines will appear as you move shapes around the drawing canvas near other shapes.",
+          "link": "https://www.drawio.com/docs/manual/editor/alignment-tools/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "As you sketch and pass over points or lines, you may awaken inferences.",
+          "link": "https://cad.onshape.com/help/Content/Sketch/sketch_basics.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "The SketchUp inference engine helps you accurately model in 3D space.",
+          "link": "https://help.sketchup.com/en/sketchup/introducing-drawing-basics-and-concepts"
+        }
+      ]
+    },
+    {
+      "id": "DES-12",
+      "group": "Drawing surface",
+      "name": "Grid",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A grid can be shown, and objects keep to it.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "When you enable this setting, we will align objects to the underlying grid when placing or moving them.",
+          "link": "https://help.figma.com/hc/en-us/articles/360041065034-Adjust-your-view-settings-in-design-files"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Layers automatically snap to the pixel grid.",
+          "link": "https://help.penpot.app/user-guide/designing/workspace-basics/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "The grid is a dotted background that helps users align shapes on the canvas.",
+          "link": "https://tldraw.dev/sdk-features/grid"
+        },
+        {
+          "where": "draw.io",
+          "quote": "When Grid is enabled, shapes and connectors will snap to the grid lines on the drawing canvas when you move them close.",
+          "link": "https://www.drawio.com/docs/manual/editor/alignment-tools/"
+        }
+      ]
+    },
+    {
+      "id": "DES-13",
+      "group": "Drawing surface",
+      "name": "Exact sizes typed as numbers",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A size or a distance can be typed, not only dragged.",
+      "evidence": [
+        {
+          "where": "Penpot",
+          "quote": "then immediately edit its width/height values to be precise.",
+          "link": "https://help.penpot.app/user-guide/designing/layers/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Type a value (or expression) to dimension the sketch geometry.",
+          "link": "https://cad.onshape.com/help/Content/Sketch/sketch_basics.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "With the measurements box you can enter precise measurements as you draw.",
+          "link": "https://help.sketchup.com/en/sketchup/measuring-angles-and-distances-model-precisely"
+        }
+      ]
+    },
+    {
+      "id": "DES-14",
+      "group": "Drawing surface",
+      "name": "Measuring",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "The distance between two things can be read without changing the drawing.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Measure distances between objects in the canvas with measurement guides.",
+          "link": "https://help.figma.com/hc/en-us/articles/360039956974-Measure-distances-between-objects"
+        },
+        {
+          "where": "Penpot",
+          "quote": "At Penpot, you can inspect designs to get measures, view properties, export assets and get production-ready code.",
+          "link": "https://help.penpot.app/user-guide/dev-tools/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "The Measure tool displays measurements dynamically whenever you select entities.",
+          "link": "https://cad.onshape.com/help/Content/View/measure_tool.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "you can measure a distance and set precise guide lines or guide points.",
+          "link": "https://help.sketchup.com/en/sketchup/measuring-angles-and-distances-model-precisely"
+        }
+      ]
+    },
+    {
+      "id": "DES-15",
+      "group": "Editing",
+      "name": "Select several things at once",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Several objects are selected by clicks or by a box, and then changed together.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "You can also select more than one object or layer at a time.",
+          "link": "https://help.figma.com/hc/en-us/articles/360040449873-Select-layers-and-objects"
+        },
+        {
+          "where": "Penpot",
+          "quote": "To group two or more layers, select them and then press Ctrl/⌘ + G.",
+          "link": "https://help.penpot.app/user-guide/designing/layers/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "A group lets you select, move, and resize several shapes together.",
+          "link": "https://tldraw.dev/sdk-features/groups"
+        },
+        {
+          "where": "draw.io",
+          "quote": "selects all intersecting shapes, not just those fully inside the selection box.",
+          "link": "https://www.drawio.com/docs/reference/shortcuts/shortcut-select/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "No need to use function keys for multiple selections.",
+          "link": "https://cad.onshape.com/help/Content/ui-basics.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "When the Select tool is active, you can select multiple entities in any of the following ways:",
+          "link": "https://help.sketchup.com/en/sketchup/selecting-geometry"
+        }
+      ]
+    },
+    {
+      "id": "DES-16",
+      "group": "Editing",
+      "name": "Copy, paste and duplicate",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Objects are copied inside one drawing and between drawings.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "You can copy an object and paste in the same page, a different page, or a different file.",
+          "link": "https://help.figma.com/hc/en-us/articles/4409078832791-Copy-and-paste-objects"
+        },
+        {
+          "where": "Penpot",
+          "quote": "There are several ways to duplicate a layer:",
+          "link": "https://help.penpot.app/user-guide/designing/layers/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "The clipboard lets you copy, cut, and paste shapes within a single editor or between different editor instances.",
+          "link": "https://tldraw.dev/sdk-features/clipboard"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Press Ctrl+D (Cmd+D) to copy and paste a duplicate shape.",
+          "link": "https://www.drawio.com/docs/manual/shapes/shape-duplicate/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "You can copy and paste a sketch within, or across, Part Studios.",
+          "link": "https://cad.onshape.com/help/Content/Sketch/sketch_basics.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-17",
+      "group": "Editing",
+      "name": "Groups",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Objects are joined and then handled as one.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "By default, groups take on the combined dimensions of their children.",
+          "link": "https://help.figma.com/hc/en-us/articles/360039832054-The-difference-between-frames-and-groups"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Grouped layers can be moved, transformed or styled at the same time.",
+          "link": "https://help.penpot.app/user-guide/designing/layers/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "A group lets you select, move, and resize several shapes together.",
+          "link": "https://tldraw.dev/sdk-features/groups"
+        },
+        {
+          "where": "draw.io",
+          "quote": "You can group related shapes and connectors, and then work with them as if they were a single shape on the drawing canvas.",
+          "link": "https://www.drawio.com/docs/manual/editor/group-shapes-connectors/"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "Groups are just what they sound like they are, a selection of multiple pieces of geometry.",
+          "link": "https://help.sketchup.com/en/sketchup/grouping-geometry"
+        }
+      ]
+    },
+    {
+      "id": "DES-18",
+      "group": "Editing",
+      "name": "Align and distribute",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "Selected objects are lined up or spaced evenly in one step.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Use distribution to create equal space between layers in a selection.",
+          "link": "https://help.figma.com/hc/en-us/articles/360039956914-Adjust-alignment-rotation-position-and-dimensions"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Aligning and distributing layers can be found at the top of the Design panel.",
+          "link": "https://help.penpot.app/user-guide/designing/layers/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "Distribution requires at least three shape clusters.",
+          "link": "https://tldraw.dev/sdk-features/shape-transforms"
+        },
+        {
+          "where": "draw.io",
+          "quote": "To space selected shapes evenly with respect to each other, select Horizontal or Vertical in the Distribute section.",
+          "link": "https://www.drawio.com/docs/manual/editor/alignment-tools/"
+        }
+      ]
+    },
+    {
+      "id": "DES-19",
+      "group": "Editing",
+      "name": "Lock against accidental change",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A finished part can be locked, so that it is not moved by mistake.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Lock layers to prevent them from being moved in the canvas, or protect them from accidental edits.",
+          "link": "https://help.figma.com/hc/en-us/articles/360041596573-Lock-and-unlock-layers"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Locking a layer helps prevent accidental changes or movement on the canvas.",
+          "link": "https://help.penpot.app/user-guide/designing/layers/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "Lock a background image, reference shape, or layout guide to keep it in place while you work.",
+          "link": "https://tldraw.dev/sdk-features/locked-shapes"
+        },
+        {
+          "where": "draw.io",
+          "quote": "lock layers to ensure you can't make any inadvertent changes.",
+          "link": "https://www.drawio.com/docs/manual/layers/"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "A locked Object can't be moved or edited.",
+          "link": "https://help.sketchup.com/en/sketchup/grouping-geometry"
+        }
+      ]
+    },
+    {
+      "id": "DES-20",
+      "group": "Editing",
+      "name": "Text and notes in the drawing",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Text can be placed in the drawing.",
+      "evidence": [
+        {
+          "where": "Penpot",
+          "quote": "To insert text you have to activate the text tool",
+          "link": "https://help.penpot.app/user-guide/designing/text-typo/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "With the text tool (`T`), click for a label that grows as you type, or drag to set a width and wrap the text.",
+          "link": "https://tldraw.dev/sdk-features/text-shape"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Change the font, size and style of your labels using the Text tab of the format panel.",
+          "link": "https://www.drawio.com/docs/getting-started/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Add single or multi-line text notes to any drawing, wherever you want",
+          "link": "https://cad.onshape.com/help/Content/Drawing/note.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "In SketchUp, you can add four types of text:",
+          "link": "https://help.sketchup.com/en/sketchup/adding-text-labels-and-dimensions-model"
+        }
+      ]
+    },
+    {
+      "id": "DES-21",
+      "group": "Order in the drawing",
+      "name": "List or tree of what the drawing holds",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "Every object, layer or part is in a list from which it can be selected.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "New layers are added to the top of the list, or to the top of the group, frame, or section it is contained within.",
+          "link": "https://help.figma.com/hc/en-us/articles/360039831974-Explore-the-navigation-bar-and-left-sidebar"
+        },
+        {
+          "where": "Penpot",
+          "quote": "you can still select it in the Layers panel, move its order, or modify its properties.",
+          "link": "https://help.penpot.app/user-guide/designing/layers/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "The Features list contains a list of all sketches and features created in the Part Studio.",
+          "link": "https://cad.onshape.com/help/Content/PartStudio/features_and_parts_lists.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "The Outliner is like a map to all the Groups, Components, and section planes in a model.",
+          "link": "https://help.sketchup.com/en/sketchup/organizing-model"
+        }
+      ]
+    },
+    {
+      "id": "DES-22",
+      "group": "Order in the drawing",
+      "name": "Hide and show parts",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Parts of the drawing can be hidden while working, without deleting them.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "You can toggle a layer's visibility in the",
+          "link": "https://help.figma.com/hc/en-us/articles/360041112614-Toggle-visibility-to-hide-layers"
+        },
+        {
+          "where": "Penpot",
+          "quote": "You can control the visibility of any layer by clicking the eye icon next to it in the Layers panel.",
+          "link": "https://help.penpot.app/user-guide/designing/layers/"
+        },
+        {
+          "where": "draw.io",
+          "quote": "display and hide layers to display or hide all the shapes, connectors and text that are on those layers.",
+          "link": "https://www.drawio.com/docs/manual/layers/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Click the icon to hide all entities in that list, click again to show all entities.",
+          "link": "https://cad.onshape.com/help/Content/PartStudio/features_and_parts_lists.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "SketchUp allows you to hide Tagged objects in one click rather than select each object individually.",
+          "link": "https://help.sketchup.com/en/sketchup/controlling-visibility-tags"
+        }
+      ]
+    },
+    {
+      "id": "DES-23",
+      "group": "Order in the drawing",
+      "name": "Several pages or drawings in one file",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "One file holds several pages, sheets or tabs.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "You can create as many pages as you need within a file",
+          "link": "https://help.figma.com/hc/en-us/articles/360039831974-Explore-the-navigation-bar-and-left-sidebar"
+        },
+        {
+          "where": "Penpot",
+          "quote": "You can add, remove or rename pages to suit your needs.",
+          "link": "https://help.penpot.app/user-guide/designing/workspace-basics/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "A document can have several pages, each with its own shapes.",
+          "link": "https://tldraw.dev/sdk-features/pages"
+        },
+        {
+          "where": "draw.io",
+          "quote": "With draw.io, you can keep these smaller component diagrams together by adding multiple pages.",
+          "link": "https://www.drawio.com/docs/manual/pages/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "These types of data are stored in their own tabs within a document.",
+          "link": "https://cad.onshape.com/help/Content/Document/documents.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-24",
+      "group": "Ready parts",
+      "name": "Reusable parts and a library",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A part is made once and used many times, from a library of ready or own parts.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Components are UI elements that can be reused throughout your designs.",
+          "link": "https://help.figma.com/hc/en-us/articles/360039831974-Explore-the-navigation-bar-and-left-sidebar"
+        },
+        {
+          "where": "Penpot",
+          "quote": "A component is a layer or group of layers that can be reused multiple times across files.",
+          "link": "https://help.penpot.app/user-guide/design-systems/components/"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Drag selected shapes and connectors from the drawing canvas to the scratchpad as a temporary shape library.",
+          "link": "https://www.drawio.com/docs/manual/editor/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "simply use the Insert parts and assemblies dialog to select the standard content you need,",
+          "link": "https://cad.onshape.com/help/Content/Library/onshape_standard_content_library.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "3D Warehouse is a website of searchable, pre-made 3D models that works seamlessly with SketchUp.",
+          "link": "https://help.sketchup.com/en/sketchup-web/creating-and-editing-models"
+        }
+      ]
+    },
+    {
+      "id": "DES-25",
+      "group": "Ready parts",
+      "name": "Templates to start from",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A new drawing can start from a ready example or template.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "You can discover templates, plugins and widgets from the Community right in the file browser.",
+          "link": "https://help.figma.com/hc/en-us/articles/14381406380183-Guide-to-the-file-browser"
+        },
+        {
+          "where": "Penpot",
+          "quote": "A curated selection of Libraries & Templates files ready to import.",
+          "link": "https://help.penpot.app/user-guide/first-steps/the-interface/"
+        },
+        {
+          "where": "draw.io",
+          "quote": "draw.io has a large built-in template library with diagrams organised into diagram types, professions, and use cases.",
+          "link": "https://www.drawio.com/docs/manual/templates/"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "Set the language and template SketchUp for Web will use.",
+          "link": "https://help.sketchup.com/en/sketchup-web-app-settings"
+        }
+      ]
+    },
+    {
+      "id": "DES-26",
+      "group": "Ways to work",
+      "name": "Keyboard shortcuts with a list",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "Frequent commands have a key, and the user can see the list.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Access the keyboard shortcuts panel from the main menu.",
+          "link": "https://help.figma.com/hc/en-us/articles/5665442977431-Select-keyboard-layout"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Here you can find a list of all keyboard shortcuts that you can use in Penpot.",
+          "link": "https://help.penpot.app/user-guide/first-steps/shortcuts/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "Keyboard shortcuts are bound automatically.",
+          "link": "https://tldraw.dev/sdk-features/actions"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Customize the keyboard shortcuts and hotkeys available for General tools, Sketch tools, Drawing tools",
+          "link": "https://cad.onshape.com/help/Content/Primer/setting_preferences.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "Shortcuts can help you access any of SketchUp's tools with a single keystroke or gesture.",
+          "link": "https://help.sketchup.com/en/sketchup-web-shortcuts"
+        }
+      ]
+    },
+    {
+      "id": "DES-27",
+      "group": "Ways to work",
+      "name": "Menu at the object",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "A right click or a long press on an object opens the commands that fit it.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Right-click to open the context menu.",
+          "link": "https://help.figma.com/hc/en-us/articles/360040449873-Select-layers-and-objects"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Use the context menu or press Ctrl/⌘ + Shift/⇧ + V.",
+          "link": "https://help.penpot.app/user-guide/designing/layers/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "The context menu always hides a disabled `TldrawUiMenuActionItem`.",
+          "link": "https://tldraw.dev/sdk-features/actions"
+        },
+        {
+          "where": "draw.io",
+          "quote": "On a touch screen, tap on a shape or connector to select it, pause briefly, then tap again to open the context menu.",
+          "link": "https://www.drawio.com/docs/manual/editor/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Available for all features and tab (right-click on the feature or tab).",
+          "link": "https://cad.onshape.com/help/Content/ui-basics.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "context menus offer different options depending on what type of entity you are working with.",
+          "link": "https://help.sketchup.com/en/context-menu-items-entities"
+        }
+      ]
+    },
+    {
+      "id": "DES-28",
+      "group": "Ways to work",
+      "name": "Search for a command",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "A command is found by typing its name.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "field to quickly find the action you need.",
+          "link": "https://help.figma.com/hc/en-us/articles/23570416033943-Use-the-actions-menu-in-Figma-Design"
+        },
+        {
+          "where": "tldraw",
+          "quote": "to open the command palette, a searchable list of commands.",
+          "link": "https://tldraw.dev/sdk-features/ui-components"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Use the search field to search for shapes, clipart (online), help topics, tools and dialogs",
+          "link": "https://www.drawio.com/docs/manual/editor/"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "When searching, SketchUp brings up possible results as you type.",
+          "link": "https://help.sketchup.com/en/sketchup-web/search-tools-and-commands"
+        }
+      ]
+    },
+    {
+      "id": "DES-29",
+      "group": "Ways to work",
+      "name": "Touch and pen",
+      "level": "to consider",
+      "when": "it is used on a tablet or a phone",
+      "meaning": "Drawing, zooming and moving work with fingers and a pen, and a resting palm does not draw.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "To zoom in and out, pinch your screen using two fingers.",
+          "link": "https://help.figma.com/hc/en-us/articles/4502073572247-FigJam-for-iPad"
+        },
+        {
+          "where": "tldraw",
+          "quote": "Users can rest their palm on the screen while drawing without triggering accidental touches.",
+          "link": "https://tldraw.dev/sdk-features/pen-mode"
+        },
+        {
+          "where": "draw.io",
+          "quote": "in your browser and on mobile and touchscreen devices.",
+          "link": "https://www.drawio.com/docs/features/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Single finger press, then drag",
+          "link": "https://cad.onshape.com/help/Content/View/view_navigation_and_the_view_cube.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-30",
+      "group": "Ways to work",
+      "name": "Light and dark look",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The user picks a light or a dark screen.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Choose between light or dark themes, or let your system settings determine the theme.",
+          "link": "https://help.figma.com/hc/en-us/articles/5576781786647-Change-themes-in-Figma"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Penpot's default interface is dark but you can switch anytime to a light option.",
+          "link": "https://help.penpot.app/user-guide/account-teams/your-account/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "The editor automatically selects the right color mode based on the user's preference.",
+          "link": "https://tldraw.dev/sdk-features/themes"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Diagram in dark mode and configure adaptive colours or disable the adaptive colours entirely.",
+          "link": "https://www.drawio.com/docs/manual/editor/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Switch your Onshape theme between light or dark modes.",
+          "link": "https://cad.onshape.com/help/Content/ui-basics.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-31",
+      "group": "Ways to work",
+      "name": "Choice of language",
+      "level": "mandatory",
+      "when": "it is used in more than one language",
+      "meaning": "The user picks the language of the program.",
+      "evidence": [
+        {
+          "where": "Penpot",
+          "quote": "At the Settings section you can change the language and the UI color theme.",
+          "link": "https://help.penpot.app/user-guide/account-teams/your-account/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "The default main menu also includes a language submenu where users can change it.",
+          "link": "https://tldraw.dev/sdk-features/internationalization"
+        },
+        {
+          "where": "draw.io",
+          "quote": "switch the editor to use your language",
+          "link": "https://www.drawio.com/docs/features/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Select your preferred language used in the Onshape interface.",
+          "link": "https://cad.onshape.com/help/Content/Primer/setting_preferences.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "Set the language and template SketchUp for Web will use.",
+          "link": "https://help.sketchup.com/en/sketchup-web-app-settings"
+        }
+      ]
+    },
+    {
+      "id": "DES-32",
+      "group": "Working with others",
+      "name": "Share by a link",
+      "level": "mandatory",
+      "when": "others than its maker see or edit the drawings",
+      "meaning": "Someone else opens the drawing by a link; the maker decides what the link allows.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "You can share any Figma file via link or direct invitation.",
+          "link": "https://help.figma.com/hc/en-us/articles/360040531773-Share-files-and-prototypes"
+        },
+        {
+          "where": "Penpot",
+          "quote": "is a public url that you can share so that someone can see the prototype regardless of whether they have a Penpot account.",
+          "link": "https://help.penpot.app/user-guide/prototyping-testing/testing-view-mode/"
+        },
+        {
+          "where": "draw.io",
+          "quote": "will be able to view, open and edit those diagrams",
+          "link": "https://www.drawio.com/docs/manual/collaboration/share-diagrams/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "The link allows View-only access to this document alone, and does not require signing in to Onshape for viewing.",
+          "link": "https://cad.onshape.com/help/Content/Collaboration/share_documents.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "To generate a sharable public link to your model, click Share Link.",
+          "link": "https://help.sketchup.com/en/sharing-model"
+        }
+      ]
+    },
+    {
+      "id": "DES-33",
+      "group": "Working with others",
+      "name": "View only, or edit",
+      "level": "to consider",
+      "when": "others than its maker see or edit the drawings",
+      "meaning": "Someone can be allowed to look without being able to change anything.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "View and comment on the file, but not edit it.",
+          "link": "https://help.figma.com/hc/en-us/articles/35361119554711-File-and-folder-permissions"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Viewers can view, comment on and inspect files but will not be able to edit them",
+          "link": "https://help.penpot.app/user-guide/account-teams/teams/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "Readonly mode turns the editor into a viewer.",
+          "link": "https://tldraw.dev/sdk-features/readonly"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Permission to view, copy, link, export, and comment on a document.",
+          "link": "https://cad.onshape.com/help/Content/Collaboration/share_documents.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-34",
+      "group": "Working with others",
+      "name": "Several people at once",
+      "level": "mandatory",
+      "when": "others than its maker see or edit the drawings",
+      "meaning": "Two people can have the same drawing open; both see the changes, and nobody's work is lost without a word.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "If you don't want to be distracted by other users, you can hide their cursors from your view.",
+          "link": "https://help.figma.com/hc/en-us/articles/360041065034-Adjust-your-view-settings-in-design-files"
+        },
+        {
+          "where": "Penpot",
+          "quote": "See how many users currently have the file open.",
+          "link": "https://help.penpot.app/user-guide/first-steps/the-interface/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "Multiple users can edit the same document simultaneously, see each other's cursors, and follow each other's viewports.",
+          "link": "https://tldraw.dev/sdk-features/collaboration"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Each person who is editing the diagram is assigned a colour.",
+          "link": "https://www.drawio.com/docs/manual/collaboration/concurrent-editing/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Any and all features added or changes made are displayed in real time to all collaborators.",
+          "link": "https://cad.onshape.com/help/Content/Collaboration/sharing_and_collaboration.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-35",
+      "group": "Working with others",
+      "name": "Comments at a place in the drawing",
+      "level": "to consider",
+      "when": "others than its maker see or edit the drawings",
+      "meaning": "A remark is pinned to a spot or an object, can be answered and closed.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Add a comment to a pinned location or region on the canvas.",
+          "link": "https://help.figma.com/hc/en-us/articles/360041068574-Add-comments-to-files-or-prototypes"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Comments allow the team to have one priceless conversation getting and providing feedback right over the designs and prototypes.",
+          "link": "https://help.penpot.app/user-guide/account-teams/comments/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "In tldraw, a comment is a message pinned to a place on the canvas.",
+          "link": "https://tldraw.dev/sdk-features/commenting"
+        },
+        {
+          "where": "Onshape",
+          "quote": "You can comment generally on the document or modeling space, and you can explicitly tag certain entities directly.",
+          "link": "https://cad.onshape.com/help/Content/Collaboration/comments_on_workspaces.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-36",
+      "group": "Limits",
+      "name": "Stated browsers and graphics needs",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "It is written which browsers and which graphics are needed, and the user is told when his do not fit.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "Minimum version: WebGL 1.0",
+          "link": "https://help.figma.com/hc/en-us/articles/360039827194-What-are-the-system-requirements-for-Figma"
+        },
+        {
+          "where": "Penpot",
+          "quote": "Some features need WebGL rendering, such as stroke per side, background blur and stroke to path.",
+          "link": "https://help.penpot.app/user-guide/first-steps/troubleshooting-webgl/"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Onshape requires WebGL 2.0.",
+          "link": "https://cad.onshape.com/help/Content/Home/hardware_and_graphics_performance_recommendations.htm"
+        },
+        {
+          "where": "SketchUp for Web",
+          "quote": "For the best experience, we recommend the latest versions of Chrome, Firefox or Microsoft Edge.",
+          "link": "https://help.sketchup.com/en/sketchup-web/what-you-need"
+        }
+      ]
+    },
+    {
+      "id": "DES-37",
+      "group": "Limits",
+      "name": "Stays usable with a large drawing",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "What is off the screen is not drawn, or the user is warned before the browser runs out of memory. The largest drawing it must carry is written down and measured.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "When you reach 90% of your memory limit, Figma will show a red alert tile in the left sidebar.",
+          "link": "https://help.figma.com/hc/en-us/articles/360040528173-Reduce-memory-usage-in-files"
+        },
+        {
+          "where": "Penpot",
+          "quote": "When the page has many elements, focus mode can also improve performance.",
+          "link": "https://help.penpot.app/user-guide/designing/workspace-basics/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "tldraw hides off-screen shapes, caches geometry, and tracks which values each component reads.",
+          "link": "https://tldraw.dev/sdk-features/performance"
+        },
+        {
+          "where": "Onshape",
+          "quote": "Small components in assemblies are culled graphically to maintain framerate.",
+          "link": "https://cad.onshape.com/help/Content/Home/performance_considerations.htm"
+        }
+      ]
+    },
+    {
+      "id": "DES-38",
+      "group": "Limits",
+      "name": "Add-ons or a way for programs",
+      "level": "to consider",
+      "when": "always",
+      "meaning": "Others can extend the tool with plug-ins, or put it into their own page.",
+      "evidence": [
+        {
+          "where": "Figma",
+          "quote": "You can discover templates, plugins and widgets from the Community right in the file browser.",
+          "link": "https://help.figma.com/hc/en-us/articles/14381406380183-Guide-to-the-file-browser"
+        },
+        {
+          "where": "Penpot",
+          "quote": "You can install available plugins or create one that fits your needs!",
+          "link": "https://help.penpot.app/user-guide/plugins-integrations/"
+        },
+        {
+          "where": "tldraw",
+          "quote": "Custom actions integrate with the keyboard shortcut system automatically.",
+          "link": "https://tldraw.dev/sdk-features/actions"
+        },
+        {
+          "where": "draw.io",
+          "quote": "Selects which plugins to load.",
+          "link": "https://www.drawio.com/doc/faq/supported-url-parameters"
+        }
+      ]
+    }
+  ]
+}

@@ -35,6 +35,9 @@ export function main(args: string[]): number {
   };
   const content = (name: StepName) => {
     const faults = checkContent(name, facts).map((f) => `${name}: ${f}`);
+    if (name === 'specification' && !state.sets?.length) {
+      console.log(`note: state.json names no element list for the type of this product, so ${state.sets ? 'only the list for every product was compared' : 'no list was compared'}. Name it in "sets". A type without a list in elements/ gets one first: file a finding in rutkala-lab/spec-engine-template.`);
+    }
     if (name === 'specification' && state.sets) {
       const c = compareElements(loadSets(state.sets), read('elements.md') ?? '', read('01_SRS.md') ?? '');
       printComparison(c);

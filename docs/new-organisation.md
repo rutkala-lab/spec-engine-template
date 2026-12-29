@@ -1,0 +1,58 @@
+# Connecting a new organisation
+
+What an organisation, or a personal account, needs once before its first product can use the assembly line. Written on 29 Dec 2026 from the code of the line and the documents linked below. **Nobody has followed it from start to end yet**; correct it when you do.
+
+Steps 1 and 2 need the owner: they make keys and an account that can spend money.
+
+## Before you start
+The setup refuses a product that is private, or whose type is not `web` or `data` (`src/setup.ts`). Such a product can use everything up to the approved backlog, not the line.
+
+## 1. The GitHub App
+The line writes as an app, because what GitHub's own token does starts no workflow.
+
+1. Register an app in the organisation: Settings, Developer settings, GitHub Apps. No webhook. A private app can be installed [only on the account that owns it](https://docs.github.com/en/enterprise-server@3.19/apps/creating-github-apps/registering-a-github-app/making-a-github-app-public-or-private), so each organisation has its own.
+2. Repository permissions. The line asks for these and no others:
+
+   | Permission | Access | For |
+   | :--- | :--- | :--- |
+   | Contents, Issues, Pull requests | read and write | the round (`src/apptoken.ts`) |
+   | Checks | read | the round |
+   | Actions | read and write | reading runs; writing only for the stop button (`.github/workflows/stop.yml`) |
+
+3. Install it on the repositories that use the line. The stop button reaches every repository it is installed on.
+4. Create a private key.
+
+## 2. The sign-in to Claude
+No key is stored: each job proves with GitHub's word which run it is. In the Claude Console: Workload identity, Connect workload, GitHub Actions ([Anthropic's guide](https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions)). It makes an issuer, a service account and a rule.
+
+- **Audience:** `https://api.anthropic.com` (`src/claude.ts`).
+- **Subject:** the product's repository on `main`, never only the organisation: Anthropic warns that a rule for `repo:<organisation>/*` lets in pull requests from forks. One rule for each product.
+- **The form of the subject depends on the age of the repository.** Up to 15 July 2026: `repo:<owner>/<repository>:ref:refs/heads/main`. Created later: `repo:<owner>@<owner id>/<repository>@<repository id>:ref:refs/heads/main` ([GitHub](https://docs.github.com/en/actions/reference/security/oidc)). The numbers are `owner.id` and `id` in `gh api repos/<owner>/<repository>`.
+- **Claims:** `repository_owner` and `ref: refs/heads/main` as a second lock.
+- A workspace of its own keeps the cost of the product apart. The line stops at `coder.dollars` in the product's settings; a limit in the Console holds even when the line is wrong.
+
+When a sign-in is refused, the reason stands in the Console on the page Workload identity, tab History.
+
+## 3. Variables and the secret
+In the organisation: Settings, Secrets and variables, Actions. The access policy has to name the product's repository. A personal account has no such page; there they stand in each repository.
+
+| Name | Kind | What |
+| :--- | :--- | :--- |
+| `ORG_BOT_CLIENT_ID` | variable | Client ID of the app (not the App ID) |
+| `ORG_BOT_PRIVATE_KEY` | secret | The private key, the whole file |
+| `ANTHROPIC_FEDERATION_RULE_ID` | variable | `fdrl_…` |
+| `ANTHROPIC_ORGANIZATION_ID` | variable | From the Console, Organization |
+| `ANTHROPIC_SERVICE_ACCOUNT_ID` | variable | `svac_…` |
+| `ANTHROPIC_WORKSPACE_ID` | variable | `wrkspc_…` |
+
+With a rule for each product, `ANTHROPIC_FEDERATION_RULE_ID` stands in the repository, not in the organisation. When one of the four is missing, the line says so before it asks for any code.
+
+## 4. The product
+1. `.assembly/config.json` (every field: `src/config.ts`), with `coder` for the model and its limit in dollars, and `.assembly/context.md`.
+2. Run the setup and the rehearsal: `docs/runbook.md`, "Versions". The commit: `VERSIONS.md`.
+3. The import of the backlog: `templates/import-backlog.yml`.
+4. One issue by hand before the first full run (`LIFECYCLE.md`, "Keeping the line honest").
+
+## Not checked
+- Whether a rule in the Console already in use covers a second organisation.
+- That GitHub names the product and not the lab in the subject when the product calls the lab's workflow. GitHub's example shows it, its text does not say it.
