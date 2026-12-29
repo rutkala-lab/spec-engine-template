@@ -21,6 +21,14 @@ An undo brings back the code only. Stored data stays as the change left it. The 
 ## When a run was cut off
 Start the run again; nothing is repaired by hand. The next landing finishes the group that was on its way or takes it back, and the first round takes over the saved answers of the round that was cut off. Saved answers are kept by GitHub for a limited time; after that the issues are written again.
 
+## Adding checks after the import
+The checks are written after the backlog is approved and imported (`LIFECYCLE.md`, step 2, point 11). In one pull request, for as many tasks as you like:
+
+1. The check goes to `.assembly/proof/<its path>`, and `<its path>` into `target_files` and `new_files` of the task in `03_BACKLOG.json`.
+2. Close the backlog step again, because its seal covers the file. The owner's approval stays as it is, as long as no requirement and no scenario changes. The script cannot see that difference, so the pull request says it.
+3. The issues on GitHub need nothing: the first round of a run writes every open issue again as the backlog says, before it costs anything.
+4. Write `build.yml` with `workflow` when the last check is there. It refuses while an issue with scenarios names no check, or a named one is missing.
+
 ## The money of the paid coder
 `coder.dollars` in the product's settings holds for the whole backlog: over all rounds, runs, restarts and lost jobs. Before a question goes out, the most it can cost is set aside; what it did not use comes back with its whole answer. An answer that broke off, and a question that was out when the job was cancelled, count with the most they can have cost.
 
