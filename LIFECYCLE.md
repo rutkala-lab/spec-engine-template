@@ -91,17 +91,17 @@ The stations below are the way of one issue through a round. A single issue can 
 
 **Rework.** A failed review sends the issue to rework. After two reworks, counted across all reviews, it is marked "to architect". A reworked issue starts again at the formal review. A rework may correct the format and names, never the requirement, the scenarios or their checks.
 
-**The coder is Haiku on the Claude platform** (owner, decided 28 Dec 2026). It makes all eight tries of levels 1 and 2, in every product. A product names the model and its limit in dollars in its settings (`coder`). Each job signs in with GitHub's word for the run, so no key is stored. A script counts the money over all runs, and the limit stops the coder. The first limit, more money and a dearer model are the owner's decision. A run inside the limit needs no yes, the first one included.
+**The coder is Haiku on the Claude platform** (owner, decided 28 Dec 2026). It gives at most three answers to an issue, in every product. After the third the issue is taken as wrong: it goes to the architect, who corrects it before anybody is asked again. A product names the model and its limit in dollars in its settings (`coder`). Each job signs in with GitHub's word for the run, so no key is stored. A script counts the money over all runs, and the limit stops the coder. The first limit, more money and a dearer model are the owner's decision. A run inside the limit needs no yes, the first one included.
 
 **Three levels of coder** (owner, 26 Dec 2026). Every issue starts at level 1 and moves up only when the level below has used its tries. One exception (architect's proposal): an issue that divides a file above the size limit starts at level 2, because level 1 would have to send the whole file and get it back. A Python file is first divided by a script without any model: the architect writes into `.assembly/agreed/` which names move to which new file, and the script moves them as they are, or says why that would change what the program does. Such an issue changes no behaviour; its proof is that every definition is the same as before and is still found. All levels work from the same issue, may change the same files and pass the same tests.
 
 | Level | Coder | Tries | What it does |
 | :--- | :--- | :--- | :--- |
-| 1 | Haiku, one request of our script | 6 | Returns the files, nothing else. The line's own tests find the faults |
-| 2 | Haiku again, with the best answer so far and what failed in it | 2, in the next round | The same as level 1 |
+| 1 | Haiku, one request of our script | 3 | Returns the files, nothing else. The line's own tests find the faults |
+| 2 | Haiku, for an issue that divides a file | 3, only for an issue that divides a file | The same as level 1 |
 | 3 | Claude, on the owner's subscription | 1 session | First decides whether the issue is wrong. If so, corrects it and sends it back to the formal review and level 1. Codes only when the issue is clear and simply hard. Its files wait in `.assembly/solved/<issue>/`; the next round tests and lands them like any other answer. When Claude corrects such a file before it is live, the next round takes the new one |
 
-A product without the setting `coder` still uses the free Google models that levels 1 and 2 had before. No product of the owner does so any more.
+A product without the setting `coder` still uses the free Google models that levels 1 and 2 had before, with six and two tries. No product of the owner does so any more.
 
 When level 3 fails too, the issue stops, the architect rewrites or splits it, and the report of the run names it.
 
@@ -128,7 +128,7 @@ The owner says yes to the first official release, because it makes the product p
 
 Every run of every product ends with this step (owner, 27 Dec 2026), so that each next run starts from better rules.
 
-Every round also says on the page of its run how well the coder worked alone: how many issues it got, how many passed at the first try and within three, why the others did not, and which issues held up most others (`src/round/score.ts`). The workflow is improved round by round until at least 70 percent of the last 100 issues pass within three tries; only then do people test the product. Inviting people is the owner's decision.
+Every round also says on the page of its run how well the coder worked alone: how many issues it got, how many passed at the first try and within three, why the others did not, and which issues held up most others (`src/round/score.ts`). The workflow is improved round by round until, of the last 100 issues, at least 80 percent pass within three answers and 95 percent of those stay without a later correction; only then do people test the product. Inviting people is the owner's decision.
 
 1. **A script collects** the reason of every failed try of the run and groups them by cause: how many tries, how many issues, whether they passed later, one example.
 2. **The script compares** the groups with `LESSONS.md` of this framework. It writes the new causes, and those that came back although they have an answer, into one issue for the architect.

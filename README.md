@@ -31,7 +31,7 @@ Every new idea starts with a product card like this one.
 | Layer | Role | Tool (current) |
 | :--- | :--- | :--- |
 | 1. Personal guide | The owner's digital twin: holds their personal information, supports daily and operational work, sits beside them during ideation. Research, ideas, design and coding are not its role. Answers only with sources; when unsure it checks or asks, never guesses. | Muse (under review) |
-| 2. Ideation | Where every idea starts: brainstorming, research, critical thinking. Ends with a brief. | Google AI Mode |
+| 2. Ideation | Where every idea starts: brainstorming, research, critical thinking. Ends with a brief. | Claude; before that, when the owner wants a discussion, any tool the owner likes |
 | 3. Architect | Initial specification, research on every module, product card, full specification, design and backlog, critique. Decides the technical side and reports it. | Claude |
 | 4. Assembly | Takes many issues at once, each through scripted reviews, coding at three levels, cheapest first, scripted tests, merge and deploy to UAT. | GitHub Actions + API models |
 | 5. Testers | Black-box testing of the product in UAT as business users: no code, no backend. Each tester gets its own brief. | Scheduled browser agents |
