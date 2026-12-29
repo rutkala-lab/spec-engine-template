@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { afterLive, again, changesAt, corrected, failedFile, finish, lookAtPulls, lostLiveCheck, mergeOf, pick, settings, undoTicket, type App, type Merged } from './app.js';
 import { appKey } from './apptoken.js';
@@ -25,7 +25,7 @@ import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, repo
 import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
-import { ofRound, sum, writeSpent } from './round/spent.js';
+import { askedIn, isOpen, moneyText, ofOldRound, setAside, settle, spentBefore, standsThere, writeSpent } from './round/spent.js';
 import { addEnded, endedIn, lastText } from './round/last.js';
 import { scoreOf, scoreText } from './round/score.js';
 import { answered, LEARN, learn, lessonsText, readRun, tellArchitect } from './lessons.js';
@@ -97,13 +97,36 @@ function readBatch(beside = false): Batch {
 const saveBatch = (b: Batch) => save('out/batch.json', JSON.stringify(b));
 const mine = (b: Batch) => part(b, Number(need('WORKER')), Number(need('WORKERS')));
 
-/** The model that codes: the paid one of the settings, up to its limit in dollars, or the free ones. Never both. */
-async function coderOf(b: Batch): Promise<Net> {
+const HOLD = 'out/hold/dollars.txt';
+const PAID = 'out/paid/dollars.txt';
+
+/** What GitHub shows about this run; reading only. */
+const seen = () => restCall(need('GITHUB_REPOSITORY'), need('GITHUB_TOKEN'));
+const thisRun = () => Number(need('GITHUB_RUN_ID'));
+
+/** Before the paid coder is asked: how much this job may use at most. The workflow names a step after it. */
+async function roundHold(): Promise<void> {
+  const { coder } = openProduct(PRODUCT).config;
+  output(`paid=${!!coder}`);
+  if (!coder) return;
+  // Rounded down here, up everywhere else.
+  const most = Math.max(0, Math.floor((coder.dollars - (readBatch().spent ?? 0) - ((await askedIn(seen(), thisRun())).get(Number(need('ROUND'))) ?? 0)) * 1e4) / 1e4);
+  save(HOLD, moneyText(most));
+  save(PAID, moneyText(0));
+  output(`dollars=${moneyText(most)}`);
+}
+
+/** The model that codes: the paid one of the settings, up to what was set aside for this job, or the free ones. Never both. */
+async function coderOf(): Promise<Net> {
   const { coder } = openProduct(PRODUCT).config;
   if (!coder) return net(need('GEMINI_API_KEY'));
   const sign = signOf(process.env['CLAUDE_SIGN']);
   if (!sign) throw new Error('the organisation does not name how to sign in to Claude: ANTHROPIC_FEDERATION_RULE_ID, ANTHROPIC_ORGANIZATION_ID, ANTHROPIC_SERVICE_ACCOUNT_ID and ANTHROPIC_WORKSPACE_ID');
-  const paid = claude(coder.model, sign, { url: need('ACTIONS_ID_TOKEN_REQUEST_URL'), token: need('ACTIONS_ID_TOKEN_REQUEST_TOKEN') }, coder.dollars - (b.spent ?? 0) - sum(ofRound().tries.values()));
+  const keep = (dollars: number) => { // in one step, so that a job that is stopped here leaves a whole number behind
+    save(`${PAID}.new`, moneyText(dollars));
+    renameSync(`${PAID}.new`, PAID);
+  };
+  const paid = claude(coder.model, sign, { url: need('ACTIONS_ID_TOKEN_REQUEST_URL'), token: need('ACTIONS_ID_TOKEN_REQUEST_TOKEN') }, Number(readFileSync(HOLD, 'utf8')), undefined, undefined, undefined, keep);
   await paid.ready();
   return { ...net(''), claude: paid };
 }
@@ -127,9 +150,8 @@ export function machinesAnswered(files: string[], mark: number): boolean {
 async function roundCode(): Promise<void> {
   const b = readBatch();
   if (!machinesAnswered(readdirSync('in'), Number(need('TRY')))) throw new Error('no test machine of the try before gave a result, so nothing more is asked');
-  const coder = await coderOf(b);
+  const coder = await coderOf();
   const mark = need('TRY');
-  const before = ofRound().tries.get(mark) ?? 0; // this job ran before and was started again
   try {
     const { batch, quota } = await codeAll(PRODUCT, b, coder, coder.claude ? 300 : 5000, mark === '6');
     saveBatch(batch);
@@ -138,7 +160,6 @@ async function roundCode(): Promise<void> {
   } finally {
     if (coder.claude) {
       const { requests, input, output: out, dollars } = coder.claude.used;
-      save('out/spent.json', JSON.stringify({ dollars: before + dollars }));
       console.log(`::notice title=Paid coder::${coder.claude.model}: ${requests} answers, ${input} tokens in, ${out} out, $${dollars.toFixed(3)}`);
     }
   }
@@ -152,6 +173,8 @@ async function roundStation(command: string): Promise<boolean> {
   }
   else if (command === 'round-test') saveBatch(await testAll(PRODUCT, mine(readBatch(true)), readBatch(true)));
   else if (command === 'round-group') saveBatch(testGroup(PRODUCT, readBatch()));
+  else if (command === 'round-hold') await roundHold();
+  else if (command === 'round-held') await standsThere(seen(), thisRun(), Number(need('GITHUB_RUN_ATTEMPT')), readFileSync(HOLD, 'utf8').trim());
   else if (command === 'round-code') await roundCode();
   else return false;
   return true;
@@ -229,10 +252,11 @@ export async function main([command = '', arg]: string[]) {
     output(`run=${lost?.run ?? ''}`);
     output(`round=${lost?.round ?? ''}`);
   } else if (command === 'round-take-over') {
-    const { round, tries } = ofRound();
-    if (tries.size) writeSpent(PRODUCT, `${need('LOST_RUN')}/${round}`, sum(tries.values()));
+    const lost = `${need('LOST_RUN')}/${need('LOST_ROUND')}`;
+    // `round-open` settles it from the list. Only a version before 29 Dec 2026 set nothing aside.
+    if (ofOldRound() && !isOpen(PRODUCT, lost)) writeSpent(PRODUCT, lost, ofOldRound());
     const kept = await takeOver(app, PRODUCT, readBatch());
-    summary([`Round ${need('LOST_ROUND')} of run ${need('LOST_RUN')} was cut off. ${kept.length} answers that had passed are tested again without asking the coder${kept.length ? `: ${kept.map((n) => `#${n}`).join(' ')}` : ''}. It had paid $${sum(tries.values()).toFixed(2)}, which now counts.`]);
+    summary([`Round ${need('LOST_ROUND')} of run ${need('LOST_RUN')} was cut off. ${kept.length} answers that had passed are tested again without asking the coder${kept.length ? `: ${kept.map((n) => `#${n}`).join(' ')}` : ''}.`]);
   } else if (command === 'round-open') {
     await mayRun(app.call, openProduct(PRODUCT).config);
     // Between two rounds of a run the issues stay as they are: an answer to an older text would be dropped.
@@ -242,12 +266,19 @@ export async function main([command = '', arg]: string[]) {
       const { texts, added, removed } = await alignIssues(gh, tickets, login);
       summary([`The issues say what the backlog says: ${texts} texts changed, ${added} links added, ${removed} removed.`]);
     }
+    const { coder } = openProduct(PRODUCT).config;
+    if (coder) summary(await settle(app.actions, PRODUCT));
     let { batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES')));
     // An earlier round still goes live beside this one. When nothing can be written, what comes back from there can.
     for (let i = 0; !batch.starts.length && i < 100; i++) {
       await new Promise((r) => setTimeout(r, i ? 180_000 : 60_000));
       if (!(await goesLive(app))) break;
       ({ batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES'))));
+    }
+    if (coder && batch.starts.length) {
+      const name = `${thisRun()}/${need('ROUND')}`;
+      batch.spent = spentBefore(PRODUCT, name); // an earlier start of this round counts through its jobs
+      setAside(PRODUCT, name, coder.dollars);
     }
     saveBatch(batch);
     const workers = Math.min(16, Math.ceil(batch.starts.length / 8));
@@ -256,8 +287,9 @@ export async function main([command = '', arg]: string[]) {
     output(`list=${JSON.stringify([...Array(workers).keys()])}`);
     summary(openText(repository, process.env['ROUND'] ?? '', batch.starts.length, held));
   } else if (command === 'round-close') {
-    const { round, tries } = ofRound();
-    const all = tries.size ? writeSpent(PRODUCT, `${process.env['GITHUB_RUN_ID'] ?? ''}/${round}`, sum(tries.values())) : undefined;
+    const name = `${thisRun()}/${need('ROUND')}`;
+    const cost = isOpen(PRODUCT, name) ? ((await askedIn(app.actions, thisRun())).get(Number(need('ROUND'))) ?? 0) : undefined;
+    const paid = cost === undefined ? [] : [`Paid for the coder: $${cost.toFixed(2)} in this round, $${writeSpent(PRODUCT, name, cost).toFixed(2)} in all`];
     const last = readBatch();
     const { written, left } = await closeRound(app, PRODUCT, last);
     let coder: string[];
@@ -266,7 +298,7 @@ export async function main([command = '', arg]: string[]) {
     } catch (e) {
       coder = [`The count over the last issues failed: ${(e as Error).message}`]; // the round is saved; a count never makes it red
     }
-    summary([...closeText(written, left), ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`]), '', ...scoreText(scoreOf()), ...coder]);
+    summary([...closeText(written, left), ...paid, '', ...scoreText(scoreOf()), ...coder]);
   } else if (command === 'round-land') {
     await mayRun(app.call, openProduct(PRODUCT).config);
     const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 75, sparing: process.env['SPARING'] === 'true', left: () => 350 - process.uptime() / 60 });

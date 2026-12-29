@@ -128,7 +128,7 @@ jobs:
 ${paid ? '' : `      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}\n`}`;
 }
 
-/** The button that stops or restarts the line in every repository of the organisation at once. */
+/** The button that stops the line in every repository of the organisation at once, and restarts it in this one. */
 export function stopWorkflow(version: string): string {
   if (!/^[0-9a-f]{40}$/.test(version)) throw new Error(`the version of the line is a full commit, not "${version}"`);
   return `# Written by the setup of the assembly line (src/setup.ts there).
@@ -137,7 +137,7 @@ on:
   workflow_dispatch:
     inputs:
       do:
-        description: For every repository at once
+        description: Stop works for every repository at once, restart only for this one
         type: choice
         options: [stop, restart]
         default: stop
