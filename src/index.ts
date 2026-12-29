@@ -25,7 +25,7 @@ import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, repo
 import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
-import { askedIn, isOpen, moneyText, ofOldRound, setAside, settle, spentBefore, standsThere, writeSpent } from './round/spent.js';
+import { askedIn, isOpen, mayPay, moneyText, ofOldRound, setAside, settle, standsThere, writeSpent } from './round/spent.js';
 import { addEnded, endedIn, lastText } from './round/last.js';
 import { scoreOf, scoreText } from './round/score.js';
 import { answered, LEARN, learn, lessonsText, readRun, tellArchitect } from './lessons.js';
@@ -109,11 +109,10 @@ async function roundHold(): Promise<void> {
   const { coder } = openProduct(PRODUCT).config;
   output(`paid=${!!coder}`);
   if (!coder) return;
-  // Rounded down here, up everywhere else.
-  const most = Math.max(0, Math.floor((coder.dollars - (readBatch().spent ?? 0) - ((await askedIn(seen(), thisRun())).get(Number(need('ROUND'))) ?? 0)) * 1e4) / 1e4);
-  save(HOLD, moneyText(most));
+  const most = moneyText(await mayPay(seen(), PRODUCT, thisRun(), need('ROUND'), coder.dollars));
+  save(HOLD, most);
   save(PAID, moneyText(0));
-  output(`dollars=${moneyText(most)}`);
+  output(`dollars=${most}`);
 }
 
 /** The model that codes: the paid one of the settings, up to what was set aside for this job, or the free ones. Never both. */
@@ -275,11 +274,7 @@ export async function main([command = '', arg]: string[]) {
       if (!(await goesLive(app))) break;
       ({ batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES'))));
     }
-    if (coder && batch.starts.length) {
-      const name = `${thisRun()}/${need('ROUND')}`;
-      batch.spent = spentBefore(PRODUCT, name); // an earlier start of this round counts through its jobs
-      setAside(PRODUCT, name, coder.dollars);
-    }
+    if (coder && batch.starts.length) setAside(PRODUCT, `${thisRun()}/${need('ROUND')}`, coder.dollars);
     saveBatch(batch);
     const workers = Math.min(16, Math.ceil(batch.starts.length / 8));
     output(`base=${batch.base}`);

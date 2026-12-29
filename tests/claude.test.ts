@@ -8,7 +8,7 @@ import { answered } from './answer.js';
 import { claude, mostFor, signOf } from '../src/claude.js';
 import { code } from '../src/coder.js';
 import { ModelError, QuotaError, type Net } from '../src/model.js';
-import { askedIn, isOpen, moneyText, ofOldRound, setAside, settle, spentBefore, standsThere, writeSpent } from '../src/round/spent.js';
+import { askedIn, isOpen, mayPay, moneyText, ofOldRound, setAside, settle, spentBefore, standsThere, writeSpent } from '../src/round/spent.js';
 import type { Ticket } from '../src/ticket/format.js';
 
 const sign = signOf('fdrl_1 org svac_1 wrkspc_1')!;
@@ -262,6 +262,21 @@ test('restarts after cancelled and lost jobs share one limit', async () => {
   await settle(actions, repo);
   assert.equal(spentBefore(repo), limit);
   assert.equal(setAside(repo, '4/01', limit), limit);
+});
+
+test('a job may pay what all other rounds and its own earlier jobs left, and an old run that is started again asks nothing', async () => {
+  const { repo, runs, actions } = product();
+  setAside(repo, '1/01', 15);
+  runs[1] = [];
+  assert.equal(await mayPay(actions, repo, 1, '01', 15), 15);
+  runs[1] = [write(1, 1, '15.0000', '5.0000')];
+  assert.equal(await mayPay(actions, repo, 1, '01', 15), 10);
+  assert.equal(await mayPay(actions, repo, 1, '01', 3), 0, 'the owner lowered the limit');
+  await settle(actions, repo); // a second run begins
+  setAside(repo, '2/01', 15);
+  runs[2] = [];
+  assert.equal(await mayPay(actions, repo, 2, '01', 15), 10);
+  await assert.rejects(mayPay(actions, repo, 1, '01', 15), /start a new run/);
 });
 
 test('a run that GitHub has forgotten counts with all that was set aside, and a silent GitHub starts nothing', async () => {

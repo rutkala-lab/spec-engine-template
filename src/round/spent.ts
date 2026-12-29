@@ -109,3 +109,14 @@ export async function settle(actions: Call, repo: string): Promise<string[]> {
   }
   return said;
 }
+
+/**
+ * What one job may use at most: the limit without all other rounds and without the earlier jobs of this one. The list is
+ * read again here, because an old run can be started again after a newer one paid. Then its round is settled already.
+ */
+export async function mayPay(actions: Call, repo: string, run: number, round: string, limit: number): Promise<number> {
+  const name = `${run}/${round}`;
+  if (!isOpen(repo, name)) throw new Error('this round is settled already, so it asks nothing more: start a new run');
+  const most = limit - spentBefore(repo, name) - ((await askedIn(actions, run)).get(Number(round)) ?? 0);
+  return Math.max(0, Math.floor(most * 1e4 + 1e-6) / 1e4); // rounded down here, up everywhere else
+}
