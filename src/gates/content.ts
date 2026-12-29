@@ -1,3 +1,4 @@
+import { reviewQuotesReport } from '../review/quotes.js';
 import { reviewResearchCheck } from '../review/research-check.js';
 import { looseFunctions, reviewSections } from './sections.js';
 import { allModules, modulesOf, type State, type StepName } from './steps.js';
@@ -95,12 +96,15 @@ function design(f: Facts): string[] {
   }
 }
 
-/** What was not asked when older steps were closed: the second reading of the research. It binds when the step is closed again. */
+/** What was not asked when older steps were closed: the second reading of the research, and its links opened by script. They bind when the step is closed again. */
 export function checkReading(step: StepName, f: Facts): string[] {
   if (step !== 'research') return [];
-  const { faults, notChecked } = reviewResearchCheck(f.read('research-check.md'), sourcesOf(f).findings);
+  const { findings } = sourcesOf(f);
+  const { faults, notChecked } = reviewResearchCheck(f.read('research-check.md'), findings);
+  const links = reviewQuotesReport(f.read('quotes.md'), findings);
+  if (links.notChecked.length) console.log(`the script could not open ${links.notChecked.length} findings: ${some(links.notChecked)}`);
   if (notChecked.length) console.log(`the second session could not check ${notChecked.length} findings: ${some(notChecked)}`);
-  return faults;
+  return [...links.faults, ...faults];
 }
 
 /** Words of the owner that no message or card shows. Kept apart, because a step that is closed on main was closed before this was asked. */
