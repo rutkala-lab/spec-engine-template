@@ -22,7 +22,7 @@ Set by the owner on 29 Dec 2026, for the project `rutkala-lab` and this reposito
 - **For:** every idea, software or not, gets a full spec and backlog before anything is built. AI only where a script can't do the job.
 - **Type:** framework / template, not an app.
 - **Where:** `rutkala-lab/spec-engine-template` (master). Products name one commit of it; `docs/new-organisation.md` says how one is connected.
-- **Build mode:** conversational (prototyped with the architect, owner approves each change). The assembly line is one of its parts.
+- **Build mode:** conversational (the architect builds it from the closed backlog; `LIFECYCLE.md`, "What the line cannot build"). The assembly line is one of its parts.
 - **State:** the gates, the rules and the assembly line are built. `CATALOG.md` says which parts exist and who uses them; open work is in the issues.
 
 Every new idea starts with a product card like this one.
