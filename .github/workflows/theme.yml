@@ -1,0 +1,35 @@
+# The checks of the shared web page theme (theme/): form, tests, and the accessibility check on its sample pages.
+name: theme
+on:
+  pull_request:
+    paths: ['theme/**', 'charts/src/**', package.json, .github/workflows/theme.yml]
+  push:
+    branches: [main]
+    paths: ['theme/**', 'charts/src/**', package.json, .github/workflows/theme.yml]
+permissions:
+  contents: read
+jobs:
+  theme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+        working-directory: charts
+      - run: npm ci --ignore-scripts
+        working-directory: theme
+      - run: npm run check
+        working-directory: theme
+      - run: npm test
+        working-directory: theme
+      - run: npm run sample
+        working-directory: theme
+      - uses: ./accessibility
+        with:
+          config: a11y.config.mjs
+          working-directory: theme

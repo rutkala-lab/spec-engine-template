@@ -34,6 +34,11 @@ updates:
     schedule: {interval: weekly}
     groups:
       stats: {patterns: ["*"], update-types: [minor, patch]}
+  - package-ecosystem: npm # the tools of the web page theme
+    directory: /theme
+    schedule: {interval: weekly}
+    groups:
+      theme: {patterns: ["*"], update-types: [minor, patch]}
   - package-ecosystem: pip # the test tools of the Python helpers
     directory: /python/tests
     schedule: {interval: weekly}
