@@ -25,6 +25,11 @@ The steps below are for the third kind.
 
 An issue that fails its three answers, or of which the coder says that it cannot be done, is taken as wrong until its cause is found. It goes back only changed.
 
+**When a check is divided with its issue**, each part has to stand alone (three issues of one round failed for this, 29 Dec 2026):
+- Run every part alone, in a fresh folder. No case reads what a case of another part made.
+- A count over all parts ("of 3 programs") becomes the count of this part.
+- A part starts no program that a later part writes. The plan of the run lists every such file that a check or its helpers name.
+
 ## What a good check does
 
 - It starts the program from outside and compares the result. It does not search the source text, except where the issue is about the text itself.
