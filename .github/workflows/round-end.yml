@@ -1,4 +1,4 @@
-# The end of the run of a backlog: it is done when every issue is closed, and red as long as one is open.
+# The end of the run of a backlog: it is done when every issue of its part is closed, and red as long as one is open.
 name: round end
 on:
   workflow_call:
@@ -6,6 +6,7 @@ on:
       line-ref: { required: true, type: string }
       app-client-id: { required: true, type: string }
       issues: { required: true, type: string }
+      left-out: { type: string, default: '', description: 'Open issues of the backlog that are not in this part' }
     secrets:
       APP_PRIVATE_KEY: { required: true }
 permissions:
@@ -53,3 +54,4 @@ jobs:
           APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           ISSUES: ${{ inputs.issues }}
+          LEFT_OUT: ${{ inputs.left-out }}

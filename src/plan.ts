@@ -152,7 +152,7 @@ export function hierarchyOf(plan: Plan, without: LinkKind[] = []): Hierarchy {
 }
 
 /** The hierarchy as a document of the product. */
-export function hierarchyText(plan: Plan, titles: Map<string, string>, numbers: Record<string, number>): string {
+export function hierarchyText(plan: Plan, titles: Map<string, string>, numbers: Record<string, number>, left: string[] = []): string {
   const { steps, behind, waitsFor } = hierarchyOf(plan);
   const loose = hierarchyOf(plan, ['order']).steps;
   const count = steps.flat().length;
@@ -167,11 +167,12 @@ export function hierarchyText(plan: Plan, titles: Map<string, string>, numbers: 
     '| Step | Issues at the same time |', '| ---: | ---: |', ...steps.map((s, i) => `| ${i + 1} | ${s.length} |`), '',
     ...steps.flatMap((s, i) => [`## Step ${i + 1}`, '', '| Issue | | Wait behind it | Waits for |', '| --- | --- | ---: | --- |',
       ...s.map((id) => `| ${at(id)} | ${cell(titles.get(id) ?? id)} | ${behind.get(id)} | ${waitsFor.get(id)!.map(at).join(', ')} |`), '']),
+    ...(left.length ? ['## Not in this part', '', `${left.length} open issues of the backlog wait for a later part. The backlog is done when these are closed too.`, '', ...left.map((id) => `- ${at(id)} ${titles.get(id) ?? ''}`.trimEnd())] : []),
   ].join('\n').trimEnd()}\n`;
 }
 
 /** The plan in words, for the summary of a run. */
-export function renderPlan(plan: Plan): string {
+export function renderPlan(plan: Plan, left: string[] = []): string {
   const count = (kind: LinkKind) => plan.links.filter((l) => l.kind === kind).length;
   const all = plan.rounds.reduce((n, r) => n + r.write.length, 0);
   const { steps, behind } = hierarchyOf(plan);
@@ -182,5 +183,6 @@ export function renderPlan(plan: Plan): string {
     ...plan.rounds.map((r, i) => `| ${i + 1} | ${r.write.length} | ${r.merge.length} |`), '',
     `At the same time, step by step: ${steps.map((s) => s.length).join(', ')}. Most wait behind: ${most.map(([id, n]) => `${id} (${n})`).join(', ') || 'none'}.`,
     `Links between open issues: ${count('order')} fix only the order of going live, ${count('reads')} wait for the names in a file, ${count('file')} change the same file, ${count('first')} need what comes first.`,
+    ...(left.length ? [`Not in this part, ${left.length} open issues: ${left.join(', ')}`] : []),
   ].join('\n');
 }

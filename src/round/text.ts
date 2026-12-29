@@ -38,4 +38,8 @@ export const landText = (done: { live: number[]; back: number[]; waits: Held[] }
   ...folded('Which ones', [`Live: ${list(done.live)}`, '', `Went back: ${list(done.back)}`, '', ...done.waits.map((w) => `- #${w.issue} waits: ${w.why}`)]),
 ];
 
-export const leftText = (closed: number, open: Held[]): string[] => [`**${closed} issues are closed, ${open.length} are open.**`, ...folded('Every open issue', open.map((o) => `- #${o.issue}: ${o.why}`))];
+export const leftText = (closed: number, open: Held[], leftOut: string[] = []): string[] => [
+  `**${closed} issues are closed, ${open.length} are open.**${leftOut.length ? ` This was one part of the backlog: ${leftOut.length} more issues were not in it.` : ''}`,
+  ...folded('Every open issue', open.map((o) => `- #${o.issue}: ${o.why}`)),
+  ...folded('Every issue that was not in this part', leftOut.map((o) => `- ${o}`)),
+];

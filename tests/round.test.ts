@@ -156,6 +156,8 @@ test('S-PLN-001 a round writes several issues side by side, and they go live as 
   assert.deepEqual(first.written.sort(), [1, 2, 3]); // c is written as soon as b has passed
   assert.deepEqual(states(s), ['written', 'written', 'written', 'inbox']);
   assert.equal(word(s, 'a'), 'old');
+  // A part of the backlog that is finished leaves alone what another part has written.
+  assert.deepEqual((await report(appOf(s), checkout(s), [])).open, []);
   const w = world(s);
   const done = await land(appOf(s), checkout(s), w);
   assert.deepEqual(done.live.sort(), [1, 2, 3]);
