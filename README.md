@@ -52,7 +52,7 @@ One workflow for every product and topic: idea → prototyping (design only) →
 ## Files
 - `LIFECYCLE.md`: the workflow from idea to production.
 - `ISSUE_RULES.md`: the mandatory rules every issue has to pass. Printed from `src/review/rules.ts`, which the script uses.
-- `safety/`: the repository safety set that every repository uses at a fixed commit: pinned actions, Dependabot settings, security policy, search for keys, cleanup of merged branches.
+- `safety/`: the repository safety set that every repository uses at a fixed commit: pinned actions, Dependabot settings, security policy, search for keys, cleanup of merged branches, and the settings on GitHub.
 - `accessibility/`: the accessibility check that every website of ours uses at a fixed commit: WCAG 2.2 A and AA, keyboard focus, small screens, a list of known faults.
 - `testers/`: test users that every website of ours can start at a fixed commit: an AI agent with a role and tasks, a browser that shows it only the screen, and a report.
 - `charts/`: the chart library that every product of ours can use at a fixed commit: 48 chart types, maps, legend, table, light and dark colours.
