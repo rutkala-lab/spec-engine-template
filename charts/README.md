@@ -57,8 +57,8 @@ The charts use names (`--series-1`, `--seq-3`, `--ink`), never colours. Import `
 
 ## Versions
 
-| Version | Commit                             | What changed         |
-| :------ | :--------------------------------- | :------------------- |
-| 1.0.0   | the commit follows after the merge | First shared version |
+| Version | Commit                                     | What changed         |
+| :------ | :----------------------------------------- | :------------------- |
+| 1.0.0   | `46361b7eff518290262f6bc7dffd132adb91e699` | First shared version |
 
 A new version gets a line here and a pull request in every repository that uses it. No tags: the reason stands in `safety/README.md`.
