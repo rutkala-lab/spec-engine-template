@@ -53,12 +53,39 @@ const REQUIREMENT = /^(?:[-*]\s+|#+\s+|\|\s*)?[*`]*([A-Z]{1,6}-\d{1,4})\b/;
 
 const split = (list: string) => list.split(',').map((s) => s.trim()).filter(Boolean);
 
+/** One message or one answered card, not a whole project and not a file, which anyone may have written. */
+const OWNER_LINKS = [
+  /^https:\/\/claude\.ai\/(code\/project\/\S*\bcmsg_\w+|code\/session_\w+|chat\/[\w-]+|share\/[\w-]+)/,
+  /^https:\/\/github\.com\/[^/]+\/[^/]+\/(issues|pull|discussions)\/\d+\S*#(issuecomment-|discussioncomment-|discussion_r|pullrequestreview-)\d+$/,
+  /^https:\/\/[\w-]+\.slack\.com\/archives\/\w+\/p\d+/,
+];
+export const ownerFault = (link: string): string | undefined => (OWNER_LINKS.some((l) => l.test(link)) ? undefined
+  : `this link is not a message or an answered card of the owner: ${link}`);
+/** Said wherever the owner's words are counted. */
+export const NOT_PROVEN = 'Not proven: that the owner wrote the linked message, and that it says what the requirement says. A script does not open the links.';
+
+/** What stands behind each requirement. The first kind that fits counts, so one with a finding and a proposal is a finding. */
+export function countSources(sources: Map<string, string[]>, findings: Finding[]) {
+  const kinds = { owner: [] as string[], outside: [] as string[], issue: [] as string[], existing: [] as string[], proposal: [] as string[], nothing: [] as string[] };
+  for (const [id, named] of sources) {
+    const has = (test: (s: string) => boolean) => named.some(test);
+    const kind = has((s) => s === 'brief' || (s.startsWith('owner ') && !ownerFault(s.slice(6)))) ? 'owner'
+      : has((s) => findings.some((f) => f.id === s)) ? 'outside'
+        : has((s) => /^issue #\d+$/.test(s)) ? 'issue'
+          : has((s) => s.startsWith('existing ')) ? 'existing'
+            : has((s) => s === 'proposal') ? 'proposal' : 'nothing';
+    kinds[kind].push(id);
+  }
+  return kinds;
+}
+
 /**
  * Every requirement names where it comes from, on a line `Source: ...`, separated by commas:
  * a finding (R-1), `issue #12`, `owner <link>`, `brief`, `existing <path or id>`, or `proposal` (the architect's own idea).
  */
-export function reviewSources(spec: string, findings: Finding[]): { faults: Fault[]; proposals: string[] } {
+export function reviewSources(spec: string, findings: Finding[]): { faults: Fault[]; proposals: string[]; sources: Map<string, string[]>; unowned: Fault[] } {
   const faults: Fault[] = [];
+  const unowned: Fault[] = [];
   const sources = new Map<string, string[]>();
   let id: string | undefined;
   for (const line of spec.replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
@@ -83,8 +110,11 @@ export function reviewSources(spec: string, findings: Finding[]): { faults: Faul
         if (!findings.some((f) => f.id === s)) faults.push({ ticket: requirement, fault: `source is not in the research: ${s}` });
       } else if (!/^(brief|issue #\d+|owner https?:\/\/\S+|existing \S.*)$/.test(s)) {
         faults.push({ ticket: requirement, fault: `unknown source: ${s}` });
+      } else if (s.startsWith('owner ')) {
+        const fault = ownerFault(s.slice(6));
+        if (fault) unowned.push({ ticket: requirement, fault });
       }
     }
   }
-  return { faults, proposals };
+  return { faults, proposals, sources, unowned };
 }

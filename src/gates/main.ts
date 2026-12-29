@@ -5,12 +5,14 @@ import { parseArgs } from 'node:util';
 import { main as reviewBacklog } from '../review/backlog.js';
 import { compareElements, loadSets, printComparison } from '../review/elements.js';
 import { printStudy, reviewFeasibility } from '../review/feasibility.js';
+import { ownerFault } from '../review/research.js';
 import { readTree } from '../review/tree.js';
-import { checkContent, type Facts } from './content.js';
+import { checkContent, checkOwner, sourceCount, type Facts } from './content.js';
 import { checkOrder, seal, STEPS, type State, type StepName } from './steps.js';
 
 const USAGE = `usage: close <step> | open <step> | check   --repo <folder> --change <folder in the repo> --issues <file with open issue numbers> [--finished <file with the ids of merged tickets>] [--answered <file with the ids of written tickets>]
   close: [--words <the owner's words> --link <message> --date <yyyy-mm-dd>], for design and backlog --link and --date of the report   open: goes back to this step, it and every later one are open
+  sources --repo <folder> --change <folder in the repo>: how many requirements have neither the owner's words nor a source from outside; changes nothing
   close, check: [--base <git ref of main>], for close origin/main if not given`;
 
 export function main(args: string[]): number {
@@ -20,6 +22,20 @@ export function main(args: string[]): number {
   });
   const [command, step] = positionals;
   const change = v.change?.replace(/\/+$/, '');
+  if (change && command === 'sources') {
+    const read = (f: string) => (existsSync(join(v.repo, change, f)) ? readFileSync(join(v.repo, change, f), 'utf8') : undefined);
+    if (!read('01_SRS.md')) {
+      console.error(`no specification: ${join(change, '01_SRS.md')}`);
+      return 2;
+    }
+    console.log(sourceCount({ read }).join('\n'));
+    const steps = (JSON.parse(read('state.json') ?? '{}') as Partial<State>).steps ?? {};
+    for (const [name, s] of Object.entries(steps)) {
+      const fault = s?.approval && ownerFault(s.approval.link);
+      if (fault) console.log(`approval of ${name}: ${fault}`);
+    }
+    return 0;
+  }
   if (!change || !v.issues || !(command === 'check' || ((command === 'close' || command === 'open') && STEPS.some((s) => s.name === step)))) {
     console.error(USAGE);
     return 2;
@@ -42,8 +58,13 @@ export function main(args: string[]): number {
     files: git('ls-files').split('\n').filter((f) => f && !f.startsWith(`${change}/`)),
     openIssues: readFileSync(v.issues, 'utf8').split(/\s+/).filter(Boolean).map(Number),
   };
-  const content = (name: StepName) => {
+  const content = (name: StepName, isNew: boolean) => {
     const faults = checkContent(name, facts).map((f) => `${name}: ${f}`);
+    const approval = command === 'close' ? (v.words ? v.link : undefined) : state.steps[name]?.approval?.link;
+    const unowned = [...checkOwner(name, facts), ...(approval ? [ownerFault(approval) ?? []].flat() : [])].map((f) => `${name}: ${f}`);
+    if (isNew) faults.push(...unowned);
+    else for (const f of unowned) console.log(`note, refused when this step is closed again: ${f}`);
+    if (name === 'specification' && isNew) console.log(`For the summary that the owner approves:\n${sourceCount(facts).join('\n')}`);
     if (name === 'specification' && !state.sets?.length) {
       console.log(`note: state.json names no element list for the type of this product, so ${state.sets ? 'only the list for every product was compared' : 'no list was compared'}. Name it in "sets". A type without a list in elements/ gets one first: file a finding in rutkala-lab/spec-engine-template.`);
     }
@@ -75,7 +96,7 @@ export function main(args: string[]): number {
     // Closing a step again opens every step after it.
     for (const later of STEPS.slice(i)) delete state.steps[later.name];
     const earlier = STEPS.slice(0, i).filter((s) => !state.steps[s.name]).map((s) => `${name} cannot be closed before ${s.name}`);
-    faults = earlier.length ? earlier : content(name);
+    faults = earlier.length ? earlier : content(name, true);
     if (!faults.length) {
       state.steps[name] = {
         seal: seal(name, i ? state.steps[STEPS[i - 1]!.name]!.seal : '', read, state.sets),
@@ -93,7 +114,7 @@ export function main(args: string[]): number {
     }
     // The input is compared with the repository only when it is closed: the product changes afterwards.
     const closed = STEPS.filter((s) => state.steps[s.name] && (s.name !== 'input' || !base?.steps.input));
-    faults = [...checkOrder(state, read, base, v.base ? onMain : undefined), ...closed.flatMap((s) => content(s.name))];
+    faults = [...checkOrder(state, read, base, v.base ? onMain : undefined), ...closed.flatMap((s) => content(s.name, !!base && base.steps[s.name]?.seal !== state.steps[s.name]!.seal))];
   }
   for (const f of faults) console.log(f);
   console.log(faults.length ? `${faults.length} faults` : `closed: ${STEPS.filter((s) => state.steps[s.name]).map((s) => s.name).join(', ') || 'nothing'}`);

@@ -5,11 +5,12 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { checkContent, type Facts } from '../src/gates/content.js';
+import { checkContent, checkOwner, sourceCount, type Facts } from '../src/gates/content.js';
 import { main } from '../src/gates/main.js';
 import { checkOrder, openBacklog, seal, type State } from '../src/gates/steps.js';
 import { loadSets } from '../src/review/elements.js';
 
+const MESSAGE = 'https://claude.ai/code/project/chan_1?thread=cmsg_1';
 const RESEARCH = ['product', 'practice', 'standard', 'layout'].map((t, i) => `- R-${i + 1} | loading | ${t} | "words" | https://example.com | 2026-12-26`).join('\n');
 const SKELETON = readFileSync('.spec-engine/01_SRS_ISO29148.md', 'utf8');
 /** The skeleton with every place filled in. */
@@ -61,7 +62,7 @@ test('the specification needs the words of the owner, and a later change to an e
   }
   p.write('01_SRS.md', DOCS['01_SRS.md']!);
   assert.equal(p.run('close', 'specification'), 1);
-  assert.equal(p.run('close', 'specification', '--words', 'I accept', '--link', 'https://example.com/m', '--date', '2026-12-26'), 0);
+  assert.equal(p.run('close', 'specification', '--words', 'I accept', '--link', MESSAGE, '--date', '2026-12-26'), 0);
   assert.equal(p.run('check'), 0);
   p.write('initial-spec.md', `${DOCS['initial-spec.md']}\nOne more sentence.\n`);
   assert.equal(p.run('check'), 1);
@@ -170,6 +171,63 @@ test('a question says that nothing answers it, and waits for the answer', () => 
   assert.equal(ask('- Q-1 | loading | How often? | not in: input, research\n  Answer: daily | https://example.com/m'), '');
 });
 
+const A_FILE = 'https://github.com/o/r/blob/main/spec/input.md';
+
+test('the word "owner" needs a message or an answered card, in a module, an answer and a requirement', () => {
+  const srs = (link: string) => ({ '01_SRS.md': spec(ONCE.replace('issue #7, R-2', `owner ${link}`)) });
+  for (const link of [MESSAGE, 'https://claude.ai/chat/1a-2b', 'https://github.com/o/r/issues/7#issuecomment-12']) {
+    assert.deepEqual(checkOwner('specification', facts(srs(link))), [], link);
+  }
+  for (const link of [A_FILE, 'https://github.com/o/r/issues/7', 'https://claude.ai/code/project/chan_1', 'https://claude.ai/code/artifact/1', 'https://example.com/m']) {
+    assert.match(checkOwner('specification', facts(srs(link))).join(), /^WS-1: this link is not a message/, link);
+  }
+  assert.match(checkOwner('initial', facts({ 'initial-spec.md': `## Module: loading\nSource: issue #7, owner ${A_FILE}\n` })).join(), /not a message/);
+  assert.match(checkOwner('questions', facts({ 'questions.md': `- Q-1 | loading | How often? | not in: input, research\n  Answer: daily | ${A_FILE}` })).join(), /not a message/);
+});
+
+test('a step closed on main before keeps its owner links and is told; closing it again refuses them', (t) => {
+  const p = product();
+  const log = t.mock.method(console, 'log', () => undefined);
+  const said = () => log.mock.calls.map((c) => c.arguments.join(' ')).join('\n');
+  const approval = ['--words', 'yes', '--link', MESSAGE, '--date', '2026-12-29'];
+  for (const [s, f] of [['input', 'input.md'], ['initial', 'initial-spec.md'], ['research', 'research.md'], ['questions', 'questions.md']]) {
+    p.write(f!, DOCS[f!]!);
+    assert.equal(p.run('close', s!), 0);
+  }
+  const text = spec(ONCE.replace('issue #7, R-2', `owner ${A_FILE}`));
+  p.write('01_SRS.md', text);
+  assert.equal(p.run('close', 'specification', ...approval), 1);
+  assert.match(said(), /WS-1: this link is not a message/);
+  p.write('01_SRS.md', spec(ONCE));
+  log.mock.resetCalls();
+  assert.equal(p.run('close', 'specification', '--words', 'yes', '--link', A_FILE, '--date', '2026-12-29'), 1);
+  assert.match(said(), /specification: this link is not a message/);
+  // As an older version of this check closed it.
+  p.write('01_SRS.md', spec(ONCE));
+  assert.equal(p.run('close', 'specification', ...approval), 0);
+  p.write('01_SRS.md', text);
+  const state = p.state();
+  const read = (f: string) => ({ ...DOCS, '01_SRS.md': text })[f];
+  state.steps.specification!.seal = seal('specification', state.steps.questions!.seal, read);
+  p.write('state.json', JSON.stringify(state));
+  assert.equal(p.run('check', '--base', 'main'), 1, 'not closed on main yet');
+  p.git('add', '-A');
+  p.git('commit', '-m', 'closed');
+  log.mock.resetCalls();
+  assert.equal(p.run('check', '--base', 'main'), 0);
+  assert.match(said(), /note, refused when this step is closed again: specification: WS-1/);
+});
+
+test('the count names what neither the owner nor research asked for, without a state or issues', () => {
+  const one = (n: number, source: string) => `- WS-${n} Text\n  Source: ${source}\n`;
+  const text = one(1, `owner ${MESSAGE}`) + one(2, `owner ${A_FILE}, proposal`) + one(3, 'R-1, proposal') + one(4, 'issue #7') + one(5, 'existing src') + one(6, 'R-99') + one(7, `owner ${A_FILE}`);
+  const said = sourceCount(facts({ '01_SRS.md': text })).join('\n');
+  assert.match(said, /^5 of 7 requirements have neither/);
+  assert.match(said, /1 only an issue .*: WS-4\n.*1 only what the product has already: WS-5\n.*1 only the architect's proposal: WS-2\n.*2 nothing that counts: WS-6, WS-7/);
+  assert.match(said, /2 sources are marked "owner".*\n.*WS-2.*\n.*WS-7/);
+  assert.match(said, /Not proven/);
+});
+
 test('the specification has requirements with sources and nothing open', () => {
   assert.deepEqual(checkContent('specification', facts()), []);
   assert.match(checkContent('specification', facts({ '01_SRS.md': `${spec(ONCE.replace(/ {2}Source.*\n/, ''))}\n[UNRESOLVED]\n` })).join(), /UNRESOLVED.*WS-1: names no source/);
@@ -234,7 +292,7 @@ test('a product that names its sets is refused while a standard element has no l
     assert.equal(p.run('close', step), 0, step);
   }
   p.write('01_SRS.md', DOCS['01_SRS.md']!);
-  const approval = ['--words', 'Approve', '--link', 'https://example.com/m', '--date', '2026-12-28'];
+  const approval = ['--words', 'Approve', '--link', MESSAGE, '--date', '2026-12-28'];
   const elements = loadSets([]).flatMap((s) => s.elements);
   p.write('state.json', JSON.stringify({ ...p.state(), sets: [] }));
   assert.equal(p.run('close', 'specification', ...approval), 1);

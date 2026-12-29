@@ -1,7 +1,7 @@
 import { looseFunctions, reviewSections } from './sections.js';
 import { allModules, modulesOf, type State, type StepName } from './steps.js';
 import { DesignError, loadDesign } from '../design.js';
-import { readResearch, reviewSources } from '../review/research.js';
+import { countSources, NOT_PROVEN, ownerFault, readResearch, reviewSources } from '../review/research.js';
 import { compareDesign, readTree, requirementIds } from '../review/tree.js';
 
 export interface Facts {
@@ -89,6 +89,39 @@ function design(f: Facts): string[] {
     if (e instanceof DesignError) return [e.message];
     throw e;
   }
+}
+
+/** Words of the owner that no message or card shows. Kept apart, because a step that is closed on main was closed before this was asked. */
+export function checkOwner(step: StepName, f: Facts): string[] {
+  if (step === 'initial') {
+    return [...(f.read('initial-spec.md') ?? '').matchAll(/^Source: (.+)$/gm)].flatMap((m) => m[1]!.split(',').map((s) => s.trim()))
+      .flatMap((s) => (s.startsWith('owner ') ? ownerFault(s.slice(6)) ?? [] : []));
+  }
+  if (step === 'questions') return [...(f.read('questions.md') ?? '').matchAll(/^\s+Answer: .+ \| (https?:\/\/\S+)\s*$/gm)].flatMap((m) => ownerFault(m[1]!) ?? []);
+  return step === 'specification' ? sourcesOf(f).unowned.map((x) => `${x.ticket}: ${x.fault}`) : [];
+}
+
+const sourcesOf = (f: Pick<Facts, 'read'>) => {
+  const { findings } = readResearch(f.read('research.md') ?? '', modulesOf(f.read('initial-spec.md') ?? ''));
+  return { findings, ...reviewSources(f.read('01_SRS.md') ?? '', findings) };
+};
+
+/** How many requirements neither the owner nor a source from outside asked for. The summary the owner approves carries these lines. */
+export function sourceCount(f: Pick<Facts, 'read'>): string[] {
+  const { findings, sources, unowned } = sourcesOf(f);
+  const by = countSources(sources, findings);
+  const left = [...by.issue, ...by.existing, ...by.proposal, ...by.nothing];
+  const line = (n: string[], what: string) => (n.length ? [`  ${n.length} ${what}: ${n.join(', ')}`] : []);
+  return [
+    `${left.length} of ${sources.size} requirements have neither the owner's words nor a source from outside`,
+    ...line(by.issue, 'only an issue (who wrote it is not checked)'),
+    ...line(by.existing, 'only what the product has already'),
+    ...line(by.proposal, "only the architect's proposal"),
+    ...line(by.nothing, 'nothing that counts'),
+    `The others: ${by.owner.length} with the owner's words, ${by.outside.length} with a finding of the research`,
+    ...(unowned.length ? [`${unowned.length} sources are marked "owner" and link to no message or answered card:`, ...unowned.map((x) => `  ${x.ticket}: ${x.fault}`)] : []),
+    NOT_PROVEN,
+  ];
 }
 
 /** The backlog is compared with specification and design by `src/review/backlog.ts`. */
