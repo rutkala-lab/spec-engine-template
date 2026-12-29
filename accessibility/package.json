@@ -1,0 +1,13 @@
+{
+  "name": "accessibility-check",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": { "test": "node --test \"tests/*.test.mjs\"" },
+  "dependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright": "1.66.1"
+  }
+}

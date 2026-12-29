@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>A page that opens with a modal dialog</title>
+    <style>
+      #layer { position: fixed; inset: 0; background: #fff; padding: 40px; }
+      #quiet { outline: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Behind the dialog</h1>
+      <button>Behind</button>
+    </main>
+    <div id="layer" role="dialog" aria-modal="true" aria-label="New part">
+      <button id="first">First</button>
+      <button id="quiet">Shows no focus</button>
+      <button id="last">Last</button>
+    </div>
+    <script>
+      const buttons = [...document.querySelectorAll("#layer button")];
+      buttons[0].focus();
+      // The dialog keeps the focus.
+      document.addEventListener("keydown", (e) => {
+        const at = buttons.indexOf(document.activeElement);
+        if (e.key !== "Tab" || at < 0) return;
+        e.preventDefault();
+        buttons[(at + 1) % buttons.length].focus();
+      });
+    </script>
+  </body>
+</html>
