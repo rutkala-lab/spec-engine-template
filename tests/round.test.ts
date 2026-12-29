@@ -305,6 +305,17 @@ test('S-PLN-005 stored data and settings: no cheap model changes a setting, and 
   assert.deepEqual([landed.live, landed.waits], [[3], []]);
 });
 
+test('while nobody has the product, stored data lands on its tests alone, and a release ends that', async () => {
+  const { '.assembly/config.json': text, ...rest } = files() as Record<string, string>;
+  const { live: _, ...own } = JSON.parse(text!) as Record<string, unknown>;
+  const s = fakeServer({ ...rest, '.assembly/config.json': JSON.stringify({ ...own, released: false }), '.assembly/design.json': JSON.stringify({ ...design, storedData: ['src/b.mjs'] }) }, [{ title: 'N-001: b', body: ticket('b') }]);
+  assert.deepEqual((await round(s, [1], modelOf({ b: ['new'] }))).written, [1]);
+  s.releases.push({ draft: false, tag_name: 'v1' });
+  await assert.rejects(land(appOf(s), checkout(s), world(s)), /there is a release/);
+  s.releases.length = 0;
+  assert.deepEqual((await land(appOf(s), checkout(s), world(s))).live, [1]);
+});
+
 const stored = { workflow: 'ops.yml', inputs: { script: 'copy', args: '<action> --name <name>' }, build: { workflow: 'pipeline.yml', inputs: { run: 'build' } } };
 const storing = () => fakeServer({ ...files({ stored }), '.assembly/design.json': JSON.stringify({ ...design, storedData: ['src/b.mjs'] }) }, names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n, n === 'd' ? { blockedBy: [2] } : {}) })));
 const all = () => modelOf({ a: ['new'], b: ['new'], c: ['new'], d: ['new'] });

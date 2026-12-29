@@ -3,7 +3,9 @@ import { dirname, join } from 'node:path';
 import { ConfigError, loadConfig } from './config.js';
 import { productCommand } from './check.js';
 import { DesignError, loadDesign } from './design.js';
+import type { Call } from './github.js';
 import { designPath } from './product.js';
+import { shownAsReleased } from './released.js';
 
 export interface Repository {
   private: boolean;
@@ -12,12 +14,14 @@ export interface Repository {
   design?: string;
   /** where the design file has to be, as every other step of the line looks for it */
   designAt?: string;
+  /** what GitHub shows against a product that says nobody has it (src/released.ts) */
+  shown?: string;
 }
 
 /** Product types whose tests are all scripted. The others wait until theirs are built. */
 const TESTED = ['web', 'data'];
 
-interface Raw { kind?: unknown; spec?: unknown; commands?: { test?: unknown }; undoTried?: unknown }
+interface Raw { kind?: unknown; spec?: unknown; commands?: { test?: unknown }; undoTried?: unknown; released?: unknown }
 
 /** The settings as they stand; undefined when they cannot be read, and then loadConfig says why. */
 function readable(json: string): Raw | undefined {
@@ -59,7 +63,8 @@ export function missingParts(repo: Repository): string[] {
   if (raw) {
     if (raw.kind !== undefined && !TESTED.includes(String(raw.kind))) missing.push(`no scripted tests for this type of product: ${String(raw.kind)}`);
     if (!raw.commands?.test) missing.push('no test command: commands.test');
-    if (!raw.undoTried) missing.push('the undo was never tried: undoTried');
+    if (raw.released === false) { if (repo.shown) missing.push(repo.shown); }
+    else if (!raw.undoTried) missing.push('the undo was never tried: undoTried');
   }
   if (missing.length === known) {
     try {
@@ -154,9 +159,17 @@ jobs:
 async function main([folder = '', name = '', version = '']: string[]): Promise<void> {
   const parts = partsOf(folder);
   const token = process.env['GITHUB_TOKEN'];
-  const res = await fetch(`https://api.github.com/repos/${name}`, { headers: { 'user-agent': 'assembly-line', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  const ask = (path: string) => fetch(`https://api.github.com/repos/${name}${path}`, { headers: { 'user-agent': 'assembly-line', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+  const res = await ask('');
+  const call: Call = async <T>(_: string, path: string) => {
+    const more = await ask(path);
+    if (!more.ok) throw new Error(`GitHub answered ${more.status}`);
+    return (await more.json()) as T;
+  };
   if (!res.ok && res.status !== 404) throw new Error(`GitHub answered ${res.status}`);
-  const missing = missingParts({ private: !res.ok || ((await res.json()) as { private: boolean }).private, ...parts });
+  const closed = !res.ok || ((await res.json()) as { private: boolean }).private;
+  const shown = closed || (readable(parts.config ?? '') ?? {}).released !== false ? undefined : await shownAsReleased(call);
+  const missing = missingParts({ private: closed, ...parts, ...(shown ? { shown } : {}) });
   if (missing.length) {
     console.log(`refused:\n${missing.map((m) => `- ${m}`).join('\n')}`);
     process.exitCode = 1;
