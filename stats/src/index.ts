@@ -1,8 +1,9 @@
 // Statistics for time series and regions: pure functions on arrays of numbers, no dates, no screens, no dependencies.
 // Every method is a textbook one that can be explained in one paragraph and checked by hand in a spreadsheet.
-export { change, mean, quantile, sd, variance } from "./basics";
+export { change, flat, mean, quantile, sd, variance } from "./basics";
 export { betaConvergence, dispersion, type BetaConvergence } from "./convergence";
 export { correlation, crossCorrelation, type Correlation } from "./correlation";
+export { direction, type Direction } from "./direction";
 export { forecast, type Backtest, type Forecast } from "./forecast";
 export { decompose, type Decomposition } from "./season";
 export { tPValue } from "./student";

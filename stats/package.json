@@ -1,6 +1,6 @@
 {
   "name": "stats",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -11,6 +11,7 @@
     "check": "tsc -p . && prettier --check .",
     "test": "vitest run",
     "inputs": "WRITE_INPUTS=1 vitest run tests/reference.test.ts",
+    "proof": "sh proof/run.sh",
     "results": "UPDATE_RESULTS=1 vitest run tests/results.test.ts",
     "format": "prettier --write ."
   },
