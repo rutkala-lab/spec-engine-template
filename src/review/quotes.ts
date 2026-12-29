@@ -43,6 +43,19 @@ function wordsOf(html: string): string {
   return `${plainText(html)}\n${plainText(scripts)}`.toLowerCase();
 }
 
+/** What the page says from the point where it says something else than the quote: at least three words are the same before it. */
+function nearest(quote: string, page: string): string {
+  const words = plainText(quote).toLowerCase().split(' ');
+  for (let n = words.length - 1; n >= 3; n--) {
+    for (let from = 0; from + n <= words.length; from++) {
+      const same = words.slice(from, from + n).join(' ');
+      const at = page.indexOf(same);
+      if (at >= 0) return `\n  the page says: ${page.slice(Math.max(0, at - 60), at + same.length + 60).replaceAll('\n', ' ')}`;
+    }
+  }
+  return '';
+}
+
 /**
  * Every link is opened once, and once more when it does not open or a quote is missing: servers refuse now and then.
  * A page that does not open proves nothing, so it is listed and is no fault.
@@ -66,7 +79,7 @@ export async function checkQuotes(findings: Finding[], open: (url: string) => Pr
     if (holds(f)) continue;
     if (page.text === undefined) notChecked.push(`${f.id}: ${page.error}: ${f.link}`);
     else if (page.visible! < 200) notChecked.push(`${f.id}: the page came back almost empty: ${f.link}`); // a busy server answers so
-    else faults.push({ ticket: 'research', fault: `${f.id}: the quoted words are not on the page: ${f.link}` });
+    else faults.push({ ticket: 'research', fault: `${f.id}: the quoted words are not on the page: ${f.link}${nearest(f.quote, page.text)}` });
   }
   return { faults, notChecked };
 }

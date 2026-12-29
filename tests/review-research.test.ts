@@ -75,4 +75,6 @@ test('a page that refuses once, and words that stand only in a script, are no wr
   };
   const r = await checkQuotes([found('R-1', 'the words', 'https://busy/'), found('R-2', 'It\'s "here"', 'https://script/'), found('R-3', 'late', 'https://later/')], open, 0);
   assert.deepEqual(r, { faults: [], notChecked: [] });
+  const wrong = await checkQuotes([found('R-4', 'all the words are here today', 'https://near/')], async () => `<p>${'x '.repeat(200)} all the words are gone</p>`, 0);
+  assert.match(wrong.faults[0]!.fault, /the page says: .*all the words are gone/);
 });
