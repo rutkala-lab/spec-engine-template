@@ -18,7 +18,14 @@ The rules stand in `stats/RULES.md`, the measured tables in `stats/proof/`.
 - **S-10 The cases come from a second program.** `stats/cases/make.py` follows the written rule with numpy, SciPy and statsmodels and shares no code with `stats/src`. If both agree, the text is complete enough for a third.
 - **S-11 Rates of false answers are measured by hand, not in the tests.** They need minutes and vary by chance; the cases catch a changed rule at once.
 
-**Known limits:** a walk seen through strong noise is still called a trend too often (up to 55%), and a slow line in a series with much carry-over is mostly missed. Looking at longer shifts to recognise the noise was tried and cost too many real trends. Both are named in `stats/RULES.md`, section 5.
+**Known limits:** a walk seen through strong noise is still called a trend too often (up to 55%), and a slow line in a series with much carry-over is mostly missed. Looking at longer shifts to recognise the noise was tried and cost too many real trends. Both are named in `stats/RULES.md`, section 6.
+
+## 3.0.0: forecast, growth and more methods
+- **S-12 The range is made wider by carry-over and length, not by a fixed factor.** A fixed one was tried: series without carry-over then held 91% of values. The past errors of the forecast were left as a measure, because a short series has too few that are independent.
+- **S-13 The season stands in the same table as the line.** So the pace and its certainty come from one model, and gaps need no filling.
+- **S-14 STL differs from the usual program in two points.** The season is a mean of the years near by, not a line through them: with 3 to 5 years a line fits any noise, and 14 to 34% of good values then counted for nothing. And it begins with weights from medians: without them one odd value among three years upset the season as much as in the classical method (error 5.2 against 4.0; now 0.8). Without the second point the results equal those of statsmodels.
+- **S-15 A leader needs 15 pairs.** Not because false ones are more common below (they are rarer, at most 1.1%), but because real ones are then rarely found (yearly, r 0.9: 15 to 28% with 8 pairs, 77 to 94% with 15), so that among many tried pairs most leaders would be chance.
+- **S-16 `beforeAfter` counts, the page judges.** With only 3 months after the date, more than half lie outside by chance in 6 to 20% of cases.
 
 ## Proof of STA-01
 All 14 functions, old beside new, on 60,400 calls with random series (short, flat, with gaps, around zero): no result differs in any digit. How zohelo-bi itself was compared stands in its pull request.
