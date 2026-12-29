@@ -76,6 +76,6 @@ node ../lab/accessibility/check.mjs --config scripts/a11y.config.mjs
 
 | Version | Commit | What changed |
 | :--- | :--- | :--- |
-| 1.0.0 | the commit on `main` that added this file | First shared version |
+| 1.0.0 | `c9905770d26ac8ff9dbdcf52e9f449af424c881c` | First shared version |
 
 A new version gets a line here and a pull request in every repository that uses it. No tags: the reason stands in `safety/README.md`.

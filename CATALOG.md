@@ -12,7 +12,7 @@ States: **in the lab** (use it from here, at a fixed commit), **moving** (the ow
 | Standard elements by product type | in the lab | `elements/` | zohelo, zohelo-bi, zohelo-data | |
 | Inventory of an existing repository | in the lab | `scripts/audit/` | | |
 | Repository safety set | in the lab | `safety/README.md` | zohelo, zohelo-bi, zohelo-data, my-house, my-guitar, job-radar | |
-| Accessibility check | moving | [zohelo](https://github.com/zohelo/zohelo/blob/main/scripts/a11y.mjs) | zohelo, zohelo-bi, zohelo-data | The same file three times |
+| Accessibility check | in the lab | `accessibility/README.md` | zohelo, zohelo-bi, my-house | zohelo-data follows after its current run |
 | Test users: a browser an agent drives, and the brief of a first-time user | moving | [my-house](https://github.com/rutkala-personal/my-house/blob/main/docs/dev/agents/browser.mjs) | my-house | Step 4 of the lifecycle needs it |
 | Chart library | moving | [zohelo-bi](https://github.com/zohelo/zohelo-bi/tree/main/packages/visuals) | zohelo-bi | zohelo names and the map of Poland come out first |
 | Statistics: trend, season, forecast, correlation, convergence | moving | [zohelo-bi](https://github.com/zohelo/zohelo-bi/tree/main/packages/stats) | zohelo-bi | |
