@@ -4,11 +4,13 @@ Trend, season, forecast, correlation and convergence for time series and regions
 
 ## Use it
 
-The product needs a bundler or a runtime that reads TypeScript, such as Vite or bun. It is the same package as the charts, so name one commit for both:
+The product needs a bundler or a runtime that reads TypeScript, such as Vite or bun:
 
 ```sh
 bun add "@rutkala-lab/parts@github:rutkala-lab/spec-engine-template#<commit>"
 ```
+
+Charts and statistics are one package. A product that wants each at its own commit names it twice, as `"@rutkala-lab/charts"` and `"@rutkala-lab/stats"` with two commits, and imports from `@rutkala-lab/stats/stats` (tried with bun 1.4.5; npm installs it too).
 
 ```ts
 import { forecast, trend } from "@rutkala-lab/parts/stats";

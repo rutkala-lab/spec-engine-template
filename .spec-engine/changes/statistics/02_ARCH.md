@@ -26,6 +26,7 @@ The rules stand in `stats/RULES.md`, the measured tables in `stats/proof/`.
 - **S-14 STL differs from the usual program in two points.** The season is a mean of the years near by, not a line through them: with 3 to 5 years a line fits any noise, and 14 to 34% of good values then counted for nothing. And it begins with weights from medians: without them one odd value among three years upset the season as much as in the classical method (error 5.2 against 4.0; now 0.8). Without the second point the results equal those of statsmodels.
 - **S-15 A leader needs 15 pairs.** Not because false ones are more common below (they are rarer, at most 1.1%), but because real ones are then rarely found (yearly, r 0.9: 15 to 28% with 8 pairs, 77 to 94% with 15), so that among many tried pairs most leaders would be chance.
 - **S-16 `beforeAfter` counts, the page judges.** With only 3 months after the date, more than half lie outside by chance in 6 to 20% of cases.
+- **S-17 No second package.** Charts and statistics block each other only when a product names one commit for both. It can name the lab twice, with two commits (bun and npm both install that). Two packages would need a registry or two repositories, for the same result.
 
 ## Proof of STA-01
 All 14 functions, old beside new, on 60,400 calls with random series (short, flat, with gaps, around zero): no result differs in any digit. How zohelo-bi itself was compared stands in its pull request.
