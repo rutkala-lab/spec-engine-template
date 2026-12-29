@@ -4,7 +4,7 @@ export const ACCOUNT = 'account-of-the-test';
 
 export class Cloudflare {
   constructor(held = {}) {
-    Object.assign(this, { projects: {}, attached: {}, policies: [], apps: [], identity_providers: [], service_tokens: [], records: [], workers: [], deployments: [], writes: [], refuse: null, pageSize: 100, number: 0 }, structuredClone(held));
+    Object.assign(this, { projects: {}, attached: {}, policies: [], apps: [], identity_providers: [], service_tokens: [], records: [], workers: [], builds: {}, deployments: [], writes: [], refuse: null, pageSize: 100, number: 0 }, structuredClone(held));
     this.fetch = this.fetch.bind(this);
   }
   async fetch(url, { method, headers, body }) {
@@ -46,6 +46,7 @@ export class Cloudflare {
       return answer(200, one);
     }
     if (path === '/workers/workers') return method === 'GET' ? page(this.workers) : answer(200, this.workers[this.workers.push({ id: id(), deployed_on: null, ...data }) - 1]);
+    if (part[0] === 'builds') return this.builds[part[2]] ? answer(200, this.builds[part[2]]) : answer(404, 'Resource not found');
     if (path === '/workers/domains') return page([{ service: 'my-worker', hostname: 'app.example.com' }, { service: 'other', hostname: 'other.example.com' }]);
     if (path === '/workers/subdomain') return answer(200, { subdomain: 'someone' });
     if (part[3] === 'subdomain') return answer(200, { enabled: true });

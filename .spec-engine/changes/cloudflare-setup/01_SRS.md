@@ -32,6 +32,7 @@ Every website needs a place, an address and often a sign-in. Three repositories 
 - **CF-13** After the deploy every address is asked whether it demands the sign-in (ZB, ZD).
 - **CF-14** A new site on a Worker gets its sign-in before its first release (R-1, R-2, R-3).
 - **CF-15** Swap without loss: for the three products the end state is the same as with their own program (P).
+- **CF-16** A second way to go live, a Git connection at Cloudflare, is named with the place where it is switched off (a fault zohelo found on 29 Dec 2026).
 
 ## 4. Research, read on 29 Dec 2026 through Cloudflare's documentation search
 | Id | Finding | Source |
@@ -43,5 +44,7 @@ Every website needs a place, an address and often a sign-in. Three repositories 
 | R-5 | Public paths belong to the application; "You do not need a separate application with a Bypass policy" | [Application paths](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/) |
 | R-6 | `null` deletes a variable of a Pages project | Description of the API, `PATCH /pages/projects` |
 | R-7 | `*.example.com` covers one level only and not `example.com`, so both are named | [Application paths](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/) |
+| R-8 | A Pages project shows its connection as `source`; `production_deployments_enabled` and `preview_deployment_setting` say what it publishes. `deployments_enabled` is deprecated, but `false` still stops all | Description of the API, `GET /pages/projects/{project_name}` |
+| R-9 | A Worker shows it at `GET /builds/workers/{tag}`: `git_repository`, `production_settings`, `previews_enabled`. The API answers only keys of a user | [Builds API](https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/) and description of the API |
 
 Terraform and Cloudflare's own `cf` program were not tried (`02_ARCH.md`, F-2).

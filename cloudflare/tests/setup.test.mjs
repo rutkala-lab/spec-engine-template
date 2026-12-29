@@ -300,6 +300,59 @@ test('after the deploy: a public site answers, a Worker is asked at all its addr
   assert.deepEqual((await run(here, WORKER, { after: true, ask: page(302, SIGN_IN) })).writes, ['app.example.com', 'my-worker.someone.workers.dev']);
 });
 
+const GIT = { type: 'github', config: { owner: 'someone', repo_name: 'site', production_branch: 'main', deployments_enabled: true, production_deployments_enabled: true, preview_deployment_setting: 'all' } };
+const connected = async (config = {}) => {
+  const here = new Cloudflare();
+  await run(here, SITE);
+  here.projects.site.source = { ...GIT, config: { ...GIT.config, ...config } };
+  return here;
+};
+const online = { ask: async () => new Response('hello') };
+test('a Pages project that Cloudflare publishes from Git too: named, not stopped, and with the place to switch it off', async () => {
+  for (const check of [true, false]) {
+    const { error, printed } = await run(await connected(), SITE, { check });
+    assert.equal(error, undefined);
+    assert.match(printed, /second way to go live: .*every push to main of the github repository someone\/site as the live site.*Branch control: turn off/);
+    assert.match(printed, /as previews.*Preview branch" to None/);
+  }
+});
+test('after the deploy the second way makes the run red, for a preview only the one of previews', async () => {
+  const here = await connected({ preview_deployment_setting: 'none' });
+  assert.match((await run(here, SITE, { ...online, after: true })).error, /^Cloudflare also publishes every push to main/);
+  here.deployments = [{ url: 'https://ab12.site.pages.dev', deployment_trigger: { metadata: { branch: 'b' } } }];
+  const preview = await run(here, SITE, { ...online, after: true, live: false, branch: 'b' });
+  assert.equal(preview.error, undefined);
+  assert.match(preview.printed, /second way to go live/);
+  const both = await run(here, SITE, { after: true, ask: async () => new Response('', { status: 500 }) });
+  assert.match(both.error, /does not answer: .*Cloudflare also publishes/);
+});
+test('a connection that publishes nothing is no second way', async () => {
+  for (const config of [{ deployments_enabled: false }, { production_deployments_enabled: false, preview_deployment_setting: 'none' }]) {
+    const here = await connected(config);
+    assert.doesNotMatch((await run(here, SITE)).printed, /second way/);
+    assert.equal((await run(here, SITE, { ...online, after: true })).error, undefined);
+  }
+});
+test('a Worker that Cloudflare builds from Git too', async () => {
+  const here = new Cloudflare();
+  assert.doesNotMatch((await run(here, WORKER)).printed, /second way/);
+  assert.doesNotMatch((await run(here, WORKER)).printed, /second way/);
+  const { id } = here.workers[0];
+  const build = { git_repository: { provider_type: 'github', provider_account_name: 'someone', repo_name: 'app', branch: 'main' }, production_settings: { deploy_command: 'npx wrangler deploy' }, previews_enabled: false };
+  here.builds[id] = build;
+  const { error, printed } = await run(here, WORKER);
+  assert.equal(error, undefined);
+  assert.match(printed, /deploys every push to main of the github repository someone\/app\. .*my-worker, Settings, Builds, Disconnect/);
+  const after = { after: true, ask: page(302, SIGN_IN) };
+  assert.match((await run(here, WORKER, after)).error, /^Cloudflare also builds and deploys/);
+  here.builds[id] = { ...build, production_settings: { deploy_command: 'npx wrangler versions upload' } };
+  assert.equal((await run(here, WORKER, after)).error, undefined);
+  here.refuse = (method, path) => path.startsWith('/builds/') && [403, 'Invalid token'];
+  const blind = await run(here, WORKER, after);
+  assert.equal(blind.error, undefined);
+  assert.match(blind.printed, /could not look whether a Git connection deploys my-worker too .*Invalid token/);
+});
+
 test('a question is asked again when Cloudflare is busy, a write is not', async () => {
   const here = new Cloudflare();
   let busy = 2;
