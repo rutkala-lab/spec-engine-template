@@ -2,10 +2,10 @@ import { ownerFault, reviewSources } from './research.js';
 import { requirementIds } from './tree.js';
 
 /** Who read it, and that it was not the session that decided. */
-function readBy(file: string, lines: string[], writer?: string): string[] {
+export function readBy(file: string, lines: string[], writer?: string, did = 'wrote down the decision'): string[] {
   const reader = lines.flatMap((l) => /^Read by: (https:\/\/\S+)\s*$/.exec(l)?.[1] ?? [])[0];
   if (!reader) return [`${file} does not say who read it (Read by: <link to the session>)`];
-  return reader === writer ? [`${file} was read by the session that wrote down the decision`] : [];
+  return reader === writer ? [`${file} was read by the session that ${did}`] : [];
 }
 
 /**

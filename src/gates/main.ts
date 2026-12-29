@@ -7,7 +7,7 @@ import { compareElements, loadSets, printComparison } from '../review/elements.j
 import { printStudy, reviewFeasibility } from '../review/feasibility.js';
 import { ownerFault } from '../review/research.js';
 import { readTree } from '../review/tree.js';
-import { checkContent, checkOwner, sourceCount, type Facts } from './content.js';
+import { checkContent, checkOwner, checkReading, sourceCount, type Facts } from './content.js';
 import { checkOrder, generalApproval, seal, STEPS, type State, type StepName } from './steps.js';
 
 const USAGE = `usage: close <step> | open <step> | check   --repo <folder> --change <folder in the repo> --issues <file with open issue numbers> [--finished <file with the ids of merged tickets>] [--answered <file with the ids of written tickets>]
@@ -66,7 +66,7 @@ export function main(args: string[]): number {
     const faults = checkContent(name, facts).map((f) => `${name}: ${f}`);
     const approval = command === 'close' ? (v.words ? v.link : undefined) : state.steps[name]?.approval?.link;
     const general = generalApproval(name, command === 'close' ? { ...state.steps, [name]: v.words && v.link ? { seal: '', approval: { words: v.words, link: v.link, date: '' } } : undefined } : state.steps);
-    const unowned = [...checkOwner(name, facts), ...(approval ? [ownerFault(approval) ?? []].flat() : []), ...[general ?? []].flat()].map((f) => `${name}: ${f}`);
+    const unowned = [...checkOwner(name, facts), ...checkReading(name, facts), ...(approval ? [ownerFault(approval) ?? []].flat() : []), ...[general ?? []].flat()].map((f) => `${name}: ${f}`);
     if (isNew) faults.push(...unowned);
     else for (const f of unowned) console.log(`note, refused when this step is closed again: ${f}`);
     if (name === 'specification' && isNew) console.log(`For the decision or the summary that closes this step:\n${sourceCount(facts).join('\n')}`);
