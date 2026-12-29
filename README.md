@@ -57,6 +57,7 @@ One workflow for every product and topic: idea → prototyping (design only) →
 - `testers/`: test users that every website of ours can start at a fixed commit: an AI agent with a role and tasks, a browser that shows it only the screen, and a report.
 - `charts/`: the chart library that every product of ours can use at a fixed commit: 48 chart types, maps, legend, table, light and dark colours.
 - `stats/`: the statistics that every product of ours can use at a fixed commit: growth and trend, season, forecast, before and after, correlation, prices, parts and regions, checked against SciPy and statsmodels.
+- `python/`: helpers for Python programs, used at a fixed commit: robots.txt rules, run reports on GitHub, parallel workers of which one may stop, the cells of an Excel workbook.
 - `templates/brief.md`: the text that turns a discussion into a brief.
 - `AGENTS.md`: provider-agnostic rules (gates, interview protocol, locks, build mode).
 - `.spec-engine/00_PIPELINE_STATE.json`: gate state, product type, build mode.

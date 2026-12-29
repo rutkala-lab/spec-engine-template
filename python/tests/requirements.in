@@ -1,0 +1,7 @@
+# What the tests need. After a change: uv pip compile python/tests/requirements.in --universal --python-version 3.12 --generate-hashes --no-header --no-annotate -o python/tests/requirements.txt
+flit_core==4.2.0
+mypy
+openpyxl
+requests>=2.32
+ruff==0.16.8
+types-requests
