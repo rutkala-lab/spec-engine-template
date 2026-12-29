@@ -3,5 +3,5 @@ flit_core==4.2.0
 mypy
 openpyxl
 requests>=2.32
-ruff==0.16.8
+ruff==0.17.8
 types-requests
