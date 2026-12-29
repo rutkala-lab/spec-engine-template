@@ -98,4 +98,4 @@ Raise a product by naming a newer commit in `proof/package.json`.
 
 | Version | Commit | What is new |
 | :--- | :--- | :--- |
-| 1.0.0 | named after the merge | The first one |
+| 1.0.0 | `adea31877c4131560a4d850f2cfbfd863741f945` | The first one |
