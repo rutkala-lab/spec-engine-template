@@ -171,7 +171,7 @@ test('the design is compared with the specification when its step closes', () =>
   assert.match(checkContent('design', facts({ 'design.json': '{' })).join(), /not valid JSON/);
 });
 
-test('a product that names its sets is refused while a standard element has no line; without sets nothing changes', () => {
+test('a product that names its sets is refused while a standard element has no line; without sets nothing changes', (t) => {
   const p = product();
   for (const [step, file] of [['input', 'input.md'], ['initial', 'initial-spec.md'], ['research', 'research.md'], ['questions', 'questions.md']] as const) {
     p.write(file, DOCS[file]!);
@@ -184,7 +184,11 @@ test('a product that names its sets is refused while a standard element has no l
   assert.equal(p.run('close', 'specification', ...approval), 1);
   const answers = elements.map((e) => `- ${e.id} | not needed | a small loader`).join('\n');
   p.write('elements.md', answers);
+  const said: string[] = [];
+  const log = t.mock.method(console, 'log', (line: string) => void said.push(line));
   assert.equal(p.run('close', 'specification', ...approval), 0);
+  log.mock.restore();
+  assert.match(said.join('\n'), /names no element list for the type of this product, so only the list for every product was compared/);
   assert.equal(p.run('check'), 0);
   p.write('elements.md', `${answers}, too small`);
   assert.equal(p.run('check'), 1, 'a changed answer opens the step');
