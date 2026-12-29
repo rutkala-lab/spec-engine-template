@@ -6,7 +6,15 @@ A product names one exact commit of this repository and changes it only on purpo
 
 Otherwise a commit is recommended when its tests are green and a product runs its real backlog with it. A line that is running takes a new version only between two rounds. `docs/runbook.md`, "Versions", says how to raise it. Run the setup itself from the newest `main`, and give it the recommended commit.
 
-The safety set has its own versions, in `safety/README.md`.
+## The other shared parts
+
+Each part has its table of versions in its own `README.md`. The highest version there is the recommended one: a row is added only when the tests are green. `node tools/versions.mjs`, in a full clone of the newest `main`, prints them all; with folders or `owner/repository` behind it, it shows which version each product uses, what is behind, and whether its `AGENTS.md` or `CLAUDE.md` links to `LIFECYCLE.md` on `main`.
+
+- `**Urgent:**` in the row of a version: money, stored data or access is at stake, and a product raises it before anything else. `**Withdrawn:**`: nobody takes it, and the version before it is recommended again.
+- A product that has to stay behind says why and until when in its `.spec-engine/lab-held.json`: `{"charts": {"reason": "...", "until": "..."}}`. An urgent version cannot be held back.
+- Dependabot does not raise them. For a commit without a tag it takes [the newest commit](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) of this repository, not the recommended one of the part. Products keep it set to ignore the lab.
+
+## The assembly line
 
 | Commit | State | What changed for a product | What a product has to do |
 | :--- | :--- | :--- | :--- |
