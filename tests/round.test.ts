@@ -151,9 +151,8 @@ test('S-PLN-013 a merge of others that only brings waiting texts does not make a
 
 test('S-PLN-001 a round writes several issues side by side, and they go live as one group', async () => {
   const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }, { title: 'N-003: c after b', body: ticket('c', { blockedBy: [2] }) }, { title: 'N-004: b again', body: ticket('b') }]);
-  const first = await round(s, [1, 2, 3, 4], modelOf({ a: ['new'], b: ['wrong', 'new'], c: ['new'] }));
+  const first = await round(s, [1, 2, 3], modelOf({ a: ['new'], b: ['wrong', 'new'], c: ['new'] }));
   assert.deepEqual(first.written.sort(), [1, 2, 3]); // c is written as soon as b has passed
-  assert.match(first.held[0]!.why, /another issue of this round writes src\/b.mjs/);
   assert.deepEqual(states(s), ['written', 'written', 'written', 'inbox']);
   assert.equal(word(s, 'a'), 'old');
   const w = world(s);
@@ -491,6 +490,21 @@ test('S-PLN-014 an issue is started when what it needs has passed, in the same r
   // The second issue is asked for once: not before the second try of the first one passed.
   const done = await round(s, [1, 2, 3], modelOf({ a: ['wrong', 'new'], b: ['new'], d: ['new'] }));
   assert.deepEqual([done.written.sort(), done.left], [[1, 2, 3], []]);
+});
+
+test('every free issue gets a place, before those that wait, and one that changes the same file follows the other', async () => {
+  // 1 holds up 2 and 3, which wait. 4 waits for nothing, and changes the file of 1.
+  const list = [ticket('a'), ticket('b', { blockedBy: [1] }), ticket('c', { blockedBy: [2] }), ticket('a')].map((body, i) => ({ title: `N-00${i + 1}: x`, body }));
+  const s = fakeServer(files(), list);
+  const { batch, held } = await openRound(appOf(s), checkout(s), [1, 2, 3, 4]);
+  assert.deepEqual(batch.starts.map((x) => [x.issue, x.needs]), [[1, undefined], [4, [1]], [2, [1]], [3, [1, 2]]]);
+  assert.deepEqual(held, []);
+});
+
+test('what has to be tested is shared out evenly among the workers', () => {
+  const start = (issue: number, answer?: string) => ({ issue, result: answer ? 'reviewed' : 'open', answer }) as unknown as Start;
+  const b: Batch = { base: 'x', starts: [start(1, 'x'), start(2), start(3, 'x'), start(4), start(5, 'x'), start(6)] };
+  assert.deepEqual([0, 1, 2].map((w) => part(b, w, 3).starts.map((x) => x.issue)), [[1, 2], [3, 4], [5, 6]]);
 });
 
 test('S-PLN-015 an issue never started keeps its tries, and one that waits for no issue of the round is held', async () => {

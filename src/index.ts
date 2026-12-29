@@ -9,7 +9,7 @@ import { switchesFrom } from './control/pause.js';
 import { patientFetch, restCall, restGitHub } from './github.js';
 import { doneTickets, importBacklog, taskOf, type BacklogTicket } from './import.js';
 import { reviewWaiting } from './waiting.js';
-import { isAgreed, planOf, renderPlan } from './plan.js';
+import { hierarchyText, isAgreed, PLAN, planOf, renderPlan } from './plan.js';
 import { intake } from './intake.js';
 import { checkLive, deploys, deployState, pageFaults } from './live/check.js';
 import { claude, signOf } from './claude.js';
@@ -82,9 +82,14 @@ function pullTest(name: string): void {
   }
 }
 
-/** The results of all earlier jobs of a round, in the order of their names. */
-function readBatch(): Batch {
-  const files = readdirSync('in', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('batch.json')).sort();
+/**
+ * The results of all earlier jobs of a round, in the order of their names. `beside`: a worker leaves out those of the workers
+ * beside it, which are there when it is started again, so that every worker always cuts the same list into parts.
+ */
+function readBatch(beside = false): Batch {
+  const all = readdirSync('in', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('batch.json')).sort();
+  const step = Math.max(...all.map((f) => Number(/-(\d)-a\//.exec(f)?.[1] ?? -1)));
+  const files = beside ? all.filter((f) => !f.includes(`-${step}-b-`)) : all;
   return latest(files.map((f) => JSON.parse(readFileSync(`in/${f}`, 'utf8')) as Batch));
 }
 const saveBatch = (b: Batch) => save('out/batch.json', JSON.stringify(b));
@@ -124,9 +129,9 @@ async function roundCode(): Promise<void> {
 async function roundStation(command: string): Promise<boolean> {
   if (command === 'round-review') {
     if (need('WORKER') === '0') soundStart(PRODUCT, readBatch());
-    saveBatch(await reviewAll(PRODUCT, mine(readBatch())));
+    saveBatch(await reviewAll(PRODUCT, mine(readBatch(true))));
   }
-  else if (command === 'round-test') saveBatch(await testAll(PRODUCT, mine(readBatch()), readBatch()));
+  else if (command === 'round-test') saveBatch(await testAll(PRODUCT, mine(readBatch(true)), readBatch(true)));
   else if (command === 'round-group') saveBatch(testGroup(PRODUCT, readBatch()));
   else if (command === 'round-code') await roundCode();
   else return false;
@@ -203,7 +208,7 @@ export async function main([command = '', arg]: string[]) {
   if (command === 'round-open') {
     const { batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES')));
     saveBatch(batch);
-    const workers = Math.min(12, Math.ceil(batch.starts.length / 8));
+    const workers = Math.min(16, Math.ceil(batch.starts.length / 8));
     output(`base=${batch.base}`);
     output(`workers=${workers}`);
     output(`list=${JSON.stringify([...Array(workers).keys()])}`);
@@ -252,6 +257,7 @@ export async function main([command = '', arg]: string[]) {
     const python = existsSync('.python-version') ? readFileSync('.python-version', 'utf8').trim() : undefined;
     save('.github/workflows/build.yml', buildWorkflow(need('LINE_VERSION'), plan, numbers, python, config.coder !== undefined));
     save(PICTURE, pictureWorkflow(need('LINE_VERSION')));
+    save(PLAN, hierarchyText(plan, new Map(whole.map((x) => [x.ticket_id, x.title])), numbers));
     // Only a free limit starts again by itself. More money is the owner's decision.
     if (config.coder) rmSync('.github/workflows/build-go-on.yml', { force: true });
     else save('.github/workflows/build-go-on.yml', resumeWorkflow());

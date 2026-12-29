@@ -117,14 +117,70 @@ export function planOf(all: BacklogTicket[], facts: PlanFacts): Plan {
   return { rounds, links };
 }
 
+/** The document of the product that holds the hierarchy; the step that writes its workflow writes it too. */
+export const PLAN = '.assembly/plan.md';
+
+export interface Hierarchy {
+  /** what can be worked on at the same time: nothing in a step waits for another one of the same step */
+  steps: string[][];
+  /** how many wait for it, directly or behind others */
+  behind: Map<string, number>;
+  waitsFor: Map<string, string[]>;
+}
+
+/**
+ * Which issue waits for which, and how many can be worked on at the same time. A mandatory part of every plan (owner, 29 Dec
+ * 2026), because it shows what holds the most back. Issues that change the same file without a link are not counted here.
+ */
+export function hierarchyOf(plan: Plan, without: LinkKind[] = []): Hierarchy {
+  const ids = plan.rounds.flatMap((r) => r.write);
+  const links = plan.links.filter((l) => !without.includes(l.kind) && ids.includes(l.from) && ids.includes(l.to));
+  const list = (from: 'from' | 'to', to: 'from' | 'to') => new Map(ids.map((id) => [id, links.filter((l) => l[from] === id).map((l) => l[to])]));
+  const waitsFor = list('to', 'from');
+  const next = list('from', 'to');
+  const step = new Map<string, number>();
+  const stepOf = (id: string): number => step.get(id) ?? (step.set(id, 1 + Math.max(-1, ...waitsFor.get(id)!.map(stepOf))), step.get(id)!);
+  const steps: string[][] = [];
+  for (const id of ids) (steps[stepOf(id)] ??= []).push(id);
+  const all = (id: string, seen = new Set<string>()): Set<string> => {
+    for (const x of next.get(id)!) if (!seen.has(x)) all(x, seen.add(x));
+    return seen;
+  };
+  const behind = new Map(ids.map((id) => [id, all(id).size]));
+  for (const s of steps) s.sort((a, b) => behind.get(b)! - behind.get(a)! || (a < b ? -1 : 1));
+  return { steps, behind, waitsFor };
+}
+
+/** The hierarchy as a document of the product. */
+export function hierarchyText(plan: Plan, titles: Map<string, string>, numbers: Record<string, number>): string {
+  const { steps, behind, waitsFor } = hierarchyOf(plan);
+  const loose = hierarchyOf(plan, ['order']).steps;
+  const count = steps.flat().length;
+  const order = plan.links.filter((l) => l.kind === 'order' && behind.has(l.from) && behind.has(l.to)).length;
+  const at = (id: string) => (numbers[id] ? `#${numbers[id]}` : id);
+  const cell = (text: string) => text.replaceAll('|', '\\|');
+  return `${[
+    '# Which issue waits for which', '',
+    'Written by the assembly line with the workflow of the backlog (src/plan.ts there). A change of the backlog writes it again.', '',
+    `${count} open issues in ${steps.length} steps. ${steps[0]?.length ?? 0} can be worked on at the same time now.`,
+    `${order} links join two issues that share no file. Without them it would be ${loose[0]?.length ?? 0} at the same time and ${loose.length} steps, so each of these links needs a reason.`, '',
+    '| Step | Issues at the same time |', '| ---: | ---: |', ...steps.map((s, i) => `| ${i + 1} | ${s.length} |`), '',
+    ...steps.flatMap((s, i) => [`## Step ${i + 1}`, '', '| Issue | | Wait behind it | Waits for |', '| --- | --- | ---: | --- |',
+      ...s.map((id) => `| ${at(id)} | ${cell(titles.get(id) ?? id)} | ${behind.get(id)} | ${waitsFor.get(id)!.map(at).join(', ')} |`), '']),
+  ].join('\n').trimEnd()}\n`;
+}
+
 /** The plan in words, for the summary of a run. */
 export function renderPlan(plan: Plan): string {
   const count = (kind: LinkKind) => plan.links.filter((l) => l.kind === kind).length;
   const all = plan.rounds.reduce((n, r) => n + r.write.length, 0);
+  const { steps, behind } = hierarchyOf(plan);
+  const most = [...behind].filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 10);
   return [
     `${all} issues in ${plan.rounds.length} rounds`, '',
     '| Round | Written side by side | Live at its end |', '| ---: | ---: | ---: |',
     ...plan.rounds.map((r, i) => `| ${i + 1} | ${r.write.length} | ${r.merge.length} |`), '',
+    `At the same time, step by step: ${steps.map((s) => s.length).join(', ')}. Most wait behind: ${most.map(([id, n]) => `${id} (${n})`).join(', ') || 'none'}.`,
     `Links between open issues: ${count('order')} fix only the order of going live, ${count('reads')} wait for the names in a file, ${count('file')} change the same file, ${count('first')} need what comes first.`,
   ].join('\n');
 }

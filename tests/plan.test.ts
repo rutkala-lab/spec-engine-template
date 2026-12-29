@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BacklogTicket } from '../src/import.js';
 import { buildWorkflow, missingTests, pictureWorkflow } from '../src/round/workflow.js';
-import { linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
+import { hierarchyText, linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
 
 const ticket = (id: string, files: string[], after: string[] = [], read: string[] = []): BacklogTicket => ({
   ticket_id: id, title: id, objective: id, release: 1, module: 'm', feature: 'f', uses: [], read, requirements: [], depends_on: after, target_files: files, new_files: [], started_by: [], remove: [], divide: [], acceptance_criteria_gherkin: [],
@@ -53,6 +53,15 @@ test('S-PLN-101-8 the plan is told in one table', () => {
   assert.match(text, /^3 issues in 2 rounds\n/);
   assert.match(text, /\| 1 \| 1 \| 1 \|\n\| 2 \| 2 \| 2 \|/);
   assert.match(text, /1 fix only the order of going live, 0 wait for the names in a file, 1 change the same file/);
+});
+
+test('the plan says which issue waits for which and how many can be worked on at the same time', () => {
+  const plan = planOf([ticket('A', ['x']), ticket('B', ['x'], ['A']), ticket('C', ['c'], ['A']), ticket('D', ['d'], ['B', 'C']), ticket('E', ['e'])], facts());
+  assert.match(renderPlan(plan), /step by step: 2, 2, 1\. Most wait behind: A \(3\), B \(1\), C \(1\)/);
+  const text = hierarchyText(plan, new Map([['A', 'the first | one']]), { A: 11, B: 12 });
+  assert.match(text, /5 open issues in 3 steps\. 2 can be worked on at the same time now\.\n3 links join two issues that share no file\. Without them it would be 4 at the same time and 2 steps/);
+  assert.match(text, /## Step 1\n\n.*\n.*\n\| #11 \| the first \\\| one \| 3 \|  \|\n\| E \| E \| 0 \|  \|\n/);
+  assert.match(text, /\| D \| D \| 0 \| #12, C \|/);
 });
 
 test('S-PLN-010: the workflow of a backlog holds every issue once and may start the product\'s own runs', () => {

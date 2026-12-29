@@ -54,6 +54,5 @@ test('the text of the opening counts the reasons and folds the single issues', (
   assert.ok(text.includes('https://raw.githubusercontent.com/zohelo/zohelo-data/picture/assembly-line.svg') && text.includes('- **2** wait for an earlier issue\n') && text.includes('- **1** wait for another reason'));
   assert.ok(text.indexOf('<details>') > text.indexOf('find the round full') && text.includes('- #6: it waits for #5'));
   assert.ok(!openText('zohelo/zohelo-data', '02', 3, held).join('').includes('svg'));
-  assert.equal(reasonOf('another issue of this round writes a, b'), 'change a file that another issue of this round changes');
   assert.ok(closeText([1], []).join('\n').includes('Not yet: none'));
 });
