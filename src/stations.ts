@@ -359,9 +359,18 @@ export function unite(tickets: Ticket[]): Ticket {
   };
 }
 
-export function testsOf(folder: string, base: string, ticket: Ticket, names: readonly TestName[]): TestResult[] {
+/** The words of a download that did not come. Such a failure says nothing about an answer. */
+const NO_LINE = /Could not establish connection|Failed to download|Temporary failure in name resolution|EAI_AGAIN|ETIMEDOUT|ECONNRESET|Connection reset by peer|Read timed out/;
+
+export function testsOf(folder: string, base: string, ticket: Ticket, names: readonly TestName[], tests: typeof runTests = runTests): TestResult[] {
   const p = openProduct(folder);
-  return runTests({ ticket, config: p.config, design: p.design, base: before(folder, base), head: resolve(folder), ...changesOf(folder, base), ruff: ruffConfig(folder) }, names);
+  const run = (some: readonly TestName[]) => tests({ ticket, config: p.config, design: p.design, base: before(folder, base), head: resolve(folder), ...changesOf(folder, base), ruff: ruffConfig(folder) }, some);
+  const first = run(names);
+  const lost = first.filter((r) => r.result === 'failed' && NO_LINE.test(r.log)).map((r) => r.name);
+  if (!lost.length) return first;
+  console.log(`a download did not come, so ${lost.join(', ')} runs once more`);
+  const again = run(lost);
+  return first.map((r) => again.find((x) => x.name === r.name) ?? r);
 }
 
 /**
