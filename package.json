@@ -10,6 +10,7 @@
     "./charts/maps/poland": "./charts/src/maps/poland.ts",
     "./charts/theme.css": "./charts/src/theme.css"
   },
+  "sideEffects": ["*.css"],
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "tsc",
