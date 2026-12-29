@@ -20,7 +20,7 @@ This contract overrides default platform scaffolding behaviors and applies ident
 5. **Single-Ticket Execution:** In `IMPLEMENT`, execute **only** the active `active_ticket_id` in `.spec-engine/03_BACKLOG.json`. Do not touch `forbidden_files` or advance to the next ticket until all Gherkin acceptance criteria pass. On the assembly line a change that passes all tests merges without the user, except the changes that wait for the user (`LIFECYCLE.md`); in `CONVERSATIONAL` mode the user approves each step.
 
 ## 3. Gate Sequence (Spec-Kit Pipeline)
-The gates sit inside the workflow in `LIFECYCLE.md`. The user approves Gate 1 on a one-screen summary with the full file linked. Gates 2 and 3 close when every script passes; the user gets a report.
+The gates sit inside the workflow in `LIFECYCLE.md`. The user approves Gate 1 on a one-screen summary with the full file linked. Gates 2 and 3 close when every script passes; the user gets a report. For a website the user also approves the look before Gate 3.
 - **Gate 0 — `CONSTITUTION`:** Non-negotiable governance rules in `.spec-engine/00_PIPELINE_STATE.json`.
 - **Gate 1 — `SPECIFY`:** Populate `.spec-engine/01_SRS_ISO29148.md` completely (business & functional requirements only; zero tech stack or UI styling). Gate 1 unlocks Gate 2 **only** when `unresolved_items_count == 0` AND the user explicitly approves.
 - **Gate 2 — `PLAN`:** Populate `.spec-engine/02_ARCH_ARC42_C4.md` completely (all 12 Arc42 sections + C4 Levels 1–3 + tech stack + UI visual/state contract). Gate 2 unlocks Gate 3 **only** when `unresolved_items_count == 0` and every script passes.

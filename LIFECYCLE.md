@@ -32,11 +32,22 @@ To the owner:
 
 The design and the backlog need no yes. The owner gets a report with pictures of the main screens, and work goes on without waiting for an answer.
 
+**One exception, for websites** (owner, 29 Dec 2026): the owner opens a clickable sample of the main pages, on a phone and a computer, and says yes to the look before the backlog is written. The sample is a throwaway trial. It shows the look and the way through the pages, not a smaller product, and the specification stays complete.
+
 **The run of a backlog asks the owner nothing** (owner, 27 Dec 2026: "remove my answer requests"). Approving the specification approves the issues that build it. What used to wait for the owner is handled like this:
 - Rules, workflows, secrets, existing tests, test and release settings, and a licence that is not on the allowed list: no cheap model may change them. The architect writes them, and they pass the same tests.
 - Stored data: a script saves a copy before the change, checks the tables after it, and brings the copy back when the check fails. Until a product has this step, such an issue is written but does not go live.
 
 **Claude develops the backlog, the assembly line, the execution plan and the tests** (owner, 27 Dec 2026). The cheap models only write the code of the issues.
+
+## Newest versions
+
+**Every product works with the newest version that the lab has tested and recommends**, of this workflow, of the assembly line and of every shared part it uses (owner, 29 Dec 2026). `VERSIONS.md` names them. A newer commit that is not recommended is not taken.
+
+- **When.** At the start of each piece of work, and before each run of a backlog, a script compares the product with the list (`tools/versions.mjs`). What is behind is raised first, in a pull request of its own with green tests.
+- **Never in the middle of a run.** A run ends with the version it started with.
+- **This workflow** has no version to raise: every product links to it on `main` in its `AGENTS.md`, and a change counts from the next step of the product on.
+- **The lab announces** each change of this workflow and each newly recommended version: what changed, the commit to use, who has to act, and how urgent it is.
 
 ## 1. Idea and brief
 
@@ -66,10 +77,24 @@ Everything made here is a document or a throwaway trial, never the product. Alwa
 11. **All tests** (owner, 27 Dec 2026: developed before the run). As few as possible are written by hand (owner, 27 Dec 2026: automate what can be automated, no AI where it is not needed). An issue that the existing checks already decide gets none. Where a page, a saved file, a command or a function shows the result, the backlog holds the exact steps, and one shared program of the product runs them all. Claude writes a check by hand only for what that program cannot do, and never codes an issue once just to try its check. The method is in `CHECK_GUIDE.md`. A script refuses a check that passes on today's code, leaves out a scenario, or does not hold the result of an example. A test uses only the files of its own issue, what is on main today, and agreed names; what several issues do together is tested by the group test of the round. **Agreed names:** when an issue uses a file that another issue writes, the architect first writes the names, inputs and answers of that file into `.assembly/agreed/`. Both coders get it, so both issues can be coded in the same round.
 12. **Execution plan and workflow** (owner, 27 Dec 2026: like the plan of a query, dedicated to each product). A script reads the backlog, sorts every "blocked by", and writes one workflow with all issues (`build.yml` in the product). It refuses while one test is missing. **Every plan holds the hierarchy of the issues** (owner, 29 Dec 2026: mandatory, "To make sure we run as much issues as possible at the time"): `.assembly/plan.md` in the product shows which issue waits for which, how many can be worked on at the same time at each step, and which issues hold back the most others. **Only the dependencies decide what is worked on** (owner, 29 Dec 2026): every issue that waits for nothing is in work, also one that Claude writes, and no topic, module or release goes before another. An issue joins the round as soon as the last one it waits for has passed. Only where a technical limit forces an order, the issues with most others behind them go first. A link between two issues stays only for a reason: they change the same file, or one needs what the other makes. With `oneRun` in the settings of the product nothing else starts issues: outside the run, one starts only when a person names it.
 
-**An existing product starts here, at step 2** (owner, 26 Dec 2026, for the three zohelo repositories and all similar cases). It has no brief. The review of the whole repository and all issues takes its place, and has to give everything a brief would give and more: what the product is for, its modules, rules, decisions, known faults and wishes. The rules of the review are in `AGENTS.md`, 3b. An earlier description is input and is checked against the code. Then points 2 to 12 above, with two additions:
+**An existing product starts here, at step 2** (owner, 26 Dec 2026, for the three zohelo repositories and all similar cases). It has no separate brief (owner, 29 Dec 2026). The review of the whole repository and all issues takes its place. It opens with the seven headings of the brief, filled from the repository, the issues and the owner's own words, each with its source; what no source answers stands under "Open questions" and is asked in point 4. Then it names the modules, rules, decisions, known faults and wishes. The rules of the review are in `AGENTS.md`, 3b. An earlier description is input and is checked against the code. Then points 2 to 12 above, with two additions:
 
 - Every requirement says whether it is built, to change or new. A built one names what exists, needs no issue, and stays in the tree.
 - After the full backlog, it is merged with the current one. Every open issue ends in one of three ways: covered by a new issue, rewritten in the strict format, or proposed for closing with the reason. A script checks that no open issue is left out (architect's proposal).
+
+**A product that did not follow the steps goes back to the first step without its proof** (owner, 29 Dec 2026). A new product goes back to the brief when that is missing, an existing one to the review. Every later step is opened and checked again, also when its file is there already: what holds is kept, what is missing is added, and the step is closed with the day on which this was done. No date, approval or check is written down that did not happen. An approval counts only for the step and the text it was given for.
+
+**What works stays online.** Until the product has caught up, only faults that do harm are repaired: those that harm users, lose data or open a security hole, a used part with a known security fault included. Each repair is written into the review or the backlog afterwards. Nothing new is built.
+
+**A small change goes through every step too, with less text** (owner, 29 Dec 2026). It uses the change folder of the product, and a script opens the steps again because their files change.
+1. *Input:* what is wanted, in the owner's words or a finding, and which files and issues it touches.
+2. *Initial specification:* the module it belongs to. When no module fits, the change is not small.
+3. *Research:* the four topics for what changes. A finding that is there already and still holds is named again; a topic that does not apply says why.
+4. *Questions:* only what is still open, or "none".
+5. *Specification:* the changed requirements, compared with the standard elements they touch. The owner approves a summary of the difference.
+6. *Feasibility and design:* the way for each changed requirement, and every changed screen with its states and a picture. The owner gets a report; a changed look of a website needs the yes to its sample.
+7. *Backlog, reading, import, tests, plan:* the same rules and the same scripts, for a few issues.
+8. *Assembly line, test users, release, lessons:* unchanged. The test users get the tasks that the change touches.
 
 Each product is specified on its own. What another product needs from it is no input (owner, 26 Dec 2026, about zohelo-data).
 
@@ -135,9 +160,11 @@ Every round also says on the page of its run how well the coder worked alone: ho
 3. **The architect answers each group**, not each failure: a script that repairs it, a hint given before the coder writes, a rule for issues, a better test or a better specification. The answer stands in `LESSONS.md` and works for every product.
 4. **The next backlog gets no workflow while that issue is open.** A restart of the same run is not held up.
 
-## Exception
+## What the line cannot build
 
-The line itself cannot build itself. The architect builds it. For the line's own documents (its files in `.spec-engine/changes/`) the architect merges and reports, and the owner can overrule (owner, 26 Dec 2026). The line's own code and workflows in this repository are merged without asking when every test is green; a script merges, no AI, wherever GitHub lets it (owner, 27 Dec 2026). This file, money, keys, production, and what a product must do still wait for the owner.
+**The steps hold for everything in this repository**: the framework, the line and every shared part (owner, 29 Dec 2026). Together they are one product, with each shared part as a module, so the owner approves one specification. It ends with lessons like every product. A part that moves here from a product is an existing product: the review of its code and issues is part of the input.
+
+One thing differs: the line cannot build itself. The architect builds it, issue by issue from the closed backlog, with the check written first. Its code and workflows are merged without asking when every test is green and they follow the closed backlog, or repair a fault that does harm; a script merges, no AI, wherever GitHub lets it (owner, 27 Dec 2026). This file, money, keys, production, and what a product must do still wait for the owner.
 
 ## Not proven or not decided
 

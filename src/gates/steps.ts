@@ -44,7 +44,9 @@ export function seal(step: StepName, before: string, read: Read, sets?: string[]
 }
 
 const LINK = /^https?:\/\/\S+$/;
-const approvalNeeded = (step: (typeof STEPS)[number], kind: State['kind']) => step.approval === 'always' || (step.approval === 'new' && kind === 'new');
+/** The owner says yes to the look of a website, so its design needs the words too. */
+const approvalNeeded = (step: (typeof STEPS)[number], state: Pick<State, 'kind' | 'sets'>) =>
+  step.approval === 'always' || (step.approval === 'new' && state.kind === 'new') || (step.name === 'design' && !!state.sets?.includes('website'));
 
 /**
  * `base` is the state on the main branch: one pull request may close one step. `onMain` reads a file as it is there:
@@ -76,7 +78,7 @@ export function checkOrder(state: State, read: Read, base?: State, onMain: Read 
       open = step.name;
       continue;
     }
-    if (approvalNeeded(step, state.kind) && !(closed.approval?.words && LINK.test(closed.approval.link) && closed.approval.date)) {
+    if (approvalNeeded(step, state) && !(closed.approval?.words && LINK.test(closed.approval.link) && closed.approval.date)) {
       faults.push(`${step.name} is closed without the owner's words and their link`);
     }
     // An approval from the time before 29 December 2026, when both steps needed one, counts as the report.

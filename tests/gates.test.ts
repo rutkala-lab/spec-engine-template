@@ -281,4 +281,12 @@ test('only the specification, and the brief of a new product, need words of the 
   state.steps.design!.report = at;
   state.steps.backlog!.approval = { words: 'yes', ...at };
   assert.equal(checkOrder(state, read).length, 2, 'an approval from before counts as the report');
+  const look = (set: string) => {
+    const made: State = { ...state, sets: [set], steps: {} };
+    let b = '';
+    for (const step of ['input', 'initial', 'research', 'questions', 'specification', 'design'] as const) made.steps[step] = { ...state.steps[step], seal: (b = seal(step, b, read, [set])) };
+    return checkOrder(made, read).includes("design is closed without the owner's words and their link");
+  };
+  assert.equal(look('website'), true, 'the owner says yes to the look of a website');
+  assert.equal(look('bi'), false);
 });
