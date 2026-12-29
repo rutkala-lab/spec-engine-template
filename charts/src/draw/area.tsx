@@ -1,11 +1,12 @@
 // Areas, stacked areas, columns with a line.
 
-import { fitText, fmtNum, fmtVal, textWidth } from "../format";
+import { fitLabel, fmtNum, fmtVal, textWidth } from "../format";
+import { type Identity, identities, identityColors, lineMarks } from "../identity";
 import { extent } from "../scale";
-import { COL, type Ctx, PCT_UNIT, type Scene, defId, linePath, seriesColor, seriesPath, valueAt, xKeys } from "../scene";
+import { COL, type Ctx, PCT_UNIT, type Scene, defId, linePath, seriesPath, valueAt, xKeys, besideLine } from "../scene";
 import type { Series } from "../types";
 import { bandFrame, endLabels, timeFrame, timeStops } from "./frames";
-import { drawBandBetween, tipTitle } from "./time-frame";
+import { drawBandBetween, drawMarks, tipTitle } from "./time-frame";
 
 // ---------- area
 
@@ -22,6 +23,11 @@ export function surplusBase(p: Ctx["p"]): number {
   return p.reference?.value ?? 0;
 }
 
+/** Colours and shapes of the lines of an area chart; the line above and below a surplus is ink. */
+export function areaIdentities(p: Ctx["p"], series: Series[]): Identity[] {
+  return identities(p, series).map((id, i) => (p.opts?.surplus && i === 0 ? { color: COL.ink } : id));
+}
+
 export function drawArea(c: Ctx): Scene {
   const o = c.p.opts ?? {};
   const rg = areaRange(c.p);
@@ -30,11 +36,13 @@ export function drawArea(c: Ctx): Scene {
   const xs = xKeys(c.p, all);
   const base = o.surplus ? surplusBase(c.p) : 0;
   const [lo, hi] = extent(all.flatMap((s) => s.points.map((p) => p.y)).concat(o.surplus ? [base] : []));
-  const colors = series.map((s, i) => (o.surplus && i === 0 ? COL.ink : seriesColor(s.role, i)));
+  const ids = areaIdentities(c.p, series);
+  const colors = ids.map((i) => i.color);
+  const marks = lineMarks(ids);
   const lastOf = (s: Series) => [...s.points].reverse().find((p) => p.y !== null);
   const labels = series.map((s) => {
     const l = lastOf(s);
-    return `${fitText(s.label, 11, c.phone ? 70 : 110)} ${fmtNum(l?.y, c.lang, c.unit.decimals)}`;
+    return `${fitLabel(s, 11, c.phone ? 70 : 110)} ${fmtNum(l?.y, c.lang, c.unit.decimals)}`;
   });
   const rightPad = c.phone || o.endLabels === false ? 8 : Math.min(c.W * 0.3, Math.max(...labels.map((l) => textWidth(l, 11))) + 10);
   const f = timeFrame(c, xs, lo, hi, { rightPad, height: c.H });
@@ -66,7 +74,7 @@ export function drawArea(c: Ctx): Scene {
           </g>
         ));
       c.d.line(f.x0, baseY, f.x1, baseY, COL.reference, 1);
-      if (c.p.reference) c.d.text(f.x0 + 4, baseY - 5, c.p.reference.label, { tone: "ink-2" });
+      if (c.p.reference) c.d.text(f.x0 + 4, besideLine(baseY), c.p.reference.label, { tone: "ink-2" });
     } else if (valid.length > 1 && !rg) {
       const area = `${seriesPath(c, pts)}L${valid[valid.length - 1]!.x} ${zero}L${valid[0]!.x} ${zero}Z`;
       const strong = o.areaFill === "strong";
@@ -74,12 +82,13 @@ export function drawArea(c: Ctx): Scene {
     }
     const hero = series.some((s) => s.role) ? series[i]!.role === "hero" : i === 0;
     c.d.path(seriesPath(c, pts), colors[i]!, o.surplus && i === 0 ? 1.5 : hero ? 2.5 : colors[i] === COL.context ? 1.25 : 2);
-    if (o.markers && xs.length <= 40) pts.forEach((p) => p && c.d.circle(p.x, p.y, hero ? 3.5 : 2.5, colors[i]!));
+    if (o.markers && xs.length <= 40) pts.forEach((p) => p && !marks[i] && c.d.circle(p.x, p.y, hero ? 3.5 : 2.5, colors[i]!));
   });
+  drawMarks(c, f, series, ids, !!o.markers && xs.length <= 40);
   if (c.p.reference && !o.surplus) {
     const y = f.sy(c.p.reference.value);
     c.d.line(f.x0, y, f.x1, y, COL.reference, 1, "4 3");
-    c.d.text(f.x0 + 4, y - 5, c.p.reference.label, { tone: "ink-2" });
+    c.d.text(f.x0 + 4, besideLine(y), c.p.reference.label, { tone: "ink-2" });
   }
   if (!c.phone && o.endLabels !== false)
     endLabels(
@@ -87,7 +96,7 @@ export function drawArea(c: Ctx): Scene {
       f,
       series.map((s, i) => ({ label: labels[i]!, y: f.sy(lastOf(s)?.y ?? 0) })),
     );
-  const stops = timeStops(c, f, series, colors, (s, _i, x) => {
+  const stops = timeStops(c, f, series, ids, (s, _i, x) => {
     const v = valueAt(s, x);
     return v === null ? null : f.sy(v);
   });
@@ -125,8 +134,8 @@ export function drawStackedArea(c: Ctx): Scene {
     });
   });
   const hi = pct ? 100 : Math.max(0, ...cum.map((r) => r[r.length - 1]?.[1] ?? 0));
-  const colors = series.map((s, i) => seriesColor(s.role, i));
-  const labels = series.map((s) => fitText(s.label, 11, c.phone ? 60 : 120));
+  const colors = identityColors(c.p, series);
+  const labels = series.map((s) => fitLabel(s, 11, c.phone ? 60 : 120));
   const rightPad = c.phone ? 8 : Math.min(c.W * 0.28, Math.max(...labels.map((l) => textWidth(l, 11))) + 10);
   const f = timeFrame(pct ? { ...c, unit: PCT_UNIT } : c, xs, 0, hi, { rightPad, height: c.H });
   series.forEach((_, j) => {
@@ -155,6 +164,7 @@ export function drawStackedArea(c: Ctx): Scene {
       x: X,
       y: f.sy(total),
       title: tipTitle(c, x),
+      at: { x },
       rows: [
         ...series.map((s, j) => ({ label: s.label, value: value(s), color: colors[j] })).reverse(),
         { label: c.lang === "pl" ? "Razem" : "Total", value: fmtVal(pct ? totals[i] : total, c.unit, c.lang) },
@@ -183,7 +193,7 @@ export function drawCombo(c: Ctx): Scene {
   if (ref) {
     const y = f.sy(ref.value);
     c.d.line(f.x0, y, f.x1, y, COL.reference, 1, "4 3");
-    c.d.text(f.x1, y - 5, ref.label, { anchor: "end", tone: "ink-2" });
+    c.d.text(f.x1, besideLine(y), ref.label, { anchor: "end", tone: "ink-2" });
   }
   const labelAll =
     o.barLabels === "all" && Math.max(...xs.map((x) => textWidth(fmtNum(valueAt(a, x), c.lang, c.unit.decimals), 11))) <= f.step - 2;
@@ -215,6 +225,7 @@ export function drawCombo(c: Ctx): Scene {
     x: f.cx(i),
     y: Math.min(f.sy(valueAt(a, x) ?? 0), pts[i]?.y ?? f.y1),
     title: tipTitle(c, x),
+    at: { x },
     rows: [
       { label: a?.label ?? "", value: fmtVal(valueAt(a, x), c.unit, c.lang), color: barColor },
       { label: b?.label ?? "", value: fmtVal(valueAt(b, x), c.unit, c.lang), color: lineColor },

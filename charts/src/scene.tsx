@@ -2,9 +2,10 @@
 // (tokens only), axes and the interaction "stops" (one per readable point, bar, row or cell).
 
 import type { ReactElement } from "react";
-import { type Lang, fmtTick, textWidth } from "./format";
+import { type Lang, fitLabel, fmtTick, textWidth } from "./format";
+import { type Mark, markPath } from "./marks";
 import { periodPositions } from "./scale";
-import type { ChartProps, Series, Unit } from "./types";
+import type { ChartProps, MarkKey, Series, Unit } from "./types";
 
 // ---------- colours by job (CSS custom properties only; the names are in theme.css)
 
@@ -146,6 +147,16 @@ export class Draw {
     );
   }
 
+  /** A point of a line: a circle, or the shape that tells its line from the others. */
+  mark(cx: number, cy: number, rad: number, fill: string, mark?: Mark) {
+    // the ring of a circle lies half on it, that of the other shapes outside
+    if (!mark || mark === "circle") this.circle(cx, cy, mark ? rad + 0.75 : rad, fill);
+    else
+      this.els.push(
+        <path key={this.k++} d={markPath(mark, cx, cy, rad)} fill={fill} stroke={COL.surface} strokeWidth={1.5} paintOrder="stroke" />,
+      );
+  }
+
   /** Any other SVG element (defs, patterns, polygons); the key is assigned here. */
   add(render: (key: number) => ReactElement) {
     this.els.push(render(this.k++));
@@ -179,7 +190,9 @@ export function r(v: number): number {
 
 // ---------- interaction model
 
-export type TipRow = { label: string; value: string; color?: string };
+export type TipRow = { label: string; value: string; color?: string; mark?: Mark };
+
+export type Dot = { x: number; y: number; color: string; mark?: Mark };
 
 export type Stop = {
   /** Tooltip anchor (px). */
@@ -187,6 +200,8 @@ export type Stop = {
   y: number;
   /** Date or category first. */
   title: string;
+  /** What the mark stands for in the data; missing on computed marks (a total, a folded rest). */
+  at?: MarkKey;
   rows: TipRow[];
   /** Crosshair line (x1, y1, x2, y2). */
   guide?: [number, number, number, number];
@@ -194,7 +209,7 @@ export type Stop = {
   band?: [number, number, number, number];
   /** Ink outline above the marks (cells and tiles). */
   outline?: [number, number, number, number];
-  dots?: { x: number; y: number; color: string }[];
+  dots?: Dot[];
 };
 
 export type Scene = {
@@ -258,6 +273,22 @@ export function catLabel(p: ChartProps, key: string, short = false): string {
   const c = p.categories?.find((k) => k.key === key);
   if (c) return short && c.short ? c.short : c.label;
   return p.formatPeriod?.(key) ?? key;
+}
+
+/** Name of a category in the drawing, as much of it as fits `max` pixels (see fitLabel). */
+export function catFit(p: ChartProps, key: string, max: number, size = 11, weight = 400): string {
+  return fitLabel({ label: catLabel(p, key), short: catLabel(p, key, true) }, size, max, weight);
+}
+
+/** Middle of a label centred at `x`, moved inwards where it would stick out of the drawing. */
+export function centred(c: Ctx, x: number, label: string, weight = 400): number {
+  const half = textWidth(label, 11, weight) / 2;
+  return Math.max(half, Math.min(c.W - half, x));
+}
+
+/** Baseline of the label of a horizontal line at `y`: above it, or below where the drawing ends. */
+export function besideLine(y: number): number {
+  return y - 5 < 9 ? y + 13 : y - 5;
 }
 
 // ---------- axes

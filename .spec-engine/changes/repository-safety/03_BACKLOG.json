@@ -173,6 +173,58 @@
      "then": "it passes with the shared version"
     }
    ]
+  },
+  {
+   "ticket_id": "SAF-T7",
+   "epic": "REPOSITORY_SAFETY",
+   "title": "The branch rule and the scans are described, and a script compares a repository with them",
+   "status": "DONE",
+   "depends_on": [
+    "SAF-T1"
+   ],
+   "requirements": [
+    "SAF-09",
+    "SAF-10",
+    "SAF-11"
+   ],
+   "target_files": [
+    "safety/settings/settings.mjs",
+    "safety/README.md",
+    "docs/new-organisation.md",
+    "tests/safety.test.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-SAF-T7-1",
+     "given": "a repository with a setting that is off",
+     "when": "the script runs",
+     "then": "it names that setting and changes nothing"
+    }
+   ]
+  },
+  {
+   "ticket_id": "SAF-T8",
+   "epic": "REPOSITORY_SAFETY",
+   "title": "The settings are on in every public repository",
+   "status": "OPEN",
+   "depends_on": [
+    "SAF-T7"
+   ],
+   "requirements": [
+    "SAF-09",
+    "SAF-10"
+   ],
+   "target_files": [
+    "settings on GitHub"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-SAF-T8-1",
+     "given": "the owner said yes to the settings of a repository",
+     "when": "the script runs on it",
+     "then": "it reports that all settings are as asked"
+    }
+   ]
   }
  ]
 }

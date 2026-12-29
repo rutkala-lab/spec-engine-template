@@ -1,18 +1,37 @@
 // Ranked and grouped bars.
 
-import { fitText, fmtNum, fmtTick, fmtVal, textWidth } from "../format";
+import { fmtNum, fmtTick, fmtVal, textWidth } from "../format";
+import { identityColors } from "../identity";
 import { extent, linear, niceTicks } from "../scale";
-import { COL, type Ctx, type Scene, type Stop, catLabel, drawYAxis, makeYAxis, seriesColor, valueAt, xKeys } from "../scene";
+import {
+  COL,
+  type Ctx,
+  type Scene,
+  type Stop,
+  catFit,
+  catLabel,
+  drawYAxis,
+  makeYAxis,
+  seriesColor,
+  valueAt,
+  xKeys,
+  besideLine,
+} from "../scene";
 import type { Series, Unit } from "../types";
 
 export const r1 = (v: number) => Math.round(v * 10) / 10;
 
-export function nameColumn(c: Ctx, keys: string[], share: number): { names: string[]; w: number } {
+/** Name column of a row chart: at most `share` of the width; `strong` names the rows written in bold. */
+export function nameColumn(
+  c: Ctx,
+  keys: string[],
+  share: number,
+  strong: (key: string) => boolean = () => false,
+): { names: string[]; w: number } {
   const max = c.W * share;
-  const full = keys.map((k) => catLabel(c.p, k));
-  const pick = full.map((l, i) => (textWidth(l, 11) > max ? catLabel(c.p, keys[i]!, true) : l));
-  const names = pick.map((l) => fitText(l, 11, max));
-  return { names, w: Math.ceil(Math.min(max, Math.max(0, ...names.map((l) => textWidth(l, 11))))) };
+  const weight = (k: string) => (strong(k) ? 600 : 400);
+  const names = keys.map((k) => catFit(c.p, k, max, 11, weight(k)));
+  return { names, w: Math.ceil(Math.min(max, Math.max(0, ...names.map((l, i) => textWidth(l, 11, weight(keys[i]!)))))) };
 }
 
 /**
@@ -57,10 +76,10 @@ export function drawRankedBars(c: Ctx): Scene {
   const rowH = c.phone ? 28 : 25;
   const barH = c.phone ? 18 : 17;
   const top = 6;
-  const { names, w: nameW } = nameColumn(c, keys, c.phone ? 0.36 : 0.3);
   const vals = keys.map((k) => valueAt(s, k));
   const hl = c.p.highlight;
   const bm = c.p.opts?.benchmark && keys.includes(c.p.opts.benchmark) ? c.p.opts.benchmark : undefined;
+  const { names, w: nameW } = nameColumn(c, keys, c.phone ? 0.36 : 0.3, (k) => k === bm);
   const noLabels = c.p.opts?.barLabels === "none";
   const valLabels = vals.map((v) => (noLabels ? "" : fmtNum(v, c.lang, c.unit.decimals)));
   const valW = Math.max(0, ...valLabels.map((l) => textWidth(l, 11, 600)));
@@ -87,6 +106,7 @@ export function drawRankedBars(c: Ctx): Scene {
       x: v === null || v === undefined ? x0 : sx(v),
       y: y + barH / 2,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [{ label: s?.label ?? "", value: fmtVal(v, c.unit, c.lang), color }],
       band: [0, y - (rowH - barH) / 2, c.W, rowH],
     });
@@ -111,8 +131,10 @@ export function benchmarkLine(c: Ctx, sx: (v: number) => number, v: number | nul
 
 // ---------- grouped bars
 
-export function groupColors(series: Series[]): string[] {
+/** Without roles the last series leads (series-1) and the first is grey. Colours of the page win, as everywhere. */
+export function groupColors(p: Ctx["p"], series: Series[]): string[] {
   const k = series.length;
+  if (p.colours && series.some((s) => p.colours![s.id])) return identityColors(p, series);
   return series.map((s, i) => {
     if (s.role) return seriesColor(s.role, i);
     if (i === k - 1) return COL.series(1);
@@ -126,7 +148,7 @@ export function drawGroupedBars(c: Ctx): Scene {
   const series = c.p.series.slice(0, 3);
   const { d } = c;
   const keys = xKeys(c.p, series);
-  const colors = groupColors(series);
+  const colors = groupColors(c.p, series);
   const [lo, hi] = extent(series.flatMap((s) => keys.map((k) => valueAt(s, k))).concat(c.p.reference ? [c.p.reference.value] : []));
   const ticks = niceTicks(Math.min(0, lo), Math.max(0, hi), c.phone ? 3 : 4);
   const y0 = 16;
@@ -145,7 +167,7 @@ export function drawGroupedBars(c: Ctx): Scene {
   if (c.p.reference) {
     const y = ax.sy(c.p.reference.value);
     d.line(x0, y, x1, y, COL.reference, 1, "4 3");
-    d.text(x1, y - 5, c.p.reference.label, { anchor: "end", tone: "ink-2" });
+    d.text(x1, besideLine(y), c.p.reference.label, { anchor: "end", tone: "ink-2" });
   }
   // Value labels: the last series of each group by default, every bar with opts.barLabels "all", none with "none".
   const labelOn = (j: number, i: number) =>
@@ -168,13 +190,13 @@ export function drawGroupedBars(c: Ctx): Scene {
           d.text(x + bw / 2, v < 0 ? y + 14 : y - 5, l, { anchor: "middle", tone: "ink", weight: strong ? 600 : 400 });
       }
     });
-    const full = catLabel(c.p, key);
-    const label = textWidth(full, 11) <= gs - 4 ? full : fitText(catLabel(c.p, key, true), 11, gs - 2);
+    const label = catFit(c.p, key, gs - 4);
     d.text(x0 + gs * (i + 0.5), c.H - 8, label, { anchor: "middle", tone: "ink-2" });
     stops.push({
       x: x0 + gs * (i + 0.5),
       y: topY,
       title: catLabel(c.p, key),
+      at: { x: key },
       rows: series.map((s, j) => ({ label: s.label, value: fmtVal(valueAt(s, key), c.unit, c.lang), color: colors[j] })),
       band: [x0 + gs * i, y0 - 8, gs, y1 - y0 + 8],
     });
@@ -188,7 +210,7 @@ function drawGroupedBarsH(c: Ctx): Scene {
   const series = c.p.series.slice(0, 3);
   const { d } = c;
   const keys = xKeys(c.p, series);
-  const colors = groupColors(series);
+  const colors = groupColors(c.p, series);
   const k = Math.max(1, series.length);
   const barH = c.phone ? 12 : 11;
   const rowH = k * barH + (k - 1) * 2 + (c.phone ? 12 : 10);
@@ -215,6 +237,7 @@ function drawGroupedBarsH(c: Ctx): Scene {
       x: end,
       y: f.rowY(i) + rowH / 2,
       title: catLabel(c.p, key),
+      at: { x: key },
       rows: series.map((s, j) => ({ label: s.label, value: fmtVal(valueAt(s, key), c.unit, c.lang), color: colors[j] })),
       band: [0, f.rowY(i), c.W, rowH],
     });

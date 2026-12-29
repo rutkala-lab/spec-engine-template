@@ -29,7 +29,7 @@ describe("a page loads only what it uses", () => {
     ["Legend", 1],
     ["VARIANTS", 9],
     ["toTable", 12],
-    ["Chart", 50],
+    ["Chart", 52],
   ])("%s alone stays under %d kB", async (name, limit) => {
     expect((await bundle(`export { ${name} } from ${from("index.ts")};`)).kB).toBeLessThan(limit);
   });

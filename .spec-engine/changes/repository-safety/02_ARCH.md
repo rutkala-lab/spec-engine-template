@@ -21,4 +21,8 @@ flowchart LR
 - **S-6 No tags.** See `safety/README.md`, Versions.
 - **S-7 Node and bash only**, both on GitHub's machines, no packages. Tests stand in for `gh` and `gitleaks`.
 
-Not covered, on purpose: exceptions of the key scan (each repository knows its own), and the settings of GitHub itself, which a script of this kind may not change.
+- **S-8 A ruleset, not the older branch protection.** zohelo-data uses one already. It names GitHub Actions as the source of the checks, so another app cannot report one of the same name.
+- **S-9 No exception for a workflow that pushes to `main`.** An exception for GitHub Actions would hold for every workflow of the repository, and we found no proof that GitHub accepts it. The better way is that the program writes elsewhere; until then the repository has the basic part.
+- **S-10 A script that reads and prints.** It names what is missing and prints the rule; a person switches it on (SAF-11).
+
+Not covered, on purpose: exceptions of the key scan (each repository knows its own).

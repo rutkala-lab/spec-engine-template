@@ -618,9 +618,15 @@ export const EXTRA_VARIANT_SAMPLES: Record<string, ChartSample> = {
       "Według prognozy ludność spadnie z 37,6 mln w 2023 roku do 30,4 mln w 2060 roku w wariancie średnim (26,7–34,2 mln w pozostałych).",
     reference: undefined,
     series: [
-      { id: "medium", label: "Wariant średni", role: "hero", points: scenario([37.4, 36.6, 35.8, 35.0, 34.0, 32.9, 31.7, 30.4]) },
-      { id: "high", label: "Wariant wysoki", points: scenario([37.5, 37.1, 36.7, 36.4, 35.9, 35.4, 34.8, 34.2]) },
-      { id: "low", label: "Wariant niski", points: scenario([37.3, 36.2, 35.0, 33.7, 32.3, 30.6, 28.7, 26.7]) },
+      {
+        id: "medium",
+        label: "Wariant średni",
+        short: "Średni",
+        role: "hero",
+        points: scenario([37.4, 36.6, 35.8, 35.0, 34.0, 32.9, 31.7, 30.4]),
+      },
+      { id: "high", label: "Wariant wysoki", short: "Wysoki", points: scenario([37.5, 37.1, 36.7, 36.4, 35.9, 35.4, 34.8, 34.2]) },
+      { id: "low", label: "Wariant niski", short: "Niski", points: scenario([37.3, 36.2, 35.0, 33.7, 32.3, 30.6, 28.7, 26.7]) },
     ],
   }),
   "symbols.circles": variant("symbols.circles", S["symbol-map"]),

@@ -1,8 +1,9 @@
 // Contributions to a total over time.
 
 import { fmtNum, fmtSigned, textWidth } from "../format";
+import { identityColors } from "../identity";
 import { extent, niceTicks } from "../scale";
-import { COL, type Ctx, type Scene, type Stop, drawYAxis, makeYAxis, seriesColor, valueAt, xKeys } from "../scene";
+import { COL, type Ctx, type Scene, type Stop, drawYAxis, makeYAxis, valueAt, xKeys } from "../scene";
 import type { ChartProps } from "../types";
 import { columnPeriodLabels } from "./columns";
 import { AXIS_H, TOP, tipTitle } from "./time-frame";
@@ -28,7 +29,8 @@ export function contributions(p: ChartProps): Contributions {
   const xs = xKeys(p, p.total ? [...all, p.total] : all);
   const keep = all.length > 5 ? all.slice(0, 4) : all;
   const rest = all.length > 5 ? all.slice(4) : [];
-  const parts: ContribPart[] = keep.map((s, i) => ({ id: s.id, label: s.label, color: seriesColor(s.role, i), at: (x) => valueAt(s, x) }));
+  const colors = identityColors(p, keep);
+  const parts: ContribPart[] = keep.map((s, i) => ({ id: s.id, label: s.label, color: colors[i]!, at: (x) => valueAt(s, x) }));
   if (rest.length)
     parts.push({
       id: "other",
@@ -124,6 +126,7 @@ export function drawContributions(c: Ctx): Scene {
       x: cx(i),
       y: Math.min(ax.sy(st.pos), st.total === null ? zeroY : ax.sy(st.total)),
       title: tipTitle(c, x),
+      at: { x },
       rows,
       band: [cx(i) - step / 2, y0 - 6, step, y1 - y0 + 6] as [number, number, number, number],
     };

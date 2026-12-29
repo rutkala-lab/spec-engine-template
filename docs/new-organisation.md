@@ -50,9 +50,10 @@ With a rule for each product, `ANTHROPIC_FEDERATION_RULE_ID` stands in the repos
 ## 4. The product
 1. `.assembly/config.json` (every field: `src/config.ts`), with `coder` for the model and its limit in dollars, and `.assembly/context.md`. Take into that page what `LESSONS.md` answers with "the page for coders" and fits the product, so that it does not learn it again.
 2. Run the setup and the rehearsal: `docs/runbook.md`, "Versions". The commit: `VERSIONS.md`.
-3. The import of the backlog: `templates/import-backlog.yml`.
+3. The import of the backlog: `templates/import-backlog.yml`. Start it by hand with the first 3 entries, look at the issues, then start it for all.
 4. **A product that nobody has yet** says `"released": false` in its settings. Then the setup does not ask for `undoTried`, and changes of stored data go in on the tests alone, because there is no live product and no data of anyone. It is refused for a product with `live` or `stored`, for the type `data`, and as soon as GitHub shows a release or Pages. A deploy elsewhere is not seen by the script: whoever starts the first one takes the line out before it, and tries the undo once on the live product. Until then no new round starts.
-5. One issue by hand before the first full run (`LIFECYCLE.md`, "Keeping the line honest").
+5. Protect the main branch and switch on GitHub's scans: `safety/README.md`, "Settings on GitHub". The required checks are those in `pullRequest.checks` of the product's settings. Do it while no run is going.
+6. One issue by hand before the first full run (`LIFECYCLE.md`, "Keeping the line honest").
 
 ## Not checked
 - Whether a rule in the Console already in use covers a second organisation.

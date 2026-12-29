@@ -75,6 +75,7 @@ export function drawTileMap(c: Ctx): Scene {
       x: x + tw,
       y: y + th / 2,
       title: c.p.categories?.find((k2) => k2.key === t.key)?.label ?? name,
+      at: { x: t.key },
       rows,
       outline: [x - 1, y - 1, tw + 2, th + 2],
     });

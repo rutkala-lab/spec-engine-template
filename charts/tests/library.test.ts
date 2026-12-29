@@ -77,7 +77,7 @@ describe("drawings", () => {
       for (const width of [320, 640, 1100]) {
         const p = { ...s, lang, width };
         h.update(renderToStaticMarkup(createElement(Chart, p)).replace(/zc-[a-z]+-\d+/g, "id"));
-        h.update(JSON.stringify([buildScene(p, width).stops, toTable(p)]));
+        h.update(JSON.stringify([buildScene(p, width).stops.map(({ at: _, ...seen }) => seen), toTable(p)]));
         h.update(renderToStaticMarkup(createElement(Legend, { items: legendItems(p) })));
       }
     return h.digest("hex").slice(0, 16);

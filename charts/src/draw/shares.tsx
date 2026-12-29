@@ -1,21 +1,9 @@
 // Stacked and segmented bars, pyramid, histogram.
 
-import { decimalsOf, fitText, fmtNum, fmtTick, fmtVal, textWidth, withUnit } from "../format";
+import { decimalsOf, fmtNum, fmtTick, fmtVal, textWidth, withUnit } from "../format";
+import { identityColors } from "../identity";
 import { extent, linear, niceTicks, spread } from "../scale";
-import {
-  COL,
-  type Ctx,
-  PCT_UNIT,
-  type Scene,
-  type Stop,
-  catLabel,
-  drawYAxis,
-  linePath,
-  makeYAxis,
-  seriesColor,
-  valueAt,
-  xKeys,
-} from "../scene";
+import { COL, type Ctx, PCT_UNIT, type Scene, type Stop, catFit, catLabel, drawYAxis, linePath, makeYAxis, valueAt, xKeys } from "../scene";
 import type { ChartProps, Series, Unit } from "../types";
 
 // ---------- 100% stacked bars
@@ -24,8 +12,8 @@ export function drawStacked(c: Ctx): Scene {
   const series = c.p.series.slice(0, 5);
   const { d } = c;
   const keys = xKeys(c.p, series);
-  const colors = series.map((s, i) => seriesColor(s.role, i));
-  const labels = keys.map((k) => catLabel(c.p, k, c.phone));
+  const colors = identityColors(c.p, series);
+  const labels = keys.map((k) => catFit(c.p, k, c.W, 11, 600));
   const labelW = Math.max(...labels.map((l) => textWidth(l, 11, 600)));
   const above = labelW > c.W * 0.28;
   const x0 = above ? 0 : Math.ceil(labelW) + 10;
@@ -36,7 +24,7 @@ export function drawStacked(c: Ctx): Scene {
   const stops: Stop[] = [];
   keys.forEach((k, i) => {
     const y = top + i * pitch;
-    if (above) d.text(0, y - 6, fitText(labels[i]!, 11, c.W, 600), { tone: "ink", weight: 600 });
+    if (above) d.text(0, y - 6, labels[i]!, { tone: "ink", weight: 600 });
     else d.text(x0 - 8, y + barH / 2 + 4, labels[i]!, { anchor: "end", tone: "ink", weight: 600 });
     const tot = series.reduce((a, s) => a + Math.max(0, valueAt(s, k) ?? 0), 0) || 1;
     let cx = x0;
@@ -54,15 +42,18 @@ export function drawStacked(c: Ctx): Scene {
       cx += w;
       return { label: s.label, value: `${fmtNum(v, c.lang, c.unit.decimals || 0)}%`, color: colors[j] };
     });
-    stops.push({ x: x0 + W / 2, y, title: catLabel(c.p, k), rows, band: [0, y - (above ? 18 : 8), c.W, pitch - 4] });
+    stops.push({ x: x0 + W / 2, y, title: catLabel(c.p, k), at: { x: k }, rows, band: [0, y - (above ? 18 : 8), c.W, pitch - 4] });
   });
   return { height: top + keys.length * pitch - (pitch - barH - 20), els: d.els, stops, pick: "y" };
 }
 
 // ---------- segmented bar (one whole)
 
-export function partColor(key: string, i: number): string {
-  return key === "other" || i >= 5 ? COL.context : COL.series(i + 1);
+export function partColors(p: ChartProps, keys: string[]): string[] {
+  return identityColors(
+    p,
+    keys.map((id) => ({ id, role: id === "other" ? "context" : undefined })),
+  );
 }
 
 export function drawSegmented(c: Ctx): Scene {
@@ -87,19 +78,21 @@ export function drawSegmented(c: Ctx): Scene {
     y += h;
     return seg;
   });
+  const colors = partColors(c.p, keys);
   const ly = spread(mids, 16, top + 6, top + barH - 6);
   const pctW = Math.max(...vals.map((v) => textWidth(`${fmtNum((v / tot) * 100, c.lang, 0)}%`, 11, 600)));
   segs.forEach((g, n) => {
-    const color = partColor(g.k, g.i);
+    const color = colors[g.i]!;
     if (g.h > 0) d.rect(bx, g.y, bw, Math.max(0, g.h - 2), color, { rx: 2 });
     d.line(bx + bw + 2, g.y + g.h / 2, lx - 4, ly[n]!, COL.referenceLight, 1);
     const pct = `${fmtNum((vals[g.i]! / tot) * 100, c.lang, 0)}%`;
-    d.text(lx, ly[n]! + 4, fitText(catLabel(c.p, g.k, c.phone), 11, c.W - lx - pctW - 12), { tone: "ink" });
+    d.text(lx, ly[n]! + 4, catFit(c.p, g.k, c.W - lx - pctW - 12), { tone: "ink" });
     d.text(c.W - 2, ly[n]! + 4, pct, { anchor: "end", tone: "ink", weight: 600 });
     stops.push({
       x: bx + bw,
       y: g.y + g.h / 2,
       title: catLabel(c.p, g.k),
+      at: { x: g.k },
       rows: [{ label: s?.label ?? "", value: `${fmtVal(vals[g.i]!, c.unit, c.lang)}${c.unit.symbol === "%" ? "" : ` (${pct})`}`, color }],
       band: [0, ly[n]! - 9, c.W, 18],
     });
@@ -148,8 +141,12 @@ export function drawPyramid(c: Ctx): Scene {
   const half = mid - midW / 2 - 4;
   const sw = linear(0, ticks.max, 0, half);
   const every = Math.ceil(13 / pitch);
-  const cl = seriesColor(L?.role, 0);
-  const cr = seriesColor(R?.role, 1);
+  const cl =
+    identityColors(
+      c.p,
+      [L, R].filter((s): s is Series => !!s),
+    )[0] ?? COL.series(1);
+  const cr = (L && R ? identityColors(c.p, [L, R])[1] : undefined) ?? COL.series(2);
   const stops: Stop[] = [];
   keys.forEach((k, i) => {
     const y = bottom - (i + 1) * pitch;
@@ -164,6 +161,7 @@ export function drawPyramid(c: Ctx): Scene {
       x: mid + midW / 2 + Math.max(vr === null ? 0 : sw(vr), or === null ? 0 : sw(or)),
       y: y + barH / 2,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [
         { label: L?.label ?? "", value: fmtVal(vl, unit, c.lang), color: cl },
         { label: R?.label ?? "", value: fmtVal(vr, unit, c.lang), color: cr },
@@ -254,6 +252,7 @@ export function drawHistogram(c: Ctx): Scene {
       x: x0 + (i + 0.5) * bw,
       y: cumulative ? ax.sy(shares.cumulative[i]!) : ax.sy(v),
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [
         { label: s?.label ?? "", value: fmtVal(valueAt(s, k), c.unit, c.lang), color: COL.series(1) },
         ...(cumulative

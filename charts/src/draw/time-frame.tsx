@@ -1,11 +1,15 @@
 // Axes, points, bands and forecast marks shared by lines, columns and panels.
 
 import { fmtNum, fmtVal, periodLabel, textWidth } from "../format";
+import { type Identity, lineMarks } from "../identity";
+import { markedPoints } from "../marks";
 import { type Ticks, extent, niceTicks, periodPositions, timeTicks } from "../scale";
 import {
   COL,
   type Ctx,
+  type Dot,
   type Stop,
+  type TipRow,
   catLabel,
   drawYAxis,
   forecastStart,
@@ -88,17 +92,18 @@ export function drawTimeTicks(c: Ctx, xs: string[], x0: number, x1: number, y: n
   });
 }
 
-export function timeStops(c: Ctx, f: TimeFrame, series: Series[], colors: string[]): Stop[] {
+export function timeStops(c: Ctx, f: TimeFrame, series: Series[], ids: Identity[]): Stop[] {
+  const marks = lineMarks(ids);
   const iv = intervalOf(c.p);
   const fi = forecastStart(f.xs, c.p.opts?.forecastFrom);
   const w = words(c.lang);
   return f.xs.map((x, k) => {
     const X = f.px(x);
-    const dots: { x: number; y: number; color: string }[] = [];
-    const rows = series.map((s, i) => {
+    const dots: Dot[] = [];
+    const rows: TipRow[] = series.map((s, i) => {
       const v = valueAt(s, x);
-      if (v !== null) dots.push({ x: X, y: f.sy(v), color: colors[i]! });
-      return { label: s.label, value: fmtVal(v, s.unit ?? c.unit, c.lang), color: colors[i] };
+      if (v !== null) dots.push({ x: X, y: f.sy(v), color: ids[i]!.color, mark: marks[i] });
+      return { label: s.label, value: fmtVal(v, s.unit ?? c.unit, c.lang), color: ids[i]!.color, mark: marks[i] };
     });
     if (iv) {
       const lo = valueAt(iv.lower, x);
@@ -113,6 +118,7 @@ export function timeStops(c: Ctx, f: TimeFrame, series: Series[], colors: string
       x: X,
       y: dots.length ? Math.min(...dots.map((d) => d.y)) : f.y0,
       title: k >= fi ? `${tipTitle(c, x)} · ${w.forecast}` : tipTitle(c, x),
+      at: { x },
       rows,
       guide: [X, f.y0, X, f.y1] as [number, number, number, number],
       dots,
@@ -120,7 +126,8 @@ export function timeStops(c: Ctx, f: TimeFrame, series: Series[], colors: string
   });
 }
 
-export function annotate(c: Ctx, f: TimeFrame, s: Series | undefined, color: string) {
+/** The annotated point; `taken` is the baseline of the value written at the end of the line, if there is one. */
+export function annotate(c: Ctx, f: TimeFrame, s: Series | undefined, color: string, taken?: number) {
   const a = c.p.annotate;
   if (!a || !s) return;
   const v = valueAt(s, a.x);
@@ -130,7 +137,10 @@ export function annotate(c: Ctx, f: TimeFrame, s: Series | undefined, color: str
   c.d.circle(X, Y, 4.5, color);
   const w = textWidth(a.label, 11, 600);
   const right = X + 10 + w < f.x1;
-  c.d.text(right ? X + 9 : X - 9, Math.max(f.y0 + 10, Y - 2), a.label, { anchor: right ? "start" : "end", tone: "ink", weight: 600 });
+  let ty = Math.max(f.y0 + 10, Y - 2);
+  // near the end of the line the value stands there already
+  if (taken !== undefined && X > f.x1 - 60 && Math.abs(ty - taken) < 14) ty = taken < Y ? Y + 18 : taken - 15;
+  c.d.text(right ? X + 9 : X - 9, ty, a.label, { anchor: right ? "start" : "end", tone: "ink", weight: 600 });
 }
 
 /** One series as a line (or steps): solid up to the forecast start, dashed from there on (`opts.forecastFrom`). */
@@ -158,6 +168,23 @@ export function drawSeriesLine(c: Ctx, f: TimeFrame, s: Series, color: string, w
     width,
     { dash: "5 4" },
   );
+}
+
+/** The point shapes that tell coloured lines apart (one coloured line needs none): sparse, and always at the end. */
+export function drawMarks(c: Ctx, f: Pick<TimeFrame, "xs" | "px" | "sy">, series: Series[], ids: Identity[], every = false) {
+  const marks = lineMarks(ids);
+  const n = marks.filter(Boolean).length;
+  let turn = 0;
+  series.forEach((s, i) => {
+    const mark = marks[i];
+    if (!mark) return;
+    const pts = f.xs.map((x) => {
+      const v = valueAt(s, x);
+      return v === null ? null : { x: f.px(x), y: f.sy(v) };
+    });
+    const on = every ? pts.flatMap((p, k) => (p ? [k] : [])) : markedPoints(pts, turn++ / n);
+    for (const k of on) c.d.mark(pts[k]!.x, pts[k]!.y, 3.75, ids[i]!.color, mark);
+  });
 }
 
 /** Thin divider where the forecast starts, labelled "prognoza" at the top. */

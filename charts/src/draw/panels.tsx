@@ -1,8 +1,9 @@
 // Small panels and shares over time.
 
-import { fitText, fmtNum, fmtVal, periodLabel, textWidth } from "../format";
+import { fmtNum, fmtVal, periodLabel, textWidth, fitLabel } from "../format";
+import { identityColors } from "../identity";
 import { extent, niceTicks, periodPositions } from "../scale";
-import { COL, type Ctx, type Scene, type Stop, drawYAxis, makeYAxis, seriesColor, seriesPath, valueAt, xKeys } from "../scene";
+import { COL, type Ctx, type Scene, type Stop, drawYAxis, makeYAxis, seriesPath, valueAt, xKeys } from "../scene";
 import type { Series } from "../types";
 import { AXIS_H, TOP, drawTimeTicks, lineDomain, tipTitle } from "./time-frame";
 
@@ -52,7 +53,7 @@ export function drawSmallMultiples(c: Ctx): Scene {
     const px0 = col * (pw + gap);
     const py0 = row * (ph + 10);
     const top = py0 + titleH;
-    d.text(px0, py0 + 12, fitText(s.label, 11, pw, 600), { tone: "ink", weight: 600 });
+    d.text(px0, py0 + 12, fitLabel(s, 11, pw, 600), { tone: "ink", weight: 600 });
     d.rect(px0, top, pw, plotH, COL.sunken, { rx: 4 });
     const ax = makeYAxis(c, o.sharedY === false ? domainOf(o.panelContext ? c.p.series : [s]) : sharedTicks, top + 8, top + plotH - 8);
     const gx0 = px0 + ax.labelW + 10;
@@ -82,6 +83,7 @@ export function drawSmallMultiples(c: Ctx): Scene {
         x: gxp,
         y: v === null ? top : ax.sy(v),
         title: tipTitle(c, x),
+        at: { x, series: s.id },
         rows: [{ label: s.label, value: fmtVal(v, s.unit ?? c.unit, c.lang), color: COL.series(1) }],
         guide: [gxp, top + 2, gxp, top + plotH - 2],
         dots: v === null ? [] : [{ x: gxp, y: ax.sy(v), color: COL.series(1) }],
@@ -115,7 +117,7 @@ export function drawAreaShare(c: Ctx): Scene {
   const X = (i: number) => x0 + ((ts[i]! - t0) / (t1 - t0 || 1)) * (x1 - x0);
   const totals = xs.map((x) => series.reduce((a, s) => a + Math.max(0, valueAt(s, x) ?? 0), 0) || 1);
   const share = (s: Series, i: number) => (Math.max(0, valueAt(s, xs[i]!) ?? 0) / totals[i]!) * 100;
-  const colors = series.map((s, i) => seriesColor(s.role, i));
+  const colors = identityColors(c.p, series);
   let lower = xs.map(() => 0);
   const layers = series.map((s) => {
     const upper = lower.map((l, i) => l + share(s, i));
@@ -136,13 +138,15 @@ export function drawAreaShare(c: Ctx): Scene {
     const bot = ax.sy(L.lo[lastI]!);
     if (bot - top < 16) return;
     const v = L.hi[lastI]! - L.lo[lastI]!;
-    const txt = `${series[k]!.label} ${fmtNum(v, c.lang, 0)}%`;
-    d.text(x1 - 6, (top + bot) / 2 + 4, fitText(txt, 11, (x1 - x0) * 0.6, 600), { anchor: "end", tone: "ink", weight: 600 });
+    const val = `${fmtNum(v, c.lang, 0)}%`;
+    const name = fitLabel(series[k]!, 11, (x1 - x0) * 0.6 - textWidth(` ${val}`, 11, 600), 600);
+    d.text(x1 - 6, (top + bot) / 2 + 4, `${name} ${val}`.trim(), { anchor: "end", tone: "ink", weight: 600 });
   });
   const stops: Stop[] = xs.map((x, i) => ({
     x: X(i),
     y: y0,
     title: tipTitle(c, x),
+    at: { x },
     rows: series.map((s, k) => ({ label: s.label, value: `${fmtNum(share(s, i), c.lang, c.unit.decimals || 1)}%`, color: colors[k] })),
     guide: [X(i), y0, X(i), y1] as [number, number, number, number],
   }));

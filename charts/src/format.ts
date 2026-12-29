@@ -148,26 +148,64 @@ export function periodLabel(p: string, lang: Lang, form: "short" | "long" | "pho
   return p;
 }
 
-// ---------- text width (no DOM: works in SSR and tests). Inter metrics, em units.
+// ---------- text width (no DOM: works in SSR and tests)
 
-const NARROW = new Set("iljtfrI1!.,:;'|()[] ’ʼ".split(""));
+/** Advance widths of the Inter font at weight 400 with figures of equal width, in em, rounded up to 0.01. */
+const WIDTHS: [number, string][] = [
+  [0.25, "ijlł"],
+  [0.27, " ,.:;I’"],
+  [0.29, "!·"],
+  [0.3, "'"],
+  [0.32, "\\"],
+  [0.33, "`t"],
+  [0.34, "f|"],
+  [0.36, "/"],
+  [0.4, "()[]r{}"],
+  [0.43, "„"],
+  [0.44, "”"],
+  [0.45, "²"],
+  [0.46, "_°"],
+  [0.47, '"'],
+  [0.48, "^"],
+  [0.5, "–"],
+  [0.52, "?"],
+  [0.53, "sś"],
+  [0.55, "kx≥≤"],
+  [0.56, "zźż"],
+  [0.57, "Lavyą"],
+  [0.58, "Jcć"],
+  [0.59, "Feę"],
+  [0.6, "hnouńóŁ"],
+  [0.61, "EĘ■"],
+  [0.62, "bdgpq"],
+  [0.63, "ZŹŻ"],
+  [0.64, "#P"],
+  [0.65, "0123456789$&*+-<=>RST~Ś−×"],
+  [0.66, "B"],
+  [0.67, "€"],
+  [0.68, "KY"],
+  [0.69, "X"],
+  [0.71, "AVĄ"],
+  [0.73, "CDĆ"],
+  [0.75, "GHU"],
+  [0.76, "NŃ"],
+  [0.77, "OQÓ"],
+  [0.82, "w"],
+  [0.87, "…"],
+  [0.88, "m"],
+  [0.91, "M"],
+  [0.97, "@"],
+  [0.99, "%▲▼"],
+  [1, "—"],
+  [1.01, "W"],
+];
 
-const WIDE = new Set("mwMWŚ%@".split(""));
-
-const DIGITS = new Set("0123456789".split(""));
+const WIDTH = new Map(WIDTHS.flatMap(([w, chars]) => [...chars].map((ch) => [ch, w] as const)));
 
 export function textWidth(s: string, size: number, weight = 400): number {
   let em = 0;
-  for (const ch of s) {
-    if (ch === " " || ch === " " || ch === " ") em += 0.27;
-    else if (DIGITS.has(ch)) em += 0.6;
-    else if (NARROW.has(ch)) em += 0.3;
-    else if (WIDE.has(ch)) em += 0.84;
-    else if (ch >= "A" && ch <= "Z") em += 0.66;
-    else if (ch === "▲" || ch === "▼" || ch === "■") em += 0.62;
-    else em += 0.54;
-  }
-  return em * size * (weight >= 600 ? 1.05 : 1);
+  for (const ch of s) em += WIDTH.get(ch) ?? (/\s/.test(ch) ? 0.28 : 0.62);
+  return em * size * (weight >= 600 ? 1.03 : 1);
 }
 
 /** Shortens text to fit `max` px, ending with "…". */
@@ -176,4 +214,14 @@ export function fitText(s: string, size: number, max: number, weight = 400): str
   let out = s;
   while (out.length > 1 && textWidth(out + "…", size, weight) > max) out = out.slice(0, -1);
   return out.trimEnd() + "…";
+}
+
+/**
+ * The one rule for labels in a drawing: the whole name; else its short name; else the short name cut with "…"; and
+ * nothing where fewer than three letters would be left. The table and the values at the pointer keep the whole name.
+ */
+export function fitLabel(names: { label: string; short?: string }, size: number, max: number, weight = 400): string {
+  if (textWidth(names.label, size, weight) <= max) return names.label;
+  const cut = fitText(names.short || names.label, size, max, weight);
+  return cut.endsWith("…") && cut.length < 4 ? "" : cut;
 }

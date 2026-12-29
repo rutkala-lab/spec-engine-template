@@ -124,6 +124,7 @@ export function drawSankey(c: Ctx): Scene {
       x: x + nw / 2,
       y: n.y + n.h / 2,
       title: n.label,
+      at: { x: n.key },
       rows: [
         {
           label: n.side === "from" ? (pl ? "Razem (skąd)" : "Total out") : pl ? "Razem (dokąd)" : "Total in",
@@ -142,6 +143,7 @@ export function drawSankey(c: Ctx): Scene {
       x: xm,
       y: ym,
       title: `${catLabel(c.p, l.from)} → ${catLabel(c.p, l.to)}`,
+      at: { x: `${l.from}>${l.to}` },
       rows: [
         { label: s?.label ?? "", value: fmtVal(l.value, c.unit, c.lang), color: COL.context },
         {
