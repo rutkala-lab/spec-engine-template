@@ -118,6 +118,7 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
       const red = flowRed.is(flows[Number(p[2]) - 9001]!);
       return p[3] ? { jobs: [{ id: 8, conclusion: red ? 'failure' : 'success' }] } : { status: 'completed', conclusion: red ? 'failure' : 'success', html_url: `https://example.org/${p[2]}` };
     }
+    if (where === '/actions/workflows/build.yml') return { state: 'active' };
     if (where === '/actions/runs') {
       const found = steps.get(q.get('head_sha')!);
       return { workflow_runs: found ? [{ id: 7, name: 'line', path: '.github/workflows/line.yml', status: 'completed', run_attempt: attempt.n, head: q.get('head_sha') }] : [] };

@@ -7,6 +7,7 @@ import { redChecks } from '../merge/gate.js';
 import { wholeGroup } from '../plan.js';
 import { git } from '../product.js';
 import { startCheck } from '../publish.js';
+import { isOff } from '../control/stop.js';
 import { HALT, readCounters, stateOf } from '../state.js';
 import { readTicket } from '../ticket/format.js';
 import { solvedOf } from '../stations.js';
@@ -154,6 +155,15 @@ export interface Landed { live: number[]; back: number[]; waits: { issue: number
  * Brings what is written to the live product, a part at a time. A part whose tests or whose live check fail goes back and
  * is halved until the issue that broke it stands alone; the others go live without it.
  */
+/** Asked before anything goes live. The stop button leaves the end of the run to this job, because only it knows that no group is on its way. */
+async function goOn(a: App, issues: Issue[]): Promise<void> {
+  if (await isOff(a.actions)) {
+    await a.actions('POST', `/actions/runs/${a.run.split('/').at(-1)}/cancel`);
+    throw new Error('the stop button was pressed, so this run ends here');
+  }
+  if (a.switches.stopped || issues.some((i) => i.labels.includes(HALT))) throw new Error('the line is stopped');
+}
+
 export async function land(a: App, repo: string, world: World): Promise<Landed> {
   const { config } = await settings(a, 'main');
   const size = config.group ?? 20;
@@ -200,7 +210,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   const cut = remembered(repo);
   if (cut) {
     const issues = new Map((await a.gh.listTickets()).map((i) => [i.number, i]));
-    if (a.switches.stopped || [...issues.values()].some((i) => i.labels.includes(HALT))) throw new Error('the line is stopped');
+    await goOn(a, [...issues.values()]);
     fetchAll(repo);
     const pulls = async (state: string) => a.call<(Pull & { merged_at: string | null; merge_commit_sha: string })[]>('GET', `/pulls?state=${state}&head=${a.owner}:${encodeURIComponent(cut.branch)}`);
     const merge = (await pulls('closed')).find((p) => p.merged_at)?.merge_commit_sha;
@@ -229,7 +239,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   }
   for (let turn = 1; ; turn++) {
     const issues = new Map((await a.gh.listTickets()).map((i) => [i.number, i]));
-    if (a.switches.stopped || [...issues.values()].some((i) => i.labels.includes(HALT))) throw new Error('the line is stopped');
+    await goOn(a, [...issues.values()]);
     fetchAll(repo);
     const all = writtenOn(repo);
     const alive = all.filter((w) => issues.has(w.issue) && !isDone(issues.get(w.issue)!));

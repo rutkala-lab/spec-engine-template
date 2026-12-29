@@ -22,7 +22,7 @@ test('S-CTL-102-1 and -2 stop switches the line off, then ends its runs and hold
   const runs = [run(1, {}), run(4, { path: '.github/workflows/deploy.yml', event: 'push' }), run(5, { path: '.github/workflows/nightly.yml' })];
   const r = repo('o/a', { ...none, 'GET /actions/runs?per_page=100&status=in_progress': { workflow_runs: runs }, 'GET /actions/runs?per_page=100&status=queued': { workflow_runs: [run(2, {})] }, 'POST /actions/runs/2/cancel': new HttpError(409, 'ended') });
   assert.deepEqual(await everywhere([r], 'stop'), { done: ['o/a'], failed: [] });
-  assert.deepEqual(r.calls.filter((c) => !c.startsWith('GET')), ['PUT /actions/workflows/line.yml/disable', 'POST /actions/runs/1/cancel', 'POST /actions/runs/4/cancel', 'POST /actions/runs/2/cancel']);
+  assert.deepEqual(r.calls.filter((c) => !c.startsWith('GET')), ['PUT /actions/workflows/line.yml/disable', 'PUT /actions/workflows/build.yml/disable', 'POST /actions/runs/1/cancel', 'POST /actions/runs/4/cancel', 'POST /actions/runs/2/cancel']);
 });
 
 test('S-CTL-102-2 restart brings the held deploy out and the line goes on', async () => {
@@ -42,4 +42,27 @@ test('a stopped run writes nothing on its way out', () => {
   assert.ok(!line.includes('always()'));
   assert.equal(line.match(/!cancelled\(\)/g)!.length, 4);
   assert.match(stopWorkflow('b'.repeat(40)), /stop\.yml@b{40} /);
+});
+
+const FULL = '.github/workflows/build.yml';
+const jobs = (id: number, name: string, status: string) => ({ [`GET /actions/runs/${id}/jobs?per_page=100&page=1`]: { jobs: [{ name, status }] } });
+
+test('stop ends the full run of a backlog, but not in the middle of a group that goes live', async () => {
+  const active = { ...none, 'GET /actions/runs?per_page=100&status=in_progress': { workflow_runs: [run(7, { path: FULL, event: 'workflow_dispatch' }), run(8, { path: '.github/workflows/deploy.yml', event: 'push' })] } };
+  const writes = repo('o/a', { ...active, ...jobs(7, 'Round 2 / Try 1', 'in_progress') });
+  assert.deepEqual(await everywhere([writes], 'stop'), { done: ['o/a'], failed: [] });
+  assert.deepEqual(writes.calls.filter((c) => c.startsWith('POST')), ['POST /actions/runs/7/cancel', 'POST /actions/runs/8/cancel']);
+  const lands = repo('o/a', { ...active, ...jobs(7, 'Go live 1 / Go live', 'in_progress') });
+  assert.deepEqual((await everywhere([lands], 'stop')).done, ['o/a (after the group that is going live now)']);
+  assert.deepEqual(lands.calls.filter((c) => c.startsWith('POST')), []);
+  assert.ok(lands.calls.includes('PUT /actions/workflows/build.yml/disable'));
+});
+
+test('restart starts a full run that the button ended, and no other', async () => {
+  const at = (state: string, conclusion: string | null) => repo('o/a', { 'GET /git/ref/heads/main': { object: { sha: 'abc' } }, 'GET /actions/runs?per_page=100&event=push&head_sha=abc': { workflow_runs: [] }, 'GET /actions/workflows/build.yml': { state }, 'GET /actions/workflows/build.yml/runs?per_page=1': { workflow_runs: [run(7, { path: FULL, conclusion })] } });
+  const started = async (r: ReturnType<typeof repo>) => { assert.deepEqual((await everywhere([r], 'restart')).failed, []); return r.calls.includes('POST /actions/workflows/build.yml/dispatches'); };
+  assert.equal(await started(at('disabled_manually', 'cancelled')), true);
+  assert.equal(await started(at('disabled_manually', 'success')), false);
+  assert.equal(await started(at('disabled_manually', null)), false);
+  assert.equal(await started(at('active', 'cancelled')), false);
 });
