@@ -92,6 +92,11 @@ test("rules", { concurrency: 3 }, async (t) => {
       assert.deepEqual(by("/menu"), ["#item"]);
       assert.equal(by("/shadow").length, 1);
     }),
+    t.test("a page that opens with a modal dialog is walked through inside it, not behind it", async () => {
+      const r = await run(`pages: [{ path: "/dialog" }]`);
+      assert.deepEqual(r.targets("focus-not-obscured"), []);
+      assert.deepEqual(r.targets("focus-visible"), ["#quiet"]);
+    }),
     t.test("more stops than allowed are named, not passed over", async () => {
       const r = await run(`pages: [{ path: "/focus" }], maxTabs: 2`);
       assert.match(r.words, /only the first 2 stops/);

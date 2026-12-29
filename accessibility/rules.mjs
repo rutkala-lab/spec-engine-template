@@ -123,8 +123,10 @@ async function differs(page, at, around) {
 /** Goes through the page with the Tab key. `fromHere` starts at the present focus, for a page with an opened menu. */
 export async function focusRules(page, { maxTabs, fromHere, off }) {
   await prepare(page);
+  // A page that opens with a modal dialog keeps the focus in it: a person cannot reach what lies behind, so the walk starts there.
   if (!fromHere) {
     await page.evaluate(() => {
+      if (document.activeElement?.closest('dialog:modal, [aria-modal="true"]')) return;
       const had = document.body.getAttribute("tabindex");
       document.body.setAttribute("tabindex", "-1");
       document.body.focus({ preventScroll: true });
