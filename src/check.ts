@@ -27,10 +27,15 @@ export interface Change {
   base: string;
   head: string;
   changes: FileChange[];
+  /** the commit an answer was written on; the rules of the product look only at what came after it */
+  on?: string;
   /** `git diff -U0` between the two */
   diff: string;
   ruff: string;
 }
+
+/** An answer is compared with the product it was written on, not with the main branch: what others wrote before was looked at already. */
+const ON = 'line-base';
 
 export interface TestResult { name: TestName; result: 'passed' | 'failed' | 'not applicable'; log: string }
 
@@ -126,7 +131,7 @@ const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefi
     if (faults.length) return { ok: false, log: faults.join('\n') };
     // A product of several parts can look at CHANGED_FILES and check only the part that changed.
     for (const command of [c.config.commands.lint, c.config.commands.typecheck]) {
-      const done = command ? withAgreed(c, () => productCommand(c.head, command, 25, { CHANGED_FILES: c.changes.map((x) => x.path).join('\n') })) : undefined;
+      const done = command ? withAgreed(c, () => productCommand(c.head, command, 25, { CHANGED_FILES: c.changes.map((x) => x.path).join('\n'), ...(c.on ? { GITHUB_BASE_REF: ON } : {}) })) : undefined;
       if (done && !done.ok) return done;
     }
     return { ok: true, log: '' };
@@ -144,6 +149,7 @@ const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefi
 
 export function runTests(c: Change, names: readonly TestName[] = TESTS): TestResult[] {
   const results: TestResult[] = [];
+  if (c.on) git(c.head, 'update-ref', `refs/remotes/origin/${ON}`, c.on);
   for (const name of TESTS.filter((t) => names.includes(t))) {
     const done = RUN[name](c);
     results.push(done ? { name, result: done.ok ? 'passed' : 'failed', log: done.log } : { name, result: 'not applicable', log: '' });

@@ -141,3 +141,12 @@ test('S-DAT-003-1 and -2 lost columns, and a comparison that cannot run, wait fo
 test('S-TST-003-4 the scripts of a package do not run', () => {
   assert.match(readFileSync('src/check.ts', 'utf8'), /npm_config_ignore_scripts: 'true', PIP_ONLY_BINARY: ':all:'/);
 });
+
+test('the rules of the product compare an answer with the product it was written on, not with the main branch', () => {
+  const lint = 'test "$GITHUB_BASE_REF" = line-base && test "$(git merge-base origin/line-base HEAD)" = "$(git rev-parse HEAD~1)"';
+  const c = product(good, { commands: { test: 'true', lint } });
+  const on = execFileSync('git', ['-C', c.head, 'rev-parse', 'HEAD~1'], { encoding: 'utf8' }).trim();
+  const rules = (change: Change) => runTests(change, ['rules'])[0]!.result;
+  assert.equal(rules({ ...c, on }), 'passed');
+  assert.equal(rules(c), 'failed', 'a group is compared with the main branch');
+});
