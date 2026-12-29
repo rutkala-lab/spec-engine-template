@@ -111,6 +111,6 @@ DNS: a missing record is made and a `CNAME` that points elsewhere is moved, with
 
 | Version | Commit | What changed |
 | :--- | :--- | :--- |
-| 1.0.0 | named after the merge | First shared version |
+| 1.0.0 | `b31267dfd479afc20192a08017d564eafbd944e9` | First shared version |
 
 A new version gets a line here and a pull request in every repository that uses it. No tags: the reason stands in `safety/README.md`.
