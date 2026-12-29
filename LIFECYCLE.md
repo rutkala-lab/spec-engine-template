@@ -25,12 +25,12 @@ The architect decides technical and infrastructure choices, writes each one down
 To the owner:
 - The idea, and one yes to a brief that Claude wrote. A brief that the owner wrote needs no second yes.
 - What the product must do, when neither the input nor the research answers it. Few questions, in plain words.
-- **One approval per product: the specification** (Gate 1). One screen, with the full file linked. It opens with the weak points: the architect's own proposals, facts not checked, rules no script checks, places where the brief and the market disagree. It names everything the product will delete for good, make public, or send to people.
-- Making something public, the first official release included. Contacting people. Deleting something for good that the approved specification does not name.
+- **One approval per product: the specification** (Gate 1). One screen, with the full file linked. It opens with the weak points: the architect's own proposals, facts not checked, rules no script checks, places where the brief and the market disagree. It names everything the product will delete for good, make public, or send to people; each of these is still asked before it is done.
+- Making something public, the first official release included. Contacting people. Deleting something for good.
 - Money, accounts and keys, and anything in production that cannot be undone.
-- A change to an approved specification that changes what the product does for its users.
+- Changes to an approved specification.
 
-The design and the backlog need no yes. The owner gets a report with pictures of the main screens, and work goes on without waiting for an answer. Questions go to the owner together, once a day, each with a recommendation; work that does not depend on them goes on.
+The design and the backlog need no yes. The owner gets a report with pictures of the main screens, and work goes on without waiting for an answer.
 
 **The run of a backlog asks the owner nothing** (owner, 27 Dec 2026: "remove my answer requests"). Approving the specification approves the issues that build it. What used to wait for the owner is handled like this:
 - Rules, workflows, secrets, existing tests, test and release settings, and a licence that is not on the allowed list: no cheap model may change them. The architect writes them, and they pass the same tests.
@@ -40,7 +40,7 @@ The design and the backlog need no yes. The owner gets a report with pictures of
 
 ## 1. Idea and brief
 
-An idea starts with a few sentences of the owner, or with a discussion in the ideation tool when the owner wants one. Claude researches it and writes a brief with seven parts (`templates/brief.md`). Personal details that the product does not need are taken out before the brief is filed as `ideas/<topic>.md`, and the owner is told which kind. The initial specification starts when the owner has said yes to the brief once, or at once when the owner wrote it. The architect writes the product card from it.
+An idea starts with a few sentences of the owner, or with a discussion in the ideation tool when the owner wants one. Claude researches it and writes a brief with seven parts (`templates/brief.md`). The brief is scanned for personal details before it is filed as `ideas/<topic>.md`; if any are found, nothing is filed until the owner answers. The initial specification starts when the owner has said yes to the brief once, or at once when the owner wrote it. The architect writes the product card from it.
 
 **Claude researches every brief alone.** It makes several separate web searches, also for what speaks against the idea, and opens each source before a fact goes into the brief. What it could not find or check stands in the brief under "Open questions". The owner is not needed for the research. Claude does not operate Google AI Mode, because Google forbids automated access to its search without its permission (`templates/brief.md`).
 
@@ -61,7 +61,7 @@ Everything made here is a document or a throwaway trial, never the product. Alwa
    - By script, over the whole backlog: every rule of the list whose number does not start with R. The one thing that has to wait for the line is whether the issues it waits for are merged (F-15).
    - Then (architect's proposal) one AI session that did not write the issues reads the backlog and the specification once. It looks for what a script cannot see, rules R-01 to R-07. For an existing product it also reads the repository. It only writes notes; the architect answers each one.
    - The architect corrects the issues here. The backlog is closed only when no script fails and no note is unanswered.
-   - Issues written or corrected later (a UAT finding, a production bug, an issue back from "to architect") pass the same scripts before they enter the line, without the AI reading. The owner approves them only when they change what the product does for its users.
+   - Issues written or corrected later (a UAT finding, a production bug, an issue back from "to architect") pass the same scripts before they enter the line, without the AI reading. The owner approves them only when they change the approved specification (architect's proposal).
 10. **Import into GitHub Issues** (owner, 27 Dec 2026: part of the lifecycle, nobody asks him). The closed backlog is the go. Once it is on the main branch, a script makes one issue from every entry (`templates/import-backlog.yml`); it leaves existing issues alone and starts no coding. Then the old issues the new ones replace are closed, as the backlog says.
 11. **All tests** (owner, 27 Dec 2026: developed before the run). As few as possible are written by hand (owner, 27 Dec 2026: automate what can be automated, no AI where it is not needed). An issue that the existing checks already decide gets none. Where a page, a saved file, a command or a function shows the result, the backlog holds the exact steps, and one shared program of the product runs them all. Claude writes a check by hand only for what that program cannot do, and never codes an issue once just to try its check. The method is in `CHECK_GUIDE.md`. A script refuses a check that passes on today's code, leaves out a scenario, or does not hold the result of an example. A test uses only the files of its own issue, what is on main today, and agreed names; what several issues do together is tested by the group test of the round. **Agreed names:** when an issue uses a file that another issue writes, the architect first writes the names, inputs and answers of that file into `.assembly/agreed/`. Both coders get it, so both issues can be coded in the same round.
 12. **Execution plan and workflow** (owner, 27 Dec 2026: like the plan of a query, dedicated to each product). A script reads the backlog, sorts every "blocked by", and writes one workflow with all issues (`build.yml` in the product). It refuses while one test is missing. **Every plan holds the hierarchy of the issues** (owner, 29 Dec 2026: mandatory, "To make sure we run as much issues as possible at the time"): `.assembly/plan.md` in the product shows which issue waits for which, how many can be worked on at the same time at each step, and which issues hold back the most others. **Only the dependencies decide what is worked on** (owner, 29 Dec 2026): every issue that waits for nothing is in work, also one that Claude writes, and no topic, module or release goes before another. An issue joins the round as soon as the last one it waits for has passed. Only where a technical limit forces an order, the issues with most others behind them go first. A link between two issues stays only for a reason: they change the same file, or one needs what the other makes. With `oneRun` in the settings of the product nothing else starts issues: outside the run, one starts only when a person names it.
@@ -103,9 +103,9 @@ The stations below are the way of one issue through a round. A single issue can 
 
 A product without the setting `coder` still uses the free Google models that levels 1 and 2 had before, with six and two tries. No product of the owner does so any more.
 
-When level 3 fails too, the issue stops, the architect rewrites or splits it, and the report of the run names it.
+When level 3 fails too, the issue stops and the owner is told.
 
-**To architect.** The issue leaves the line. The architect rewrites it, splits it or changes the design, and the next round takes the corrected issue. Coding it is allowed only as level 3.
+**To architect.** The issue leaves the line and the owner gets one notification. The architect rewrites it, splits it or changes the design. In the run of a backlog there is no notification; the next round takes the corrected issue. Coding it is allowed only as level 3. A design change is reported to the owner.
 
 **Scenario checks** are test files in the product's repository, written before the coding by the architect for the first product. The coder never writes or changes the tests that decide on its own work.
 
@@ -137,7 +137,7 @@ Every round also says on the page of its run how well the coder worked alone: ho
 
 ## Exception
 
-The line itself cannot build itself. The architect builds it. For the line's own documents (its files in `.spec-engine/changes/`) the architect merges and reports, and the owner can overrule (owner, 26 Dec 2026). The line's own code and workflows in this repository are merged without asking when every test is green; a script merges, no AI, wherever GitHub lets it (owner, 27 Dec 2026). This file waits for the owner only when a change alters what the owner decides, or weakens a rule on money, access, stored data or tests. Every other change is merged and reported.
+The line itself cannot build itself. The architect builds it. For the line's own documents (its files in `.spec-engine/changes/`) the architect merges and reports, and the owner can overrule (owner, 26 Dec 2026). The line's own code and workflows in this repository are merged without asking when every test is green; a script merges, no AI, wherever GitHub lets it (owner, 27 Dec 2026). This file, money, keys, production, and what a product must do still wait for the owner.
 
 ## Not proven or not decided
 

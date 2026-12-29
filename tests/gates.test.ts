@@ -276,5 +276,9 @@ test('only the specification, and the brief of a new product, need words of the 
   const state: State = { change_id: 'x', kind: 'new', steps: {} };
   let before = '';
   for (const step of ['input', 'initial', 'research', 'questions', 'specification', 'design', 'backlog'] as const) state.steps[step] = { seal: (before = seal(step, before, read)) };
-  assert.deepEqual(checkOrder(state, read), ["input is closed without the owner's words and their link", "specification is closed without the owner's words and their link"]);
+  assert.deepEqual(checkOrder(state, read), ["input is closed without the owner's words and their link", "specification is closed without the owner's words and their link", 'design is closed without the link to the report for the owner', 'backlog is closed without the link to the report for the owner']);
+  const at = { link: 'https://example.com/m', date: '2026-12-29' };
+  state.steps.design!.report = at;
+  state.steps.backlog!.approval = { words: 'yes', ...at };
+  assert.equal(checkOrder(state, read).length, 2, 'an approval from before counts as the report');
 });
