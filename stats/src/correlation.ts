@@ -1,6 +1,7 @@
 // Do two series move together.
 
 import { flat, mean } from "./basics";
+import { solve } from "./direction";
 import { tPValue } from "./student";
 
 export type Correlation = {
@@ -9,8 +10,10 @@ export type Correlation = {
   n: number;
   /** How many independent pairs they are worth, at most n: neighbours that resemble each other count for less. */
   independent: number;
-  /** Two-sided p-value of "no link", from the independent pairs. */
+  /** Two-sided p-value of "no link": the larger one of the pairs and of the steps; 1 when the two point in opposite ways. */
   p: number;
+  /** The same for the steps from pair to pair, less a smooth curve; null when nothing is left of them. */
+  steps: { r: number; independent: number; p: number } | null;
 };
 
 /**
@@ -35,18 +38,9 @@ function independentPairs(da: (number | null)[], db: (number | null)[], n: numbe
   return share > 1 ? n / share : n;
 }
 
-/**
- * Pearson correlation of the pairs where both values exist; null with fewer than 4 pairs or a series that does not
- * change. The place in the list is the time, so keep a period without a value as null.
- */
-export function correlation(a: (number | null)[], b: (number | null)[]): Correlation | null {
-  const at: number[] = [];
-  for (let i = 0; i < Math.min(a.length, b.length); i++) if (typeof a[i] === "number" && typeof b[i] === "number") at.push(i);
+/** r of values at the places `at`, and its p; `taken`: how many more figures than the mean were taken out before. */
+function link(at: number[], xs: number[], ys: number[], taken: number) {
   const n = at.length;
-  if (n < 4) return null;
-  const xs = at.map((i) => a[i]!);
-  const ys = at.map((i) => b[i]!);
-  if (flat(xs) || flat(ys)) return null;
   const mx = mean(xs);
   const my = mean(ys);
   const da = Array<number | null>(at.at(-1)! + 1).fill(null);
@@ -63,8 +57,45 @@ export function correlation(a: (number | null)[], b: (number | null)[]): Correla
   });
   const r = Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)));
   const independent = independentPairs(da, db, n, sxx, syy);
-  const t = Math.abs(r) === 1 ? Infinity : r * Math.sqrt((independent - 2) / (1 - r * r));
-  return { r, n, independent, p: independent <= 2 ? 1 : tPValue(t, independent - 2) };
+  const free = independent * (1 - taken / n) - 2;
+  const t = Math.abs(r) === 1 ? Infinity : r * Math.sqrt(free / (1 - r * r));
+  return { r, independent, p: free <= 0 ? 1 : tPValue(t, free) };
+}
+
+/**
+ * Steps from pair to pair, for each period between them, less their curve of the second degree in time. Null when only
+ * rounding is left: such a series has a smooth course and nothing else.
+ */
+function steps(at: number[], xs: number[]): number[] | null {
+  const places = at.slice(1);
+  const middle = (places[0]! + places.at(-1)!) / 2;
+  const half = (places.at(-1)! - places[0]!) / 2;
+  const { e } = solve(
+    places.map((t) => [1, (t - middle) / half, ((t - middle) / half) ** 2]),
+    places.map((t, i) => (xs[i + 1]! - xs[i]!) / (t - at[i]!)),
+  );
+  return Math.max(...e.map(Math.abs)) <= 1e-10 * Math.max(...xs.map(Math.abs)) ? null : e;
+}
+
+/**
+ * Pearson correlation of the pairs where both values exist; null with fewer than 4 pairs or a series that does not
+ * change. The place in the list is the time, so keep a period without a value as null.
+ *
+ * Two series that only share a smooth course (both slow down, say) have a large r and nothing to do with each other. So
+ * `p` also asks for a link between their steps from one period to the next.
+ */
+export function correlation(a: (number | null)[], b: (number | null)[]): Correlation | null {
+  const at: number[] = [];
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (typeof a[i] === "number" && typeof b[i] === "number") at.push(i);
+  const n = at.length;
+  if (n < 4) return null;
+  const xs = at.map((i) => a[i]!);
+  const ys = at.map((i) => b[i]!);
+  if (flat(xs) || flat(ys)) return null;
+  const { r, independent, p } = link(at, xs, ys, 0);
+  const [u, v] = [steps(at, xs), steps(at, ys)];
+  const small = u && v && link(at.slice(1), u, v, 2);
+  return { r, n, independent, p: small && small.r * r > 0 ? Math.max(p, small.p) : 1, steps: small };
 }
 
 /**

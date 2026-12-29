@@ -254,6 +254,39 @@
      "then": "no value of the forecast or its range is below 0, and without a limit every figure is as before"
     }
    ]
+  },
+  {
+   "ticket_id": "STA-T11",
+   "epic": "STATISTICS",
+   "title": "No link from a common course",
+   "status": "DONE",
+   "depends_on": [
+    "STA-T10"
+   ],
+   "requirements": [
+    "STA-14",
+    "STA-16"
+   ],
+   "target_files": [
+    "stats/src/correlation.ts",
+    "stats/src/forecast.ts",
+    "stats/cases/make.py",
+    "stats/proof/measure.test.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T11-1",
+     "given": "2,000 made-up pairs of unrelated amounts on straight lines, with little and much noise",
+     "when": "their changes in per cent are compared",
+     "then": "at most 5% have p below 0.05"
+    },
+    {
+     "id": "S-STA-T11-2",
+     "given": "a steady fall whose forecast lies below the limit 0 with its whole range",
+     "when": "it is forecast",
+     "then": "the range is not a single point"
+    }
+   ]
   }
  ]
 }

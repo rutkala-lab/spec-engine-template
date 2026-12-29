@@ -27,13 +27,10 @@ def flat(x):
     return max(x) - min(x) <= STILL * max(abs(max(x)), abs(min(x)))
 
 
-def correlation(a, b):
-    pairs = [(x, y) if x is not None and y is not None else (np.nan, np.nan) for x, y in zip(a, b)]
-    x, y = np.array(pairs, dtype=float).reshape(-1, 2).T
+def link(x, y, taken):
+    """r and p of two arrays with nan where there is no pair; `taken`: figures taken out before, besides the mean."""
     there = ~np.isnan(x)
     n = int(there.sum())
-    if n < 4 or flat(x[there]) or flat(y[there]):
-        return None
     r = float(stats.pearsonr(x[there], y[there]).statistic)
     last = len(x) - 1
     # acf(): how much a series resembles itself k periods later; a place without a pair counts for nothing.
@@ -41,10 +38,37 @@ def correlation(a, b):
     couples = np.array([(there[: len(there) - k] & there[k:]).sum() for k in range(last + 1)])
     share = 1 + 2 * float((couples[1:] / n * ra[1:] * rb[1:]).sum())
     independent = n / share if share > 1 else float(n)
-    if independent <= 2:
-        return {"r": r, "n": n, "independent": independent, "p": 1.0}
-    t = math.inf if abs(r) >= 1 - 1e-15 else abs(r) * math.sqrt((independent - 2) / (1 - r * r))
-    return {"r": r, "n": n, "independent": independent, "p": float(2 * stats.t.sf(t, independent - 2))}
+    free = independent * (1 - taken / n) - 2
+    if free <= 0:
+        return {"r": r, "independent": independent, "p": 1.0}
+    t = math.inf if abs(r) >= 1 - 1e-15 else abs(r) * math.sqrt(free / (1 - r * r))
+    return {"r": r, "independent": independent, "p": float(2 * stats.t.sf(t, free))}
+
+
+def steps(x):
+    """Steps from value to value for each period between them, less a curve of the second degree; None if smooth."""
+    at = np.flatnonzero(~np.isnan(x))
+    step = np.diff(x[at]) / np.diff(at)
+    left = step - np.polynomial.Polynomial.fit(at[1:], step, 2)(at[1:])
+    if np.abs(left).max() <= STILL * np.abs(x[at]).max():
+        return None
+    out = np.full(len(x), np.nan)
+    out[at[1:]] = left
+    return out
+
+
+def correlation(a, b):
+    pairs = [(x, y) if x is not None and y is not None else (np.nan, np.nan) for x, y in zip(a, b)]
+    x, y = np.array(pairs, dtype=float).reshape(-1, 2).T
+    there = ~np.isnan(x)
+    n = int(there.sum())
+    if n < 4 or flat(x[there]) or flat(y[there]):
+        return None
+    whole = link(x, y, 0)
+    u, v = steps(x), steps(y)
+    small = None if u is None or v is None else link(u, v, 2)
+    p = max(whole["p"], small["p"]) if small and small["r"] * whole["r"] > 0 else 1.0
+    return {"r": whole["r"], "n": n, "independent": whole["independent"], "p": p, "steps": small}
 
 
 def change(x, lag):
@@ -169,8 +193,12 @@ def forecast(y, m, h, least=None, most=None):
                 miss[f["method"]] += [abs(a - b) for a, b in zip(y[cut : cut + ahead], np.clip(f["mean"], least, most))]
     mae = {k: float(np.mean(v)) if v else None for k, v in miss.items()}
     better = None not in mae.values() and mae["smoothing"] < mae["naive"]
-    chosen = smoothing(y, m, h) if better else naive(y, m, h)
     wider = 1 + (0.7 * m + 2) / n * max(0, direction(y, m)["carryOver"]) ** 2
+    chosen = smoothing(y, m, h) if better else naive(y, m, h)
+    # A range that lies beyond a limit as a whole would be cut to one point.
+    reach = 1.2816 * wider * np.array(chosen["sd"])
+    if (np.array(chosen["mean"]) + reach <= least).any() or (np.array(chosen["mean"]) - reach >= most).any():
+        chosen = naive(y, m, h)
     middle, sd = np.array(chosen["mean"]), wider * np.array(chosen["sd"])
     low, high, middle = (np.clip(v, least, most).tolist() for v in (middle - 1.2816 * sd, middle + 1.2816 * sd, middle))
     return {"method": chosen["method"], "mean": middle, "sd": sd.tolist(), "low": low, "high": high, "mae": mae}
@@ -257,6 +285,27 @@ def inputs():
         ["a period without a value", [100.0, 110.0, None, 120.0, 126.0], 1, "level"],
     ]
     c.append(["growth, already a change, and the change of jobs", growth, comparable(jobs, 1, "level")])
+    # Both grow, and that alone is no link. A dice of their own, so that the cases above keep their numbers.
+    own = np.random.default_rng(186)
+
+    def bumps(n, size):
+        return [float(v) for v in own.normal(size=n) * size]
+
+    def yearly(y):
+        return comparable(y, 12, "level")
+
+    up, up2 = ([round(100 * (1 + rise * i / 119) * (1 + v), 2) for i, v in enumerate(bumps(120, 0.005))] for rise in (1, 1.3))
+    slow, slow2 = ([round(100 * (2 - math.exp(-fast * i / 60)) * (1 + v), 2) for i, v in enumerate(bumps(60, 0.005))] for fast in (1.5, 2))
+    c.append(["two unrelated amounts on straight lines, in per cent", yearly(up), yearly(up2)])
+    c.append(["two unrelated amounts that both slow down, in per cent", yearly(slow), yearly(slow2)])
+    c.append(["an amount on a straight line and a rate that falls ever slower", yearly(up), comparable([round(3 + 9 * math.exp(-2 * i / 119) + v, 2) for i, v in enumerate(bumps(120, 0.05))], 12, "rate")])
+    shared, walks = np.cumsum(bumps(120, 0.01)), [np.cumsum(bumps(120, 0.006)) for _ in range(2)]
+    both = [[round(100 * (1 + rise * i / 119) * math.exp(shared[i] + w[i]), 2) for i in range(120)] for rise, w in zip((1, 1.3), walks)]
+    c.append(["two linked amounts that both grow, in per cent", yearly(both[0]), yearly(both[1])])
+    c.append(["two exact straight lines say nothing", [float(i) for i in range(30)], [5 - 2.0 * i for i in range(30)]])
+    third = lambda y: [v if i % 3 == 0 else None for i, v in enumerate(y)]
+    c.append(["a value every third month", third(yearly(both[0])), third(yearly(both[1]))])
+    c.append(["five pairs are too few for the steps", [1, 2, 3, 5, 4], [2, 1, 3, 4, 5]])
     f = [
         ["a line and a season go on", [100 + i + swing[i % 12] for i in range(48)], 12, 12],
         ["noise and a season", [round(50 + swing[i % 12] + v, 2) for i, v in enumerate(noise(60))], 12, 12],
@@ -269,6 +318,7 @@ def inputs():
         ["23 months are too few", walk(23), 12, 12],
         ["falls towards zero, which it can't pass", [round(max(0.1, 6 - 0.55 * i + 0.3 * v), 2) for i, v in enumerate(noise(11))], 1, 3, 0],
         ["a share close to 100", [round(min(100, 90 + 0.8 * i + 0.5 * v), 1) for i, v in enumerate(noise(12))], 1, 3, 0, 100],
+        ["a steady fall that would run on far below zero", [9.0, 8.0, 6.9, 6.0, 4.8, 3.9, 3.0, 2.1, 1.2, 0.4], 1, 3, 0],
         ["a limit that the series has passed is ignored", [round(v, 2) for v in carried(20, 0.5)], 1, 3, 0],
     ]
     s.append(["flat", [5.75] * 36, 12])
@@ -328,7 +378,7 @@ def unrelated(rows):
     for i in range(0, len(rows), 2):
         c = correlation(change(rows[i], 12), change(rows[i + 1], 12))
         plain = 2 * stats.t.sf(abs(c["r"]) * math.sqrt((c["n"] - 2) / (1 - c["r"] ** 2)), c["n"] - 2)
-        out.append([i // 2 + 1, c["r"], c["independent"], c["p"], float(plain)])
+        out.append([i // 2 + 1, c["r"], c["independent"], c["p"], c["steps"]["p"], float(plain)])
     return out
 
 
@@ -339,7 +389,7 @@ def main():
         rows = (1000 + np.cumsum(steps, axis=1)).round().astype(int).tolist()
         data.write_text("".join(",".join(map(str, r)) + "\n" for r in rows))
         lines = [",".join([str(r[0]), *(f"{v:.10g}" for v in r[1:])]) for r in unrelated(rows)]
-        wanted.write_text("pair,r,independent,p,p_without_the_rule\n" + "\n".join(lines) + "\n")
+        wanted.write_text("pair,r,independent,p,p_of_the_steps,p_without_the_rule\n" + "\n".join(lines) + "\n")
         (HERE / "cases.json").write_text(json.dumps(answers(inputs()), indent=1) + "\n")
     stored = json.loads((HERE / "cases.json").read_text())
     faults = []
@@ -352,7 +402,7 @@ def main():
     now = unrelated(rows)
     faults += [f"unrelated pair {n[0]}" for n, w in zip(now, was, strict=True) if not same([float(v) for v in n], w)]
     print("\n".join(faults) or "all cases hold")
-    for name, col in (("with the rule", 3), ("without it", 4)):
+    for name, col in (("with the rule", 3), ("without it", 5)):
         print(f"{name}: {sum(r[col] < 0.05 for r in now)} of {len(now)} unrelated pairs have p below 0.05")
     return bool(faults)
 
