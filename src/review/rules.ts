@@ -79,12 +79,12 @@ export type RuleId = keyof typeof RULES;
 export const fault = (id: RuleId, detail: string): string => `${id} ${detail}`;
 
 const GROUPS: [letter: string, title: string, about: string][] = [
-  ['F', 'Formal review', 'By script. Before the owner approves the backlog, and again when the issue enters the line.'],
+  ['F', 'Formal review', 'By script. Before the backlog is closed, and again when the issue enters the line.'],
   ['T', 'Technical review', 'By script. Is the issue small enough for a cheap model?'],
   ['C', 'Scenario checks', 'By script, when the issue enters the line. A fault goes to the architect at once, because a rework may not touch a check.'],
   ['A', 'Architectural review', 'By script. Does the issue stay inside the approved design?'],
   ['B', 'Review of the whole backlog', 'By script. One issue against all others, the specification and the repository.'],
-  ['R', 'What no script can see', 'By one AI session that did not write the issues, once, before the owner approves the backlog. It only writes notes. The architect corrects the issue or answers the note; an open note stops the backlog (B-13).'],
+  ['R', 'What no script can see', 'By one AI session that did not write the issues, once, before the backlog is closed. It only writes notes. The architect corrects the issue or answers the note; an open note stops the backlog (B-13).'],
 ];
 
 export function renderRules(): string {

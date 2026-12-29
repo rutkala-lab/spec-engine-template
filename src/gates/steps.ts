@@ -7,8 +7,8 @@ export const STEPS = [
   { name: 'research', files: ['research.md'], approval: 'never' },
   { name: 'questions', files: ['questions.md'], approval: 'never' },
   { name: 'specification', files: ['01_SRS.md'], approval: 'always' },
-  { name: 'design', files: ['02_ARCH.md', 'design.json'], approval: 'always' },
-  { name: 'backlog', files: ['03_BACKLOG.json', 'backlog-notes.md'], approval: 'always' },
+  { name: 'design', files: ['02_ARCH.md', 'design.json'], approval: 'never' },
+  { name: 'backlog', files: ['03_BACKLOG.json', 'backlog-notes.md'], approval: 'never' },
 ] as const;
 export type StepName = (typeof STEPS)[number]['name'];
 
