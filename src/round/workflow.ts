@@ -17,6 +17,13 @@ export const PICTURE = '.github/workflows/picture.yml';
 /** These build the stored tables however few issues wait for them. */
 const LAST = 3;
 
+/** The issues with these names, or all of them without names. */
+export function named(tickets: BacklogTicket[], ids?: string[]): BacklogTicket[] {
+  const unknown = ids?.filter((id) => !tickets.some((t) => t.ticket_id === id)) ?? [];
+  if (unknown.length) throw new Error(`not in the backlog: ${unknown.join(', ')}`);
+  return ids ? tickets.filter((t) => ids.includes(t.ticket_id)) : tickets;
+}
+
 /** Every test and every text of a document of the backlog that is not written yet. No coder writes them. The run does not start while there is one (owner, 27 Dec 2026). */
 export function missingTests(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean): string[] {
   return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => (isProof(f) && !has(waitingOf(f, t.ticket_id, has))) || (changeOf(f) && !has(waitingOf(changeOf(f)!, t.ticket_id, has)) && !has(`.assembly/solved/${t.ticket_id}/${f}`))).map((f) => `${t.ticket_id}: ${f}`));

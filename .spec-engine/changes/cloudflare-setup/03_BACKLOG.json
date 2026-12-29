@@ -192,7 +192,7 @@
    "ticket_id": "CF-T7",
    "epic": "CLOUDFLARE_SETUP",
    "title": "zohelo and zohelo-bi use it",
-   "status": "OPEN",
+   "status": "DONE",
    "depends_on": [
     "CF-T6"
    ],
