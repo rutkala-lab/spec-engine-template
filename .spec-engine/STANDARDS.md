@@ -28,7 +28,7 @@ Compared by name only. "Partly" and "left out" say what is missing.
 | Process | Where it is |
 | :--- | :--- |
 | 6.1.1 Acquisition, 6.1.2 Supply | Left out: one owner, no contract between a buyer and a supplier |
-| 6.2.1 Life cycle model management | `LIFECYCLE.md`; changes wait for the owner |
+| 6.2.1 Life cycle model management | `LIFECYCLE.md`; Claude changes it and tells the owner |
 | 6.2.2 Infrastructure management | Partly: accounts and keys wait for the owner. No list of what exists |
 | 6.2.3 Portfolio management | Partly: the owner says which product comes first. No written step |
 | 6.2.4 Human resource management | Left out: no staff. The levels of coder stand for skill |
