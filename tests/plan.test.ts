@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BacklogTicket } from '../src/import.js';
-import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, pictureWorkflow } from '../src/round/workflow.js';
+import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, withoutCheck, pictureWorkflow } from '../src/round/workflow.js';
 import { hierarchyText, linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
 
 const ticket = (id: string, files: string[], after: string[] = [], read: string[] = []): BacklogTicket => ({
@@ -84,6 +84,12 @@ test('S-PLN-010: the workflow of a backlog holds every issue once and may start 
   assert.deepEqual(missingTests([{ ...ticket('A', ['ops/proof/app/a.py']), target_files: ['ops/proof/app/a.py'] }], new Set(), () => false), ['A: ops/proof/app/a.py']);
   const page = { ...ticket('A', ['docs/a.md']), target_files: ['docs/a.md'] };
   assert.deepEqual([missingTests([page], new Set(), () => false), missingTests([page], new Set(), (p) => p === '.assembly/proof/docs/a.md.patch.A')], [['A: docs/a.md'], []]);
+});
+
+test('an issue with scenarios and no check is named before the run, a divided one is not', () => {
+  const scenario = { id: 'S-1', given: 'g', when: 'w', then: 't', examples: [] };
+  const bare = { ...ticket('A', ['a.py']), acceptance_criteria_gherkin: [scenario] };
+  assert.deepEqual(withoutCheck([bare, { ...bare, ticket_id: 'B', target_files: ['b.py', 'ops/proof/app/b.py'] }, { ...bare, ticket_id: 'C', divide: ['a.py'] }, ticket('D', ['d.md'])]), ['A']);
 });
 
 test('the picture starts with every run of the backlog, in the product itself, and is given no key', () => {

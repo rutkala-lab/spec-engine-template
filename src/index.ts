@@ -22,7 +22,7 @@ import { applyStep, codeStep, pullTests, review, reworkStep, testStep, writtenOn
 import { loadAccounts } from './trust.js';
 import { mayRun } from './released.js';
 import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from './round/round.js';
-import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
+import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, withoutCheck, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
 import { askedIn, isOpen, mayPay, moneyText, ofOldRound, setAside, settle, standsThere, writeSpent } from './round/spent.js';
@@ -327,6 +327,8 @@ export async function main([command = '', arg]: string[]) {
     if (!ids && (await gh.listIssues()).some((i) => i.title === LEARN && i.author === login && !i.closed)) throw new Error(`the issue "${LEARN}" is still open: its causes get their answers first`);
     const done = await doneTickets(gh, login);
     for (const t of whole) if (!tickets.includes(t)) done.add(t.ticket_id); // the round itself holds an issue that waits for one of these
+    const bare = withoutCheck(tickets.filter((t) => !done.has(t.ticket_id)));
+    if (bare.length) throw new Error(`${bare.length} issues have scenarios and name no check, so nothing could decide on their code (docs/runbook.md, "Adding checks after the import"):\n${bare.join(' ')}`);
     const missing = missingTests(tickets, done, existsSync);
     if (missing.length) throw new Error(`${missing.length} tests are not written yet:\n${missing.join('\n')}`);
     const unfit = unfitTests(whole, done, existsSync, (path) => readFileSync(path, 'utf8'));
