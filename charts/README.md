@@ -6,7 +6,7 @@ Look at all of them: `npm ci && npm run gallery`, then open `gallery.html` (ligh
 
 ## Use it
 
-The product needs React 19 or newer and a bundler that reads TypeScript and CSS, such as Vite. With bun:
+The product needs React 19 or newer and a bundler that reads TypeScript, JSX with the automatic runtime, and CSS, such as Vite with `@vitejs/plugin-react`. With bun:
 
 ```sh
 bun add "@rutkala-lab/parts@github:rutkala-lab/spec-engine-template#<commit>"
@@ -35,7 +35,9 @@ const p: ChartProps = {
 | `/charts/maps/poland`            | `POLAND`, the 16 voivodeships                                                                                                              |
 | `/charts/theme.css`              | ready colours and fonts, light and dark                                                                                                    |
 
-All fields and what each type expects: `src/types.ts`. In Dependabot, ignore `@rutkala-lab/parts` for the package ecosystem, because versions are raised on purpose.
+All fields and what each type expects: `src/types.ts`. In Dependabot, ignore `@rutkala-lab/*` for the package ecosystem, because versions are raised on purpose.
+
+Charts and statistics at two different commits: see `stats/README.md`, Use it. The charts are then `@rutkala-lab/charts/charts`, and the other entries follow the same way.
 
 ## Maps
 
