@@ -16,7 +16,7 @@ npm install "@rutkala-lab/parts@github:rutkala-lab/spec-engine-template#<commit>
 @import "@rutkala-lab/parts/theme"; /* or only /theme/colours.css, /theme/fonts.css, /theme/page.css */
 ```
 
-In Astro this is one line in a style file that the layout imports; no plugin is needed. With npm add `--legacy-peer-deps`, or npm also installs React for the charts.
+In Astro this is one line in a style file that the layout imports; no plugin is needed. React comes along only if the product has it.
 
 A product with its own CSS can import `colours.css` alone and use the names. What it sets on `:root` wins. In Dependabot, ignore `@rutkala-lab/*`, because versions are raised on purpose. With the charts, leave out `charts/theme.css`.
 
