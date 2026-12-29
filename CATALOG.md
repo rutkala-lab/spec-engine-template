@@ -13,7 +13,7 @@ States: **in the lab** (use it from here, at a fixed commit), **moving** (the ow
 | Inventory of an existing repository | in the lab | `scripts/audit/` | | |
 | Repository safety set | in the lab | `safety/README.md` | zohelo, zohelo-bi, zohelo-data, my-house, my-guitar, job-radar | |
 | Accessibility check | in the lab | `accessibility/README.md` | zohelo, zohelo-bi, my-house | zohelo-data follows after its current run |
-| Test users: a browser an agent drives, and the brief of a first-time user | moving | [my-house](https://github.com/rutkala-personal/my-house/blob/main/docs/dev/agents/browser.mjs) | my-house | Step 4 of the lifecycle needs it |
+| Test users: a browser an agent drives, the brief of a first-time user, a report | in the lab | `testers/README.md` | | For step 4 of the lifecycle. my-house, zohelo and zohelo-bi follow |
 | Chart library | moving | [zohelo-bi](https://github.com/zohelo/zohelo-bi/tree/main/packages/visuals) | zohelo-bi | zohelo names and the map of Poland come out first |
 | Statistics: trend, season, forecast, correlation, convergence | moving | [zohelo-bi](https://github.com/zohelo/zohelo-bi/tree/main/packages/stats) | zohelo-bi | |
 | Cloudflare setup: site, domain, sign-in | moving | [zohelo](https://github.com/zohelo/zohelo/blob/main/scripts/cloudflare-setup.ts) | zohelo, zohelo-bi, zohelo-data | Written three times |

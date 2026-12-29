@@ -1,0 +1,247 @@
+{
+ "schema_version": "1.0.0",
+ "project_name": "test-users",
+ "tickets": [
+  {
+   "ticket_id": "TST-T1",
+   "epic": "TEST_USERS",
+   "title": "The screen as words",
+   "status": "DONE",
+   "depends_on": [],
+   "requirements": [
+    "TST-02"
+   ],
+   "target_files": [
+    "testers/screen.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-TST-T1-1",
+     "given": "a page with words that are off the screen, invisible, covered, or only for screen readers",
+     "when": "the tester reads the screen",
+     "then": "none of them is told, and every visible word is"
+    }
+   ]
+  },
+  {
+   "ticket_id": "TST-T2",
+   "epic": "TEST_USERS",
+   "title": "Hands of a person",
+   "status": "DONE",
+   "depends_on": [
+    "TST-T1"
+   ],
+   "requirements": [
+    "TST-01",
+    "TST-03",
+    "TST-09"
+   ],
+   "target_files": [
+    "testers/actions.mjs",
+    "testers/keeper.mjs",
+    "testers/select.js"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-TST-T2-1",
+     "given": "a page with a list, a confirm box, a new tab and a file to save",
+     "when": "the tester uses them",
+     "then": "each works as for a person"
+    },
+    {
+     "id": "S-TST-T2-2",
+     "given": "a phone",
+     "when": "the tester swipes, taps and pinches",
+     "then": "the page answers, and a mouse is refused"
+    },
+    {
+     "id": "S-TST-T2-3",
+     "given": "a word that stands in two places",
+     "when": "the tester clicks it by name",
+     "then": "the program names both places and clicks none"
+    }
+   ]
+  },
+  {
+   "ticket_id": "TST-T3",
+   "epic": "TEST_USERS",
+   "title": "Only the product",
+   "status": "DONE",
+   "depends_on": [
+    "TST-T2"
+   ],
+   "requirements": [
+    "TST-02",
+    "TST-08"
+   ],
+   "target_files": [
+    "testers/keeper.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-TST-T3-1",
+     "given": "an address of a file or another website",
+     "when": "the tester opens it or follows a link to it",
+     "then": "the tester stays on the product and is told why"
+    },
+    {
+     "id": "S-TST-T3-2",
+     "given": "a live site",
+     "when": "the page sends data",
+     "then": "nothing leaves, and the report names it, unless the settings allow the address"
+    }
+   ]
+  },
+  {
+   "ticket_id": "TST-T4",
+   "epic": "TEST_USERS",
+   "title": "Settings, brief and end",
+   "status": "DONE",
+   "depends_on": [
+    "TST-T2"
+   ],
+   "requirements": [
+    "TST-04",
+    "TST-11",
+    "TST-12"
+   ],
+   "target_files": [
+    "testers/settings.mjs",
+    "testers/brief.mjs",
+    "testers/brief.md",
+    "testers/tester.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-TST-T4-1",
+     "given": "settings with an unknown name, no role or another commit of the lab",
+     "when": "a round starts",
+     "then": "it is refused and says why"
+    },
+    {
+     "id": "S-TST-T4-2",
+     "given": "a role",
+     "when": "a round starts",
+     "then": "the brief has its tasks and only the actions of its device"
+    },
+    {
+     "id": "S-TST-T4-3",
+     "given": "the limit of steps",
+     "when": "it is reached",
+     "then": "only the report can still be written"
+    }
+   ]
+  },
+  {
+   "ticket_id": "TST-T5",
+   "epic": "TEST_USERS",
+   "title": "Findings and report",
+   "status": "DONE",
+   "depends_on": [
+    "TST-T4"
+   ],
+   "requirements": [
+    "TST-05",
+    "TST-06",
+    "TST-07"
+   ],
+   "target_files": [
+    "testers/report.mjs",
+    "testers/actions.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-TST-T5-1",
+     "given": "a finding without an existing picture",
+     "when": "the tester writes it",
+     "then": "it is refused"
+    },
+    {
+     "id": "S-TST-T5-2",
+     "given": "a task that the tester calls done and the check of the product does not",
+     "when": "the report is written",
+     "then": "it shows both"
+    },
+    {
+     "id": "S-TST-T5-3",
+     "given": "several testers",
+     "when": "the report is written",
+     "then": "a table shows which task stopped whom"
+    }
+   ]
+  },
+  {
+   "ticket_id": "TST-T6",
+   "epic": "TEST_USERS",
+   "title": "The guard",
+   "status": "DONE",
+   "depends_on": [
+    "TST-T4"
+   ],
+   "requirements": [
+    "TST-02"
+   ],
+   "target_files": [
+    "testers/guard.mjs",
+    "testers/first-time-user.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-TST-T6-1",
+     "given": "a tester",
+     "when": "it runs another command or opens another file",
+     "then": "the call is refused and stands in the report"
+    }
+   ]
+  },
+  {
+   "ticket_id": "TST-T7",
+   "epic": "TEST_USERS",
+   "title": "my-house uses it instead of its own browser",
+   "status": "OPEN",
+   "depends_on": [
+    "TST-T5",
+    "TST-T6"
+   ],
+   "requirements": [
+    "TST-10",
+    "TST-11"
+   ],
+   "target_files": [
+    "other repositories"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-TST-T7-1",
+     "given": "the first-time user and the architect of my-house",
+     "when": "they start",
+     "then": "both use the shared browser, and the old one is gone"
+    }
+   ]
+  },
+  {
+   "ticket_id": "TST-T8",
+   "epic": "TEST_USERS",
+   "title": "zohelo and zohelo-bi have test users",
+   "status": "OPEN",
+   "depends_on": [
+    "TST-T5",
+    "TST-T6"
+   ],
+   "requirements": [
+    "TST-11"
+   ],
+   "target_files": [
+    "other repositories"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-TST-T8-1",
+     "given": "a build of each",
+     "when": "a round runs",
+     "then": "a report with findings comes out"
+    }
+   ]
+  }
+ ]
+}
