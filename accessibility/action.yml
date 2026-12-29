@@ -1,0 +1,49 @@
+# The accessibility check of a website, with its own rules and browser. How to use it: accessibility/README.md.
+name: Accessibility check
+description: Refuses new accessibility faults (WCAG 2.2 A and AA), pages that did not load, and known faults without a Bug
+inputs:
+  config:
+    description: The settings of the product, a11y.config.mjs
+    default: ''
+  origin:
+    description: Address of a running site; without it the check serves the build that the settings name
+    default: ''
+  working-directory:
+    description: The folder the settings and the build are named from
+    default: .
+  report-name:
+    description: Name of the stored report; another one when the check runs twice in a workflow
+    default: a11y-report
+  run:
+    description: "'false' only prepares the check; the product starts the program itself (output: program)"
+    default: 'true'
+outputs:
+  program:
+    description: "Path of the program: node <program> --config <settings>"
+    value: ${{ steps.prepare.outputs.program }}
+runs:
+  using: composite
+  steps:
+    - name: The check and its browser
+      id: prepare
+      shell: bash
+      run: |
+        cd "$GITHUB_ACTION_PATH"
+        npm ci --ignore-scripts --no-audit --no-fund
+        npx --no-install playwright install --with-deps --only-shell chromium
+        echo "program=$GITHUB_ACTION_PATH/check.mjs" >> "$GITHUB_OUTPUT"
+    - name: Accessibility
+      if: ${{ inputs.run == 'true' }}
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CONFIG: ${{ inputs.config }}
+        ORIGIN: ${{ inputs.origin }}
+      run: node "$GITHUB_ACTION_PATH/check.mjs" --config "$CONFIG" --origin "$ORIGIN" --report "$RUNNER_TEMP/a11y-report.json"
+    - name: Accessibility report
+      if: ${{ !cancelled() && inputs.run == 'true' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.report-name }}
+        path: ${{ runner.temp }}/a11y-report.json
+        if-no-files-found: ignore
