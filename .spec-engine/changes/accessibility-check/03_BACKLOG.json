@@ -194,7 +194,7 @@
    "ticket_id": "ACC-T7",
    "epic": "ACCESSIBILITY_CHECK",
    "title": "zohelo and zohelo-bi use it instead of their copies",
-   "status": "OPEN",
+   "status": "DONE",
    "depends_on": [
     "ACC-T6"
    ],
@@ -224,7 +224,7 @@
    "ticket_id": "ACC-T8",
    "epic": "ACCESSIBILITY_CHECK",
    "title": "my-house uses it instead of its own program",
-   "status": "OPEN",
+   "status": "DONE",
    "depends_on": [
     "ACC-T6"
    ],
