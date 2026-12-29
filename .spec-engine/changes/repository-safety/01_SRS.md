@@ -29,7 +29,7 @@ The copies had already drifted: the cleanup file of zohelo differs from the othe
 - **SAF-01 Pinned actions** (Owner, Zohelo, R-1). Every action or shared workflow of another repository is named by its full commit and a comment with its version, in workflows and in action files. A file of the same repository needs none.
 - **SAF-02 Updates** (Owner, Zohelo, R-1). Dependabot looks after the actions, because GitHub sends no alert for a pinned one.
 - **SAF-03 Security policy** (Owner, Zohelo, R-3). Every public repository has the same policy. A private one needs none.
-- **SAF-04 No key in the commits** (Owner, Zohelo). New commits are searched before the merge, the whole history once a week, because scheduled programs push to `main` without a pull request.
+- **SAF-04 No key in the commits** (Owner, Zohelo). New commits are searched before the merge. A repository with its own safety workflow also searches the whole history once a week, because scheduled programs such as the radar push to `main` without a pull request. The zohelo repositories run the search as a step of their pull request check only.
 - **SAF-05 Merged branches go** (Owner, Zohelo). A branch is deleted when its pull request is merged. Never deleted: the default branch, a protected one, one an open pull request starts from or goes into (P, the old version missed the last case), one with newer commits.
 - **SAF-06 Fails closed** (P). When GitHub or the download does not answer, nothing is deleted and nothing passes.
 - **SAF-07 Fixed version** (Owner). A repository chooses the commit; a change in the lab reaches it only through its own pull request.
