@@ -1,0 +1,127 @@
+{
+ "schema_version": "1.0.0",
+ "project_name": "chart-library",
+ "tickets": [
+  {
+   "ticket_id": "CHL-T1",
+   "epic": "CHART_LIBRARY",
+   "title": "The engine without a product",
+   "status": "DONE",
+   "depends_on": [],
+   "requirements": [
+    "CHL-02",
+    "CHL-07",
+    "CHL-08"
+   ],
+   "target_files": [
+    "charts/src/",
+    "package.json"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CHL-T1-1",
+     "given": "the source of the library",
+     "when": "its tests run",
+     "then": "no file names a product, and none but samples and outlines is longer than 500 lines"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CHL-T2",
+   "epic": "CHART_LIBRARY",
+   "title": "A map is data",
+   "status": "DONE",
+   "depends_on": [
+    "CHL-T1"
+   ],
+   "requirements": [
+    "CHL-03"
+   ],
+   "target_files": [
+    "charts/src/regions.ts",
+    "charts/src/maps/poland.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CHL-T2-1",
+     "given": "a made-up map of seven regions",
+     "when": "a map chart is drawn with it",
+     "then": "it shows these regions; without a map it stops and names the missing field"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CHL-T3",
+   "epic": "CHART_LIBRARY",
+   "title": "Ready colours, light and dark",
+   "status": "DONE",
+   "depends_on": [
+    "CHL-T1"
+   ],
+   "requirements": [
+    "CHL-04"
+   ],
+   "target_files": [
+    "charts/src/theme.css"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CHL-T3-1",
+     "given": "the names of colours the charts use",
+     "when": "the tests read theme.css",
+     "then": "every name has a value, and text and lines keep their contrast in both"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CHL-T4",
+   "epic": "CHART_LIBRARY",
+   "title": "A change is seen",
+   "status": "DONE",
+   "depends_on": [
+    "CHL-T1"
+   ],
+   "requirements": [
+    "CHL-01",
+    "CHL-06"
+   ],
+   "target_files": [
+    "charts/tests/",
+    "charts/gallery.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CHL-T4-1",
+     "given": "a changed drawing",
+     "when": "the tests run",
+     "then": "they fail and name the samples that changed"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CHL-T5",
+   "epic": "CHART_LIBRARY",
+   "title": "Guide, checks and updates",
+   "status": "DONE",
+   "depends_on": [
+    "CHL-T1"
+   ],
+   "requirements": [
+    "CHL-05"
+   ],
+   "target_files": [
+    "charts/README.md",
+    ".github/workflows/charts.yml",
+    ".github/dependabot.yml"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CHL-T5-1",
+     "given": "a pull request that changes charts/",
+     "when": "GitHub runs its checks",
+     "then": "types, form and tests are checked"
+    }
+   ]
+  }
+ ]
+}
