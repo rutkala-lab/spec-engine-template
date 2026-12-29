@@ -115,7 +115,7 @@ DNS: a missing record is made and a `CNAME` that points elsewhere is moved, with
 
 - The check after the deploy asks the first page of each address. It does not walk through all paths.
 - A server part should check the pass of each request itself as well (`Cf-Access-Jwt-Assertion`), as [Cloudflare advises](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/).
-- **Not tried on a real account yet:** a Worker made before its code, `access.open`, and the look for a Git connection. All follow Cloudflare's documentation. Watch the first run.
+- **Not tried on a real account yet:** a Worker made before its code, `access.open`, and the look for a Git connection of a Worker (for Pages it works in two live products). All follow Cloudflare's documentation. Watch the first run.
 
 ## Change it
 
