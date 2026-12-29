@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { lastFailure, settings, type App, type Failed } from '../app.js';
 import { changesOf, failureText, productCommand, type TestName } from '../check.js';
 import { licenceReasons } from '../check/scan.js';
@@ -225,6 +227,22 @@ export const reviewAll = (folder: string, b: Batch): Promise<Batch> => each(b, (
   const done = review(folder, s);
   return done.result === 'open' ? { ...done, result: 'for-architect' } : done;
 });
+
+/**
+ * The product with everything written so far has to keep its own rules before the coder is asked. Else every answer fails
+ * for a fault it did not make, and the tries are paid for nothing (29 Dec 2026: 24 of 30). A round that only takes ready
+ * answers of the architect may start, because they can be the repair.
+ */
+export function soundStart(folder: string, b: Batch): void {
+  fresh(folder, b.base);
+  const { lint } = openProduct(folder).config.commands;
+  const ready = (s: Start) => existsSync(join(folder, solvedOf(readTicket(s.body).ticket.task ?? '?')));
+  if (!lint || b.starts.every(ready)) return;
+  install(folder);
+  const changed = git(folder, 'diff', '--name-only', '--no-renames', 'origin/main', b.base);
+  const { ok, log } = productCommand(folder, lint, 25, { CHANGED_FILES: changed });
+  if (!ok) throw new Error(`the product with everything written so far breaks its own rules, so no answer could pass:\n${log.slice(-6000)}`);
+}
 
 /** A job may run for six hours. What is not asked by then is asked at the next try. */
 const HOURS = 4.5;

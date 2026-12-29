@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { git } from '../product.js';
 import { refused, PublishError, type Change } from '../publish.js';
-import { changeOf, isSteps, joinSteps, waitingOf } from '../review/proof.js';
+import { changeOf, isSteps, joinSteps, waitingOf, waitsFor } from '../review/proof.js';
 
 /**
  * The branch of the run (design, L-31): the main branch and on top of it one commit for every issue that is written,
@@ -45,6 +45,24 @@ export function replaced(repo: string, w: Written, place: string): boolean {
   return at('origin/main', `${place}/`).some(([blob, path]) => w.files.includes(path.slice(place.length + 1)) && at(w.commit, path.slice(place.length + 1))[0]?.[0] !== blob);
 }
 
+/**
+ * The architect corrected a check on the main branch after an issue was written against it. The written issue takes the
+ * corrected check, and the tests of its group ask it. False when anything else stands in the way. Without this the answer
+ * was lost, and what was written on top of it stood on a broken product (29 Dec 2026).
+ */
+function corrected(repo: string, c: Written): boolean {
+  for (const place of git(repo, 'diff', '--name-only', '--diff-filter=U', '-z').split('\0').filter(Boolean)) {
+    const path = c.files.find((f) => waitsFor(place, f));
+    const now = /^(\d+) ([0-9a-f]+) 2\t/m.exec(git(repo, 'ls-files', '-u', '--', place));
+    if (!path || !now) return false;
+    git(repo, 'update-index', '--force-remove', '--', place);
+    git(repo, 'update-index', '--add', '--cacheinfo', `${now[1]},${now[2]},${path}`);
+  }
+  git(repo, ...AS, '-c', 'core.editor=true', 'cherry-pick', '--continue');
+  git(repo, 'reset', '-q', '--hard');
+  return true;
+}
+
 /** Puts these commits on top of another one. A commit that no longer fits is left out and named. */
 export function replay(repo: string, onto: string, commits: Written[]): { head: string; left: Written[] } {
   git(repo, 'checkout', '-q', '-f', '--detach', onto);
@@ -58,6 +76,7 @@ export function replay(repo: string, onto: string, commits: Written[]): { head: 
     try {
       git(repo, ...AS, 'cherry-pick', '--allow-empty', c.commit);
     } catch {
+      if (corrected(repo, c)) continue;
       git(repo, 'cherry-pick', '--abort');
       left.push(c);
     }
