@@ -122,6 +122,78 @@
      "then": "types, form and tests are checked"
     }
    ]
+  },
+  {
+   "ticket_id": "CHL-T6",
+   "epic": "CHART_LIBRARY",
+   "title": "Lines without colour, labels that fit",
+   "status": "DONE",
+   "depends_on": [
+    "CHL-T4"
+   ],
+   "requirements": [
+    "CHL-09"
+   ],
+   "target_files": [
+    "charts/src/marks.ts",
+    "charts/src/identity.ts",
+    "charts/src/format.ts",
+    "charts/tests/labels.test.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CHL-T6-1",
+     "given": "every sample at 360, 768 and 1440 pixels",
+     "when": "it is drawn",
+     "then": "no label is cut, covered or under 11 pixels, and five coloured lines have five point shapes"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CHL-T7",
+   "epic": "CHART_LIBRARY",
+   "title": "Colours of the page",
+   "status": "DONE",
+   "depends_on": [
+    "CHL-T4"
+   ],
+   "requirements": [
+    "CHL-10"
+   ],
+   "target_files": [
+    "charts/src/identity.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CHL-T7-1",
+     "given": "two charts with the same `colours`, the second without one country",
+     "when": "both are drawn",
+     "then": "every country keeps its colour and point shape in drawing, legend and values at the pointer"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CHL-T8",
+   "epic": "CHART_LIBRARY",
+   "title": "One unit on one scale",
+   "status": "DONE",
+   "depends_on": [
+    "CHL-T4"
+   ],
+   "requirements": [
+    "CHL-11"
+   ],
+   "target_files": [
+    "charts/src/units.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CHL-T8-1",
+     "given": "two series in per cent and one in zł",
+     "when": "a chart with one scale is drawn",
+     "then": "it draws the two, names the third under the chart, and the table has all three with their units"
+    }
+   ]
   }
  ]
 }

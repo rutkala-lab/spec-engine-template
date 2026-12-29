@@ -1,8 +1,8 @@
 // Dumbbell, slope, diverging bars, bullet, waterfall.
 
-import { fitText, fmtChange, fmtDiff, fmtNum, fmtSigned, fmtTick, fmtVal, textWidth } from "../format";
+import { fmtChange, fmtDiff, fmtNum, fmtSigned, fmtTick, fmtVal, textWidth, fitLabel } from "../format";
 import { extent, linear, niceTicks, spread } from "../scale";
-import { COL, type Ctx, type Scene, type Stop, catLabel, drawYAxis, makeYAxis, valueAt, xKeys } from "../scene";
+import { COL, type Ctx, type Scene, type Stop, catFit, catLabel, drawYAxis, makeYAxis, valueAt, xKeys } from "../scene";
 import { nameColumn, r1, sortedByValue } from "./bars";
 
 // ---------- dumbbell
@@ -91,7 +91,7 @@ export function drawSlope(c: Ctx): Scene {
   const changes = keys.map((k) => (withChange ? fmtChange(valueAt(a, k), valueAt(b, k), c.unit, c.lang, c.p.opts?.changeAs ?? "pct") : ""));
   const rightLabels = keys.map((k, i) => {
     const v = fmtNum(valueAt(b, k), c.lang, dec) + (changes[i] ? ` (${changes[i]})` : "");
-    const name = fitText(catLabel(c.p, k, c.phone), 11, rightMax - textWidth(` ${v}`, 11, 600), 600);
+    const name = catFit(c.p, k, rightMax - textWidth(` ${v}`, 11, 600), 11, 600);
     return `${name} ${v}`;
   });
   const rightW = Math.max(...rightLabels.map((l) => textWidth(l, 11, 600)));
@@ -302,9 +302,7 @@ export function drawWaterfall(c: Ctx): Scene {
   const totalLabel = c.p.totalLabel ?? (c.lang === "pl" ? "Suma" : "Total");
   const stops: Stop[] = [];
   const label = (key: string | null, i: number) => {
-    const full = key === null ? totalLabel : catLabel(c.p, key);
-    const short = key === null ? totalLabel : catLabel(c.p, key, true);
-    const l = textWidth(full, 11) <= step - 4 ? full : fitText(short, 11, step - 2);
+    const l = key === null ? fitLabel({ label: totalLabel }, 11, step - 3, 600) : catFit(c.p, key, step - 3);
     d.text(x0 + step * (i + 0.5), c.H - 8, l, { anchor: "middle", tone: key === null ? "ink" : "ink-2", weight: key === null ? 600 : 400 });
   };
   cum.forEach(([a, b], i) => {

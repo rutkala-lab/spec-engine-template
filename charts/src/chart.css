@@ -74,6 +74,14 @@
   white-space: nowrap;
 }
 
+/* Series that are not on the scale of the chart. */
+.zc-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-2);
+}
+
 /* The box around <Legend>. A product may use a box of its own. */
 .zc-legend {
   display: flex;
@@ -111,6 +119,10 @@ i[class].zc-key--tick {
   width: 2px;
   height: 12px;
   border-radius: 0;
+}
+
+.zc-key {
+  flex: none;
 }
 
 /* fill: stretch with the card; the plot is positioned so it never makes the card taller. */

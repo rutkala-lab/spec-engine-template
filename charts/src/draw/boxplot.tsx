@@ -1,6 +1,6 @@
 // Box plot.
 
-import { fitText, fmtVal } from "../format";
+import { fmtVal, fitLabel } from "../format";
 import { extent, niceTicks } from "../scale";
 import { COL, type Ctx, type Scene, type Stop, catLabel, drawYAxis, makeYAxis, valueAt } from "../scene";
 import { AXIS, TOP, xLabel } from "./frames";
@@ -59,7 +59,10 @@ export function drawBoxplot(c: Ctx): Scene {
     const s = stats[i];
     const cx = x0 + step * (i + 0.5);
     if ((groups.length - 1 - i) % every === 0)
-      c.d.text(cx, c.H - 8, fitText(xLabel(c, g.label) || g.label, 11, step * every - 4), { anchor: "middle", tone: "ink-2" });
+      c.d.text(cx, c.H - 8, fitLabel({ label: xLabel(c, g.label) || g.label, short: xLabel(c, g.label, true) }, 11, step * every - 3), {
+        anchor: "middle",
+        tone: "ink-2",
+      });
     if (!s) return;
     c.d.line(cx, ax.sy(s.hi), cx, ax.sy(s.q3), COL.reference, 1.25);
     c.d.line(cx, ax.sy(s.q1), cx, ax.sy(s.lo), COL.reference, 1.25);
