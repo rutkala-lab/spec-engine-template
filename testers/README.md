@@ -42,7 +42,7 @@ Several testers work side by side: start each role, or one role again with anoth
 | `writes` | starts of addresses that may get data. Without it a live site gets none, and neither does any other host |
 | `files` | folder with files the tester may upload |
 | `init`, `setup({ page, context, origin })`, `context` | stored values, sign-in or data made before the tester starts, options of the browser |
-| `steps` | end of a round, 300 when not named |
+| `steps` | end of a round, 300 when not named; an open start has none |
 | `roles` | list of `{ id, who, knows, device, language, timezone, start, tasks }`. `device` is `computer`, `tablet` or `phone` |
 
 A task is a sentence, or `{ text, proof }`. `proof` is a function of the page that says whether it was done; the report puts it beside what the tester says. Write a goal in the words of the person ("Find out how much prices rose last month"), never where something is or what a button is called.

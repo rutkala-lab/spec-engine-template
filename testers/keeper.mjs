@@ -194,7 +194,7 @@ export class Round {
           results.push({ a: act.a, ...told });
           continue;
         }
-        if (this.steps >= (this.config.steps ?? STEPS)) throw new Error("the time of this test is over: finish your report now (done, finding, note)");
+        if (!this.open && this.steps >= (this.config.steps ?? STEPS)) throw new Error("the time of this test is over: finish your report now (done, finding, note)");
         this.steps++;
         used = true;
         results.push({ a: act.a, ...(await this.one(act)) });

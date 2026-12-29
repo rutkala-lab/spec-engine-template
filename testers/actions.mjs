@@ -127,8 +127,8 @@ export const ACTIONS = {
     return {};
   },
   async upload(round, act) {
-    if (!(act.file || (round.open && act.path)) || !act.click) throw new Error('upload needs file and click: {"a":"upload","file":"plan.pdf","click":{"text":"Add a file"}}');
     if (act.path && !round.open) throw new Error("you see only the screen");
+    if (!(act.file || (round.open && act.path)) || !act.click) throw new Error('upload needs file and click: {"a":"upload","file":"plan.pdf","click":{"text":"Add a file"}}');
     const names = round.files ? readdirSync(round.files) : [];
     // Only the names of the folder count, so a path never leads out of it.
     if (!act.path && !names.includes(act.file)) throw new Error(`you have ${names.length ? `these files: ${names.join(", ")}` : "no files"}`);

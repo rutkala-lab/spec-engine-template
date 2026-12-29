@@ -178,8 +178,12 @@ test("an open start has no role, and stored values and the limit of steps work",
   assert.match(greeting.text, /good morning/);
   assert.equal(made.value, "1");
   assert.match(last(await act({ a: "upload", file: "plan.txt", click: { selector: "#file" } }, words)).text, /file plan\.txt/);
-  assert.match(last(await act({ a: "upload", path: join(top, "README.md"), click: { selector: "#file" } })).error, /time/);
-  assert.match(last(await act({ a: "look" })).error, /time of this test is over/);
+  assert.match(last(await act({ a: "upload", path: join(top, "README.md"), click: { selector: "#file" } }, words)).text, /file README\.md/);
+  assert.equal((await tester("start", "--any-version", "--config", file, "--role", "a")).code, 0);
+  const limited = async (...acts) => last(JSON.parse((await exec(join(dir, "a", "do"), [JSON.stringify(acts)])).out));
+  for (let i = 0; i < 4; i++) assert.equal((await limited(words)).error, undefined);
+  assert.match((await limited(words)).error, /time of this test is over/);
+  assert.ok((await limited({ a: "note", about: "story", text: "fine" })).written);
   assert.match((await tester("start", "--any-version", "--config", file, "--open", "--id", "dev")).words, /earlier test/);
   assert.match((await tester("stop", "--id", "dev", "--clean")).out, /dev: closed and removed/);
   assert.ok(!existsSync(join(dir, "dev")));
