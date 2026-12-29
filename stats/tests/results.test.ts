@@ -20,6 +20,7 @@ function results(): Record<string, unknown> {
     // What a flat series gives is in "a flat series" below: rounding decides it.
     if (name !== "flat") out[`trend: ${name}`] = [stats.trend(y, m, true), stats.trend(y, m, false)];
     out[`season: ${name}`] = stats.decompose(y, m);
+    out[`stl: ${name}`] = stats.stl(y, m);
     out[`forecast: ${name}`] = stats.forecast(y, m, m === 1 ? 3 : m);
   }
   for (const [a, sa] of all)

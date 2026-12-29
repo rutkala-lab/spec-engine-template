@@ -17,7 +17,7 @@ import scipy
 import statsmodels
 from scipy import stats
 from statsmodels.tsa.exponential_smoothing.ets import ETSModel
-from statsmodels.tsa.seasonal import seasonal_decompose
+from statsmodels.tsa.seasonal import STL, seasonal_decompose
 
 here = Path(__file__).parent
 given = json.loads((here / "inputs.json").read_text())
@@ -40,8 +40,9 @@ def smoothing(y, m, h):
     """Damped additive smoothing over the same grid of weights and from the same first state, by statsmodels."""
     y = np.array(y)
     if m > 1:
-        level, slope = y[:m].mean(), (y[m : 2 * m].mean() - y[:m].mean()) / m
-        rest, first = y[m:], y[:m] - level
+        slope = (y[m : 2 * m].mean() - y[:m].mean()) / m
+        line = y[:m].mean() + slope * (np.arange(m) - (m - 1) / 2)
+        level, rest, first = line[-1], y[m:], y[:m] - line
     else:
         level, slope, rest, first = y[0], y[1] - y[0], y[1:], None
     # statsmodels has its own model for a slope that is not damped; its formula for the damped one divides by 1 - phi.
@@ -82,6 +83,9 @@ for name, s in given["series"].items():
         one["log"] = line(range(len(y)), np.log(y))
     if m > 1:
         one["season"] = season(y, m)
+    if m > 1 and len(y) >= 3 * m:
+        f = STL(np.array(y), period=m, seasonal_deg=0, robust=True).fit()
+        one["stl"] = {"trend": list(f.trend), "seasonal": list(f.seasonal), "weights": list(f.weights)}
     one["smoothing"] = smoothing(y, m, m if m > 1 else 3) if name in given["smoothed"] else None
     out["series"][name] = one
 out["pairs"] = []
