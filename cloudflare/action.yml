@@ -1,0 +1,37 @@
+# Makes the Cloudflare side of a website match the settings of the product. How to use it: cloudflare/README.md.
+name: Cloudflare setup
+description: The Pages project or the Worker, sign-in, domains and DNS, as the settings of the product say
+inputs:
+  config:
+    description: The settings of the product, .mjs or .ts
+    required: true
+  live:
+    description: "'true' on the branch that goes online; anything else touches only the settings of previews"
+    default: 'false'
+  check:
+    description: "'true' writes nothing and says what would change"
+    default: 'false'
+  after:
+    description: "'true' after the deploy: asks every address whether it demands the sign-in, or, on a public site, answers"
+    default: 'false'
+  working-directory:
+    description: The folder the settings are named from
+    default: .
+runs:
+  using: composite
+  steps:
+    - name: Cloudflare
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CONFIG: ${{ inputs.config }}
+        LIVE: ${{ inputs.live }}
+        CHECK: ${{ inputs.check }}
+        AFTER: ${{ inputs.after }}
+        BRANCH: ${{ github.ref_name }}
+      run: |
+        options=(--config "$CONFIG" --branch "$BRANCH")
+        if [ "$LIVE" = true ]; then options+=(--live); fi
+        if [ "$CHECK" = true ]; then options+=(--check); fi
+        if [ "$AFTER" = true ]; then options+=(--after); fi
+        node "$GITHUB_ACTION_PATH/run.mjs" "${options[@]}"
