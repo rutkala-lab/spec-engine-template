@@ -77,6 +77,7 @@ jobs:
     if: needs.code.outputs.answered == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    continue-on-error: true # GitHub may take a machine away. The next try tests its answers, and stops when no machine answered
     strategy:
       fail-fast: false
       matrix:

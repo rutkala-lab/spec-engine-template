@@ -359,8 +359,8 @@ export function unite(tickets: Ticket[]): Ticket {
   };
 }
 
-/** The words of a download that did not come. Such a failure says nothing about an answer. */
-const NO_LINE = /Could not establish connection|Failed to download|Temporary failure in name resolution|EAI_AGAIN|ETIMEDOUT|ECONNRESET|Connection reset by peer|Read timed out/;
+/** The words of a download that did not come, or of a store beside the test that did not answer. They say nothing about an answer. */
+const NO_LINE = /Could not connect to server|Could not establish connection|Failed to download|Temporary failure in name resolution|EAI_AGAIN|ETIMEDOUT|ECONNRESET|Connection reset by peer|Read timed out/;
 
 export function testsOf(folder: string, base: string, ticket: Ticket, names: readonly TestName[], tests: typeof runTests = runTests): TestResult[] {
   const p = openProduct(folder);
@@ -368,7 +368,7 @@ export function testsOf(folder: string, base: string, ticket: Ticket, names: rea
   const first = run(names);
   const lost = first.filter((r) => r.result === 'failed' && NO_LINE.test(r.log)).map((r) => r.name);
   if (!lost.length) return first;
-  console.log(`a download did not come, so ${lost.join(', ')} runs once more`);
+  console.log(`the line outside did not answer, so ${lost.join(', ')} runs once more`);
   const again = run(lost);
   return first.map((r) => again.find((x) => x.name === r.name) ?? r);
 }

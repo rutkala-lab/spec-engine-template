@@ -12,6 +12,7 @@ import { git as gitIn } from '../src/product.js';
 import { land, named, units, type World } from '../src/round/land.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from '../src/round/round.js';
 import { readCounters, stateOf } from '../src/state.js';
+import { machinesAnswered } from '../src/index.js';
 import { listsNamed, distance, keepBest, PASSED, pullTests, testsOf, type Start } from '../src/stations.js';
 import { renderTicket, type Ticket } from '../src/ticket/format.js';
 import { fakeServer } from './fake-server.js';
@@ -508,6 +509,8 @@ test('a test that failed for a download runs once more, any other failure stands
   const folder = checkout(s);
   assert.deepEqual(testsOf(folder, 'HEAD', none, ['rules', 'scenarios'], answer('(ERROR Could not establish connection)')).map((r) => r.result), ['passed', 'passed']);
   assert.deepEqual(asked.splice(0), [['rules', 'scenarios'], ['scenarios']]);
+  assert.deepEqual(testsOf(folder, 'HEAD', none, ['rules', 'scenarios'], answer('HeadObject operation: Could not connect to server')).map((r) => r.result), ['passed', 'passed']); // the store beside the test (OPER-012, 29 Dec 2026)
+  asked.length = 0;
   assert.deepEqual(testsOf(folder, 'HEAD', none, ['rules', 'scenarios'], answer('expected 1, found 2')).map((r) => r.result), ['passed', 'failed']);
 });
 
@@ -616,6 +619,16 @@ test('a paid coder starts with fresh tries, once, and the money of earlier round
   assert.equal(latest([opened]).spent, 0);
   assert.deepEqual((await round(s, [a], paid)).written, [a]);
   assert.deepEqual(asked, ['medium', 'medium', 'low']);
+});
+
+test('a test machine that GitHub took away does not end the round, a try without any result does', () => {
+  // Machine 1 of 16 got a shutdown signal, and the whole round would have ended with the answers of the others (29 Dec 2026).
+  const test = readFileSync('.github/workflows/round-try.yml', 'utf8').split('\n  test:\n')[1]!;
+  assert.match(test, /continue-on-error: true/);
+  const first = ['round-1-0-a', 'round-1-0-b-0', 'round-1-1-a'];
+  assert.equal(machinesAnswered(['round-1-0-a'], 1), true);
+  assert.equal(machinesAnswered([...first, 'round-1-1-b-1'], 2), true);
+  assert.equal(machinesAnswered(first, 2), false);
 });
 
 test('every job of a round that runs the rules of the product has the tool for the rules of Python', () => {
