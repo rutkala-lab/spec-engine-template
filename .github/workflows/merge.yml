@@ -1,6 +1,7 @@
 # Merges a pull request of this repository when its test is green. A script decides, no AI (owner, 27 Dec 2026).
 # The label `merge when green` says that the pull request is finished; only people with write access can set it.
-# It waits for the owner when it changes LIFECYCLE.md. One that changes a workflow GitHub does not let this token merge.
+# A change of LIFECYCLE.md goes in the same way (owner, 29 Dec 2026); Claude tells the owner what changed.
+# One that changes a workflow GitHub does not let this token merge.
 name: merge
 on:
   workflow_run:
@@ -39,6 +40,5 @@ jobs:
           count=$(gh api "$REPO/pulls/$number" --jq .changed_files)
           [ "$count" -le 100 ] || wait "it changes more than 100 files."
           files=$(gh api "$REPO/pulls/$number/files?per_page=100" --jq '.[] | .filename, .previous_filename // empty')
-          if grep -qx 'LIFECYCLE.md' <<<"$files"; then wait "LIFECYCLE.md is the owner's."; fi
           if grep -q '^\.github/' <<<"$files"; then wait "it changes a workflow, which this token may not merge."; fi
           gh api -X PUT "$REPO/pulls/$number/merge" -f merge_method=squash -f sha="$HEAD" --jq .message

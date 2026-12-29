@@ -38,7 +38,7 @@ Every new idea starts with a product card like this one.
 
 **Handoffs are files, not copy-paste.** Brief (pasted once into the project chat) → `ideas/<topic>.md` → architect turns it into the gate files → pipeline builds from them → testers get only the UAT address plus a test brief. Git is the shared memory between layers.
 
-**Meeting mode (layers 1+2):** Muse sits in on the Google AI Mode session as a partner: it reads the tab and gives the owner its questions and context. It sends nothing to Google AI Mode (`templates/brief.md`). It uses a separate browser profile with only Google signed in.
+**Meeting mode (layers 1+2)** is only for a discussion that the owner wants to have; no step needs it, because Claude researches every brief alone (`LIFECYCLE.md`, step 1). When the owner uses Google AI Mode for it, the owner types and presses everything. Muse only gives the owner questions and context; it opens, types and presses nothing there, because Google forbids automated access (`templates/brief.md`).
 
 ## Development lifecycle
 One workflow for every product and topic: idea → prototyping (design only) → assembly line → UAT → production. The steps, the stations and who decides what are in `LIFECYCLE.md`.
