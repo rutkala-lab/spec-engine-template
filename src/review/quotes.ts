@@ -28,12 +28,38 @@ export function plainText(html: string): string {
     .replace(/\s+/g, ' ').trim();
 }
 
+/** The text of a page in the encoding it has: its first bytes tell, then the server, then the page itself. */
+export function decode(bytes: Uint8Array, type = ''): string {
+  const start = Buffer.from(bytes.subarray(0, 2048)).toString('latin1');
+  const zeros = (from: number) => [...bytes.subarray(0, 200)].filter((b, i) => i % 2 === from && b === 0).length;
+  const name = start.startsWith('\xff\xfe') ? 'utf-16le'
+    : start.startsWith('\xfe\xff') ? 'utf-16be'
+      // Two bytes for a letter, and nothing that says so: every second byte of plain letters is zero.
+      : zeros(1) > 40 ? 'utf-16le' : zeros(0) > 40 ? 'utf-16be'
+        : /charset=["']?([\w-]+)/i.exec(type)?.[1] ?? /<meta[^>]+charset=["']?([\w-]+)/i.exec(start)?.[1] ?? 'utf-8';
+  // A page whose letters can be read one by one is not in two bytes, whatever it says.
+  const real = /^utf-?16/i.test(name) && !zeros(0) && !zeros(1) && !/^(\xff\xfe|\xfe\xff)/.test(start) ? 'utf-8' : name;
+  try {
+    return new TextDecoder(real).decode(bytes);
+  } catch {
+    return new TextDecoder().decode(bytes); // a name nobody knows
+  }
+}
+
+/** A page that asks whether a person is reading. Only a short page or its title counts, because an article may say the same words. */
+export function isBrowserCheck(html: string): boolean {
+  const asks = /checking your browser|client challenge|just a moment|verify(ing)? (that )?you are (a )?human|are you a robot|not a robot|enable javascript and cookies/i;
+  const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '';
+  const text = plainText(html);
+  return /^\s*(checking your browser|client challenge|just a moment)/i.test(title) || (text.length < 1500 && asks.test(text));
+}
+
 export async function openPage(url: string): Promise<string> {
   const answer = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; quote-check)', 'accept-language': 'en, *;q=0.5' } });
   if (!answer.ok) throw new Error(String(answer.status));
   const type = answer.headers.get('content-type') ?? '';
   if (!/text|html|json|xml/.test(type)) throw new Error(`cannot read ${type || 'an unknown type'}`);
-  return answer.text();
+  return decode(new Uint8Array(await answer.arrayBuffer()), type);
 }
 
 /** The visible words, and then what the page keeps in its scripts: many pages show their text from there. */
@@ -64,7 +90,7 @@ export async function checkQuotes(findings: Finding[], open: (url: string) => Pr
   const faults: Fault[] = [];
   const notChecked: string[] = [];
   const pages = new Map<string, { visible?: number; text?: string; error?: string }>();
-  const load = (url: string) => open(url).then((html) => ({ visible: plainText(html).length, text: wordsOf(html) }), (e: Error) => ({ error: e.message }));
+  const load = (url: string) => open(url).then((html) => (isBrowserCheck(html) ? { error: 'the page asks whether a person is reading' } : { visible: plainText(html).length, text: wordsOf(html) }), (e: Error) => ({ error: e.message }));
   const holds = (f: Finding) => pages.get(f.link)!.text?.includes(plainText(f.quote).toLowerCase());
   const links = new Set(findings.map((f) => f.link));
   for (const link of links) pages.set(link, await load(link));

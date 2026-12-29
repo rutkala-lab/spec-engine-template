@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { checkQuotes, plainText } from '../src/review/quotes.js';
+import { checkQuotes, decode, isBrowserCheck, plainText } from '../src/review/quotes.js';
 import { readResearch, reviewSources } from '../src/review/research.js';
 
 const line = (id: string, topic: string) => `- ${id} | home | ${topic} | "words" | https://example.com/a | 2026-12-26`;
@@ -77,4 +77,28 @@ test('a page that refuses once, and words that stand only in a script, are no wr
   assert.deepEqual(r, { faults: [], notChecked: [] });
   const wrong = await checkQuotes([found('R-4', 'all the words are here today', 'https://near/')], async () => `<p>${'x '.repeat(200)} all the words are gone</p>`, 0);
   assert.match(wrong.faults[0]!.fault, /the page says: .*all the words are gone/);
+});
+
+test('a page in two bytes a letter, or in an older encoding, is read as it was written', () => {
+  const page = '<html><head><meta charset="utf-16"></head><body>Musculus biceps brachii, żebro</body></html>';
+  const little = Buffer.from(page, 'utf16le');
+  const big = Buffer.from(little).swap16();
+  assert.equal(decode(Buffer.concat([Buffer.from([0xff, 0xfe]), little])), page);
+  assert.equal(decode(Buffer.concat([Buffer.from([0xfe, 0xff]), big])), page);
+  assert.equal(decode(little), page, 'nothing says which encoding it is');
+  assert.equal(decode(big, 'text/html; charset=utf-16be'), page);
+  assert.equal(decode(Buffer.from(page), 'text/html'), page, 'it says two bytes, and has one');
+  assert.equal(decode(Buffer.from('<p>caf\u00e9</p>', 'latin1'), 'text/html; charset=iso-8859-1'), '<p>caf\u00e9</p>');
+  assert.equal(decode(Buffer.from('<p>\u017c</p>'), 'text/html; charset=nobody-knows'), '<p>\u017c</p>');
+});
+
+test('a page that asks whether a person is reading is not checked, and an article about such pages is', async () => {
+  const asks = '<html><head><title>Checking your browser - reCAPTCHA</title></head><body>' + 'Please wait. '.repeat(30) + '</body></html>';
+  const article = `<title>Bots</title><p>Sites say "Just a moment" to a bot. ${'More about it. '.repeat(200)}</p>`;
+  assert.equal(isBrowserCheck(asks), true);
+  assert.equal(isBrowserCheck('<title>Client Challenge</title><p>JavaScript is disabled in your browser.</p>'), true);
+  assert.equal(isBrowserCheck(article), false);
+  const [, , , f] = readResearch(full, ['home']).findings.concat(readResearch(full, ['home']).findings);
+  const r = await checkQuotes([f!], async () => asks, 0);
+  assert.deepEqual([r.faults.length, r.notChecked.length], [0, 1]);
 });

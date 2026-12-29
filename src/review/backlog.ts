@@ -66,7 +66,7 @@ function textFaults(t: BacklogTicket, before: Set<string>, creators: Map<string,
 }
 
 /**
- * The reviews of the line over a whole backlog, before the owner approves it (LFR-017).
+ * The reviews of the line over a whole backlog, before it is closed (LFR-017).
  * With `only`, one later ticket is reviewed against the rest.
  */
 export function reviewBacklog(b: Backlog, only?: string): Fault[] {
