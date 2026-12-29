@@ -25,6 +25,7 @@ flowchart LR
 - **F-7 Workers: only the sign-in.** wrangler does the rest from its own file; two programs for one thing would fight. The application is tied to the Worker, not to a list of addresses (R-3).
 - **F-8 A write is never repeated by itself**, a question up to four times. A write whose answer got lost may have been done; the next run sees it.
 - **F-9 After a change of variables** the answer of Cloudflare is compared with what was expected, for both environments, so a preview that touched the live site would be noticed.
+- **F-10 A second way to go live is a warning before the deploy and an error after it.** The connection publishes within seconds of a push; the own deploy comes later and puts the right site back. Stopping before it would leave the wrong files online. Switching the connection off is a change in the account and stays with its owner.
 
 ## Differences for the three products
 1. zohelo no longer replaces or deletes an `A` record at its addresses; it stops. Today both addresses are right already, so nothing changes.

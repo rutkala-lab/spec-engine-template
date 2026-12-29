@@ -262,6 +262,39 @@
      "then": "the address asks for the sign-in before the code is there"
     }
    ]
+  },
+  {
+   "ticket_id": "CF-T10",
+   "epic": "CLOUDFLARE_SETUP",
+   "title": "Name a second way to go live",
+   "status": "DONE",
+   "depends_on": [
+    "CF-T4"
+   ],
+   "requirements": [
+    "CF-16"
+   ],
+   "target_files": [
+    "cloudflare/ways.mjs",
+    "cloudflare/setup.mjs",
+    "cloudflare/answers.mjs",
+    "cloudflare/tests/setup.test.mjs",
+    "cloudflare/README.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CF-T10-1",
+     "given": "a Pages project or a Worker that Cloudflare publishes from Git",
+     "when": "the setup runs, also with check",
+     "then": "it names the connection and where it is switched off, and goes on"
+    },
+    {
+     "id": "S-CF-T10-2",
+     "given": "the same",
+     "when": "the check after the deploy runs",
+     "then": "the run fails for the branch that is published twice"
+    }
+   ]
   }
  ]
 }
