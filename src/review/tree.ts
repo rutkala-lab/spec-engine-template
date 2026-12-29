@@ -1,5 +1,6 @@
 import type { Design } from '../design.js';
 import type { BacklogTicket } from '../import.js';
+import { laterOf, type Releases } from './releases.js';
 import { fault } from './rules.js';
 
 export interface Heading { level: number; title: string; body: string }
@@ -104,12 +105,13 @@ export function orderFaults(tickets: BacklogTicket[], tree: Tree): { ticket: str
 }
 
 /** The backlog as the owner sees it. Made from the specification and the backlog, never written by hand. */
-export function renderTree(tree: Tree, tickets: BacklogTicket[]): string {
+export function renderTree(tree: Tree, tickets: BacklogTicket[], releases?: Releases): string {
+  const later = laterOf(releases);
   const cut = (s: string) => (s.length > 140 ? `${s.slice(0, 137)}...` : s);
   const requirement = (id: string) => {
     const r = tree.requirements.get(id)!;
     const issues = tickets.filter((t) => t.requirements.includes(id)).map((t) => `    - ${t.ticket_id} ${t.title} (release ${t.release})`);
-    return [`  - ${id} ${cut(r.text)}${r.status ? ` [${r.status}]` : ''}`, ...(issues.length ? issues : [r.status === 'built' ? '    - no issue, it is built' : '    - NO ISSUE'])];
+    return [`  - ${id} ${cut(r.text)}${r.status ? ` [${r.status}]` : ''}`, ...(issues.length ? issues : r.status === 'built' ? ['    - no issue, it is built'] : later.has(id) ? [] : ['    - NO ISSUE']), ...(later.has(id) ? [`    - ${issues.length ? 'more ' : ''}issues are written with release ${later.get(id)}`] : [])];
   };
   const features = tree.modules.flatMap((m) => m.features);
   const lines = ['# Backlog as a tree', '', `${tree.modules.length} modules, ${features.length} features, ${tree.requirements.size} requirements, ${tickets.length} issues.`];

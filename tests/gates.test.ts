@@ -198,6 +198,13 @@ test('a product that names its sets is refused while a standard element has no l
   assert.equal(p.run('check'), 1, 'nobody switches the check off after the approval');
 });
 
+test('a change of the releases opens the backlog again, and a product without them keeps its seal', () => {
+  const read = (text?: string) => (f: string) => (f === 'releases.json' ? text : 'x');
+  assert.notEqual(seal('backlog', 'before', read('{"written":1}')), seal('backlog', 'before', read('{"written":2}')));
+  assert.notEqual(seal('backlog', 'before', read('{"written":1}')), seal('backlog', 'before', read()));
+  assert.equal(seal('design', 'before', read('{}')), seal('design', 'before', read()));
+});
+
 test('the seal of a product without sets is the one it always had', () => {
   const read = (f: string) => ({ '01_SRS.md': 'spec', 'elements.md': 'x' })[f];
   const old = createHash('sha256').update('before').update('\0' + '01_SRS.md' + '\0').update('spec').digest('hex');
