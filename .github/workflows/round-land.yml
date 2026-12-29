@@ -1,0 +1,52 @@
+# What the rounds of a backlog wrote goes live here, while the next round is written already (owner, 29 Dec 2026: always work
+# on everything that waits for nothing). The product's own build.yml calls it once after every round, one after the other.
+name: go live
+on:
+  workflow_call:
+    inputs:
+      line-ref: { required: true, type: string, description: 'The commit of the line, the same as in "uses"' }
+      app-client-id: { required: true, type: string }
+      sparing: { type: boolean, default: false, description: 'Build the stored tables only when many issues need it' }
+    secrets:
+      APP_PRIVATE_KEY: { required: true }
+permissions:
+  contents: read
+env:
+  LINE_ACCOUNTS: .line/agents.json
+  LINE_PAUSED: ${{ vars.LINE_PAUSED }}
+  LINE_STOPPED: ${{ vars.LINE_STOPPED }}
+jobs:
+  land:
+    name: Go live
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    permissions:
+      contents: read
+      actions: write # starts the product's own runs around a change of stored tables (stored in its settings)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rutkala-lab/spec-engine-template
+          ref: ${{ inputs.line-ref }}
+          path: .line
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Build the line
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+        working-directory: .line
+      - name: The product, for the branch of the run
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bring what is written to the live product
+        run: node .line/dist/src/index.js round-land
+        env:
+          APP_CLIENT_ID: ${{ inputs.app-client-id }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          SPARING: ${{ inputs.sparing }}

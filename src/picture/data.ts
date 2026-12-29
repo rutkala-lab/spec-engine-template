@@ -40,6 +40,8 @@ export function roundOf(jobs: Job[]): Picture['round'] {
   const numbers = jobs.flatMap((j) => /^Round (\d+) \//.exec(j.name)?.[1] ?? []).map(Number);
   if (!numbers.length) return undefined;
   const number = Math.max(...numbers);
+  // What goes live beside this round belongs to an earlier one.
+  const live = jobs.filter((j) => /^Go live \d+ \//.test(j.name));
   const mine = jobs.filter((j) => j.name.startsWith(`Round ${number} /`)).map((j) => ({ ...j, name: j.name.replace(/^Round \d+ \/ /, '').toLowerCase() }));
   const of = (test: RegExp) => stateOfJobs(mine.filter((j) => test.test(j.name)));
   const steps: Step[] = [{ name: 'Choose', state: of(/^(open|choose)/) }, { name: 'Check', state: of(/^(review|check)/) }];
@@ -53,6 +55,8 @@ export function roundOf(jobs: Job[]): Picture['round'] {
   // A round needs fewer tries when everything passed earlier; those are over too.
   const last = steps.findLastIndex((s) => s.state !== 'open');
   steps.forEach((s, i) => { if (i < last && s.state !== 'failed') s.state = 'done'; });
+  if (live.some((j) => j.status !== 'completed')) steps.at(-1)!.state = 'now';
+  else if (steps.at(-2)!.state === 'done' && live.some((j) => j.name.startsWith(`Go live ${number} /`))) steps.at(-1)!.state = 'done';
   return { number, steps };
 }
 
