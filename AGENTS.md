@@ -17,7 +17,7 @@ This contract overrides default platform scaffolding behaviors and applies ident
    - **Mandatory Option Generation:** For every question to the user, research/reason through standard product patterns and present **3–4 concrete, distinct options (`A`, `B`, `C`, `D`)** plus **`E) Custom (specify)`**. Briefly state the practical trade-off of each option so the user can answer rapidly (e.g., `1A, 2C, 3B`). Never answer a question about what the product must do on the user's behalf.
    - **Direct Output & File Sync:** Write all confirmed facts and remaining `[UNRESOLVED]` markers directly into the active gate's markdown file (`.spec-engine/01_SRS_ISO29148.md` in Gate 1; `.spec-engine/02_ARCH_ARC42_C4.md` in Gate 2) on every turn, and output the numbered multiple-choice questions directly in the main response body.
 4. **Build Lock:** Application source code, build configs, UI code, and any final deliverable content are **STRICTLY FORBIDDEN** until `current_gate` is `IMPLEMENT` and `code_generation_allowed` is `true` in `.spec-engine/00_PIPELINE_STATE.json`.
-5. **Single-Ticket Execution:** In `IMPLEMENT`, execute **only** the active `active_ticket_id` in `.spec-engine/03_BACKLOG.json`. Do not touch `forbidden_files` or advance to the next ticket until all Gherkin acceptance criteria pass. On the assembly line a change that passes all tests merges without the user, except the changes that wait for the user (`LIFECYCLE.md`); in `CONVERSATIONAL` mode the user approves each step.
+5. **Single-Ticket Execution:** In `IMPLEMENT`, execute **only** the active `active_ticket_id` in `.spec-engine/03_BACKLOG.json`. Do not touch `forbidden_files` or advance to the next ticket until all Gherkin acceptance criteria pass. On the assembly line a change that passes all tests merges without the user, except the changes that wait for the user (`LIFECYCLE.md`). In `CONVERSATIONAL` mode the same changes wait for the user.
 
 ## 3. Gate Sequence (Spec-Kit Pipeline)
 The gates sit inside the workflow in `LIFECYCLE.md`. The user approves Gate 1 on a one-screen summary with the full file linked. Gates 2 and 3 close when every script passes; the user gets a report. For a website the user also approves the look before Gate 3.
@@ -30,7 +30,7 @@ The gates sit inside the workflow in `LIFECYCLE.md`. The user approves Gate 1 on
 
 ## 3a. Build Mode (decided at `PLAN`)
 - `ASSEMBLY_LINE`: every product, whatever its type. Tickets become GitHub Issues and run through the automated pipeline. Today the setup accepts only public repositories of the types `web` and `data` (`src/setup.ts`); any other product waits with its build until the tests for its type exist.
-- `CONVERSATIONAL`: only the framework and the line itself, which cannot build themselves. Same gates, but the build happens with the architect in conversation, and the user approves each change.
+- `CONVERSATIONAL`: the framework and the line itself, which cannot build themselves, and a shared part until the line can take it (`LIFECYCLE.md`, "What the line cannot build"). Same gates, but the architect builds, issue by issue from the closed backlog.
 
 ## 3b. Brownfield Mode (an existing product with code, tests or issues but no spec)
 Derived, not stored: it applies whenever a module has no baseline spec yet. Output goes to `.spec-engine/brownfield/<module>/`. Application code is read-only.

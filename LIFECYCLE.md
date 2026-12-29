@@ -166,6 +166,8 @@ Every round also says on the page of its run how well the coder worked alone: ho
 
 One thing differs: the line cannot build itself. The architect builds it, issue by issue from the closed backlog, with the check written first. Its code and workflows are merged without asking when every test is green and they follow the closed backlog, or repair a fault that does harm; a script merges, no AI, wherever GitHub lets it (owner, 27 Dec 2026). This file, money, keys, production, and what a product must do still wait for the owner.
 
+A shared part goes through the line as soon as the line can take it. Until then the architect writes it in the same way as the line, and the state of the part says so.
+
 ## Not proven or not decided
 
 - The specification follows the names and order of the standard's sections. The full text of the standards is paid and was not read (`.spec-engine/STANDARDS.md`).
