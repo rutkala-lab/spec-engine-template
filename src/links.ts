@@ -1,4 +1,4 @@
-import { patiently, type GitHub, type Issue } from './github.js';
+import { HttpError, patiently, type GitHub, type Issue } from './github.js';
 import { pause, taskOf, titleOf, toBody, type BacklogTicket } from './import.js';
 import { fault, LINKS } from './review/rules.js';
 import { FOOTER } from './ticket/format.js';
@@ -9,7 +9,7 @@ import { FOOTER } from './ticket/format.js';
  */
 type Needs = Pick<BacklogTicket, 'ticket_id' | 'depends_on'>;
 
-/** What an issue waits for directly. A waits for B and B for C: that A waits for C follows, so it gets no link of its own. */
+/** What an issue waits for directly, each once, also when the backlog names it twice. A waits for B and B for C: that A waits for C follows, so it gets no link of its own. */
 export function directLinks(tickets: Needs[]): Map<string, string[]> {
   const byId = new Map(tickets.map((t) => [t.ticket_id, t.depends_on]));
   const known = new Map<string, Set<string>>();
@@ -20,7 +20,7 @@ export function directLinks(tickets: Needs[]): Map<string, string[]> {
     for (const d of byId.get(id) ?? []) for (const x of [d, ...allBefore(d)]) found.add(x);
     return found;
   };
-  return new Map(tickets.map((t) => [t.ticket_id, t.depends_on.filter((d) => !t.depends_on.some((other) => other !== d && allBefore(other).has(d)))]));
+  return new Map(tickets.map((t) => [t.ticket_id, [...new Set(t.depends_on)].filter((d) => !t.depends_on.some((other) => other !== d && allBefore(other).has(d)))]));
 }
 
 /** Entry to fault: more links than GitHub allows on one issue. */
@@ -92,9 +92,21 @@ export async function setLinks(gh: GitHub, tickets: Needs[], login: string, wait
   const write = async (work: () => Promise<void>) => { await patiently(work, wait); await wait(1); };
   const different = await compare(gh, tickets, issues);
   for (const d of different) for (const x of d.extra) { await write(() => gh.removeBlocker(d.issue.number, x.id)); removed++; }
-  for (const d of different) for (const x of d.missing) { await write(() => gh.addBlocker(d.issue.number, x.id)); added++; }
+  for (const d of different) for (const x of d.missing) {
+    await write(async () => {
+      try {
+        await gh.addBlocker(d.issue.number, x.id);
+        added++;
+      } catch (e) {
+        if (!alreadyThere(e)) throw e;
+      }
+    });
+  }
   return { added, removed };
 }
+
+/** GitHub's list of links can lag behind, and an answer can get lost: a link that is there already is what was asked for. */
+const alreadyThere = (e: unknown) => e instanceof HttpError && e.status === 422 && e.message.includes('Target issue has already been taken');
 
 const plain = (body: string) => body.replace(/\r\n/g, '\n').replace(FOOTER, '').trim();
 

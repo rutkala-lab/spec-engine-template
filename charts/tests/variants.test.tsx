@@ -67,7 +67,8 @@ describe("variant samples", () => {
         const sizes = [...h.matchAll(/font-size:\s*([\d.]+)px/g)].map((m) => Number(m[1]));
         expect(sizes.length).toBeGreaterThan(0);
         expect(Math.min(...sizes)).toBeGreaterThanOrEqual(11);
-        for (const m of h.matchAll(/<text[^>]*fill="([^"]+)"/g)) expect(m[1]).toMatch(/^var\(--(ink|ink-2|ink-3|ink-muted|on-inverse)\)$/);
+        for (const m of h.matchAll(/<text[^>]*fill="([^"]+)"/g))
+          expect(m[1]).toMatch(/^var\(--(ink|ink-2|ink-3|ink-muted|on-inverse|on-series-(\d|context), var\(--ink\))\)$/);
       }
       const scene = buildScene(s, 640);
       expect(scene.stops.length).toBeGreaterThan(0);

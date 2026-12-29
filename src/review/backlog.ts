@@ -1,3 +1,4 @@
+import { withoutCheck } from '../round/workflow.js';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -217,6 +218,8 @@ export function main(args: string[]): number {
     faults.push(...[...research.faults, ...sources.faults].map((f) => ({ ...f, fault: fault('B-12', f.fault) })));
     console.log(`${sources.proposals.length} requirements are the architect's own proposal${sources.proposals.length ? `: ${sources.proposals.join(', ')}` : ''}`);
   }
+  const bare = withoutCheck(tickets);
+  if (bare.length) console.log(`${bare.length} of ${tickets.length} tickets name no check yet. The run does not start before each has one`);
   if (releases) console.log(`issues are written up to release ${releases.written}; later: ${Object.entries(releases.later).map(([n, l]) => `release ${n} with ${l.length} requirements`).join(', ') || 'nothing, this is the last one'}`);
   const stored = tickets.filter((t) => touchesStoredData(design, [...t.target_files, ...(t.remove ?? [])])).map((t) => t.ticket_id);
   console.log(`${stored.length} tickets touch stored data${stored.length ? `: ${stored.join(', ')}` : ''}`);

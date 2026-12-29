@@ -1,10 +1,11 @@
 // Lines over time: one with its target band, or one highlighted among others.
 
-import { fitText, fmtNum, fmtVal, textWidth } from "../format";
+import { fitLabel, fmtNum, fmtVal, textWidth } from "../format";
+import { type Identity, identities, lineMarks } from "../identity";
 import { spread } from "../scale";
-import { COL, type Ctx, type Scene, drawnSeries, intervalOf, seriesColor, seriesPath, valueAt } from "../scene";
+import { COL, type Ctx, type Scene, drawnSeries, intervalOf, seriesPath, valueAt, besideLine } from "../scene";
 import type { Series } from "../types";
-import { annotate, drawBandBetween, drawSeriesLine, forecastMarker, timeFrame, timeStops } from "./time-frame";
+import { annotate, drawBandBetween, drawMarks, drawSeriesLine, forecastMarker, nameGap, timeFrame, timeStops } from "./time-frame";
 
 // ---------- line + band
 
@@ -29,11 +30,12 @@ export function drawLineBand(c: Ctx): Scene {
   if (ref) {
     const y = f.sy(ref.value);
     d.line(f.x0, y, f.x1, y, COL.reference, 1, "4 3");
-    d.text(f.x0 + 4, y - 5, ref.label, { tone: "ink-2" });
+    d.text(f.x0 + 4, besideLine(y), ref.label, { tone: "ink-2" });
   }
   if (iv) drawBandBetween(c, f, iv.lower, iv.upper);
   forecastMarker(c, f);
-  const colors = series.map((s, i) => seriesColor(s.role, i));
+  const ids = identities(c.p, series);
+  const colors = ids.map((i) => i.color);
   series.forEach((s, i) => drawSeriesLine(c, f, s, colors[i]!, i === 0 ? 2.25 : 2));
   // end values
   const ends = series
@@ -49,17 +51,19 @@ export function drawLineBand(c: Ctx): Scene {
     f.y1 - 2,
   );
   ends.forEach((e, k) => {
-    d.circle(e.x, e.y, 3.5, colors[e.i]!);
+    if (!lineMarks(ids)[e.i]) d.circle(e.x, e.y, 3.5, colors[e.i]!);
     const label = fmtVal(e.v, e.s.unit ?? c.unit, c.lang);
-    d.text(e.x - 5, ly[k]!, ends.length > 1 ? `${fitText(e.s.label, 11, 90)} ${label}` : label, {
+    d.text(e.x - nameGap(ids, 5), ly[k]!, ends.length > 1 ? `${fitLabel(e.s, 12, 100, 600)} ${label}` : label, {
       anchor: "end",
       tone: "ink",
       weight: 600,
       size: 12,
+      halo: ends.length > 1,
     });
   });
-  annotate(c, f, series[0], colors[0]!);
-  return { height: c.H, els: d.els, stops: timeStops(c, f, series, colors), pick: "x", initial: "last" };
+  annotate(c, f, series[0], colors[0]!, ly[ends.findIndex((e) => e.i === 0)]);
+  drawMarks(c, f, series, ids);
+  return { height: c.H, els: d.els, stops: timeStops(c, f, series, ids), pick: "x", initial: "last" };
 }
 
 // ---------- highlight line
@@ -76,11 +80,20 @@ export function heroIndex(c: Ctx, series: Series[] = c.p.series): number {
   return series.some((s) => s.role) ? -1 : 0;
 }
 
+/** The hero and the lines with role "series" have a colour of their own; the others are grey. */
+export function highlightIdentities(p: Ctx["p"], series: Series[], hero: number): Identity[] {
+  return identities(
+    p,
+    series.map((s, i) => ({ id: s.id, role: i === hero ? "hero" : s.role === "series" ? "series" : "context" })),
+  );
+}
+
 export function drawLineHighlight(c: Ctx): Scene {
   const series = drawnSeries(c.p);
   const iv = intervalOf(c.p);
   const hero = heroIndex(c, series);
-  const colors = series.map((s, i) => (i === hero ? COL.series(1) : s.role === "series" ? seriesColor(undefined, i) : COL.context));
+  const ids = highlightIdentities(c.p, series, hero);
+  const colors = ids.map((i) => i.color);
   const lastOf = (s: Series) => [...s.points].reverse().find((pt) => pt.y !== null);
   const labels = series.map((s) => {
     const l = lastOf(s);
@@ -92,8 +105,9 @@ export function drawLineHighlight(c: Ctx): Scene {
   const maxLabel = c.W * (c.phone ? 0.36 : 0.3);
   const fullW = Math.max(0, ...labels.map((l, i) => (labelled(i) ? textWidth(`${l.name} ${l.val}`, 11, i === hero ? 600 : 400) : 0)));
   const labelW = showEnds ? Math.min(fullW, maxLabel) : 0;
+  const gap = nameGap(ids, 6);
   const f = timeFrame(c, iv ? [...series, iv.lower, iv.upper] : series, {
-    rightPad: showEnds ? labelW + 12 : 8,
+    rightPad: showEnds ? labelW + 6 + gap : 8,
     extra: [...(c.p.band ?? []), ...(c.p.reference ? [c.p.reference.value] : [])],
     height: c.H,
   });
@@ -108,7 +122,7 @@ export function drawLineHighlight(c: Ctx): Scene {
   if (c.p.reference) {
     const y = f.sy(c.p.reference.value);
     d.line(f.x0, y, f.x1, y, COL.reference, 1, "4 3");
-    d.text(f.x0 + 4, y - 5, c.p.reference.label, { tone: "ink-2" });
+    d.text(f.x0 + 4, besideLine(y), c.p.reference.label, { tone: "ink-2" });
   }
   if (iv) drawBandBetween(c, f, iv.lower, iv.upper);
   forecastMarker(c, f);
@@ -187,18 +201,22 @@ export function drawLineHighlight(c: Ctx): Scene {
       }
     }
   }
+  const dense = Math.max(...series.map((s) => s.points.length)) > 40;
+  const everyPoint = !!c.p.opts?.markers && !dense;
   // Points only where they can be told apart (up to 40 periods); denser series keep the plain line.
-  if (c.p.opts?.markers && Math.max(...series.map((s) => s.points.length)) <= 40)
+  if (everyPoint)
     series.forEach((s, i) =>
       s.points.forEach((pt) => {
-        if (pt.y !== null) d.circle(f.px(pt.x), f.sy(pt.y), i === hero ? 3.5 : 2.5, colors[i]!);
+        if (pt.y !== null && !lineMarks(ids)[i]) d.circle(f.px(pt.x), f.sy(pt.y), i === hero ? 3.5 : 2.5, colors[i]!);
       }),
     );
   const heroS = series[hero] ?? series[0];
   const heroC = colors[hero] ?? colors[0] ?? COL.series(1);
+  // Shapes tell the coloured lines apart; on every point with `markers`, else a few along the line.
   if (!showEnds) {
     annotate(c, f, heroS, heroC);
-    return { height: c.H, els: d.els, stops: timeStops(c, f, series, colors), pick: "x", initial: "last" };
+    drawMarks(c, f, series, ids, everyPoint);
+    return { height: c.H, els: d.els, stops: timeStops(c, f, series, ids), pick: "x", initial: "last" };
   }
   const shown = series.map((_, i) => i).filter((i) => labelled(i) && lastOf(series[i]!));
   const ly = spread(
@@ -211,9 +229,10 @@ export function drawLineHighlight(c: Ctx): Scene {
     const s = series[i]!;
     const val = labels[i]!.val;
     const weight = i === hero ? 600 : 400;
-    const name = fitText(s.label, 11, labelW - textWidth(` ${val}`, 11, weight) + 0.5, weight);
-    d.text(f.x1 + 6, ly[k]!, `${name} ${val}`, { tone: i === hero ? "ink" : "ink-2", weight });
+    const name = fitLabel(s, 11, labelW - textWidth(` ${val}`, 11, weight) + 0.5, weight);
+    d.text(f.x1 + gap, ly[k]!, `${name} ${val}`, { tone: i === hero ? "ink" : "ink-2", weight });
   });
   annotate(c, f, heroS, heroC);
-  return { height: c.H, els: d.els, stops: timeStops(c, f, series, colors), pick: "x", initial: "last" };
+  drawMarks(c, f, series, ids, everyPoint);
+  return { height: c.H, els: d.els, stops: timeStops(c, f, series, ids), pick: "x", initial: "last" };
 }

@@ -1,0 +1,267 @@
+{
+ "schema_version": "1.0.0",
+ "project_name": "cloudflare-setup",
+ "tickets": [
+  {
+   "ticket_id": "CF-T1",
+   "epic": "CLOUDFLARE_SETUP",
+   "title": "Settings and calls",
+   "status": "DONE",
+   "depends_on": [],
+   "requirements": [
+    "CF-01",
+    "CF-02",
+    "CF-10",
+    "CF-11",
+    "CF-12"
+   ],
+   "target_files": [
+    "cloudflare/settings.mjs",
+    "cloudflare/api.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CF-T1-1",
+     "given": "settings with an unknown name, a missing value or a key in the file",
+     "when": "the setup runs",
+     "then": "it is refused before anything is written"
+    },
+    {
+     "id": "S-CF-T1-2",
+     "given": "an account that holds nothing",
+     "when": "the setup runs with check",
+     "then": "every change is named and nothing is written"
+    },
+    {
+     "id": "S-CF-T1-3",
+     "given": "an error of Cloudflare that repeats a key or an address",
+     "when": "it is printed",
+     "then": "both are covered"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CF-T2",
+   "epic": "CLOUDFLARE_SETUP",
+   "title": "Project, variables, domains, DNS",
+   "status": "DONE",
+   "depends_on": [
+    "CF-T1"
+   ],
+   "requirements": [
+    "CF-01",
+    "CF-04",
+    "CF-08",
+    "CF-09"
+   ],
+   "target_files": [
+    "cloudflare/pages.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CF-T2-1",
+     "given": "a site that is set up",
+     "when": "the setup runs again",
+     "then": "nothing is written but keys"
+    },
+    {
+     "id": "S-CF-T2-2",
+     "given": "a server's A record at the address",
+     "when": "the setup runs",
+     "then": "it stops and leaves the record"
+    },
+    {
+     "id": "S-CF-T2-3",
+     "given": "a run without live",
+     "when": "the setup runs",
+     "then": "only the settings of previews change"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CF-T3",
+   "epic": "CLOUDFLARE_SETUP",
+   "title": "Sign-in",
+   "status": "DONE",
+   "depends_on": [
+    "CF-T1"
+   ],
+   "requirements": [
+    "CF-03",
+    "CF-04",
+    "CF-05",
+    "CF-06",
+    "CF-07"
+   ],
+   "target_files": [
+    "cloudflare/access.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CF-T3-1",
+     "given": "a person taken off the list",
+     "when": "the setup runs",
+     "then": "every application with the rule ends its sessions"
+    },
+    {
+     "id": "S-CF-T3-2",
+     "given": "ending the sessions fails",
+     "when": "the setup runs again",
+     "then": "it sees the removal again"
+    },
+    {
+     "id": "S-CF-T3-3",
+     "given": "no application covers the previews",
+     "when": "a preview is set up",
+     "then": "it is refused"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CF-T4",
+   "epic": "CLOUDFLARE_SETUP",
+   "title": "Workers",
+   "status": "DONE",
+   "depends_on": [
+    "CF-T3"
+   ],
+   "requirements": [
+    "CF-14"
+   ],
+   "target_files": [
+    "cloudflare/setup.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CF-T4-1",
+     "given": "a Worker that does not exist",
+     "when": "the setup runs live",
+     "then": "it is made without code and stands behind the sign-in"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CF-T5",
+   "epic": "CLOUDFLARE_SETUP",
+   "title": "After the deploy",
+   "status": "DONE",
+   "depends_on": [
+    "CF-T3"
+   ],
+   "requirements": [
+    "CF-13"
+   ],
+   "target_files": [
+    "cloudflare/answers.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CF-T5-1",
+     "given": "an address that opens without the sign-in",
+     "when": "the check runs",
+     "then": "it fails and names the address"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CF-T6",
+   "epic": "CLOUDFLARE_SETUP",
+   "title": "The action, tested in the lab",
+   "status": "DONE",
+   "depends_on": [
+    "CF-T2",
+    "CF-T3"
+   ],
+   "requirements": [
+    "CF-01"
+   ],
+   "target_files": [
+    "cloudflare/action.yml",
+    ".github/workflows/cloudflare.yml"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CF-T6-1",
+     "given": "a pull request that changes the setup",
+     "when": "its workflow runs",
+     "then": "all tests pass and the action starts with the Node of the runner"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CF-T7",
+   "epic": "CLOUDFLARE_SETUP",
+   "title": "zohelo and zohelo-bi use it",
+   "status": "OPEN",
+   "depends_on": [
+    "CF-T6"
+   ],
+   "requirements": [
+    "CF-15"
+   ],
+   "target_files": [
+    "other repositories"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CF-T7-1",
+     "given": "an empty account",
+     "when": "the old program and the shared one run",
+     "then": "the end state is the same"
+    },
+    {
+     "id": "S-CF-T7-2",
+     "given": "the pull requests there",
+     "when": "zohelo has merged them",
+     "then": "the first deploy is green and changes nothing but keys"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CF-T8",
+   "epic": "CLOUDFLARE_SETUP",
+   "title": "zohelo-data uses it, after its full run",
+   "status": "OPEN",
+   "depends_on": [
+    "CF-T6"
+   ],
+   "requirements": [
+    "CF-15"
+   ],
+   "target_files": [
+    "other repositories"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CF-T8-1",
+     "given": "the full run of zohelo-data has ended",
+     "when": "its program goes",
+     "then": "the proofs that load portal/cloudflare_setup.py are changed with it"
+    }
+   ]
+  },
+  {
+   "ticket_id": "CF-T9",
+   "epic": "CLOUDFLARE_SETUP",
+   "title": "First Worker on a real account",
+   "status": "OPEN",
+   "depends_on": [
+    "CF-T4"
+   ],
+   "requirements": [
+    "CF-14"
+   ],
+   "target_files": [
+    "other repositories"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-CF-T9-1",
+     "given": "a new product on a Worker",
+     "when": "its first release",
+     "then": "the address asks for the sign-in before the code is there"
+    }
+   ]
+  }
+ ]
+}

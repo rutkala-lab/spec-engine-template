@@ -47,12 +47,13 @@ export function drawChoropleth(c: Ctx): Scene {
     const ci = mc.of(g, v);
     const tone = ci >= 0 && mc.dark(ci) ? "inverse" : "ink";
     const big = w >= 340;
-    c.d.text(x, y + (big ? -1 : 4), t.abbr, { anchor: "middle", tone, weight: 600 });
+    c.d.text(x, y + (big ? -1 : 4), t.abbr, { anchor: "middle", tone, on: mc.categorical ? mc.colors[ci] : undefined, weight: 600 });
     if (big && !mc.categorical) c.d.text(x, y + 13, fmtNum(v, c.lang, c.unit.decimals), { anchor: "middle", tone });
     stops.push({
       x,
       y,
       title: c.p.categories?.find((q) => q.key === g)?.label ?? (c.lang === "pl" ? t.name_pl : t.name_en),
+      at: { x: g },
       rows: [
         {
           label: s?.label ?? "",

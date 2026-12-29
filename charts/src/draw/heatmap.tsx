@@ -1,7 +1,7 @@
 // Heat map.
 
 import { fitText, fmtVal, monthName, parsePeriod, periodLabel, textWidth } from "../format";
-import { type Ctx, type Scene, type Stop, catLabel, valueAt, xKeys } from "../scene";
+import { type Ctx, type Scene, type Stop, catLabel, centred, valueAt, xKeys } from "../scene";
 import type { ChartProps } from "../types";
 import { valueRamp } from "./classes";
 
@@ -70,6 +70,7 @@ export function drawHeatmap(c: Ctx): Scene {
         x: x + cw,
         y: y + ch / 2,
         title: period ? periodLabel(period, c.lang, "long") : `${g.rowLabel[r]} · ${catLabel(c.p, col)}`,
+        at: period ? { x: period } : { x: col, series: row },
         rows: [
           {
             label: c.p.series.length === 1 ? (c.p.series[0]?.label ?? "") : g.rowLabel[r]!,
@@ -85,7 +86,7 @@ export function drawHeatmap(c: Ctx): Scene {
   const lw = Math.max(...g.colLabel.map((l) => textWidth(l, 11)));
   const every = Math.ceil((lw + 4) / cw);
   g.colLabel.forEach((l, k) => {
-    if (k % every === 0) d.text(x0 + (k + 0.5) * cw, ay, l, { anchor: "middle" });
+    if (k % every === 0) d.text(centred(c, x0 + (k + 0.5) * cw, l), ay, l, { anchor: "middle" });
   });
   return { height: ay + 6, els: d.els, stops, pick: "xy", nav: { kind: "grid", cols: g.cols.length } };
 }

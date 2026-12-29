@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { betaConvergence, correlation, decompose, dispersion, forecast, ols, quantile, sd, tPValue } from "../src/index";
+import { direction } from "../src/direction";
+import { rounds } from "../src/stl";
 import { PANEL, SERIES } from "./series";
 
 // The same questions answered by SciPy and statsmodels (reference.py wrote the file): two programs that share no code
@@ -14,12 +16,13 @@ type One = {
   line: Line;
   log?: Line;
   season?: { seasonal: number[]; trend: number[]; strength: number };
+  stl?: { trend: number[]; seasonal: number[]; weights: number[] };
   smoothing: Smoothing | null;
 };
 type Reference = {
   t: [number, number, number][];
   series: Record<string, One>;
-  pairs: { a: string; b: string; r: number; p: number }[];
+  pairs: { a: string; b: string; r: number }[];
   regions: { variation: number[]; spread: number[]; line: Line };
 };
 
@@ -78,6 +81,15 @@ describe("SciPy and statsmodels give the same", () => {
       same(d.strength, want.season.strength, "strength");
     }
   });
+  it("STL, begun with equal weights as statsmodels does", () => {
+    const with3 = names.filter((n) => ref.series[n]!.stl);
+    expect(with3.length).toBeGreaterThanOrEqual(5);
+    for (const name of with3) {
+      const { y, m } = SERIES[name]!;
+      const got = rounds(y, m, null, 1e-10);
+      for (const k of ["trend", "seasonal", "weights"] as const) sameAll(got[k], ref.series[name]!.stl![k], `${name} ${k}`);
+    }
+  });
   it("forecasts by smoothing, with their spread", () => {
     expect(smoothed.length).toBeGreaterThanOrEqual(4);
     for (const name of smoothed) {
@@ -86,15 +98,20 @@ describe("SciPy and statsmodels give the same", () => {
       const f = forecast(y, m, m === 1 ? 3 : m)!.forecast;
       expect(f.method, name).toBe("smoothing");
       sameAll(f.mean, want.mean, `${name} mean`);
-      sameAll(f.sd, want.sd, `${name} sd`);
+      // The range is wider than the textbook one by the factor of RULES.md, section 4.
+      const wider = 1 + ((0.7 * m + 2) / y.length) * Math.max(0, direction(y, m).carryOver) ** 2;
+      sameAll(
+        f.sd,
+        want.sd.map((v) => v * wider),
+        `${name} sd`,
+      );
       same(f.sigma, want.sigma, `${name} sigma`);
     }
   });
-  it("correlation", () => {
-    for (const { a, b, r, p } of ref.pairs) {
+  it("correlation (its p-value: cases.test.ts)", () => {
+    for (const { a, b, r } of ref.pairs) {
       const c = correlation(SERIES[a]!.y, SERIES[b]!.y)!;
       same(c.r, r, `${a} / ${b} r`);
-      same(c.p, p, `${a} / ${b} p`, 1e-6);
     }
   });
   it("spread of regions and their growth", () => {

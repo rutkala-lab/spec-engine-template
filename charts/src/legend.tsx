@@ -1,26 +1,41 @@
 // Legend of every chart: what is drawn, including band and reference.
 
-import { areaRange } from "./draw/area";
+import { areaIdentities, areaRange } from "./draw/area";
 import { groupColors } from "./draw/bars";
 import { kpiModel, tableRows } from "./draw/cards";
 import { breaksFor, classLabels, mapClasses, valueRamp } from "./draw/classes";
 import { bandText, bulletTarget } from "./draw/compare";
 import { contributions } from "./draw/contributions";
 import { heatGrid } from "./draw/heatmap";
-import { heroIndex } from "./draw/line";
+import { heroIndex, highlightIdentities } from "./draw/line";
 import { otherLabel, pieParts, waffleParts } from "./draw/part";
 import { linFit, scatterPoints } from "./draw/scatter";
 import { pyramidParts } from "./draw/shares";
 import { fanModel } from "./draw/spread";
 import { symbolSeries } from "./draw/symbol-map";
-import { groupLabel, treemapGroups } from "./draw/treemap";
+import { groupLabel, treemapGroupColors, treemapGroups } from "./draw/treemap";
 import { fmtNum } from "./format";
+import { type Identity, identities, identityColors, lineMarks } from "./identity";
+import { LineKey } from "./key";
 import { mapOf, regionValues } from "./regions";
-import { COL, catLabel, drawnSeries, forecastStart, intervalOf, rampColors, seriesColor, valueAt, words, xKeys } from "./scene";
+import { COL, catLabel, drawnSeries, forecastStart, intervalOf, rampColors, valueAt, words, xKeys } from "./scene";
 import { ctxOf } from "./table/words";
-import type { ChartProps, LegendItem } from "./types";
+import type { ChartProps, LegendItem, Series } from "./types";
+import { oneUnit } from "./units";
 
-export function legendItems(p: ChartProps): LegendItem[] {
+/** Lines: colour, and the point shape where the chart draws one. */
+function lineItems(series: Series[], ids: Identity[]): LegendItem[] {
+  const marks = lineMarks(ids);
+  return series.map((s, i) => ({ label: s.label, color: ids[i]!.color, shape: "line", ...(marks[i] ? { mark: marks[i] } : {}) }));
+}
+
+function squares(p: ChartProps, series: Series[]): LegendItem[] {
+  const colors = identityColors(p, series);
+  return series.map((s, i) => ({ label: s.label, color: colors[i]!, shape: "square" }));
+}
+
+export function legendItems(given: ChartProps): LegendItem[] {
+  const { p } = oneUnit(given);
   const pl = p.lang === "pl";
   const c = ctxOf(p);
   const extras: LegendItem[] = [];
@@ -91,19 +106,19 @@ export function legendItems(p: ChartProps): LegendItem[] {
       const lines = (rg ? p.series.filter((s) => s !== rg.lo && s !== rg.hi) : p.series).slice(0, 3);
       if (p.opts?.surplus)
         return [
-          ...lines.map((s, i) => ({ label: s.label, color: i === 0 ? COL.ink : seriesColor(s.role, i), shape: "line" as const })),
+          ...lineItems(lines, areaIdentities(p, lines)),
           { label: pl ? "nadwyżka" : "surplus", color: COL.positive, shape: "square" },
           { label: pl ? "deficyt" : "deficit", color: COL.negative, shape: "square" },
           ...(p.reference ? [{ label: p.reference.label, color: COL.reference, shape: "line" as const }] : []),
         ];
       return [
-        ...lines.map((s, i) => ({ label: s.label, color: seriesColor(s.role, i), shape: "line" as const })),
+        ...lineItems(lines, areaIdentities(p, lines)),
         ...(rg ? [{ label: `${pl ? "zakres" : "range"}: ${rg.lo.label} – ${rg.hi.label}`, color: COL.band, shape: "band" as const }] : []),
       ];
     }
     case "stacked-area":
     case "stacked-columns":
-      return p.series.slice(0, 6).map((s, i) => ({ label: s.label, color: seriesColor(s.role, i), shape: "square" }));
+      return squares(p, p.series.slice(0, 6));
     case "combo":
       withRef();
       return [
@@ -121,7 +136,7 @@ export function legendItems(p: ChartProps): LegendItem[] {
     }
     case "dot-plot": {
       const drawn = drawnSeries(p).slice(0, 3);
-      const cols = groupColors(drawn);
+      const cols = groupColors(p, drawn);
       return [
         ...drawn.map((s, i) => ({ label: s.label, color: cols[i]!, shape: "dot" as const })),
         ...(intervalOf(p) ? [{ label: words(p.lang).interval, color: COL.reference, shape: "line" as const }] : []),
@@ -137,24 +152,23 @@ export function legendItems(p: ChartProps): LegendItem[] {
     }
     case "treemap": {
       const groups = treemapGroups(p);
-      if (groups)
-        return groups.map((g, i) => ({ label: groupLabel(p, g.group), color: i < 5 ? COL.series(i + 1) : COL.context, shape: "square" }));
+      if (groups) {
+        const cols = treemapGroupColors(p, groups);
+        return groups.map((g, i) => ({ label: groupLabel(p, g.group), color: cols[i]!, shape: "square" }));
+      }
       const s = p.series[0];
       const nums = (s?.points ?? []).map((q) => q.y).filter((v): v is number => v !== null && v > 0);
       const breaks = breaksFor(p, nums, 4);
       const ramp = rampColors(4);
       return classLabels(breaks, p.unit, p.lang).map((label, i) => ({ label, color: ramp[i]!, shape: "square" }));
     }
-    case "line-band":
+    case "line-band": {
+      const series = drawnSeries(p).slice(0, 5);
       withBand();
       withRef();
       lineExtras();
-      return [
-        ...drawnSeries(p)
-          .slice(0, 5)
-          .map((s, i) => ({ label: s.label, color: seriesColor(s.role, i), shape: "line" as const })),
-        ...extras,
-      ];
+      return [...lineItems(series, identities(p, series)), ...extras];
+    }
     case "line-highlight": {
       const series = drawnSeries(p);
       const h = heroIndex(c, series);
@@ -163,14 +177,7 @@ export function legendItems(p: ChartProps): LegendItem[] {
         withBand();
         withRef();
         lineExtras();
-        return [
-          ...series.map((s, i) => ({
-            label: s.label,
-            color: i === h ? COL.series(1) : s.role === "series" ? seriesColor(undefined, i) : COL.context,
-            shape: "line" as const,
-          })),
-          ...extras,
-        ];
+        return [...lineItems(series, highlightIdentities(p, series, h)), ...extras];
       }
       const hero = series[h];
       const rest = series.filter((_, i) => i !== h);
@@ -178,7 +185,7 @@ export function legendItems(p: ChartProps): LegendItem[] {
       withRef();
       lineExtras();
       return [
-        ...(hero ? [{ label: hero.label, color: COL.series(1), shape: "line" as const }] : []),
+        ...(hero ? [{ label: hero.label, color: highlightIdentities(p, series, h)[h]!.color, shape: "line" as const }] : []),
         ...(rest.length ? [{ label: rest.map((s) => s.label).join(", "), color: COL.context, shape: "line" as const }] : []),
         ...extras,
       ];
@@ -202,20 +209,23 @@ export function legendItems(p: ChartProps): LegendItem[] {
     case "pyramid": {
       const { L, R, over } = pyramidParts(p);
       return [
-        ...[L, R].flatMap((s, i) => (s ? [{ label: s.label, color: seriesColor(s.role, i), shape: "square" as const }] : [])),
+        ...squares(
+          p,
+          [L, R].filter((s): s is Series => !!s),
+        ),
         ...(over.length ? [{ label: over.map((s) => s.label).join(", "), color: COL.ink, shape: "line" as const }] : []),
       ];
     }
     case "area-share":
     case "stacked-bars":
-      return p.series.slice(0, 5).map((s, i) => ({ label: s.label, color: seriesColor(s.role, i), shape: "square" }));
+      return squares(p, p.series.slice(0, 5));
     case "ranked-bars": {
       withRef();
       const hl = p.categories?.find((k) => k.key === p.highlight)?.label ?? p.highlight;
       return [...(hl ? [{ label: hl, color: COL.series(1), shape: "square" as const }] : []), ...benchmark("square"), ...extras];
     }
     case "grouped-bars": {
-      const cols = groupColors(p.series.slice(0, 3));
+      const cols = groupColors(p, p.series.slice(0, 3));
       return p.series.slice(0, 3).map((s, i) => ({ label: s.label, color: cols[i]!, shape: "square" }));
     }
     case "dumbbell":
@@ -357,7 +367,7 @@ export function legendItems(p: ChartProps): LegendItem[] {
         ];
       return [
         ...(m.sharedHistory ? [{ label: pl ? "dane" : "actual", color: COL.ink, shape: "line" as const }] : []),
-        ...m.scenarios.map((s, i) => ({ label: s.label, color: seriesColor(s.role, i), shape: "line" as const })),
+        ...lineItems(m.scenarios, identities(p, m.scenarios)),
         ...extras,
       ];
     }
@@ -404,7 +414,7 @@ export function legendItems(p: ChartProps): LegendItem[] {
       return classLabels(breaks, p.unit, p.lang).map((label, i) => ({ label, color: ramp[i]!, shape: "square" }));
     }
     default:
-      return p.series.map((s, i) => ({ label: s.label, color: seriesColor(s.role, i), shape: "line" }));
+      return lineItems(p.series, identities(p, p.series));
   }
 }
 
@@ -414,11 +424,15 @@ export function Legend({ items }: { items: LegendItem[] }) {
     <>
       {items.map((it, i) => (
         <span key={i}>
-          <i
-            aria-hidden="true"
-            className={it.shape === "square" ? undefined : it.shape === "line" ? "line" : `zc-key--${it.shape}`}
-            style={it.shape === "band" ? undefined : { background: it.color }}
-          />
+          {it.mark ? (
+            <LineKey color={it.color} mark={it.mark} />
+          ) : (
+            <i
+              aria-hidden="true"
+              className={it.shape === "square" ? undefined : it.shape === "line" ? "line" : `zc-key--${it.shape}`}
+              style={it.shape === "band" ? undefined : { background: it.color }}
+            />
+          )}
           {it.label}
         </span>
       ))}

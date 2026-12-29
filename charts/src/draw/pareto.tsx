@@ -1,7 +1,21 @@
 // Pareto: parts from the largest, as shares of the whole, with the cumulative share as a line.
 
-import { fitText, fmtNum, fmtVal, textWidth } from "../format";
-import { COL, type Ctx, PCT_UNIT, type Scene, type Stop, catLabel, drawYAxis, linePath, makeYAxis, valueAt, xKeys } from "../scene";
+import { fmtNum, fmtVal, textWidth } from "../format";
+import {
+  COL,
+  type Ctx,
+  PCT_UNIT,
+  type Scene,
+  type Stop,
+  catFit,
+  catLabel,
+  centred,
+  drawYAxis,
+  linePath,
+  makeYAxis,
+  valueAt,
+  xKeys,
+} from "../scene";
 import type { ChartProps } from "../types";
 
 export type ParetoRow = { key: string; label: string; value: number; share: number; cumulative: number };
@@ -48,9 +62,11 @@ export function drawPareto(c: Ctx): Scene {
   const first80 = rows.findIndex((rw) => rw.cumulative >= 80);
   const lw = Math.max(0, ...rows.map((rw) => textWidth(`${fmtNum(rw.cumulative, c.lang, 0)}%`, 11, 600)));
   const every = Math.max(1, Math.ceil((lw + 6) / step));
+  const always = [first80, rows.length - 1];
+  const crowds = (i: number) => always.some((k) => k !== i && Math.abs(k - i) < every);
   pts.forEach((pt, i) => {
     d.circle(pt.x, pt.y, 3.5, COL.ink);
-    if (i % every === 0 || i === first80 || i === rows.length - 1) {
+    if (always.includes(i) || (i % every === 0 && !crowds(i))) {
       const t = `${fmtNum(rows[i]!.cumulative, c.lang, 0)}%`;
       const half = textWidth(t, 11, 600) / 2;
       d.text(Math.min(Math.max(pt.x, x0 + half), x1 - half), pt.y - 8, t, {
@@ -61,16 +77,16 @@ export function drawPareto(c: Ctx): Scene {
     }
   });
   // Category labels, thinned; short forms when the full ones do not fit.
-  const labels = rows.map((rw) =>
-    textWidth(rw.label, 11) <= step - 4 ? rw.label : fitText(catLabel(c.p, rw.key, true), 11, step * every - 4),
-  );
+  const labels = rows.map((rw, i) => catFit(c.p, rw.key, Math.min(step * every - 4, 2 * (c.W - cx(i)))));
   rows.forEach((_, i) => {
-    if ((rows.length - 1 - i) % every === 0) d.text(cx(i), c.H - 8, labels[i]!, { anchor: "middle", tone: "ink-2" });
+    if ((rows.length - 1 - i) % every === 0)
+      d.text(centred(c, cx(i), labels[i]!), c.H - 8, labels[i]!, { anchor: "middle", tone: "ink-2" });
   });
   const stops: Stop[] = rows.map((rw, i) => ({
     x: cx(i),
     y: ax.sy(rw.cumulative),
     title: rw.label,
+    at: { x: rw.key },
     rows: [
       { label: c.p.series[0]?.label ?? "", value: fmtVal(rw.value, c.unit, c.lang), color: COL.series(1) },
       { label: pl ? "Udział" : "Share", value: `${fmtNum(rw.share, c.lang, 1)}%` },

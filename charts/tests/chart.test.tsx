@@ -60,7 +60,8 @@ describe("Chart renders every chart type from its sample", () => {
   it("never colours text with a series colour", () => {
     for (const type of CHART_TYPES) {
       const html = renderToString(<Chart {...CHART_SAMPLES[type]} width={640} />);
-      for (const m of html.matchAll(/<text[^>]*fill="([^"]+)"/g)) expect(m[1]).toMatch(/^var\(--(ink|ink-2|ink-3|ink-muted|on-inverse)\)$/);
+      for (const m of html.matchAll(/<text[^>]*fill="([^"]+)"/g))
+        expect(m[1]).toMatch(/^var\(--(ink|ink-2|ink-3|ink-muted|on-inverse|on-series-(\d|context), var\(--ink\))\)$/);
     }
   });
 

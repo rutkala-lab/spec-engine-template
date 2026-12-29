@@ -1,8 +1,9 @@
 // Pie, donut and waffle.
 
-import { fitText, fmtNum, fmtVal, textWidth } from "../format";
+import { fmtNum, fmtVal, textWidth, fitLabel } from "../format";
+import { identityColors } from "../identity";
 import { spread } from "../scale";
-import { COL, type Ctx, type Scene, type Stop, catLabel, r, valueAt, xKeys } from "../scene";
+import { COL, type Ctx, type Scene, type Stop, catFit, catLabel, r, valueAt, xKeys } from "../scene";
 import type { ChartProps } from "../types";
 
 // ---------- pie parts (shared with table.tsx)
@@ -47,7 +48,11 @@ export function pieParts(p: ChartProps): { parts: PiePart[]; total: number; all:
     kept = kept.filter((a) => top.has(a.key));
   }
   const share = (v: number) => (total ? v / total : 0);
-  const parts: PiePart[] = kept.map((a, i) => ({ ...a, share: share(a.value), color: COL.series(i + 1), folded: [] }));
+  const colors = identityColors(
+    p,
+    kept.map((a) => ({ id: a.key })),
+  );
+  const parts: PiePart[] = kept.map((a, i) => ({ ...a, share: share(a.value), color: colors[i]!, folded: [] }));
   if (folded.length) {
     const v = folded.reduce((a, b) => a + b.value, 0);
     const only = folded.length === 1 ? folded[0]! : null;
@@ -133,7 +138,7 @@ export function drawPie(c: Ctx): Scene {
     d.path(`M${r(xEdge)} ${r(yEdge)}L${r(xl + (onRight ? -6 : 6))} ${r(y)}L${r(xl + (onRight ? -2 : 2))} ${r(y)}`, COL.referenceLight, 1);
     const pw = textWidth(pcts[i]!, 11, 600);
     const room = Math.max(24, (onRight ? c.W - xl : xl) - pw - 8);
-    const name = fitText(names[i]!, 11, room);
+    const name = pt.key === FOLDED_KEY ? fitLabel(pt, 11, room) : catFit(c.p, pt.key, room);
     if (onRight) {
       d.text(xl, y + 4, name, { tone: "ink" });
       d.text(xl + textWidth(name, 11) + 5, y + 4, pcts[i]!, { tone: "ink", weight: 600 });
@@ -147,6 +152,7 @@ export function drawPie(c: Ctx): Scene {
       x: cx + rm * Math.sin(g.mid),
       y: cy - rm * Math.cos(g.mid),
       title: pt.label,
+      at: pt.key === FOLDED_KEY ? undefined : { x: pt.key },
       rows: [
         { label: s?.label ?? "", value, color: pt.color },
         ...pt.folded.map((f) => ({ label: f.label, value: fmtVal(f.value, c.unit, c.lang) })),
@@ -192,12 +198,16 @@ export function waffleParts(p: ChartProps): { parts: WafflePart[]; rest: number;
     of100 ? Math.round(sum) : 100,
   );
   const hl = p.highlight;
+  const colors = identityColors(
+    p,
+    keys.map((id) => ({ id })),
+  );
   const parts = keys.map((key, i) => ({
     key,
     label: catLabel(p, key),
     value: vals[i]!,
     cells: cells[i]!,
-    color: hl ? (key === hl ? COL.series(1) : COL.context) : COL.series(i + 1),
+    color: hl ? (key === hl ? COL.series(1) : COL.context) : colors[i]!,
   }));
   return { parts, rest: 100 - cells.reduce((a, b) => a + b, 0), of100 };
 }
@@ -257,13 +267,17 @@ export function drawWaffle(c: Ctx): Scene {
     d.rect(lx, y + 4, 10, 10, row.color, { rx: 2 });
     d.text(lx + 16, y + 16, big, { tone: "ink", weight: 600, size: 20 });
     d.text(lx + 20 + bw, y + 16, pl ? "na 100" : "in 100", { tone: "ink-2" });
-    d.text(lx + 16, y + 33, fitText(row.label, 12, c.W - lx - 20), { tone: "ink", size: 12 });
+    d.text(lx + 16, y + 33, fitLabel({ label: row.label, short: catLabel(c.p, row.key, true) }, 12, c.W - lx - 20), {
+      tone: "ink",
+      size: 12,
+    });
     const ce = centroids[i]!;
     const value = fmtVal(row.value, c.unit, c.lang);
     stops.push({
       x: ce.n ? ce.x / ce.n : lx,
       y: ce.n ? ce.y / ce.n : y + 16,
       title: row.label,
+      at: row.key === "rest" ? undefined : { x: row.key },
       rows: [
         ...(row.key === "rest" && !of100 ? [] : [{ label: s?.label ?? "", value, color: row.color }]),
         { label: pl ? "Kwadraty (na 100)" : "Squares (of 100)", value: String(row.cells) },

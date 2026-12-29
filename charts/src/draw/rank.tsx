@@ -1,24 +1,12 @@
 // Ranks over time, lollipop, dot plot, ranking table.
 
-import { fitText, fmtDiff, fmtNum, fmtVal, textWidth } from "../format";
+import { fmtDiff, fmtNum, fmtVal, textWidth, fitLabel } from "../format";
+import { identities, lineMarks } from "../identity";
 import { extent, linear, niceTicks } from "../scale";
-import {
-  COL,
-  type Ctx,
-  type Scene,
-  type Stop,
-  catLabel,
-  drawnSeries,
-  intervalOf,
-  linePath,
-  seriesColor,
-  valueAt,
-  words,
-  xKeys,
-} from "../scene";
+import { COL, type Ctx, type Scene, type Stop, catLabel, drawnSeries, intervalOf, linePath, valueAt, words, xKeys } from "../scene";
 import type { Series } from "../types";
-import { benchmarkLine, groupColors } from "./bars";
-import { AXIS, TOP, names, timeFrame } from "./frames";
+import { benchmarkLine, groupColors, nameColumn } from "./bars";
+import { AXIS, TOP, timeFrame } from "./frames";
 import { tipTitle } from "./time-frame";
 
 // ---------- bump (rank over time)
@@ -38,10 +26,17 @@ export function drawBump(c: Ctx): Scene {
   const ranks = xs.map((x) => rankAt(series, x));
   const last = ranks[ranks.length - 1] ?? new Map<string, number>();
   const hl = c.p.highlight;
-  const color = (s: Series, i: number) =>
-    hl ? (s.id === hl ? COL.series(1) : COL.context) : n <= 5 ? seriesColor(undefined, i) : i === 0 ? COL.series(1) : COL.context;
-  const labels = series.map((s) => `${last.get(s.id) ?? "–"}. ${fitText(s.label, 11, c.phone ? 70 : 130)}`);
-  const rightPad = Math.min(c.W * 0.34, Math.max(...labels.map((l) => textWidth(l, 11))) + 12);
+  // With a highlight, or with more lines than colours, one line leads and the others are grey.
+  const lead = hl ?? (n > 5 && !c.p.colours ? series[0]?.id : undefined);
+  const ids = identities(
+    c.p,
+    series.map((s) => ({ id: s.id, role: lead === undefined ? undefined : s.id === lead ? "hero" : "context" })),
+  );
+  const marks = lineMarks(ids);
+  const color = (i: number) => ids[i]!.color;
+  const labels = series.map((s) => `${last.get(s.id) ?? "–"}. ${fitLabel(s, 11, c.phone ? 90 : 130, s.id === hl ? 600 : 400)}`);
+  const gap = marks.some(Boolean) ? 11 : 8;
+  const rightPad = Math.min(c.W * 0.34, Math.max(...labels.map((l, i) => textWidth(l, 11, series[i]!.id === hl ? 600 : 400))) + 4 + gap);
   const height = Math.max(c.H, TOP + n * (c.phone ? 22 : 26) + AXIS + 10);
   const f = timeFrame(c, xs, 1, n, { rightPad, height, zero: false, noAxis: true });
   const ry = linear(1, Math.max(2, n), f.y0 + 4, f.y1 - 4);
@@ -52,14 +47,14 @@ export function drawBump(c: Ctx): Scene {
       return r === undefined ? null : { x: f.px(x), y: ry(r) };
     });
     const on = !hl || s.id === hl;
-    c.d.path(linePath(pts), color(s, i), on ? 2.5 : 1.5);
-    if (xs.length <= 16) pts.forEach((p) => p && c.d.circle(p.x, p.y, on ? 4 : 3, color(s, i)));
+    c.d.path(linePath(pts), color(i), on ? 2.5 : 1.5);
+    if (xs.length <= 16) pts.forEach((p) => p && c.d.mark(p.x, p.y, on ? 4 : 3, color(i), marks[i]));
   }
   series.forEach((s, i) => {
     const r = last.get(s.id);
     if (r === undefined) return;
     const on = !hl || s.id === hl;
-    c.d.text(f.x1 + 8, ry(r) + 4, labels[i]!, { tone: on ? "ink" : "ink-2", weight: s.id === hl ? 600 : 400 });
+    c.d.text(f.x1 + gap, ry(r) + 4, labels[i]!, { tone: on ? "ink" : "ink-2", weight: s.id === hl ? 600 : 400 });
   });
   const stops = xs.map((x, k) => {
     const X = f.px(x);
@@ -67,8 +62,8 @@ export function drawBump(c: Ctx): Scene {
       .map((s, i) => ({ s, i, r: ranks[k]!.get(s.id) }))
       .filter((o) => o.r !== undefined)
       .sort((p, q) => p.r! - q.r!)
-      .map((o) => ({ label: `${o.r}. ${o.s.label}`, value: fmtVal(valueAt(o.s, x), c.unit, c.lang), color: color(o.s, o.i) }));
-    return { x: X, y: f.y0, title: tipTitle(c, x), rows, guide: [X, f.y0, X, f.y1] as [number, number, number, number] };
+      .map((o) => ({ label: `${o.r}. ${o.s.label}`, value: fmtVal(valueAt(o.s, x), c.unit, c.lang), color: color(o.i), mark: marks[o.i] }));
+    return { x: X, y: f.y0, title: tipTitle(c, x), at: { x }, rows, guide: [X, f.y0, X, f.y1] as [number, number, number, number] };
   });
   return { height, els: c.d.els, stops, pick: "x", initial: "last" };
 }
@@ -80,7 +75,7 @@ export function drawLollipop(c: Ctx): Scene {
   const keys = xKeys(c.p, s ? [s] : []).sort((a, b) => (valueAt(s, b) ?? -Infinity) - (valueAt(s, a) ?? -Infinity));
   const rowH = c.phone ? 28 : 24;
   const top = 6;
-  const { names: nm, w: nameW } = names(c, keys, c.phone ? 0.36 : 0.3);
+  const { names: nm, w: nameW } = nameColumn(c, keys, c.phone ? 0.36 : 0.3, (k) => k === c.p.opts?.benchmark);
   const vals = keys.map((k) => valueAt(s, k));
   const labels = vals.map((v) => fmtNum(v, c.lang, c.unit.decimals));
   const valW = Math.max(...labels.map((l) => textWidth(l, 11, 600)));
@@ -109,6 +104,7 @@ export function drawLollipop(c: Ctx): Scene {
       x: v === null || v === undefined ? x0 : sx(v),
       y,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [{ label: s?.label ?? "", value: fmtVal(v, c.unit, c.lang), color }],
       band: [0, y - rowH / 2, c.W, rowH],
     });
@@ -131,10 +127,10 @@ export function drawDotPlot(c: Ctx): Scene {
   const iv = intervalOf(c.p);
   const last = series[series.length - 1];
   const keys = xKeys(c.p, series).sort((a, b) => (valueAt(last, b) ?? -Infinity) - (valueAt(last, a) ?? -Infinity));
-  const colors = groupColors(series);
+  const colors = groupColors(c.p, series);
   const rowH = c.phone ? 30 : 26;
   const top = 8;
-  const { names: nm, w: nameW } = names(c, keys, c.phone ? 0.34 : 0.28);
+  const { names: nm, w: nameW } = nameColumn(c, keys, c.phone ? 0.34 : 0.28);
   const all = (iv ? [...series, iv.lower, iv.upper] : series).flatMap((s) => keys.map((k) => valueAt(s, k)));
   const [lo, hi] = extent(all);
   const ticks = niceTicks(lo > 0 && lo < (hi - lo) * 0.6 ? 0 : lo, hi, c.phone ? 3 : 5);
@@ -168,6 +164,7 @@ export function drawDotPlot(c: Ctx): Scene {
       x: sx(Math.max(...vs, hi ?? -Infinity, vs.length ? -Infinity : ticks.min)),
       y,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [
         ...series.map((s, j) => ({ label: s.label, value: fmtVal(valueAt(s, k), c.unit, c.lang), color: colors[j] })),
         ...(iv
@@ -206,7 +203,7 @@ export function drawRankingTable(c: Ctx): Scene {
     return prev && a !== null && b !== null ? fmtDiff(b - a, c.unit, c.lang) : "";
   });
   const chgW = prev && !c.phone ? Math.max(textWidth(pl ? "Zmiana" : "Change", 11), ...chg.map((l) => textWidth(l, 11))) + 12 : 0;
-  const { names: nm, w: nameW } = names(c, keys, c.phone ? 0.34 : 0.26);
+  const { names: nm, w: nameW } = nameColumn(c, keys, c.phone ? 0.34 : 0.26, (k) => k === c.p.highlight);
   const xName = rankW + moveW + 6;
   const xBar = xName + nameW + 12;
   const xVal = c.W - chgW - 4;
@@ -251,6 +248,7 @@ export function drawRankingTable(c: Ctx): Scene {
       x: xVal,
       y: y + rowH / 2,
       title: `${rank}. ${catLabel(c.p, k)}`,
+      at: { x: k },
       rows: [
         { label: cur?.label ?? "", value: valLabels[i]!, color: COL.series(1) },
         ...(prev ? [{ label: prev.label, value: fmtVal(valueAt(prev, k), c.unit, c.lang) }] : []),

@@ -1,10 +1,10 @@
 // IBCS and variance charts, bridge.
 
-import { fitText, fmtNum, fmtSigned, fmtVal, textWidth } from "../format";
+import { fitLabel, fmtNum, fmtSigned, fmtVal, textWidth } from "../format";
 import { extent, linear } from "../scale";
-import { COL, type Ctx, type Scene, type Stop, catLabel, defId, valueAt, varianceColor, xKeys } from "../scene";
+import { COL, type Ctx, type Scene, type Stop, catFit, catLabel, centred, defId, valueAt, varianceColor, xKeys } from "../scene";
 import type { Series } from "../types";
-import { xLabel } from "./frames";
+import { xFit, xLabel } from "./frames";
 
 type Scen = { ac?: Series; py?: Series; pl?: Series; fc?: Series };
 
@@ -63,9 +63,8 @@ function xAxisLabels(c: Ctx, k: Cols, y: number) {
   const every = Math.max(1, Math.ceil(k.xs.length / Math.max(1, Math.floor((k.x1 - k.x0) / Math.max(c.phone ? 44 : 54, widest + 10)))));
   k.xs.forEach((x, i) => {
     if ((k.xs.length - 1 - i) % every) return;
-    const full = xLabel(c, x);
-    const l = textWidth(full, 11) <= k.step * every - 4 ? full : fitText(xLabel(c, x, true), 11, k.step * every - 4);
-    c.d.text(k.cx(i), y, l, { anchor: "middle", tone: "ink-2" });
+    const l = xFit(c, x, k.step * every - 4);
+    c.d.text(centred(c, k.cx(i), l), y, l, { anchor: "middle", tone: "ink-2" });
   });
 }
 
@@ -173,6 +172,7 @@ export function drawIbcsColumns(c: Ctx): Scene {
     x: k.cx(i),
     y: sy(Math.max(acts[i]!.v ?? 0, pys[i] ?? 0)),
     title: xLabel(c, x),
+    at: { x },
     rows: varianceRows(c, "", sc, x),
     band: [k.cx(i) - k.step / 2, 0, k.step, height - 20],
   }));
@@ -188,7 +188,6 @@ export function drawVarianceColumns(c: Ctx): Scene {
     [sc.ac, sc.py].filter((s): s is Series => !!s),
   );
   const k = columns(c, xs);
-  const labels = xs.length <= (c.phone ? 8 : 16);
   const pinH = 70;
   const mainH = Math.max(170, c.H - pinH - 54);
   const pinTop = mainH + 32;
@@ -201,6 +200,8 @@ export function drawVarianceColumns(c: Ctx): Scene {
     return a !== null && p !== null ? a - p : null;
   });
   const pcts = deltas.map((d, i) => (d === null ? null : pct(d, pys[i] ?? null)));
+  const widest = Math.max(pctLabelWidth(c, pcts), ...acs.map((v) => textWidth(fmtNum(v, c.lang, c.unit.decimals), 11, 600)));
+  const labels = xs.length <= (c.phone ? 8 : 16) && widest <= k.step - 2;
   const [, hi] = extent([...acs, ...pys]);
   const base = mainH;
   const sy = linear(0, Math.max(hi, 1e-9) * 1.14, base, 18);
@@ -231,6 +232,7 @@ export function drawVarianceColumns(c: Ctx): Scene {
     x: k.cx(i),
     y: sy(Math.max(acs[i] ?? 0, pys[i] ?? 0)),
     title: xLabel(c, x),
+    at: { x },
     rows: varianceRows(c, "", sc, x),
     band: [k.cx(i) - k.step / 2, 0, k.step, height - 4],
   }));
@@ -245,7 +247,7 @@ function rowsOf(c: Ctx, sc: Scen) {
     [sc.ac, sc.py].filter((s): s is Series => !!s),
   ).sort((a, b) => (valueAt(sc.ac, b) ?? -Infinity) - (valueAt(sc.ac, a) ?? -Infinity));
   const max = c.W * (c.phone ? 0.3 : 0.22);
-  const nm = keys.map((key) => fitText(textWidth(catLabel(c.p, key), 11) > max ? catLabel(c.p, key, true) : catLabel(c.p, key), 11, max));
+  const nm = keys.map((key) => catFit(c.p, key, max));
   const nameW = Math.ceil(Math.min(max, Math.max(0, ...nm.map((l) => textWidth(l, 11)))));
   const acs = keys.map((x) => valueAt(sc.ac, x));
   const pys = keys.map((x) => valueAt(sc.py, x));
@@ -256,6 +258,10 @@ function rowsOf(c: Ctx, sc: Scen) {
   });
   const pcts = deltas.map((d, i) => (d === null ? null : pct(d, pys[i] ?? null)));
   return { keys, nm, nameW, acs, pys, deltas, pcts };
+}
+
+function pctLabelWidth(c: Ctx, pcts: (number | null)[]): number {
+  return Math.max(0, ...pcts.map((p) => (p === null ? 0 : textWidth(`${fmtSigned(p, c.lang, 1)}%`, 11))));
 }
 
 // ---------- ibcs-bars
@@ -270,7 +276,8 @@ export function drawIbcsBars(c: Ctx): Scene {
   const valW = Math.max(...valLabels.map((l) => textWidth(l, 11, 600)), 20);
   const xA = nameW + 10;
   const dW = c.phone ? c.W * 0.3 : c.W * 0.24;
-  const pW = c.phone ? 0 : c.W * 0.16;
+  const pLab = pctLabelWidth(c, pcts);
+  const pW = c.phone ? 0 : Math.max(c.W * 0.16, 2 * (pLab + 22));
   const aEnd = c.W - dW - pW - valW - 16;
   const [, hi] = extent([...acs, ...pys]);
   const sx = linear(0, Math.max(hi, 1e-9), xA, aEnd);
@@ -280,7 +287,7 @@ export function drawIbcsBars(c: Ctx): Scene {
   const dx = (d: number) => (d / dMax) * (dW / 2 - dLab - 6);
   const pMid = c.W - pW / 2;
   const pMax = Math.max(1e-9, ...pcts.map((p) => Math.abs(p ?? 0)));
-  const px = (p: number) => (p / pMax) * (pW / 2 - 34);
+  const px = (p: number) => (p / pMax) * Math.min(pW / 2 - 34, pW / 2 - pLab - 10);
   c.d.text(xA, 13, "AC · PY", { tone: "ink-3", weight: 600 });
   c.d.text(dMid, 13, "ΔPY", { tone: "ink-3", weight: 600, anchor: "middle" });
   if (pW) c.d.text(pMid, 13, "ΔPY%", { tone: "ink-3", weight: 600, anchor: "middle" });
@@ -318,7 +325,14 @@ export function drawIbcsBars(c: Ctx): Scene {
       c.d.rect(pMid + w - 4, mid - 4, 8, 8, col);
       c.d.text(pMid + w + (pc >= 0 ? 8 : -8), mid + 4, `${fmtSigned(pc, c.lang, 1)}%`, { anchor: pc >= 0 ? "start" : "end", tone: "ink" });
     }
-    stops.push({ x: sx(a ?? 0), y: mid, title: catLabel(c.p, key), rows: varianceRows(c, "", sc, key), band: [0, y, c.W, rowH] });
+    stops.push({
+      x: sx(a ?? 0),
+      y: mid,
+      title: catLabel(c.p, key),
+      at: { x: key },
+      rows: varianceRows(c, "", sc, key),
+      band: [0, y, c.W, rowH],
+    });
   });
   if (!keys.length) c.d.text(0, head + 16, pl ? "Brak danych" : "No data", { tone: "ink-3" });
   return { height: yEnd + 6, els: c.d.els, stops, pick: "y" };
@@ -334,13 +348,14 @@ export function drawVarianceBars(c: Ctx): Scene {
   const valLabels = acs.map((v) => fmtNum(v, c.lang, c.unit.decimals));
   const valW = Math.max(...valLabels.map((l) => textWidth(l, 11, 600)), 20);
   const xA = nameW + 10;
-  const pW = c.phone ? c.W * 0.32 : c.W * 0.26;
+  const pLab = pctLabelWidth(c, pcts);
+  const pW = Math.max(c.W * (c.phone ? 0.32 : 0.26), 2 * (pLab + 22));
   const aEnd = c.W - pW - valW - 18;
   const [, hi] = extent([...acs, ...pys]);
   const sx = linear(0, Math.max(hi, 1e-9), xA, aEnd);
   const pMid = c.W - pW / 2;
   const pMax = Math.max(1e-9, ...pcts.map((p) => Math.abs(p ?? 0)));
-  const px = (p: number) => (p / pMax) * (pW / 2 - 36);
+  const px = (p: number) => (p / pMax) * Math.min(pW / 2 - 36, pW / 2 - pLab - 10);
   c.d.text(xA, 13, "AC", { tone: "ink-3", weight: 600 });
   c.d.text(pMid, 13, "ΔPY%", { tone: "ink-3", weight: 600, anchor: "middle" });
   const yEnd = head + keys.length * rowH;
@@ -374,7 +389,14 @@ export function drawVarianceBars(c: Ctx): Scene {
       c.d.rect(pMid + w - 4, mid - 4, 8, 8, col);
       c.d.text(pMid + w + (pc >= 0 ? 8 : -8), mid + 4, `${fmtSigned(pc, c.lang, 1)}%`, { anchor: pc >= 0 ? "start" : "end", tone: "ink" });
     }
-    stops.push({ x: sx(a ?? 0), y: mid, title: catLabel(c.p, key), rows: varianceRows(c, "", sc, key), band: [0, y, c.W, rowH] });
+    stops.push({
+      x: sx(a ?? 0),
+      y: mid,
+      title: catLabel(c.p, key),
+      at: { x: key },
+      rows: varianceRows(c, "", sc, key),
+      band: [0, y, c.W, rowH],
+    });
   });
   return { height: yEnd + 6, els: c.d.els, stops, pick: "y" };
 }
@@ -409,7 +431,7 @@ export function drawBridge(c: Ctx): Scene {
   const bw = Math.min(step * 0.66, 64);
   const stops: Stop[] = [];
   const label = (text: string, i: number, strong: boolean, short?: string) => {
-    const l = textWidth(text, 11) <= step - 4 ? text : fitText(short ?? text, 11, step - 2);
+    const l = fitLabel({ label: text, short }, 11, step - 3, strong ? 600 : 400);
     c.d.text(x0 + step * (i + 0.5), c.H - 8, l, { anchor: "middle", tone: strong ? "ink" : "ink-2", weight: strong ? 600 : 400 });
   };
   const bar = (i: number, a: number, b: number, fill: string) => {
@@ -437,6 +459,7 @@ export function drawBridge(c: Ctx): Scene {
       x: x + bw / 2,
       y: sy(Math.max(a, b)),
       title: catLabel(c.p, keys[i]!),
+      at: { x: keys[i]! },
       rows: [
         { label: s?.label ?? "", value: fmtSigned(v, c.lang, c.unit.decimals), color: col },
         { label: pl ? "Narastająco" : "Running total", value: fmtVal(b, c.unit, c.lang) },

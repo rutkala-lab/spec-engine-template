@@ -64,6 +64,40 @@
   padding-left: 12px;
   font-weight: 600;
 }
+/* One level down: the values of the mark stay, the steps stand under them. */
+.zc-plot--down {
+  cursor: pointer;
+}
+.zc-tip--menu {
+  pointer-events: auto;
+  z-index: 3;
+}
+.zc-down {
+  display: flex;
+  flex-direction: column;
+  margin: 4px -10px -6px;
+  border-top: 1px solid var(--line-subtle);
+}
+.zc-down button {
+  min-height: 44px;
+  padding: 0 16px 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 600 13px/18px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.zc-down button:last-child {
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+.zc-down button:hover {
+  background: var(--surface-muted);
+}
+.zc-down button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
 /* Read by screen readers, not seen. */
 .zc-sr {
   position: absolute;
@@ -72,6 +106,14 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Series that are not on the scale of the chart. */
+.zc-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-2);
 }
 
 /* The box around <Legend>. A product may use a box of its own. */
@@ -111,6 +153,10 @@ i[class].zc-key--tick {
   width: 2px;
   height: 12px;
   border-radius: 0;
+}
+
+.zc-key {
+  flex: none;
 }
 
 /* fill: stretch with the card; the plot is positioned so it never makes the card taller. */

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { answered } from './answer.js';
-import { claude, signOf } from '../src/claude.js';
+import { claude, mostFor, signOf } from '../src/claude.js';
 import { code } from '../src/coder.js';
-import { QuotaError, type Net } from '../src/model.js';
-import { ofRound, spentBefore, sum, writeSpent } from '../src/round/spent.js';
+import { ModelError, QuotaError, type Net } from '../src/model.js';
+import { askedIn, isOpen, mayPay, moneyText, ofOldRound, setAside, settle, spentBefore, standsThere, writeSpent } from '../src/round/spent.js';
 import type { Ticket } from '../src/ticket/format.js';
 
 const sign = signOf('fdrl_1 org svac_1 wrkspc_1')!;
@@ -105,20 +105,198 @@ test('a refused sign-in stops the job before any issue, and its answer is not re
   await assert.rejects(c.ready(), (e: Error) => /HTTP 401/.test(e.message) && !(e instanceof QuotaError) && !/proof/.test(e.message));
 });
 
-test('what a round cost stays in the repository and counts once', () => {
+const HAIKU = 'claude-haiku-5-5';
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+
+test('all workers at once never pass the limit, and each waits for what the others give back', async () => {
+  // 40 questions that could cost 0.0323 each and really cost 0.0025: together they fit, their highest cost does not.
+  const most = mostFor(HAIKU, 'x');
+  const limit = 0.12;
+  let [out, highest, paid] = [0, 0, 0];
+  const w = world(Array.from({ length: 40 }, () => said('a', 5000, 4000)));
+  const slow = (async (url: string, init: RequestInit) => {
+    if (!url.endsWith('/v1/messages')) return w.fetchFn(url, init);
+    highest = Math.max(highest, ++out * most + paid);
+    await new Promise((r) => setTimeout(r, 1));
+    const res = await w.fetchFn(url, init);
+    out--;
+    paid += 0.0025;
+    return res;
+  }) as unknown as typeof fetch;
+  const seen: number[] = [];
+  const c = claude(HAIKU, sign, github, limit, slow, async () => {}, undefined, (d) => seen.push(d));
+  const work = Array.from({ length: 40 }, (_, i) => String(i));
+  const ends: string[] = [];
+  await Promise.all(Array.from({ length: 12 }, async () => {
+    for (let q = work.shift(); q; q = work.shift()) await c.ask('x', 'medium').then(() => ends.push('answer'), (e: unknown) => ends.push(e instanceof QuotaError ? 'limit' : String(e)));
+  }));
+  assert.ok(highest <= limit, `${highest}`);
+  assert.ok(Math.max(...seen) <= limit + 1e-9 && c.used.dollars <= limit);
+  assert.ok(limit - c.used.dollars < most, 'it goes on until the next question no longer fits');
+  assert.deepEqual(new Set(ends), new Set(['answer', 'limit']));
+  near(c.used.dollars, ends.filter((e) => e === 'answer').length * 0.0025);
+});
+
+test('an answer that breaks off counts with the most it can have cost, one that was refused at the door with nothing', async () => {
+  const cut = said('a');
+  const w = world([
+    { parts: cut.parts.slice(0, cut.parts.indexOf('event: message_delta')) }, // the line ends without a fault
+    { parts: 'event: error\ndata: {"type":"error","error":{"message":"overloaded"}}\n\n' },
+    { status: 400 }, { status: 529 }, { status: 503 }, { status: 500 }, said('b'),
+  ]);
+  const kept: number[] = [];
+  const c = claude(HAIKU, sign, github, 1, w.fetchFn, async () => {}, undefined, (d) => kept.push(d));
+  await assert.rejects(c.ask('1', 'medium'), (e: Error) => e instanceof ModelError && /its end is missing/.test(e.message));
+  const first = (1000 * 0.1 + 64_000 * 0.5) / 1e6; // its question was counted by Claude, its answer was not
+  near(c.used.dollars, first);
+  await assert.rejects(c.ask('1', 'medium'), /broke off: overloaded/);
+  near(c.used.dollars, first + mostFor(HAIKU, '1'));
+  await assert.rejects(c.ask('1', 'medium'), /HTTP 400/);
+  near(c.used.dollars, first + mostFor(HAIKU, '1'));
+  assert.equal((await c.ask('1', 'medium')).text, 'b'); // busy twice, then a fault of the server whose cost nobody knows
+  near(c.used.dollars, first + 2 * mostFor(HAIKU, '1') + 0.00035);
+  near(kept.at(-1)!, c.used.dollars);
+  const lost = claude(HAIKU, sign, github, 1, (async (url: string, init: RequestInit) => (url.endsWith('/v1/messages') ? Promise.reject(new Error('timed out')) : w.fetchFn(url, init))) as unknown as typeof fetch);
+  await assert.rejects(lost.ask('1', 'medium'), /no answer: timed out/);
+  near(lost.used.dollars, mostFor(HAIKU, '1'));
+});
+
+test('the highest cost of a question counts every byte as a token, with the higher price of a long one', () => {
+  near(mostFor(HAIKU, 'x'.repeat(9000)), (10_000 * 0.1 + 64_000 * 0.5) / 1e6);
+  near(mostFor(HAIKU, 'x'.repeat(300_000)), (301_000 * 0.5 + 64_000 * 2.5) / 1e6);
+  near(mostFor(HAIKU, '\u017c'.repeat(100)), (1200 * 0.1 + 64_000 * 0.5) / 1e6);
+});
+
+test('a question that does not fit into what is left is not asked, and what is set aside is told before it goes out', async () => {
+  const w = world([]);
+  await assert.rejects(claude(HAIKU, sign, github, 0.03, w.fetchFn).ask('1', 'medium'), QuotaError);
+  assert.equal(w.asked.length, 0);
+  let kept = 0;
+  const c = claude(HAIKU, sign, github, 1, (async (url: string, init: RequestInit) => {
+    if (!url.endsWith('/v1/messages')) return w.fetchFn(url, init);
+    near(kept, mostFor(HAIKU, '1')); // a job that is stopped now leaves this number behind
+    throw new Error('stopped');
+  }) as unknown as typeof fetch, async () => {}, undefined, (d) => { kept = d; });
+  await assert.rejects(c.ask('1', 'medium'), /stopped/);
+});
+
+/** A job that asks, as GitHub shows it: `paid` undefined means that its machine was lost, `may` undefined that it never asked. */
+const write = (round: number, mark: number, may?: string, paid?: string, attempt = 1, started = `${round}${mark}${attempt}`) => ({
+  name: `Round ${round} / Try ${mark} / Write`, run_attempt: attempt, started_at: started,
+  steps: [
+    { name: `May pay at most ${may ?? ''} dollars`, status: 'completed', conclusion: may ? 'success' : 'skipped' },
+    { name: 'Ask the coder', status: paid ? 'completed' : 'in_progress', conclusion: paid ? 'cancelled' : null },
+    { name: `Paid ${paid ?? ''} dollars`, status: paid ? 'completed' : 'pending', conclusion: paid ? 'success' : null },
+  ],
+});
+
+/** A product whose rounds are on the list, and GitHub's answers about its runs. */
+function product() {
   const at = mkdtempSync(join(tmpdir(), 'spent-'));
   execFileSync('git', ['init', '-q', '--bare', join(at, 'server')]);
   execFileSync('git', ['clone', '-q', join(at, 'server'), join(at, 'a')], { stdio: 'ignore' });
-  assert.equal(spentBefore(join(at, 'a')), 0);
-  writeSpent(join(at, 'a'), '7/01', 0.5);
-  writeSpent(join(at, 'a'), '7/01', 0.75);
-  assert.equal(writeSpent(join(at, 'a'), '7/02', 1), 1.75);
-  for (const [name, dollars] of [['round-03-1-a', 0.25], ['round-03-2-a', 0.5]] as const) {
-    mkdirSync(join(at, 'in', name), { recursive: true });
-    writeFileSync(join(at, 'in', name, 'spent.json'), JSON.stringify({ dollars }));
-  }
-  const { round, tries } = ofRound(join(at, 'in'));
-  assert.deepEqual([round, sum(tries.values())], ['03', 0.75]);
+  const runs: Record<number, object[]> = {};
+  const actions = (async (_: string, path: string) => {
+    const [, id] = /runs\/(\d+)\/jobs\?filter=all/.exec(path)!;
+    if (!runs[Number(id)]) throw Object.assign(new Error('gone'), { status: 404 });
+    return { jobs: runs[Number(id)] };
+  }) as unknown as Parameters<typeof settle>[0];
+  return { at, repo: join(at, 'a'), runs, actions };
+}
+
+test('every start of a job counts, a lost one with all it was allowed, and one that GitHub shows twice only once', async () => {
+  assert.deepEqual([moneyText(0.80001), moneyText(15), moneyText(0.1 + 0.2)], ['0.8001', '15.0000', '0.3000']);
+  const { runs, actions, at } = product();
+  runs[1] = [
+    write(3, 1, '15.0000', '0.2500'), write(3, 1, '15.0000', '0.2500', 2, '311'), // carried over into the second start of the run
+    write(3, 2, '14.7500', '0.5000'), write(3, 2, '14.2500', '1.0000', 2),
+    write(4, 1, '13.2500'), write(5, 1), { name: 'Round 3 / Save' },
+  ];
+  assert.deepEqual([...(await askedIn(actions, 1))], [[3, 1.75], [4, 13.25], [5, 0]]);
+  mkdirSync(join(at, 'in', 'round-03-2-a'), { recursive: true }); // a round of a version before
+  writeFileSync(join(at, 'in', 'round-03-2-a', 'spent.json'), JSON.stringify({ dollars: 0.5 }));
+  assert.equal(ofOldRound(join(at, 'in')), 0.5);
+});
+
+test('nothing is asked before GitHub shows what the job may pay', async () => {
+  const { runs, actions } = product();
+  let waited = 0;
+  const shown = { ...write(1, 1, '15.0000'), steps: [{ name: 'May pay at most 15.0000 dollars', status: 'in_progress', conclusion: null }] };
+  runs[1] = [];
+  await standsThere(actions, 1, 1, '15.0000', async () => { if (++waited === 2) runs[1] = [shown]; });
+  assert.equal(waited, 2);
+  await assert.rejects(standsThere(actions, 1, 2, '15.0000', async () => {}), /nothing is asked/);
+  await assert.rejects(standsThere(actions, 1, 1, '14.0000', async () => {}), /nothing is asked/);
+});
+
+test('what a round cost stays in the repository, and takes the place of what was set aside', () => {
+  const { repo } = product();
+  assert.equal(spentBefore(repo), 0);
+  assert.equal(setAside(repo, '7/01', 15), 15);
+  assert.equal(isOpen(repo, '7/01'), true);
+  assert.equal(writeSpent(repo, '7/01', 0.5), 0.5);
+  assert.equal(isOpen(repo, '7/01'), false);
+  writeSpent(repo, '7/01', 0.75);
+  assert.equal(setAside(repo, '7/02', 15), 15, 'the rest of the limit, not all of it again');
+  assert.equal(writeSpent(repo, '7/02', 1), 1.75);
+});
+
+test('restarts after cancelled and lost jobs share one limit', async () => {
+  const { repo, runs, actions } = product();
+  const limit = 15;
+  // Cancelled in try 2: the job still said what it used.
+  setAside(repo, '1/01', limit);
+  runs[1] = [write(1, 1, '15.0000', '2.0000'), write(1, 2, '13.0000', '3.0000')];
+  assert.match((await settle(actions, repo))[0]!, /Round 1 of run 1 .*\$5\.00/);
+  assert.equal(spentBefore(repo), 5);
+  assert.deepEqual(await settle(actions, repo), []);
+  // Stopped before it asked: nothing.
+  setAside(repo, '2/01', limit);
+  assert.equal(spentBefore(repo, '2/01'), 5, 'a round does not count against itself');
+  runs[2] = [write(1, 1)];
+  await settle(actions, repo);
+  assert.equal(spentBefore(repo), 5);
+  // The machine of round 2 was lost: all this job was allowed counts, and nothing is left for any later run.
+  setAside(repo, '3/02', limit);
+  runs[3] = [write(1, 1, '10.0000', '1.0000'), write(2, 1, '10.0000')];
+  await settle(actions, repo);
+  assert.equal(spentBefore(repo), limit);
+  assert.equal(setAside(repo, '4/01', limit), limit);
+});
+
+test('a job may pay what all other rounds and its own earlier jobs left, and an old run that is started again asks nothing', async () => {
+  const { repo, runs, actions } = product();
+  setAside(repo, '1/01', 15);
+  runs[1] = [];
+  assert.equal(await mayPay(actions, repo, 1, '01', 15), 15);
+  runs[1] = [write(1, 1, '15.0000', '5.0000')];
+  assert.equal(await mayPay(actions, repo, 1, '01', 15), 10);
+  assert.equal(await mayPay(actions, repo, 1, '01', 3), 0, 'the owner lowered the limit');
+  await settle(actions, repo); // a second run begins
+  setAside(repo, '2/01', 15);
+  runs[2] = [];
+  assert.equal(await mayPay(actions, repo, 2, '01', 15), 10);
+  await assert.rejects(mayPay(actions, repo, 1, '01', 15), /start a new run/);
+});
+
+test('a run that GitHub has forgotten counts with all that was set aside, and a silent GitHub starts nothing', async () => {
+  const { repo, actions } = product();
+  setAside(repo, '9/01', 15);
+  assert.match((await settle(actions, repo))[0]!, /can no longer be seen.*\$15\.00/);
+  assert.equal(spentBefore(repo), 15);
+  const silent = product();
+  setAside(silent.repo, '9/01', 15);
+  await assert.rejects(settle((async () => { throw Object.assign(new Error('bad gateway'), { status: 502 }); }) as unknown as typeof actions, silent.repo), /bad gateway/);
+  assert.equal(isOpen(silent.repo, '9/01'), true);
+});
+
+test('the job that asks names a step after what it may pay before the first question, and one after what it paid also after a stop', () => {
+  const steps = readFileSync('.github/workflows/round-try.yml', 'utf8').split('\n  test:\n')[0]!.split(/\n {6}- /);
+  const at = (what: RegExp) => steps.findIndex((s) => what.test(s));
+  const [hold, held, ask, cost, paid] = [at(/index\.js round-hold/), at(/^name: May pay at most \$\{\{ steps\.hold\.outputs\.dollars \}\} dollars\n[^]*index\.js round-held/), at(/index\.js round-code/), at(/out\/paid\/dollars\.txt/), at(/^name: Paid \$\{\{ steps\.paid\.outputs\.dollars \}\} dollars\n/)];
+  assert.ok(0 < hold && hold < held && held < ask && ask < cost && cost < paid, [hold, held, ask, cost, paid].join(' '));
+  for (const s of [steps[cost]!, steps[paid]!]) assert.match(s, /if: always\(\) &&/);
+  assert.ok(!steps.slice(hold, ask).join('').includes('continue-on-error'));
 });
 
 test('a finished answer without its last line is whole, one that was cut is not', async () => {

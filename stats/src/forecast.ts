@@ -1,12 +1,13 @@
 // Forecast: exponential smoothing against the naive benchmark.
 
 import { mean } from "./basics";
+import { direction } from "./direction";
 
 export type Forecast = {
   method: "smoothing" | "naive";
   /** Point forecasts for horizons 1..h. */
   mean: number[];
-  /** Standard deviation of the forecast error at each horizon. */
+  /** Standard deviation of the forecast error at each horizon, wider for a short series that carries over. */
   sd: number[];
   /** One-step in-sample residual standard deviation. */
   sigma: number;
@@ -24,9 +25,11 @@ function smooth(y: number[], m: number, p: Params) {
   if (seasonalOn) {
     const first = mean(y.slice(0, m));
     const second = mean(y.slice(m, 2 * m));
-    level = first;
     slope = (second - first) / m;
-    for (let i = 0; i < m; i++) season.push(y[i]! - first);
+    // The growth within the first year is growth, not season: the season starts from the line through that year.
+    const line = (i: number) => first + slope * (i - (m - 1) / 2);
+    level = line(m - 1);
+    for (let i = 0; i < m; i++) season.push(y[i]! - line(i));
     start = m;
   } else {
     level = y[0]!;
@@ -142,9 +145,11 @@ export function forecast(y: number[], m: number, h: number): { forecast: Forecas
   const useSmoothing = s && (!nv || (mae.smoothing !== null && mae.naive !== null && mae.smoothing < mae.naive));
   const chosen = useSmoothing ? s : (nv ?? s);
   if (!chosen) return null;
+  // The past of a short series shows too little of how far a series that carries over can wander.
+  const wider = 1 + ((0.7 * m + 2) / y.length) * Math.max(0, direction(y, m).carryOver) ** 2;
   const which = chosen.method;
   return {
-    forecast: chosen,
+    forecast: { ...chosen, sd: chosen.sd.map((v) => v * wider) },
     backtest: { mae, mape: positive && pct[which].length ? mean(pct[which]) : null, tests: err[which].length },
   };
 }

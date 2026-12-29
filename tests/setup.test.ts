@@ -33,6 +33,8 @@ test('S-RUL-002-4 the workflow of an allowed repository names a fixed version', 
   const version = 'a'.repeat(40);
   assert.match(lineWorkflow(version), new RegExp(`line\\.yml@${version}  # version`));
   assert.throws(() => lineWorkflow('main'), /full commit/);
+  assert.match(lineWorkflow(version, ['Build, test and publish the app']), /workflows: \['Build, test and publish the app'\]/);
+  assert.throws(() => lineWorkflow(version, ["it's"]), /not a name/);
 });
 
 test('setup looks for the design where the settings say the specification stands', () => {

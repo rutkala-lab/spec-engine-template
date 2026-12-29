@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { RateLimited, restGitHub } from '../src/github.js';
+import { HttpError, RateLimited, restGitHub } from '../src/github.js';
 import { toBody, type BacklogTicket } from '../src/import.js';
 import { main } from '../src/index.js';
 import { alignIssues, directLinks, linkFaults, setLinks } from '../src/links.js';
@@ -71,6 +71,22 @@ test('an issue that GitHub does not list yet is waited for', async () => {
   let asked = 0;
   gh.listIssues = async () => (await list()).slice(0, asked++ ? undefined : 2);
   assert.equal((await setLinks(gh, waits(CHAIN), LINE, quick)).added, 3);
+});
+
+test('a blocker that the backlog names twice is one link', async () => {
+  const { gh, links } = made({ A: [], B: ['A'] });
+  assert.equal((await setLinks(gh, waits({ A: [], B: ['A', 'A'] }), LINE, quick)).added, 1);
+  assert.deepEqual(links.get(2), [1]);
+});
+
+test('a link that GitHub already has is fine, and every other refusal still stops', async () => {
+  const { gh } = made(CHAIN);
+  const add = gh.addBlocker;
+  let refusal = 'Validation failed: Target issue has already been taken';
+  gh.addBlocker = async (n, id) => { if (n === 3) throw new HttpError(422, refusal); return add(n, id); };
+  assert.deepEqual(await setLinks(gh, waits(CHAIN), LINE, quick), { added: 2, removed: 0 });
+  refusal = 'Validation failed: Issue may not create a circle';
+  await assert.rejects(setLinks(gh, waits(CHAIN), LINE, quick), /circle/);
 });
 
 test('the check names every issue whose links differ from the backlog', async () => {

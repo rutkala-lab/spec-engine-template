@@ -1,8 +1,24 @@
 // Strip, beeswarm and fan.
 
-import { fitText, fmtNum, fmtVal, periodLabel, textWidth } from "../format";
+import { fitText, fmtNum, fmtVal, periodLabel, textWidth, fitLabel } from "../format";
+import { identities, lineMarks } from "../identity";
 import { extent, linear, niceTicks, periodPositions, spread, timeTicks } from "../scale";
-import { COL, type Ctx, type Scene, type Stop, catLabel, drawYAxis, linePath, makeYAxis, r, seriesColor, valueAt, xKeys } from "../scene";
+import {
+  COL,
+  type Ctx,
+  type Scene,
+  type Stop,
+  catLabel,
+  centred,
+  drawYAxis,
+  linePath,
+  makeYAxis,
+  r,
+  valueAt,
+  xKeys,
+  besideLine,
+} from "../scene";
+import { drawMarks, nameGap } from "./time-frame";
 import type { ChartProps, Series } from "../types";
 
 // ---------- strip / beeswarm
@@ -125,6 +141,7 @@ export function drawStrip(c: Ctx): Scene {
         x: row.px[k]!,
         y: cy + row.off[k]!,
         title: catLabel(c.p, pt.x),
+        at: { x: pt.x, series: row.g.id },
         rows: [
           { label: row.g.label, value: fmtVal(pt.y, c.unit, c.lang), color },
           ...(med !== null ? [{ label: pl ? "Mediana" : "Median", value: fmtVal(med, c.unit, c.lang) }] : []),
@@ -139,7 +156,8 @@ export function drawStrip(c: Ctx): Scene {
   d.line(x0, y, x1, y, COL.referenceLight, 1);
   ticks.values.forEach((t) => {
     d.line(sx(t), y, sx(t), y + 4, COL.referenceLight, 1);
-    d.text(sx(t), y + 17, `${fmtNum(t, c.lang, dec)}${c.unit.symbol === "%" ? "%" : ""}`, { anchor: "middle" });
+    const l = `${fmtNum(t, c.lang, dec)}${c.unit.symbol === "%" ? "%" : ""}`;
+    d.text(centred(c, sx(t), l), y + 17, l, { anchor: "middle" });
   });
   return { height: y + 24, els: d.els, stops, pick: "xy" };
 }
@@ -232,14 +250,22 @@ export function drawFan(c: Ctx): Scene {
   const band = c.p.band;
   const all = c.p.series.flatMap((s) => s.points.map((pt) => pt.y)).concat(ref ? [ref.value] : [], band ?? []);
   const [lo, hi] = extent(all);
-  const colors = m.scenarios.map((s, i) => seriesColor(s.role, i));
+  const ids = identities(c.p, m.scenarios);
+  const marks = lineMarks(ids);
+  const colors = ids.map((i) => i.color);
   const lines = m.bands.length ? (m.line ? [m.line] : []) : m.scenarios;
   const ends = lines.map((s) => {
     const last = [...s.points].reverse().find((pt) => pt.y !== null);
     return { s, last, text: last ? fmtVal(last.y, s.unit ?? c.unit, c.lang) : "" };
   });
-  const endText = (e: (typeof ends)[number]) => (lines.length > 1 ? `${fitText(e.s.label, 11, c.phone ? 56 : 110)} ${e.text}` : e.text);
-  const rightPad = Math.min(c.W * 0.34, Math.max(12, ...ends.map((e) => textWidth(endText(e), 12, 600) + 12)));
+  const room = (e: (typeof ends)[number]) => Math.min(120, c.W * 0.34 - 12 - textWidth(` ${e.text}`, 12, 600));
+  // Scenarios are named alike: all by the whole name, or all by the short one.
+  const whole = ends.every((e) => fitLabel(e.s, 12, room(e), 600) === e.s.label);
+  const nameOf = (s: Series) => (whole ? s.label : (s.short ?? s.label));
+  const endText = (e: (typeof ends)[number]) =>
+    lines.length > 1 ? `${fitLabel({ label: nameOf(e.s) }, 12, room(e), 600)} ${e.text}`.trim() : e.text;
+  const gap = m.bands.length ? 7 : nameGap(ids, 7);
+  const rightPad = Math.min(c.W * 0.34, Math.max(12, ...ends.map((e) => textWidth(endText(e), 12, 600) + 5 + gap)));
   const f = timeFrame(c, m.xs, lo, hi, rightPad);
   if (band) {
     const ya = f.sy(Math.max(band[0], band[1]));
@@ -258,7 +284,7 @@ export function drawFan(c: Ctx): Scene {
   if (ref) {
     const y = f.sy(ref.value);
     d.line(f.x0, y, f.x1, y, COL.reference, 1, "4 3");
-    d.text(f.x0 + 4, y - 5, ref.label, { tone: "ink-2" });
+    d.text(f.x0 + 4, besideLine(y), ref.label, { tone: "ink-2" });
   }
   if (m.from > 0) {
     const x = f.px(m.xs[m.from]!);
@@ -288,6 +314,7 @@ export function drawFan(c: Ctx): Scene {
   }
   // end labels
   const lineColor = (s: Series) => (m.bands.length ? COL.ink : colors[m.scenarios.indexOf(s)]!);
+  const markOf = (s: Series) => marks[m.scenarios.indexOf(s)];
   const placed = ends.filter((e) => e.last);
   const ly = spread(
     placed.map((e) => f.sy(e.last!.y!) + 4),
@@ -297,9 +324,11 @@ export function drawFan(c: Ctx): Scene {
   );
   placed.forEach((e, k) => {
     const x = f.px(e.last!.x);
-    d.circle(x, f.sy(e.last!.y!), 3.5, lineColor(e.s));
-    d.text(x + 7, ly[k]!, endText(e), { tone: "ink", weight: 600, size: 12 });
+    if (!markOf(e.s)) d.circle(x, f.sy(e.last!.y!), 3.5, lineColor(e.s));
+    d.text(x + gap, ly[k]!, endText(e), { tone: "ink", weight: 600, size: 12 });
   });
+  // shapes only where the scenarios differ, not on the history they share
+  if (!m.bands.length) drawMarks(c, { ...f, xs: m.sharedHistory ? m.xs.slice(m.from + 1) : m.xs }, m.scenarios, ids);
   const stops: Stop[] = m.xs.map((x) => {
     const X = f.px(x);
     const rows = m.bands.length
@@ -315,12 +344,15 @@ export function drawFan(c: Ctx): Scene {
               color: b.fill,
             })),
         ]
-      : m.scenarios.map((s, i) => ({ label: s.label, value: fmtVal(valueAt(s, x), c.unit, c.lang), color: colors[i] }));
-    const dots = lines.filter((s) => valueAt(s, x) !== null).map((s) => ({ x: X, y: f.sy(valueAt(s, x)!), color: lineColor(s) }));
+      : m.scenarios.map((s, i) => ({ label: s.label, value: fmtVal(valueAt(s, x), c.unit, c.lang), color: colors[i], mark: marks[i] }));
+    const dots = lines
+      .filter((s) => valueAt(s, x) !== null)
+      .map((s) => ({ x: X, y: f.sy(valueAt(s, x)!), color: lineColor(s), mark: markOf(s) }));
     return {
       x: X,
       y: dots[0]?.y ?? f.y0,
       title: tipTitle(c, x),
+      at: { x },
       rows,
       guide: [X, f.y0, X, f.y1] as [number, number, number, number],
       dots,

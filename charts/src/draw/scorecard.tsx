@@ -1,7 +1,7 @@
 // Scorecard: indicators judged against a yardstick. The verdict comes with the data (`scorecard` rows), the chart only
 // draws it, with a mark and a word: colour is never the only carrier.
 
-import { fitText, fmtVal, periodLabel, textWidth } from "../format";
+import { fitText, fmtVal, periodLabel, textWidth, fitLabel } from "../format";
 import { extent } from "../scale";
 import { COL, type Ctx, type Scene, type Stop, linePath } from "../scene";
 import type { ChartProps, ScoreRow } from "../types";
@@ -49,19 +49,21 @@ export function drawScorecard(c: Ctx): Scene {
     : Math.min(200, Math.max(textWidth(pl ? "Próg" : "Yardstick", 11, 500), ...rows.map((r) => textWidth(r.yardstick, 12))));
   const here = homeName(c.p);
   const valW = Math.max(textWidth(here, 11, 500), ...rows.map((r) => textWidth(r.value, 13, 600)));
-  const sparkW = c.phone ? 0 : Math.min(110, c.W * 0.14);
   const gap = c.phone ? 12 : 18;
   const xVer = c.W - verW;
   const xEu1 = xVer - gap;
   const xYd0 = xEu1 - euW - (c.phone ? 0 : gap) - ydW;
   const xVal1 = c.phone ? xVer - gap : xYd0 - gap;
   const xSpark1 = xVal1 - valW - gap;
+  // The trend only where at least 80 pixels stay for the names.
+  const wanted = Math.min(110, c.W * 0.14);
+  const sparkW = c.phone || xSpark1 - wanted - 12 < 80 ? 0 : wanted;
   const xSpark0 = xSpark1 - sparkW;
-  const nameW = (c.phone ? xSpark1 : xSpark0) - 12;
+  const nameW = xSpark0 - 12;
   const pitch = 44;
   const top = 26;
   d.text(0, 16, pl ? "Wskaźnik" : "Indicator", head);
-  if (!c.phone) d.text(xSpark0, 16, pl ? "Trend" : "Trend", head);
+  if (sparkW) d.text(xSpark0, 16, "Trend", head);
   d.text(xVal1, 16, here, { ...head, anchor: "end" });
   if (!c.phone) {
     d.text(xYd0, 16, pl ? "Próg" : "Yardstick", head);
@@ -72,9 +74,9 @@ export function drawScorecard(c: Ctx): Scene {
   rows.forEach((r, i) => {
     const y = top + i * pitch;
     d.line(0, y, c.W, y, COL.line, 1);
-    d.text(0, y + 19, fitText(r.s.label, 12, nameW, 500), { tone: "ink", size: 12, weight: 500 });
+    d.text(0, y + 19, fitLabel(r.s, 12, nameW, 500), { tone: "ink", size: 12, weight: 500 });
     if (r.measure) d.text(0, y + 35, fitText(r.measure, 11, nameW), { tone: "ink-3", size: 11 });
-    if (!c.phone) {
+    if (sparkW) {
       const ys = r.s.points.map((p) => p.y);
       const [lo, hi] = extent(ys);
       const n = Math.max(1, r.s.points.length - 1);
@@ -105,6 +107,7 @@ export function drawScorecard(c: Ctx): Scene {
       x: xVal1,
       y: y + 8,
       title: r.s.label,
+      at: { series: r.s.id },
       rows: [
         { label: r.measure || homeName(c.p), value: `${r.value}${r.period ? ` (${r.period})` : ""}`, color: COL.series(1) },
         { label: pl ? "Próg" : "Yardstick", value: r.yardstick },

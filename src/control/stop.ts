@@ -60,6 +60,9 @@ async function restart(call: Call): Promise<void> {
 
 export interface Repo { name: string; call: Call }
 
+/** Stop reaches every product, because in a hurry nobody should look for the right one. Restart reaches only the product it is pressed in: it can start a paid run, and the others may have been stopped for a reason. */
+export const reach = (names: string[], what: 'stop' | 'restart', own: string): string[] => (what === 'stop' ? names : names.filter((n) => n.toLowerCase() === own.toLowerCase()));
+
 /** Does it in every repository that has the line. One that fails does not keep the others from stopping. */
 export async function everywhere(repos: Repo[], what: 'stop' | 'restart'): Promise<{ done: string[]; failed: string[] }> {
   const done: string[] = [];
@@ -91,7 +94,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const token = process.env['APP_TOKEN'] ?? '';
   const what = process.argv[2];
   if (what !== 'stop' && what !== 'restart') throw new Error('usage: stop.js stop | restart');
-  const { done, failed } = await everywhere((await installed(token)).map((name) => ({ name, call: restCall(name, token) })), what);
+  const { done, failed } = await everywhere(reach(await installed(token), what, process.env['GITHUB_REPOSITORY'] ?? '').map((name) => ({ name, call: restCall(name, token) })), what);
   console.log(`${what}: ${done.join(', ') || 'no repository has the line'}`);
   if (failed.length || !done.length) {
     console.log(`::error::${what} did not work in: ${failed.join('; ') || 'any repository'}`);

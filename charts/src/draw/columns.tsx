@@ -2,7 +2,21 @@
 
 import { fmtNum, fmtVal, parsePeriod, periodLabel, textWidth } from "../format";
 import { extent, niceTicks } from "../scale";
-import { COL, type Ctx, type Scene, type Stop, drawYAxis, forecastStart, hatchFill, makeYAxis, valueAt, words, xKeys } from "../scene";
+import {
+  COL,
+  type Ctx,
+  type Scene,
+  type Stop,
+  drawYAxis,
+  forecastStart,
+  hatchFill,
+  makeYAxis,
+  valueAt,
+  words,
+  xKeys,
+  besideLine,
+  centred,
+} from "../scene";
 import { AXIS_H, TOP, tipTitle } from "./time-frame";
 
 // ---------- columns
@@ -30,7 +44,6 @@ export function drawColumns(c: Ctx): Scene {
   if (c.p.reference) {
     const y = ax.sy(c.p.reference.value);
     d.line(x0, y, x1, y, COL.reference, 1, "4 3");
-    d.text(x1, y - 5, c.p.reference.label, { anchor: "end", tone: "ink-2" });
   }
   // The emphasised bar: `highlight` names an x key, or "last" for the latest period.
   const hl = c.p.highlight === "last" ? xs[xs.length - 1] : c.p.highlight;
@@ -52,7 +65,8 @@ export function drawColumns(c: Ctx): Scene {
     if (i >= fi) d.rect(cx(i) - bw / 2 + 0.5, Math.min(y, zeroY) + 0.5, bw - 1, Math.abs(zeroY - y) - 1, "none", { stroke: color, sw: 1 });
     if (labelled.has(x) && (labelFits || x === hl || i === xs.length - 1)) {
       const ty = neg ? y + 14 : y - 5;
-      d.text(cx(i), ty, fmtNum(v, c.lang, c.unit.decimals), {
+      const l = fmtNum(v, c.lang, c.unit.decimals);
+      d.text(centred(c, cx(i), l, 600), ty, l, {
         anchor: "middle",
         tone: "ink",
         weight: x === hl || i === xs.length - 1 ? 600 : 400,
@@ -77,14 +91,17 @@ export function drawColumns(c: Ctx): Scene {
     else every = Math.ceil((Math.max(...full.map((l) => textWidth(l, 11))) + 8) / step);
   }
   shown.forEach((l, i) => {
-    if ((xs.length - 1 - i) % every === 0) d.text(cx(i), c.H - 8, l, { anchor: "middle" });
+    if ((xs.length - 1 - i) % every === 0) d.text(centred(c, cx(i), l), c.H - 8, l, { anchor: "middle" });
   });
+  // over the bars, which would cover it
+  if (c.p.reference) d.text(x1, besideLine(ax.sy(c.p.reference.value)), c.p.reference.label, { anchor: "end", tone: "ink-2", halo: true });
   const stops: Stop[] = xs.map((x, i) => {
     const v = vals[i] ?? null;
     return {
       x: cx(i),
       y: v === null ? zeroY : Math.min(ax.sy(v), zeroY),
       title: i >= fi ? `${tipTitle(c, x)} · ${words(c.lang).forecast}` : tipTitle(c, x),
+      at: { x },
       rows: [{ label: s?.label ?? "", value: fmtVal(v, c.unit, c.lang), color: v !== null && v < 0 ? COL.negative : COL.positive }],
       band: [cx(i) - step / 2, y0 - 6, step, y1 - y0 + 6] as [number, number, number, number],
     };
@@ -120,6 +137,6 @@ export function columnPeriodLabels(c: Ctx, xs: string[], cx: (i: number) => numb
   const widest = Math.max(...full.map((l) => textWidth(l, 11)));
   const every = widest <= step - 4 ? 1 : Math.ceil((widest + 8) / step);
   full.forEach((l, i) => {
-    if ((xs.length - 1 - i) % every === 0) c.d.text(cx(i), y, l, { anchor: "middle" });
+    if ((xs.length - 1 - i) % every === 0) c.d.text(centred(c, cx(i), l), y, l, { anchor: "middle" });
   });
 }

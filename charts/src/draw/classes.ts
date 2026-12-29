@@ -1,9 +1,10 @@
 // Classes and colours of values: ramps, legends and the classes of maps.
 
 import { decimalsOf, fmtNum, withUnit } from "../format";
+import { identityColors } from "../identity";
 import { mapOf } from "../regions";
 import { classOf, niceStep, quantileBreaks } from "../scale";
-import { COL, divergingColors, rampColors } from "../scene";
+import { divergingColors, rampColors } from "../scene";
 import type { ChartProps, Series, Unit } from "../types";
 
 // ---------- binned ramps (tile map, heatmap)
@@ -93,7 +94,10 @@ export function mapClasses(p: ChartProps, values: Map<string, number | null>): M
     }
     keys.sort((a, b) => a.localeCompare(b, p.lang, { numeric: true }));
     return {
-      colors: keys.map((_, i) => (i < 5 ? COL.series(i + 1) : COL.context)),
+      colors: identityColors(
+        p,
+        keys.map((id) => ({ id })),
+      ),
       labels: keys.map((k) => p.categories?.find((q) => q.key === k)?.label ?? k),
       of: (geo, v) => {
         const k = keyOf(geo, v);

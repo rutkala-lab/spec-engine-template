@@ -27,6 +27,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # the proof of this run, with which the paid coder is asked; no key for it is stored
+      actions: read # sees what the earlier jobs of this round paid
     outputs:
       answered: ${{ steps.code.outputs.answered }}
     steps:
@@ -58,6 +59,18 @@ jobs:
         with:
           pattern: round-${{ inputs.round }}-*
           path: in
+      # What the job may pay and what it paid stand in the names of two steps (src/round/spent.ts): GitHub keeps them when
+      # the machine is lost, the job is cancelled or it is started again.
+      - id: hold
+        name: How much money is left
+        run: node .line/dist/src/index.js round-hold
+        env: &seen
+          GITHUB_TOKEN: ${{ github.token }}
+          ROUND: ${{ inputs.round }}
+      - name: May pay at most ${{ steps.hold.outputs.dollars }} dollars
+        if: steps.hold.outputs.paid == 'true'
+        run: node .line/dist/src/index.js round-held
+        env: *seen
       - id: code
         name: Ask the coder
         run: node .line/dist/src/index.js round-code
@@ -65,11 +78,19 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TRY: ${{ inputs.try }}
           CLAUDE_SIGN: ${{ inputs.claude }}
+      # Also after a stop: what broke off counts with the most it can have cost.
+      - id: paid
+        name: What the coder cost
+        if: always() && steps.hold.outputs.paid == 'true'
+        run: echo "dollars=$(cat out/paid/dollars.txt)" >> "$GITHUB_OUTPUT"
+      - name: Paid ${{ steps.paid.outputs.dollars }} dollars
+        if: always() && steps.paid.outputs.dollars != ''
+        run: "true"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: round-${{ inputs.round }}-${{ inputs.try }}-a
-          path: out/ # the results, and what a paid coder cost
+          path: out/batch.json
           overwrite: true
   test:
     name: Test

@@ -27,9 +27,10 @@ No key is stored: each job proves with GitHub's word which run it is. In the Cla
 
 - **Audience:** `https://api.anthropic.com` (`src/claude.ts`).
 - **Subject:** the product's repository on `main`, never only the organisation: Anthropic warns that a rule for `repo:<organisation>/*` lets in pull requests from forks. One rule for each product.
+- **One rule for several products** is possible with a condition in place of the subject. It names every repository in full and the main branch: `claims.repository in ["<owner>/<repository>", "<owner>/<other>"] && claims.ref == "refs/heads/main" && claims.event_name == "workflow_dispatch"`. A new product is added by name. Never `startsWith` with an organisation or a part of a name, which lets in repositories nobody thought of; Anthropic calls these conditions "security boundaries" ([reference](https://platform.claude.com/docs/en/manage-claude/wif-reference)). The products then share the service account and its workspace, so the Console's limit holds for all of them together. A repository that is renamed or handed over has to be taken out first, because its old name can be taken by someone else.
 - **The form of the subject depends on the age of the repository.** Up to 15 July 2026: `repo:<owner>/<repository>:ref:refs/heads/main`. Created later: `repo:<owner>@<owner id>/<repository>@<repository id>:ref:refs/heads/main` ([GitHub](https://docs.github.com/en/actions/reference/security/oidc)). The numbers are `owner.id` and `id` in `gh api repos/<owner>/<repository>`.
 - **Claims:** `repository_owner` and `ref: refs/heads/main` as a second lock.
-- A workspace of its own keeps the cost of the product apart. The line stops at `coder.dollars` in the product's settings; a limit in the Console holds even when the line is wrong.
+- A workspace of its own keeps the cost of the product apart. The line stops at `coder.dollars` in the product's settings (`docs/runbook.md`, "The money of the paid coder"); a limit in the Console holds even when the line is wrong.
 
 When a sign-in is refused, the reason stands in the Console on the page Workload identity, tab History.
 
@@ -50,10 +51,12 @@ With a rule for each product, `ANTHROPIC_FEDERATION_RULE_ID` stands in the repos
 ## 4. The product
 1. `.assembly/config.json` (every field: `src/config.ts`), with `coder` for the model and its limit in dollars, and `.assembly/context.md`. Take into that page what `LESSONS.md` answers with "the page for coders" and fits the product, so that it does not learn it again.
 2. Run the setup and the rehearsal: `docs/runbook.md`, "Versions". The commit: `VERSIONS.md`.
-3. The import of the backlog: `templates/import-backlog.yml`.
+3. The import of the backlog: `templates/import-backlog.yml`. Start it by hand with the first 3 entries, look at the issues, then start it for all.
 4. **A product that nobody has yet** says `"released": false` in its settings. Then the setup does not ask for `undoTried`, and changes of stored data go in on the tests alone, because there is no live product and no data of anyone. It is refused for a product with `live` or `stored`, for the type `data`, and as soon as GitHub shows a release or Pages. A deploy elsewhere is not seen by the script: whoever starts the first one takes the line out before it, and tries the undo once on the live product. Until then no new round starts.
-5. One issue by hand before the first full run (`LIFECYCLE.md`, "Keeping the line honest").
+5. Protect the main branch and switch on GitHub's scans: `safety/README.md`, "Settings on GitHub". The required checks are those in `pullRequest.checks` of the product's settings. Do it while no run is going.
+6. One issue by hand before the first full run (`LIFECYCLE.md`, "Keeping the line honest").
 
 ## Not checked
+- The condition for several products: written from Anthropic's reference, not yet used in a run.
 - Whether a rule in the Console already in use covers a second organisation.
 - That GitHub names the product and not the lab in the subject when the product calls the lab's workflow. GitHub's example shows it, its text does not say it.

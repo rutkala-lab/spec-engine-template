@@ -1,0 +1,48 @@
+// After the deploy: does every address ask for the sign-in, or, on a public site, answer?
+const TRIES = 24;
+
+async function addresses({ api, a, settings, live, branch }) {
+  const { pages, worker, domains = [] } = settings;
+  if (pages) {
+    const project = await api.get(`${a}/pages/projects/${pages.project}`);
+    if (!project) throw new Error(`the project ${pages.project} does not exist`);
+    if (!live && !branch) throw new Error('--branch names the branch of the preview');
+    if (live) return [...domains, project.subdomain];
+    // Cloudflare shortens the name of a branch by rules of its own, so the address comes from the newest deploy of it.
+    const deploys = await api.get(`${a}/pages/projects/${pages.project}/deployments?env=preview`);
+    const mine = deploys?.find((d) => d.deployment_trigger?.metadata?.branch === branch);
+    if (!mine) throw new Error(`no preview of the branch ${branch} is online`);
+    return [...new Set([mine.url, ...(mine.aliases ?? [])])].map((url) => new URL(url).hostname);
+  }
+  const own = (await api.list(`${a}/workers/domains`)).filter((d) => d.service === worker).map((d) => d.hostname);
+  const shared = await api.get(`${a}/workers/scripts/${worker}/subdomain`);
+  const name = shared?.enabled ? (await api.get(`${a}/workers/subdomain`))?.subdomain : undefined;
+  return [...own, ...(name ? [`${worker}.${name}.workers.dev`] : [])];
+}
+
+export async function answers({ api, a, settings, live, branch, say, ask = globalThis.fetch, wait = 10_000 }) {
+  const hosts = await addresses({ api, a, settings, live, branch });
+  if (!hosts.length) throw new Error('there is no address to ask');
+  const bad = [];
+  for (const host of hosts) {
+    let got = '';
+    let good = false;
+    for (let attempt = 1; attempt <= TRIES && !good; attempt++) {
+      if (attempt > 1) await new Promise((done) => setTimeout(done, wait));
+      try {
+        const response = await ask(`https://${host}/`, { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
+        await response.body?.cancel();
+        const to = response.headers.get('location');
+        const signIn = response.status >= 300 && response.status < 400 && !!to && new URL(to, `https://${host}`).hostname.endsWith('.cloudflareaccess.com');
+        good = settings.access ? signIn : response.status === 200;
+        got = `${response.status}${signIn ? ', the sign-in' : ''}`;
+      } catch (error) {
+        got = `no answer (${error.cause?.code ?? error.name})`;
+      }
+    }
+    if (good) say('address', settings.access ? `${host} asks for the sign-in` : `${host} answers`);
+    else bad.push(`${host}: ${got}`);
+  }
+  if (bad.length) throw new Error(`${settings.access ? 'not behind the sign-in' : 'the site does not answer'}: ${bad.join('; ')}`);
+  return hosts;
+}
