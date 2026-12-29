@@ -23,6 +23,8 @@ export interface World {
   /** minutes this job may still run; GitHub ends a job after six hours */
   left?(): number;
 }
+/** Without so many minutes for its checks a group is not begun; the next job that brings things live takes it. */
+const CHECKS = 75;
 
 /** The product builds its stored tables only a few times a day, and a build takes hours. */
 const MANY = 40;
@@ -148,7 +150,14 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     const issues = new Map((await a.gh.listTickets()).map((i) => [i.number, i]));
     if (a.switches.stopped || [...issues.values()].some((i) => i.labels.includes(HALT))) throw new Error('the line is stopped');
     fetchAll(repo);
-    const alive = writtenOn(repo).filter((w) => issues.has(w.issue) && !isDone(issues.get(w.issue)!));
+    const all = writtenOn(repo);
+    const alive = all.filter((w) => issues.has(w.issue) && !isDone(issues.get(w.issue)!));
+    /** Leaves the branch of the run without these. What a round wrote there meanwhile stays. */
+    const without = (gone: number[]) => keep(repo, (w) => !gone.includes(w.issue) && (alive.some((x) => x.issue === w.issue) || !all.some((x) => x.issue === w.issue)));
+    if ((world.left?.() ?? CHECKS) < CHECKS) {
+      out.waits = alive.map((w) => ({ issue: w.issue, why: 'the time of this job is almost over, the next one goes on' }));
+      return out;
+    }
     const writer = new Map<string, number>();
     const before = new Map<number, number[]>();
     for (const w of alive) {
@@ -164,11 +173,11 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     if (!group.size) return out;
     const part: Written[] = [];
     const taken: Written[][] = [];
-    const all = units(alive.filter((w) => group.has(w.issue)), needs);
+    const parts = units(alive.filter((w) => group.has(w.issue)), needs);
     // Building the stored tables takes long, so what stores nothing and waits for nothing that does goes live first.
     const heavy = new Set<number>();
-    for (const unit of all) if (unit.some((w) => stores(ticket(w.issue)) || needs(w.issue).some((n) => heavy.has(n)))) for (const w of unit) heavy.add(w.issue);
-    const light = all.filter((unit) => !unit.some((w) => heavy.has(w.issue)));
+    for (const unit of parts) if (unit.some((w) => stores(ticket(w.issue)) || needs(w.issue).some((n) => heavy.has(n)))) for (const w of unit) heavy.add(w.issue);
+    const light = parts.filter((unit) => !unit.some((w) => heavy.has(w.issue)));
     if (!light.length) {
       const early = world.sparing && heavy.size < MANY && ![...issues.values()].some((i) => stateOf(i.labels) === 'waiting-quota');
       const why = built ? 'the stored tables are built once in a round' : early ? `the stored tables are built when ${MANY} issues need it, the free limit of the day is used up, or no round is left` : (world.left?.() ?? HOURS) < HOURS ? 'the time of this job is too short for a build of the stored tables, the next round does it' : undefined;
@@ -177,7 +186,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
         continue;
       }
     }
-    for (const unit of light.length ? light : all) {
+    for (const unit of light.length ? light : parts) {
       if (part.length && part.length + unit.length > (light.length ? limit : small())) break;
       part.push(...unit);
       taken.push(unit);
@@ -210,7 +219,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
       if (!faults.length) {
         if (!light.length) await tables('end');
         for (const n of numbers) await mark(a, issues.get(n)!, 'live');
-        keep(repo, alive.filter((w) => !numbers.includes(w.issue)));
+        without(numbers);
         out.live.push(...numbers);
         limit = Math.min(size, limit * 2);
         continue;
@@ -247,7 +256,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     }
     // Whatever was written on top of it no longer fits and is written again as well.
     fetchAll(repo);
-    for (const w of keep(repo, alive.filter((x) => !guilty.flat().includes(x)))) {
+    for (const w of without(guilty.flat().map((x) => x.issue))) {
       await mark(a, issues.get(w.issue)!, 'working');
       out.back.push(w.issue);
     }

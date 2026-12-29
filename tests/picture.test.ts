@@ -37,6 +37,8 @@ test('the steps of the round follow its jobs, with the old and the new names', (
   assert.equal(states([job('Round 1 / land'), job('Round 2 / open'), job('Round 2 / review (0)'), job('Round 2 / try1 / code')]), 'done done now open open open open open open open open');
   assert.equal(states([job('Round 1 / Choose'), job('Round 1 / Check (0)'), job('Round 1 / Try 1 / Write'), job('Round 1 / Try 1 / Test (0)'), job('Round 1 / Test together', 'in_progress')]), 'done done done done done done done done now open open');
   assert.match(states([job('Round 1 / Choose'), job('Round 1 / Check (0)', 'completed', 'failure')]), /^done failed open/);
+  // An earlier round goes live beside this one.
+  assert.equal(states([job('Round 1 / Save'), job('Go live 1 / Go live', 'in_progress'), job('Round 2 / Choose', 'in_progress')]), 'now open open open open open open open open open now');
   assert.equal(roundOf([job('other')]), undefined);
 });
 

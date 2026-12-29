@@ -1,4 +1,5 @@
-# One round of the run of a backlog (design, L-31): open, review, six tries, group test, commits, live. The product's own
+# One round of the run of a backlog (design, L-31): open, review, six tries, group test, commits. What it wrote goes live
+# beside the next round (round-land.yml). The product's own
 # build.yml calls it once for every round of the plan. No job that holds a key runs anything of the product.
 name: round
 on:
@@ -10,14 +11,13 @@ on:
       issues: { required: true, type: string, description: 'Numbers of the issues, with a space between them' }
       python: { type: string, default: '3.12' }
       claude: { type: string, default: '', description: 'How a try signs in to Claude: rule, organisation, account and workspace. No secret' }
-      sparing: { type: boolean, default: false, description: 'Build the stored tables only when many issues need it' }
     secrets:
       APP_PRIVATE_KEY: { required: true }
       GEMINI_API_KEY: { required: false, description: 'Only for a product without a paid coder in its settings' }
     outputs:
       left:
         description: Issues of this round that are not closed yet; the next round takes them too
-        value: ${{ jobs.land.outputs.left }}
+        value: ${{ jobs.left.outputs.left }}
 permissions:
   contents: read
 env:
@@ -28,7 +28,10 @@ jobs:
   open:
     name: Choose
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 355 # with nothing to write it waits for what goes live beside it
+    permissions:
+      contents: read
+      actions: read # sees whether an earlier round still goes live
     outputs:
       base: ${{ steps.open.outputs.base }}
       workers: ${{ steps.open.outputs.workers }}
@@ -261,15 +264,12 @@ jobs:
       - name: One commit for every issue that passed
         run: node .line/dist/src/index.js round-close
         env: *as-app
-  land:
-    name: Go live
+  left:
+    name: What is left
     needs: [open, close]
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 355
-    permissions:
-      contents: read
-      actions: write # starts the product's own runs around a change of stored tables (stored in its settings)
+    timeout-minutes: 30
     outputs:
       left: ${{ steps.left.outputs.left }}
     steps:
@@ -277,11 +277,6 @@ jobs:
       - *node
       - *build
       - *mine
-      - name: Bring what is written to the live product
-        run: |
-          export SPARING='${{ inputs.sparing }}'
-          node .line/dist/src/index.js round-land
-        env: *as-app
       - id: left
         name: What the next round takes with it
         run: node .line/dist/src/index.js round-left

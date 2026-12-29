@@ -19,7 +19,7 @@ import { applyStep, codeStep, failed, notReady, review, solvedOf, testsOf, testS
 import { updateSummary } from '../summary.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
 import { spentBefore } from './spent.js';
-import { BUILD, commitIssue, drop, fetchAll, has, keep, push, replaced, replay, writtenOn } from './branch.js';
+import { BUILD, commitIssue, drop, fetchAll, has, keep, moveBuild, push, replaced, replay, writtenOn, type Written } from './branch.js';
 
 /**
  * The stations of one round of the run (design, L-31). Every station works on many issues; between the jobs they
@@ -61,6 +61,9 @@ function waitingFor(tickets: Map<number, Ticket>, open: (n: number) => boolean):
   return (n) => known.get(n) ?? (known.set(n, all(n).size), known.get(n)!);
 }
 
+/** The product as the running round found it. */
+const BASE = 'refs/line/base/now';
+
 /**
  * Chooses what can be written now out of the issues of the backlog that are open. What waits for nothing goes first, and of
  * these the one that holds up most others. An issue may need others of the same round: its first try is made as soon as they passed, on top of them. (Until
@@ -74,10 +77,11 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
   // What went live leaves the branch of the run, and what no longer fits the main branch is written again.
   const alive = writtenOn(repo).filter((w) => at.get(w.issue) && !isDone(at.get(w.issue)!));
   const old = alive.filter((w) => replaced(repo, w, solvedOf(readTicket(at.get(w.issue)!.body).ticket.task ?? '?')));
-  const left = [...old, ...keep(repo, alive.filter((w) => !old.includes(w)))];
+  const left = [...old, ...keep(repo, (w) => alive.some((x) => x.issue === w.issue) && !old.some((x) => x.issue === w.issue))];
   for (const w of left) await mark(a, at.get(w.issue)!, 'working');
   const written = new Set(alive.filter((w) => !left.includes(w)).map((w) => w.issue));
   const base = git(repo, 'rev-parse', `origin/${BUILD}`);
+  push(repo, BASE, base); // what goes live meanwhile moves the branch, and every job of this round still needs this commit
   const paths = new Set(git(repo, 'ls-tree', '-r', '--name-only', '-z', base).split('\0'));
   const { config, design } = await settings(a, 'main');
   const tickets = new Map(issues.map((i) => [i.number, readTicket(i.body).ticket]));
@@ -452,13 +456,19 @@ export async function storesData(a: App): Promise<(t: Ticket) => boolean> {
 /** Writes the results down: one commit for each issue that passed, and the word on the issue for every other. Holds the app's key. */
 export async function closeRound(a: App, repo: string, b: Batch): Promise<{ written: number[]; left: number[] }> {
   fetchAll(repo);
-  if (git(repo, 'rev-parse', `origin/${BUILD}`) !== b.base) throw new Error('the branch of the run moved while this round was written');
+  if (!has(repo, b.base)) git(repo, 'fetch', '-q', 'origin', BASE);
+  // Meanwhile an earlier round went live. What came back from there is no ground to stand on.
+  const still = new Set(writtenOn(repo).map((w) => w.issue));
+  const back: Written[] = [];
+  for (const w of writtenOn(repo, b.base)) if (!still.has(w.issue) && !isDone(await a.gh.getIssue(w.issue))) back.push(w);
+  const lost = (t: Ticket) => back.some((w) => t.blockedBy.includes(w.issue) || [...writesOf(t)].some((f) => !isSteps(f) && w.files.includes(f)));
   const written: number[] = [];
+  const own: Written[] = [];
   const left: number[] = [];
   replay(repo, b.base, []);
   for (const one of b.starts) {
-    const s = passed(one) && !below(one).every((n) => written.includes(n)) ? stays(one) : one;
-    const { ticket } = readTicket(s.body);
+    const { ticket } = readTicket(one.body);
+    const s = passed(one) && (lost(ticket) || !below(one).every((n) => written.includes(n))) ? stays(one) : one;
     const issue = await a.gh.getIssue(s.issue);
     if (issue.body !== s.body || isDone(issue)) {
       left.push(s.issue); // the architect changed it meanwhile
@@ -498,6 +508,7 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
       const mine = s.divided || claudes ? [] : await architects(a, repo, commit);
       if (!mine.length) {
         written.push(s.issue);
+        own.push({ issue: s.issue, commit, files: git(repo, 'diff', '--name-only', '--no-renames', '-z', `${commit}^`, commit).split('\0').filter(Boolean) });
         continue;
       }
       await note('for-architect', mine.map((r) => `a coder may not change this, the architect does: ${r}`));
@@ -511,9 +522,28 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
     git(repo, 'checkout', '-q', '-f', '--detach', before);
   }
   // First the commits, then the labels: a run that breaks between the two finds everything on the branch.
-  push(repo, `refs/heads/${BUILD}`, git(repo, 'rev-parse', 'HEAD'));
+  const head = git(repo, 'rev-parse', 'HEAD');
+  const { gone } = moveBuild(repo, () => {
+    if (git(repo, 'rev-parse', `origin/${BUILD}`) === b.base) return { head, gone: [] as Written[] };
+    // The branch moved, so these commits go on top of what stands there now, and nothing stays without what it needs.
+    const gone: Written[] = [];
+    for (;;) {
+      const done = replay(repo, `origin/${BUILD}`, own.filter((w) => !gone.includes(w)));
+      gone.push(...done.left);
+      const more = own.filter((w) => !gone.includes(w) && below(b.starts.find((s) => s.issue === w.issue)!).some((n) => gone.some((g) => g.issue === n)));
+      if (!more.length) return { head: done.head, gone };
+      gone.push(...more);
+    }
+  });
   for (const s of b.starts.filter((x) => written.includes(x.issue))) {
-    await mark(a, await a.gh.getIssue(s.issue), 'written', s.counters);
+    const w = gone.find((x) => x.issue === s.issue);
+    if (w) {
+      push(repo, `refs/line/left/${s.issue}`, w.commit);
+      written.splice(written.indexOf(s.issue), 1);
+      left.push(s.issue);
+    }
+    const issue = await a.gh.getIssue(s.issue);
+    if (!isDone(issue)) await mark(a, issue, w ? 'working' : 'written', s.counters);
   }
   return { written, left };
 }

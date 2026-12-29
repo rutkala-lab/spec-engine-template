@@ -39,9 +39,21 @@ ${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result
       round: '${String(i + 1).padStart(2, '0')}'
       issues: '${i ? `\${{ needs.round${i}.outputs.left }}` : all.join(' ')}'
       python: '${python}'
-${paid ? `      claude: \${{ vars.ANTHROPIC_FEDERATION_RULE_ID }} \${{ vars.ANTHROPIC_ORGANIZATION_ID }} \${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }} \${{ vars.ANTHROPIC_WORKSPACE_ID }}\n` : ''}${i < ROUNDS - LAST ? '      sparing: true  # the stored tables are built only when many issues need it\n' : ''}    secrets:
+${paid ? `      claude: \${{ vars.ANTHROPIC_FEDERATION_RULE_ID }} \${{ vars.ANTHROPIC_ORGANIZATION_ID }} \${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }} \${{ vars.ANTHROPIC_WORKSPACE_ID }}\n` : ''}    secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
 ${paid ? '' : `      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}\n`}`;
+  // What a round wrote goes live while the next round is written, one landing after the other.
+  const landing = (i: number) => `  live${i + 1}:
+    name: Go live ${i + 1}
+    needs: [round${i + 1}${i ? `, live${i}` : ''}]
+    if: \${{ !cancelled() && needs.round${i + 1}.result == 'success' }}
+    uses: ${AT}/round-land.yml@${version}  # version of the line
+    with:
+      line-ref: ${version}
+      app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
+${i < ROUNDS - LAST ? '      sparing: true  # the stored tables are built only when many issues need it\n' : ''}    secrets:
+      APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
+`;
   return `# Written by the assembly line from the plan of the backlog (src/round/workflow.ts there). One run builds all of it:
 # ${all.length} issues, each in the first round that finds what it needs. It is done when every issue is closed. A change of the backlog writes this file again.
 name: ${NAME}
@@ -56,9 +68,9 @@ concurrency:
   group: line-build
   cancel-in-progress: false
 jobs:
-${rounds.map(job).join('')}  end:
+${rounds.map((i) => job(i) + landing(i)).join('')}  end:
     name: Every issue is closed
-    needs: [${rounds.map((_, i) => `round${i + 1}`).join(', ')}]
+    needs: [${rounds.flatMap((i) => [`round${i + 1}`, `live${i + 1}`]).join(', ')}]
     if: \${{ !cancelled() }}
     uses: ${AT}/round-end.yml@${version}  # version of the line
     with:

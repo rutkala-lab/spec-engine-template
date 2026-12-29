@@ -106,6 +106,16 @@ async function coderOf(b: Batch): Promise<Net> {
   return { ...net(''), claude: paid };
 }
 
+/** Does an earlier round of this run still go live? */
+async function goesLive(a: App): Promise<boolean> {
+  const id = a.run.split('/').at(-1);
+  for (let page = 1; ; page++) {
+    const { jobs } = await a.actions<{ jobs: { name: string; status: string }[] }>('GET', `/actions/runs/${id}/jobs?per_page=100&page=${page}`);
+    if (jobs.some((j) => j.name.startsWith('Go live') && j.status !== 'completed')) return true;
+    if (jobs.length < 100) return false;
+  }
+}
+
 async function roundCode(): Promise<void> {
   const b = readBatch();
   const coder = await coderOf(b);
@@ -206,7 +216,13 @@ export async function main([command = '', arg]: string[]) {
     if (process.env['GITHUB_STEP_SUMMARY']) appendFileSync(process.env['GITHUB_STEP_SUMMARY'], `${lines.join('\n')}\n`);
   };
   if (command === 'round-open') {
-    const { batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES')));
+    let { batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES')));
+    // An earlier round still goes live beside this one. When nothing can be written, what comes back from there can.
+    for (let i = 0; !batch.starts.length && i < 100; i++) {
+      await new Promise((r) => setTimeout(r, i ? 180_000 : 60_000));
+      if (!(await goesLive(app))) break;
+      ({ batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES'))));
+    }
     saveBatch(batch);
     const workers = Math.min(16, Math.ceil(batch.starts.length / 8));
     output(`base=${batch.base}`);
