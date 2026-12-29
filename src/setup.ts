@@ -3,18 +3,21 @@ import { dirname, join } from 'node:path';
 import { ConfigError, loadConfig } from './config.js';
 import { productCommand } from './check.js';
 import { DesignError, loadDesign } from './design.js';
+import { designPath } from './product.js';
 
 export interface Repository {
   private: boolean;
-  /** text of `.assembly/config.json` and `.assembly/design.json`; undefined when the file is missing */
+  /** text of `.assembly/config.json` and of the design file; undefined when the file is missing */
   config?: string;
   design?: string;
+  /** where the design file has to be, as every other step of the line looks for it */
+  designAt?: string;
 }
 
 /** Product types whose tests are all scripted. The others wait until theirs are built. */
 const TESTED = ['web', 'data'];
 
-interface Raw { kind?: unknown; commands?: { test?: unknown }; undoTried?: unknown }
+interface Raw { kind?: unknown; spec?: unknown; commands?: { test?: unknown }; undoTried?: unknown }
 
 /** The settings as they stand; undefined when they cannot be read, and then loadConfig says why. */
 function readable(json: string): Raw | undefined {
@@ -26,12 +29,22 @@ function readable(json: string): Raw | undefined {
   }
 }
 
+const readIn = (folder: string, file: string): string | undefined => (existsSync(join(folder, file)) ? readFileSync(join(folder, file), 'utf8') : undefined);
+
+/** What setup needs of a product's folder. The settings may name another folder for the specification and the design. */
+export function partsOf(folder: string): Omit<Repository, 'private'> {
+  const config = readIn(folder, '.assembly/config.json');
+  const spec = config === undefined ? undefined : readable(config)?.spec;
+  const designAt = designPath(typeof spec === 'string' && spec.trim() ? { spec } : {}); // a wrong "spec" is named by loadConfig
+  return { config, design: readIn(folder, designAt), designAt };
+}
+
 /** Everything that keeps a repository off the line, not only the first thing. Empty means it may join. */
 export function missingParts(repo: Repository): string[] {
   const missing: string[] = [];
   // Free runs, environments with protection and required checks need a public repository.
   if (repo.private) missing.push('the repository is private');
-  if (repo.design === undefined) missing.push('no design file: .assembly/design.json');
+  if (repo.design === undefined) missing.push(`no design file: ${repo.designAt ?? designPath({})}`);
   else {
     try {
       loadDesign(repo.design);
@@ -139,17 +152,17 @@ jobs:
 
 /** `node dist/src/setup.js <folder of the product> <owner/name> <commit of the line>` */
 async function main([folder = '', name = '', version = '']: string[]): Promise<void> {
-  const read = (file: string) => (existsSync(join(folder, file)) ? readFileSync(join(folder, file), 'utf8') : undefined);
+  const parts = partsOf(folder);
   const token = process.env['GITHUB_TOKEN'];
   const res = await fetch(`https://api.github.com/repos/${name}`, { headers: { 'user-agent': 'assembly-line', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
   if (!res.ok && res.status !== 404) throw new Error(`GitHub answered ${res.status}`);
-  const missing = missingParts({ private: !res.ok || ((await res.json()) as { private: boolean }).private, config: read('.assembly/config.json'), design: read('.assembly/design.json') });
+  const missing = missingParts({ private: !res.ok || ((await res.json()) as { private: boolean }).private, ...parts });
   if (missing.length) {
     console.log(`refused:\n${missing.map((m) => `- ${m}`).join('\n')}`);
     process.exitCode = 1;
     return;
   }
-  const { commands } = loadConfig(read('.assembly/config.json')!);
+  const { commands, pullRequest, coder } = loadConfig(parts.config!);
   const installed = commands.install ? productCommand(folder, commands.install) : { ok: true, log: '' };
   if (!installed.ok) {
     console.log(`refused:\n- the product does not install the way the line does it (ready-built packages only):\n${installed.log}`);
@@ -158,8 +171,7 @@ async function main([folder = '', name = '', version = '']: string[]): Promise<v
   }
   const file = join(folder, '.github/workflows/line.yml');
   mkdirSync(dirname(file), { recursive: true });
-  const { pullRequest, coder } = loadConfig(read('.assembly/config.json')!);
-  const python = read('.python-version')?.trim();
+  const python = readIn(folder, '.python-version')?.trim();
   writeFileSync(file, lineWorkflow(version, pullRequest?.workflows, python, coder !== undefined));
   writeFileSync(join(folder, '.github/workflows/line-stop.yml'), stopWorkflow(version));
   console.log(`allowed: ${file} names ${version}`);

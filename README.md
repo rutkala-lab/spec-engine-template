@@ -9,6 +9,14 @@ Set by the owner on 29 Dec 2026, for the project `rutkala-lab` and this reposito
 - **Cooperation with the main project `rutkala`.** That project integrates all projects; the lab supplies what they share.
 - **Active search**: the lab looks through all projects itself for content that belongs here, and does not wait to be asked.
 
+## How the projects and the lab work together
+- **One owner.** The lab changes this repository; the projects use it. A project with a run in progress may repair here what stops its run, and the lab reviews it afterwards.
+- **A finding becomes an issue here**, with the form [Finding about the framework](https://github.com/rutkala-lab/spec-engine-template/issues/new?template=finding.yml): what happened, evidence, suggested change. This repository is public, so nothing private goes in. A project that cannot open issues here passes the same answers to the lab's chat, and the lab files them.
+- **Every finding gets an answer.** Taken in: closed as completed, with the pull request. Not taken in: closed as not planned, with the reason.
+- **Versions:** a product uses one exact commit. `VERSIONS.md` names the recommended one and what changed.
+- **Catalog:** `CATALOG.md` lists every reusable part with its source, its state and who uses it.
+- **A new organisation** is connected with `docs/new-organisation.md`.
+
 ## Product card
 - **What:** a framework that takes any idea through Specify → Plan → Tasks → Build (rules, templates, scripts, pipeline workflows).
 - **For:** every idea, software or not, gets a full spec and backlog before anything is built. AI only where a script can't do the job.

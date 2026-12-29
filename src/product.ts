@@ -16,7 +16,7 @@ export interface Product { folder: string; config: Config; design: Design; conte
 export const git = (folder: string, ...args: string[]): string =>
   execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
 
-export const designPath = (config: Config): string => (config.spec ? `${config.spec}/design.json` : '.assembly/design.json');
+export const designPath = (config: Pick<Config, 'spec'>): string => (config.spec ? `${config.spec}/design.json` : '.assembly/design.json');
 
 export function openProduct(folder: string): Product {
   const read = (path: string) => readFileSync(join(folder, path), 'utf8');

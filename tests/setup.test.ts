@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
-import { lineWorkflow, missingParts } from '../src/setup.js';
+import { lineWorkflow, missingParts, partsOf } from '../src/setup.js';
 import { config } from './helpers.js';
 
 const design = readFileSync('templates/design.json', 'utf8');
@@ -29,4 +31,18 @@ test('S-RUL-002-4 the workflow of an allowed repository names a fixed version', 
   const version = 'a'.repeat(40);
   assert.match(lineWorkflow(version), new RegExp(`line\\.yml@${version}  # version`));
   assert.throws(() => lineWorkflow('main'), /full commit/);
+});
+
+test('setup looks for the design where the settings say the specification stands', () => {
+  // The line read it there, and setup refused the same product: "no design file: .assembly/design.json" (29 Dec 2026).
+  const product = (spec: string | undefined, designIn: string) => {
+    const folder = mkdtempSync(join(tmpdir(), 'setup-'));
+    for (const f of ['.assembly', designIn]) mkdirSync(join(folder, f), { recursive: true });
+    writeFileSync(join(folder, '.assembly/config.json'), JSON.stringify({ ...settings, spec }));
+    writeFileSync(join(folder, designIn, 'design.json'), design);
+    return missingParts({ private: false, ...partsOf(folder) });
+  };
+  assert.deepEqual(product('.spec-engine/changes/app', '.spec-engine/changes/app'), []);
+  assert.deepEqual(product(undefined, '.assembly'), []);
+  assert.deepEqual(product('.spec-engine/changes/app', '.assembly'), ['no design file: .spec-engine/changes/app/design.json']);
 });
