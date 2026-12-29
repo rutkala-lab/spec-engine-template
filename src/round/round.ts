@@ -322,7 +322,8 @@ export function testAll(folder: string, b: Batch, all: Batch = b): Promise<Batch
     stand(folder, s, all);
     for (const u of s.under ?? []) { // also under an answer kept from an earlier round
       const below = withoutModel(folder, { ...u, base: b.base, result: 'reviewed', why: [], failures: [], counters: s.counters });
-      if (below) applyStep(folder, below);
+      const under = below && applyStep(folder, below);
+      if (under?.result === 'for-architect') return { ...s, result: 'for-architect', why: [`it builds on #${u.issue}, whose ready answer does not fit: ${under.why.join(' ')}`] };
     }
     const applied = applyStep(folder, { ...s, base: git(folder, 'rev-parse', 'HEAD') });
     if (!applied.files || applied.result === 'for-architect') return { ...applied, base: b.base };
@@ -501,11 +502,11 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
       continue;
     }
     const before = git(repo, 'rev-parse', 'HEAD');
-    const commit = commitIssue(repo, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: movedOf(s, ticket) });
+    const commit = commitIssue(repo, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: movedOf(s, ticket), ...(s.merged ? { ready: solvedOf(ticket.task!) } : {}) });
     if (passed(s)) {
       // What a script divided by the architect's plan holds no line of a model, nor do files that are Claude's to the letter.
       const at = (ref: string, f: string) => (git(repo, 'ls-tree', ref, '--', f) ? git(repo, 'show', `${ref}:${f}`) : undefined);
-      const claudes = s.solved && [...s.files].every(([f, text]) => text.trimEnd() === at(b.base, `${solvedOf(ticket.task ?? '?')}/${f}`)?.trimEnd());
+      const claudes = s.solved && [...s.files].every(([f, text]) => text.trimEnd() === (s.merged?.find(([p]) => p === f)?.[1] ?? at(b.base, `${solvedOf(ticket.task ?? '?')}/${f}`))?.trimEnd());
       const mine = s.divided || claudes ? [] : await architects(a, repo, commit);
       if (!mine.length) {
         written.push(s.issue);

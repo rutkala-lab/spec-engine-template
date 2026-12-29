@@ -18,7 +18,7 @@ import { notifyOwner } from './notify.js';
 import { openProduct, sizeIn } from './product.js';
 import { reading } from './reading.js';
 import { breakIt } from './breaks.js';
-import { applyStep, codeStep, pullTests, review, reworkStep, testStep, type Start } from './stations.js';
+import { applyStep, codeStep, pullTests, review, reworkStep, testStep, writtenOnto, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
 import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from './round/round.js';
 import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
@@ -305,7 +305,7 @@ export async function main([command = '', arg]: string[]) {
     const text = (path: string) => readFileSync(path, 'utf8');
     const large = grownTooLarge(tickets, done, openProduct('.').design.generated, existsSync, text, sizeIn('.'));
     if (large.length) throw new Error(`${large.length} times an issue is over a limit of size on the product of today, so it has to be divided again:\n${large.join('\n')}`);
-    const { unordered, lost } = clashes(tickets, done, existsSync, text);
+    const { unordered, lost } = clashes(tickets, done, existsSync, text, (id, file) => writtenOnto('.', id, file)?.text);
     if (unordered.length) throw new Error(`${unordered.length} times two ready answers hold the same file in no order:\n${unordered.join('\n')}`);
     if (lost.length) console.log(`${lost.length} times a later ready answer takes away what an earlier one adds. Unless that is meant, correct the later one:\n${lost.join('\n')}\n`);
     const plan = planOf(whole, { done, first: config.first ?? [], agreed: (path) => isAgreed(path, existsSync) });

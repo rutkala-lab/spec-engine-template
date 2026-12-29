@@ -1,4 +1,6 @@
+import { posix } from 'node:path';
 import { toTicket, type BacklogTicket } from '../import.js';
+import { merge3 } from '../merge3.js';
 import type { Plan } from '../plan.js';
 import { changeOf, isProof, isSteps, waitingOf } from '../review/proof.js';
 import { fault, LIMITS } from '../review/rules.js';
@@ -19,6 +21,13 @@ export function missingTests(tickets: BacklogTicket[], done: Set<string>, has: (
   return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => (isProof(f) && !has(waitingOf(f, t.ticket_id, has))) || (changeOf(f) && !has(waitingOf(changeOf(f)!, t.ticket_id, has)) && !has(`.assembly/solved/${t.ticket_id}/${f}`))).map((f) => `${t.ticket_id}: ${f}`));
 }
 
+/** The texts of the shared programs that a check loads, and of those that these load. */
+function helpersOf(path: string, text: string, has: (path: string) => boolean, read: (path: string) => string, seen = new Set<string>()): string[] {
+  const python = [...text.matchAll(/^\s*(?:from\s+([\w.]+)\s+import\s+([\w, ]+)|import\s+([\w.]+))/gm)].flatMap((m) => (m[3] ? [m[3]] : [m[1]!, ...m[2]!.split(',').map((n) => `${m[1]}.${n.trim().split(' ')[0]}`)])).map((n) => `${n.replaceAll('.', '/')}.py`);
+  const node = [...text.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)].map((m) => posix.join(posix.dirname(path), m[1]!));
+  return [...python, ...node].filter((f) => /(^|\/)proof\//.test(f) && !seen.has(f) && has(f)).flatMap((f) => (seen.add(f), [read(f), ...helpersOf(f, read(f), has, read, seen)]));
+}
+
 /**
  * What no answer could pass, found before the run and not one round later. `lacks`: a check without the exact result of an
  * example of its issue; the run does not start. `early`: a check that names a file which only a later issue writes. Its notes
@@ -35,9 +44,11 @@ export function unfitTests(tickets: BacklogTicket[], done: Set<string>, has: (pa
     const checks = t.target_files.filter(isProof).map((f) => [f, waitingOf(f, t.ticket_id, has)] as const).filter(([, w]) => has(w)).map(([f, w]) => [f, read(w)] as const);
     if (!checks.length) continue;
     const texts = checks.map(([, text]) => plain(text));
+    // What the check takes from its helpers counts as its own.
+    const whole = checks.map(([f, text]) => [f, [text, ...helpersOf(f, text, has, read)].join('\n')] as const);
     lacks.push(...t.acceptance_criteria_gherkin.flatMap((s) => s.examples.filter((e) => !texts.some((x) => x.includes(plain(e.result)))).map((e) => `${t.ticket_id}: the check of ${s.id} does not hold the result: ${e.result}`)));
     const first = below(t.ticket_id);
-    early.push(...checks.flatMap(([f, text]) => [...writers].filter(([m, ids]) => text.includes(m) && names(text, m) && !ids.some((i) => first.has(i))).map(([m, ids]) => `${t.ticket_id}: ${f} names ${m}, which only ${ids.join(', ')} writes later`)));
+    early.push(...whole.flatMap(([f, text]) => [...writers].filter(([m, ids]) => text.includes(m) && names(text, m) && !ids.some((i) => first.has(i))).map(([m, ids]) => `${t.ticket_id}: ${f} names ${m}, which only ${ids.join(', ')} writes later`)));
   }
   return { lacks, early };
 }
@@ -68,7 +79,7 @@ export function grownTooLarge(tickets: BacklogTicket[], done: Set<string>, gener
  * decide by chance; the run does not start. `lost`: the later one lacks lines that the earlier one adds. It may do so on
  * purpose, so the architect looks at these. Steps of a list are joined, never replaced.
  */
-export function clashes(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean, read: (path: string) => string): { unordered: string[]; lost: string[] } {
+export function clashes(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean, read: (path: string) => string, onto: (ticket: string, file: string) => string | undefined = () => undefined): { unordered: string[]; lost: string[] } {
   const by = new Map(tickets.map((t) => [t.ticket_id, t]));
   const held = new Map<string, string[]>();
   for (const t of tickets) if (!done.has(t.ticket_id)) for (const f of new Set(t.target_files)) if (!isSteps(f) && has(`.assembly/solved/${t.ticket_id}/${f}`)) held.set(f, [...(held.get(f) ?? []), t.ticket_id]);
@@ -80,6 +91,9 @@ export function clashes(tickets: BacklogTicket[], done: Set<string>, has: (path:
       unordered.push(`${file}: ${a} and ${b}, and no link says which comes first`);
       continue;
     }
+    // The line takes the changes of both, as long as they do not touch the same place (broughtUp in src/stations.ts).
+    const old = onto(later, file);
+    if (old !== undefined && merge3(old, read(`.assembly/solved/${first}/${file}`), read(`.assembly/solved/${later}/${file}`)) !== undefined) continue;
     const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);
     const known = new Set([...(has(file) ? lines(read(file)) : []), ...lines(read(`.assembly/solved/${later}/${file}`))]);
     const gone = lines(read(`.assembly/solved/${first}/${file}`)).filter((l) => !known.has(l));

@@ -155,6 +155,21 @@ test('the rules of the product compare an answer with the product it was written
   assert.equal(rules(c), 'failed', 'a group is compared with the main branch');
 });
 
+test('a finished check that was red before the change in the same way does not judge it', () => {
+  const check = (word: string) => `export const PROVES = ["src/a.mjs"];\nimport { a } from '../../../src/a.mjs';\nconst ok = a === '${word}';\nconsole.log((ok ? 'ok' : 'FAILED') + ' S-O-1 the other');\nconsole.log('1 cases, ' + (ok ? 0 : 1) + ' failed');\nprocess.exitCode = ok ? 0 : 1;\n`;
+  const asked = (word: string) => {
+    const c = product(good);
+    for (const folder of [c.base, c.head]) {
+      mkdirSync(join(folder, 'ops/proof/home'), { recursive: true });
+      writeFileSync(join(folder, 'ops/proof/home/o.mjs'), check(word));
+      execFileSync('git', ['-C', folder, 'add', '-A']);
+    }
+    return runTests(c, ['scenarios'])[0]!;
+  };
+  assert.deepEqual([asked('never').result, asked('old').result], ['passed', 'failed']);
+  assert.match(asked('never').log, /red before this change in the same way.*o\.mjs/);
+});
+
 test('a group is asked with every finished check: what it broke stops it, what was red before does not', () => {
   const other = (word: string) => `export const PROVES = ["src/b.mjs"];\nimport { a } from '../../../src/a.mjs';\nconst ok = a === '${word}';\nconsole.log((ok ? 'ok' : 'FAILED') + ' S-O-1 the other');\nconsole.log('1 cases, ' + (ok ? 0 : 1) + ' failed');\nprocess.exitCode = ok ? 0 : 1;\n`;
   const scenarios = (c: Change) => runTests(c, ['scenarios'])[0]!;
