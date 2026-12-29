@@ -42,7 +42,8 @@ export function drawScorecard(c: Ctx): Scene {
   const peer = c.p.peerLabel ?? (pl ? "UE-27" : "EU-27");
   const rows = scoreRows(c.p);
   const head = { size: 11, weight: 500 } as const;
-  const verW = Math.max(textWidth(pl ? "Ocena" : "Verdict", 11, 500), ...rows.map((r) => textWidth(r.word, 12, 600) + 18));
+  // 18 for the mark, 2 because Chromium on a screen of single density rounds each letter up to whole pixels.
+  const verW = Math.max(textWidth(pl ? "Ocena" : "Verdict", 11, 500), ...rows.map((r) => textWidth(r.word, 12, 600) + 20));
   const euW = c.phone ? 0 : Math.max(textWidth(peer, 11, 500), ...rows.map((r) => textWidth(r.eu, 12)));
   const ydW = c.phone
     ? 0
