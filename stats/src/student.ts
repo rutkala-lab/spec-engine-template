@@ -48,6 +48,7 @@ function betai(a: number, b: number, x: number): number {
 
 /** Two-sided p-value of a t statistic with `df` degrees of freedom. */
 export function tPValue(t: number, df: number): number {
+  if (Number.isNaN(t)) return 1;
   if (!Number.isFinite(t)) return 0;
   if (df <= 0) return 1;
   return betai(df / 2, 0.5, df / (df + t * t));

@@ -44,6 +44,8 @@ export function decompose(y: number[], m: number): Decomposition | null {
   const r = residual.filter((v): v is number => v !== null);
   const sr = y.flatMap((v, i) => (tr[i] === null ? [] : [v - tr[i]!]));
   const vsr = variance(sr);
-  const strength = vsr === 0 ? 0 : Math.max(0, Math.min(1, 1 - variance(r) / vsr));
+  // What is left around the trend of a straight line is only rounding, and no season.
+  const still = Math.sqrt(vsr) <= 1e-10 * Math.max(...y.map(Math.abs));
+  const strength = still ? 0 : Math.max(0, Math.min(1, 1 - variance(r) / vsr));
   return { trend: tr, seasonal, residual, strength, adjusted: y.map((v, i) => v - seasonal[i % m]!) };
 }
