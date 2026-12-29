@@ -61,8 +61,9 @@ A page loads only what it uses: a number format 0.4 kB, the chart with all types
 
 ## Versions
 
-| Version | Commit                                     | What changed         |
-| :------ | :----------------------------------------- | :------------------- |
-| 1.0.0   | `46361b7eff518290262f6bc7dffd132adb91e699` | First shared version |
+| Version | Commit                                     | What changed                                       |
+| :------ | :----------------------------------------- | :------------------------------------------------- |
+| 1.0.0   | `46361b7eff518290262f6bc7dffd132adb91e699` | First shared version                               |
+| 1.0.1   | `fc1120c0809ebe0090fa0d12a68855b7dabd3de6` | A page loads only what it uses. No drawing changed |
 
 A new version gets a line here and a pull request in every repository that uses it. No tags: the reason stands in `safety/README.md`.

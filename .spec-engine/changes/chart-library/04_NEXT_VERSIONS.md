@@ -13,13 +13,14 @@ First come versions that change nothing until a product asks for them, then thos
 | 1.3.0 | [CHART-016](https://github.com/zohelo/zohelo-bi/issues/620) one level down | field `down`, small menu | the steps, the way back |
 | 2.0.0 | [CHART-003](https://github.com/zohelo/zohelo-bi/issues/416) at most eight lines | the choice of lines and the sentence under the chart | names of the lines always kept |
 | 2.0.0 | [CHART-005](https://github.com/zohelo/zohelo-bi/issues/428) no mixed units | the guard | nothing |
-| 2.0.0 | [CHART-011](https://github.com/zohelo/zohelo-bi/issues/539) readable at 360 pixels | the rule for labels, the proof for all 48 types | its colours |
+| 2.0.0 | [CHART-011](https://github.com/zohelo/zohelo-bi/issues/539) readable at 360 pixels | the rule for labels, at least 11 pixels, dashes and shapes, the proof for all 48 types | its colours |
 
 ## Found while planning
 - **CHART-002:** circles exist already as the type `symbol-map`. A second way (`circles: true` in the filled map) would do the same twice, so the plan takes only the decision and draws with `symbol-map`.
 - **CHART-003:** "Poland, the EU" are words of one product. The library gets a field with the ids that are always kept.
 - **CHART-005:** a series can already have its own `unit`; only the guard is missing.
-- **CHART-011, colours:** the scenario wants 15 points of lightness between neighbouring series. Today they have 9, 4, 8 and 7 (light, L* computed from the values in `theme.css`). So either the five colours of zohelo change, or marks also differ by shape or line. That changes how the portal looks: a question for the zohelo project before 2.0.0.
+- **CHART-011, colours:** the scenario wants 15 points of lightness between neighbouring series; today they have 9, 4, 8 and 7 (L* computed from `theme.css`). zohelo keeps the hues and darkens four of them: `#2468ba`, `#eb6834`, `#127653`, `#c48500`, `#c72360`. Computed here again: neighbours 15.7 to 16.5 apart, contrast at least 3.1 on white and on the dark ground. It holds for neighbours only. Orange and amber (series 2 and 4) become equally light and nearly the same for a colour-blind reader (distance 1.7, wanted 8). So the lab adds dashes and shapes, not as an extra but as part of 2.0.0.
+- **theme.css** keeps its colours until then. Lines cross, so any two series can meet, not only neighbours; the decision needs the shapes in real charts.
 - **CHART-014:** the terms of the state register are read first. When they do not allow the use, CHART-015 falls away too, as the issue says.
 - **CHART-015:** a map is data since 1.0.0, so counties need no drawing code of their own.
 
