@@ -21,6 +21,8 @@ An undo brings back the code only. Stored data stays as the change left it. The 
 ## A small first run
 Actions, `build the backlog`, Run workflow, `first`: a number, such as 3. The run takes at most that many issues, those that wait for nothing and hold up most others first, writes them in one round, brings them to the live product and ends. Nothing more is asked, and `restart` does not make a full run of it. A later run without a number goes on with the rest. It costs from the same money: for a first try set `coder.dollars` low, and raise it afterwards.
 
+`workflow <backlog>:ID,ID` writes a `build.yml` with the named issues only. Such a run goes over all rounds and to the live product like a full one. It is no way to build a backlog in groups before the checks are written: every open issue of the whole backlog needs its check, as for a full run (`LIFECYCLE.md`, step 2, points 11 and 12). Write `build.yml` without names afterwards.
+
 ## When a run was cut off
 Start the run again; nothing is repaired by hand. The next landing finishes the group that was on its way or takes it back, and the first round takes over the saved answers of the round that was cut off. Saved answers are kept by GitHub for a limited time; after that the issues are written again.
 
