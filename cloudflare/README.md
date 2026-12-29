@@ -125,7 +125,7 @@ DNS: a missing record is made and a `CNAME` that points elsewhere is moved, with
 
 | Version | Commit | What changed |
 | :--- | :--- | :--- |
-| 1.1.0 | named after the merge | Names a Git connection that publishes the site beside its own deploy. After the deploy a public address may lead to another one of the site |
+| 1.1.0 | `b78384246f05331b50f22514b549c8722bc357d3` | Names a Git connection that publishes the site beside its own deploy. After the deploy a public address may lead to another one of the site |
 | 1.0.0 | `b31267dfd479afc20192a08017d564eafbd944e9` | First shared version |
 
 A new version gets a line here and a pull request in every repository that uses it. No tags: the reason stands in `safety/README.md`.
