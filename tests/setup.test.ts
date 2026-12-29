@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import type { Call } from '../src/github.js';
+import { mayRun } from '../src/released.js';
 import { lineWorkflow, missingParts, partsOf } from '../src/setup.js';
 import { config } from './helpers.js';
 
@@ -45,4 +47,22 @@ test('setup looks for the design where the settings say the specification stands
   assert.deepEqual(product('.spec-engine/changes/app', '.spec-engine/changes/app'), []);
   assert.deepEqual(product(undefined, '.assembly'), []);
   assert.deepEqual(product('.spec-engine/changes/app', '.assembly'), ['no design file: .spec-engine/changes/app/design.json']);
+});
+
+test('a product that nobody has needs no undo on a live product, and cannot say so when it is live', async () => {
+  const fresh = { undoTried: undefined, released: false };
+  assert.deepEqual(missingParts(repo(fresh)), []);
+  assert.deepEqual(missingParts(repo(fresh, { shown: 'there is a release' })), ['there is a release']);
+  const live = { paths: ['src/**'], deploy: 'check', pages: [{ url: 'https://example.org', text: 'x' }] };
+  assert.match(missingParts(repo({ ...fresh, live })).join(), /"live" says that the product is live/);
+  assert.match(missingParts(repo({ released: true })).join(), /released can only be false/);
+  const answers = (pages: boolean, ...releases: object[]) => (async (_: string, path: string) => (path ? releases : { has_pages: pages })) as unknown as Call;
+  const run = (call: Call, over: object = { released: false }) => mayRun(call, over);
+  await Promise.all([
+    run(answers(false, { draft: true, tag_name: 'v0' })),
+    assert.rejects(run(answers(false, { draft: false, tag_name: 'v1' })), /there is a release: v1/),
+    assert.rejects(run(answers(true)), /Pages/),
+    assert.rejects(run(answers(false), {}), /undoTried/),
+    run(answers(true), { undoTried: settings.undoTried }),
+  ]);
 });

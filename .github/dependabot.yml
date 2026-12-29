@@ -19,3 +19,13 @@ updates:
     schedule: {interval: weekly}
     groups:
       accessibility: {patterns: ["*"], update-types: [minor, patch]}
+  - package-ecosystem: npm # the browser of the test users; its tests prove a new version
+    directory: /testers
+    schedule: {interval: weekly}
+    groups:
+      testers: {patterns: ["*"], update-types: [minor, patch]}
+  - package-ecosystem: npm # React and the tools of the chart library; its tests prove a new version
+    directory: /charts
+    schedule: {interval: weekly}
+    groups:
+      charts: {patterns: ["*"], update-types: [minor, patch]}

@@ -10,6 +10,7 @@ import { startCheck } from '../publish.js';
 import { isOff } from '../control/stop.js';
 import { HALT, readCounters, stateOf } from '../state.js';
 import { readTicket } from '../ticket/format.js';
+import { mayRun, nobodyHasIt } from '../released.js';
 import { solvedOf } from '../stations.js';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -167,6 +168,7 @@ async function goOn(a: App, issues: Issue[]): Promise<void> {
 export async function land(a: App, repo: string, world: World): Promise<Landed> {
   const { config } = await settings(a, 'main');
   const size = config.group ?? 20;
+  if (nobodyHasIt(config)) await mayRun(a.call, config);
   const stores = await storesData(a);
   const out: Landed = { live: [], back: [], waits: [] };
   let limit = size; // for what stores nothing; the stored tables are built rarely, so everything that needs them goes together

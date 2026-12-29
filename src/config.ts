@@ -21,6 +21,8 @@ export interface Config {
   auditedAreas: string[];
   /** the day the undo was tried once on the live product, with the link to the run that shows it */
   undoTried?: { on: string; proof: string };
+  /** only `false` is written: nobody has the product yet (src/released.ts). The line goes out at the first release, before it */
+  released?: false;
   /** how many issues are in work at the same time; one, when it is not named */
   atOnce?: number;
   /** the whole backlog is built by one run (build.yml), so an issue starts alone only when a person names it */
@@ -106,7 +108,7 @@ export function loadConfig(json: string): Config {
   if (kind !== 'web' && kind !== 'data') throw new ConfigError('kind must be "web" or "data"');
   for (const key of Object.keys(root)) {
     if (key === 'data' && kind === 'data') continue;
-    if (!['undoTried', 'atOnce', 'first', 'group', 'spec', 'pullRequest', 'live', 'stored', 'oneRun', 'coder'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
+    if (!['undoTried', 'released', 'atOnce', 'first', 'group', 'spec', 'pullRequest', 'live', 'stored', 'oneRun', 'coder'].includes(key) && key !== 'kind' && key !== 'commands' && key !== 'lineEnabledAt' && !(LISTS as readonly string[]).includes(key)) throw new ConfigError(`unknown field: ${key}`);
   }
   const commands = object(root['commands'], 'commands');
   for (const [key, value] of Object.entries(commands)) {
@@ -157,6 +159,12 @@ export function loadConfig(json: string): Config {
   if ('first' in root) strings(root['first'], 'first');
   if ('group' in root && !(Number.isInteger(root['group']) && Number(root['group']) >= 1 && Number(root['group']) <= 100)) throw new ConfigError('group must be a whole number from 1 to 100');
   if ('atOnce' in root && !(Number.isInteger(root['atOnce']) && Number(root['atOnce']) >= 1 && Number(root['atOnce']) <= 20)) throw new ConfigError('atOnce must be a whole number from 1 to 20');
+  if ('released' in root) {
+    if (root['released'] !== false) throw new ConfigError('released can only be false; after the first release the line is taken out');
+    if (kind === 'data') throw new ConfigError('released: a product of the type data keeps its data on a server, so it cannot say that nothing can be lost');
+    const other = ['live', 'stored'].find((k) => k in root);
+    if (other) throw new ConfigError(`released is false, and "${other}" says that the product is live`);
+  }
   if ('undoTried' in root) {
     const undo = object(root['undoTried'], 'undoTried');
     if (Object.keys(undo).some((k) => k !== 'on' && k !== 'proof') || typeof undo['on'] !== 'string' || Number.isNaN(Date.parse(undo['on'])) || !/^https:\/\/\S+$/.test(String(undo['proof']))) throw new ConfigError('undoTried needs a date in "on" and a link in "proof"');

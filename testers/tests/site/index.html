@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width">
+<title>Shop</title>
+<style>
+  body { font: 16px sans-serif; margin: 8px }
+  .hidden { position: absolute; left: -9999px }
+  .under { position: absolute; top: 600px; left: 10px }
+  .cover { position: absolute; top: 590px; left: 0; width: 300px; height: 40px; background: #fff }
+  .label { pointer-events: none }
+</style>
+<h1>Bread shop</h1>
+<button id="star" aria-label="Secret name" title="Add to favourites">★</button>
+<button id="break">Break</button>
+<button id="ask">Ask</button>
+<button id="name">Name</button>
+<button id="buy">Buy <b>bread</b></button>
+<select id="kind"><option>White</option><option>Dark</option><option disabled>Sold out</option></select>
+<input id="search" placeholder="Search here">
+<input id="file" type="file">
+<a href="https://example.com/">Elsewhere</a>
+<a href="https://example.org/" target="_blank">Away tab</a>
+<a href="/second.html" target="_blank">New tab</a>
+<a href="/second.html" download="price list.txt">Save list</a>
+<button id="send">Send</button>
+<button><div>Two</div><div>lines</div></button>
+<p id="out">nothing yet</p>
+<p>Twice</p><p>Twice</p>
+<p class="label">Mouse passes</p>
+<p class="hidden">offscreen words</p>
+<button>▲<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">reader words</span></button>
+<p style="opacity:0">clear words</p>
+<p style="color:transparent">glass words</p>
+<p class="under">covered words</p><div class="cover"></div>
+<svg width="200" height="30"><rect width="200" height="30" fill="#eee"/><text x="5" y="20">drawn words</text></svg>
+<iframe srcdoc="<p>framed words</p>" width="200" height="60"></iframe>
+<div style="margin-top:3000px">below words</div>
+<script>
+  const say = (text) => (document.getElementById("out").textContent = text);
+  const on = (id, f) => document.getElementById(id).addEventListener("click", f);
+  on("star", () => say("starred"));
+  on("break", () => setTimeout(() => { throw new Error("boom") }, 0));
+  on("ask", () => say(confirm("Are you sure?") ? "sure" : "not sure"));
+  on("name", () => say("hello " + prompt("Your name?")));
+  on("buy", () => say("bought"));
+  on("send", () => fetch("/order", { method: "POST" }).then(() => say("sent"), () => say("not sent")));
+  document.getElementById("kind").addEventListener("change", (e) => say("chose " + e.target.value));
+  document.getElementById("file").addEventListener("change", (e) => say("file " + e.target.files[0].name));
+  document.addEventListener("touchstart", (e) => { if (e.touches.length === 2) say("two fingers") });
+  if (localStorage.getItem("greeting")) say(localStorage.getItem("greeting"));
+</script>

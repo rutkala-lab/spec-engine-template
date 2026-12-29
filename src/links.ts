@@ -77,8 +77,14 @@ export async function linkFaults(gh: GitHub, tickets: Needs[], login: string): P
 export async function setLinks(gh: GitHub, tickets: Needs[], login: string, wait = pause): Promise<{ added: number; removed: number }> {
   const many = tooManyLinks(tickets);
   if (many.size) throw new Error([...many].map(([id, text]) => `${id}: ${text}`).join('\n'));
-  const issues = await issuesOf(gh, login);
-  const without = tickets.filter((t) => !issues.has(t.ticket_id)).map((t) => t.ticket_id);
+  let issues = await issuesOf(gh, login);
+  const lacks = () => tickets.filter((t) => !issues.has(t.ticket_id)).map((t) => t.ticket_id);
+  // GitHub's list shows a new issue only after a moment (29 Dec 2026: seven were missing right after the import).
+  for (let i = 0; i < 6 && lacks().length; i++) {
+    await wait(10);
+    issues = await issuesOf(gh, login);
+  }
+  const without = lacks();
   if (without.length) throw new Error(`no links are set before every entry has its issue: ${without.join(', ')}`);
   let added = 0;
   let removed = 0;
