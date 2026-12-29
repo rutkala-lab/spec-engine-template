@@ -16,7 +16,7 @@ States: **in the lab** (use it from here, at a fixed commit), **moving** (the ow
 | Test users: a browser an agent drives, the brief of a first-time user, a report | in the lab | `testers/README.md` | my-house, zohelo, zohelo-bi | For step 4 of the lifecycle |
 | Chart library: 48 chart types, maps, legend, table | in the lab | `charts/README.md` | | zohelo-bi, where it comes from, changes over in [a pull request](https://github.com/zohelo/zohelo-bi/pull/695) |
 | Statistics: trend, season, forecast, correlation, convergence | in the lab | `stats/README.md` | | zohelo-bi, where it comes from, changes over in [a pull request](https://github.com/zohelo/zohelo-bi/pull/699) |
-| Cloudflare setup: site, domain, sign-in | moving | [zohelo](https://github.com/zohelo/zohelo/blob/main/scripts/cloudflare-setup.ts) | zohelo, zohelo-bi, zohelo-data | Written three times |
+| Cloudflare setup: site, domain, sign-in | in the lab | `cloudflare/README.md` | | Also for a new site on a Worker. zohelo and zohelo-bi change over next, zohelo-data after its current run |
 | Python helpers: robots.txt, run reports, workers, Excel cells | moving | [zohelo-data](https://github.com/zohelo/zohelo-data/tree/main/ingestion/common) | zohelo-data | |
 | Review and design agents | moving | [zohelo-data](https://github.com/zohelo/zohelo-data/tree/main/.claude/agents) | zohelo-data, zohelo-bi | Without the zohelo rules at the top |
 | Quality rules and role checklists | moving | [zohelo-data](https://github.com/zohelo/zohelo-data/tree/main/docs/standards) | zohelo-data | |

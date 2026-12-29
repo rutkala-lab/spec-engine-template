@@ -1,0 +1,35 @@
+# The tests of the shared Cloudflare setup (cloudflare/), and the action itself, without any key of a real account.
+name: cloudflare
+on:
+  pull_request:
+    paths: ['cloudflare/**', .github/workflows/cloudflare.yml]
+  push:
+    branches: [main]
+    paths: ['cloudflare/**', .github/workflows/cloudflare.yml]
+permissions:
+  contents: read
+jobs:
+  cloudflare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No setup-node: products use the action with the Node the runner brings.
+      - run: node --version && npm test
+        working-directory: cloudflare
+      - id: action
+        uses: ./cloudflare
+        continue-on-error: true
+        with:
+          config: tests/site.ts
+          working-directory: cloudflare
+          check: 'true'
+        env: {CLOUDFLARE_ACCOUNT_ID: none, CLOUDFLARE_API_TOKEN: none}
+      - name: Cloudflare refused the made-up key, so the settings were read and the call was made
+        env: {OUTCOME: "${{ steps.action.outcome }}", CLOUDFLARE_ACCOUNT_ID: none, CLOUDFLARE_API_TOKEN: none}
+        run: |
+          test "$OUTCOME" = failure
+          (node cloudflare/setup.mjs --config cloudflare/tests/site.ts --check 2>&1 || true) | tee /tmp/said
+          grep -q 'GET /accounts/\*\*\*/pages/projects/site: 4' /tmp/said
