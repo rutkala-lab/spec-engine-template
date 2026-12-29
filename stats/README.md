@@ -51,8 +51,8 @@ The third and the fourth point are faults to repair in a next version. They stay
 
 ## Versions
 
-| Version | Commit                             | What changed         |
-| :------ | :--------------------------------- | :------------------- |
-| 1.0.0   | the commit follows after the merge | First shared version |
+| Version | Commit                                     | What changed         |
+| :------ | :----------------------------------------- | :------------------- |
+| 1.0.0   | `c1577c5239bdfd521c32f6ee87af78081f1d92c7` | First shared version |
 
 A new version gets a line here and a pull request in every repository that uses it. No tags: the reason stands in `safety/README.md`.
