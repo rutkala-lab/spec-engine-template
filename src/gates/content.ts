@@ -20,7 +20,7 @@ function input(f: Facts): string[] {
   const text = f.read('input.md') ?? '';
   if (f.kind === 'new') return text.trim() ? [] : ['the brief is empty'];
   const faults: string[] = [];
-  const paths = [...text.matchAll(/^- ([^#\s|][^|]*?)\/? \| \S/gm)].map((m) => m[1]!.trim());
+  const paths = [...text.matchAll(/^- ([^#\s|][^|\n]*?)\/? \| \S/gm)].map((m) => m[1]!.trim());
   const issues = new Set([...text.matchAll(/^- #(\d+) \| \S/gm)].map((m) => Number(m[1])));
   if (paths.some((p) => p === '' || p === '.')) faults.push('a line of the review covers the whole repository');
   const missed = f.files.filter((file) => !paths.some((p) => p !== '' && p !== '.' && (file === p || file.startsWith(`${p}/`))));
