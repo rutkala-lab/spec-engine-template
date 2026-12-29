@@ -1,0 +1,3 @@
+- R-1 | trial | practice | "IndexedDB is a low-level API for client-side storage" | https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API | 2026-12-29
+- R-2 | trial | standard | "these exact words are not on that page at all" | https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API | 2026-12-29
+- R-3 | trial | product | "nothing" | https://developer.mozilla.org/en-US/docs/Web/NoSuchPageHere | 2026-12-29
