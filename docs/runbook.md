@@ -12,7 +12,7 @@ In the product's repository: Actions, `line`, Run workflow.
 | Bring back the version before a change | `undo` | its number |
 | An issue or its check was corrected by the architect | `corrected` | its number, or several with a space between them. In the run of a backlog this is not needed: the next round sees that the words of the issue or its check changed |
 
-To stop the line: Actions, `line stop`, Run workflow, `stop`. It works for every repository of the organisation at once, from any product. `restart` lets them go on. If one could not be stopped, the run is red and names it.
+To stop the line: Actions, `line stop`, Run workflow, `stop`. It works for every repository of the organisation at once, from any product. `restart` lets only the product go on in which it is pressed, so that a run nobody had in mind does not ask a paid coder again; press it in every product that shall go on. It goes on within the money limit it had. If one could not be stopped, the run is red and names it.
 
 The button also ends the full run of a backlog (`build the backlog`). If that run is bringing a group to the live product, it finishes this group first and then ends itself; the page of the button says so. `restart` starts the full run again, and it goes on with the answers it had. In a product on a version older than this text the button does not reach the full run: there, cancel it on its page.
 
@@ -20,6 +20,23 @@ An undo brings back the code only. Stored data stays as the change left it. The 
 
 ## When a run was cut off
 Start the run again; nothing is repaired by hand. The next landing finishes the group that was on its way or takes it back, and the first round takes over the saved answers of the round that was cut off. Saved answers are kept by GitHub for a limited time; after that the issues are written again.
+
+## Adding checks after the import
+The checks are written after the backlog is approved and imported (`LIFECYCLE.md`, step 2, point 11). In one pull request, for as many tasks as you like:
+
+1. The check goes to `.assembly/proof/<its path>`, and `<its path>` into `target_files` and `new_files` of the task in `03_BACKLOG.json`.
+2. Close the backlog step again, because its seal covers the file. The owner's approval stays as it is, as long as no requirement and no scenario changes. The script cannot see that difference, so the pull request says it.
+3. The issues on GitHub need nothing: the first round of a run writes every open issue again as the backlog says, before it costs anything.
+4. Write `build.yml` with `workflow` when the last check is there. It refuses while an issue with scenarios names no check, or a named one is missing.
+
+## The money of the paid coder
+`coder.dollars` in the product's settings holds for the whole backlog: over all rounds, runs, restarts and lost jobs. Before a question goes out, the most it can cost is set aside; what it did not use comes back with its whole answer. An answer that broke off, and a question that was out when the job was cancelled, count with the most they can have cost.
+
+- **A cancelled or failed job** still says what it used. The next round counts it (`src/round/spent.ts`).
+- **A machine that GitHub took away** says nothing, so all it was allowed counts, which is the whole rest of the limit. Then the line asks no more. Look in the Claude Console what the run really cost, and raise `coder.dollars` by the difference. That is the owner's decision.
+- **Before that version** (`VERSIONS.md`) a cancelled job and a broken-off answer were not counted. There, look in the Console before every new start.
+
+The prices stand in `src/claude.ts`. When Anthropic raises them, the limit holds only after they are changed there. A limit for the workspace in the Console is the second lock.
 
 ## When it needs the owner
 Only where a mention says so: an approval on a pull request, or the label `stops the line`. That label means the live product may be broken and could not be repaired by script. Take it away when it is repaired, and the line goes on.

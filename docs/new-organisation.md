@@ -27,9 +27,10 @@ No key is stored: each job proves with GitHub's word which run it is. In the Cla
 
 - **Audience:** `https://api.anthropic.com` (`src/claude.ts`).
 - **Subject:** the product's repository on `main`, never only the organisation: Anthropic warns that a rule for `repo:<organisation>/*` lets in pull requests from forks. One rule for each product.
+- **One rule for several products** is possible with a condition in place of the subject. It names every repository in full and the main branch: `claims.repository in ["<owner>/<repository>", "<owner>/<other>"] && claims.ref == "refs/heads/main" && claims.event_name == "workflow_dispatch"`. A new product is added by name. Never `startsWith` with an organisation or a part of a name, which lets in repositories nobody thought of; Anthropic calls these conditions "security boundaries" ([reference](https://platform.claude.com/docs/en/manage-claude/wif-reference)). The products then share the service account and its workspace, so the Console's limit holds for all of them together. A repository that is renamed or handed over has to be taken out first, because its old name can be taken by someone else.
 - **The form of the subject depends on the age of the repository.** Up to 15 July 2026: `repo:<owner>/<repository>:ref:refs/heads/main`. Created later: `repo:<owner>@<owner id>/<repository>@<repository id>:ref:refs/heads/main` ([GitHub](https://docs.github.com/en/actions/reference/security/oidc)). The numbers are `owner.id` and `id` in `gh api repos/<owner>/<repository>`.
 - **Claims:** `repository_owner` and `ref: refs/heads/main` as a second lock.
-- A workspace of its own keeps the cost of the product apart. The line stops at `coder.dollars` in the product's settings; a limit in the Console holds even when the line is wrong.
+- A workspace of its own keeps the cost of the product apart. The line stops at `coder.dollars` in the product's settings (`docs/runbook.md`, "The money of the paid coder"); a limit in the Console holds even when the line is wrong.
 
 When a sign-in is refused, the reason stands in the Console on the page Workload identity, tab History.
 
@@ -56,5 +57,6 @@ With a rule for each product, `ANTHROPIC_FEDERATION_RULE_ID` stands in the repos
 6. One issue by hand before the first full run (`LIFECYCLE.md`, "Keeping the line honest").
 
 ## Not checked
+- The condition for several products: written from Anthropic's reference, not yet used in a run.
 - Whether a rule in the Console already in use covers a second organisation.
 - That GitHub names the product and not the lab in the subject when the product calls the lab's workflow. GitHub's example shows it, its text does not say it.

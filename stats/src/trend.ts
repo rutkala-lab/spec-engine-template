@@ -1,7 +1,7 @@
 // Least squares: a line through points, and the trend of a series over time.
 
 import { flat, mean } from "./basics";
-import { direction } from "./direction";
+import { direction, solve, table } from "./direction";
 import { tPValue } from "./student";
 
 export type Fit = {
@@ -51,30 +51,38 @@ export type Trend = {
   perPeriod: number;
   /** Per `m` periods (a year): compounded for `log`. */
   perYear: number;
+  /** Share of the swings that the line explains (0..1); the season is not part of it. */
   r2: number;
   /** Two-sided p-value of "no direction"; values may carry on from one period to the next (direction.ts). */
   p: number;
   /** How much of a deviation the next period was taken to keep, 0 to 1. */
   carryOver: number;
-  /** Fitted values, same length as the input. */
+  /** The line at every period of the input, also one without a value. */
   fitted: number[];
 };
 
 /**
- * Trend over time by least squares. Levels that are all positive are fitted on a log scale, so the result is an
- * average growth rate; rates, balances and anything that can be zero or negative get a straight line.
+ * Trend over time; null is a period without a value and keeps its place. Least squares with the season taken out (from two whole years on), so a series that ends in its
+ * high season does not seem to grow. Levels that are all positive are fitted on a log scale, so the pace is an average
+ * growth rate; rates, balances and anything that can be zero or negative get a straight line.
  */
-export function trend(y: number[], m: number, asLevel: boolean): Trend | null {
-  const t = y.map((_, i) => i);
-  const log = asLevel && y.every((v) => v > 0);
-  const v = log ? y.map((x) => Math.log(x)) : y;
-  const f = ols(t, v);
-  if (!f) return null;
-  const d = flat(y) ? { slope: 0, p: 1, carryOver: 1 } : direction(v, m);
+export function trend(y: (number | null)[], m: number, asLevel: boolean): Trend | null {
+  const at = y.flatMap((v, t) => (v === null ? [] : [t]));
+  const known = at.map((t) => y[t]!);
+  if (known.length < 3) return null;
+  const log = asLevel && known.every((v) => v > 0);
+  const v = log ? known.map((x) => Math.log(x)) : known;
+  const still = flat(known);
+  const slope = still ? 0 : solve(table(at, m), v).b[0]!;
+  const [middle, centre] = [mean(v), mean(at)];
+  const line = y.map((_, t) => middle + slope * (t - centre));
+  const off = (from: number[]) => v.reduce((s, x, i) => s + (x - from[i]!) ** 2, 0);
+  const r2 = still ? 0 : Math.max(0, 1 - off(at.map((t) => line[t]!)) / off(v.map(() => middle)));
+  const d = still ? { slope: 0, p: 1, carryOver: 1 } : direction(log ? y.map((x) => (x === null ? null : Math.log(x))) : y, m);
   // The two ways to draw the line disagree on up or down: nothing can be told.
-  const p = f.slope * d.slope < 0 ? 1 : d.p;
-  const fitted = t.map((i) => (log ? Math.exp(f.intercept + f.slope * i) : f.intercept + f.slope * i));
+  const p = slope * d.slope < 0 ? 1 : d.p;
+  const fitted = log ? line.map(Math.exp) : line;
   return log
-    ? { kind: "log", perPeriod: Math.exp(f.slope) - 1, perYear: Math.exp(f.slope * m) - 1, r2: f.r2, p, carryOver: d.carryOver, fitted }
-    : { kind: "linear", perPeriod: f.slope, perYear: f.slope * m, r2: f.r2, p, carryOver: d.carryOver, fitted };
+    ? { kind: "log", perPeriod: Math.exp(slope) - 1, perYear: Math.exp(slope * m) - 1, r2, p, carryOver: d.carryOver, fitted }
+    : { kind: "linear", perPeriod: slope, perYear: slope * m, r2, p, carryOver: d.carryOver, fitted };
 }

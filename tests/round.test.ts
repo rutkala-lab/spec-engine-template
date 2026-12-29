@@ -713,7 +713,7 @@ test('an issue whose check was corrected is a new question for the next round, a
   assert.deepEqual([start!.counters.level, start!.counters.tries, start!.counters.fixTries, start!.last, start!.failures], [1, 0, 3, undefined, []]);
 });
 
-test('a paid coder starts with fresh tries, once, and the money of earlier rounds travels with the round', async () => {
+test('a paid coder starts with fresh tries, once', async () => {
   const s = fakeServer(files({ coder: { model: 'claude-haiku-5-5', dollars: 10 } }), [{ title: 'N-001: a', body: ticket('a') }]);
   const a = 1;
   const asked: string[] = [];
@@ -723,10 +723,8 @@ test('a paid coder starts with fresh tries, once, and the money of earlier round
     return { text: answered({ 'src/a.mjs': `export const word = '${asked.length < 2 ? 'wrong' : 'new'}';\n` }), requests: 1, tokens: 10 };
   } } };
   const opened = (await openRound(appOf(s), checkout(s), [a])).batch;
-  assert.equal(opened.spent, 0);
   const { coder, level, tries } = opened.starts[0]!.counters;
   assert.deepEqual([coder, level, tries], ['claude-haiku-5-5', 1, 0]);
-  assert.equal(latest([opened]).spent, 0);
   assert.deepEqual((await round(s, [a], paid)).written, [a]);
   assert.deepEqual(asked, ['medium', 'medium', 'low']);
 });

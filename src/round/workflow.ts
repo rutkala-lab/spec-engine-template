@@ -21,6 +21,12 @@ export function missingTests(tickets: BacklogTicket[], done: Set<string>, has: (
   return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => (isProof(f) && !has(waitingOf(f, t.ticket_id, has))) || (changeOf(f) && !has(waitingOf(changeOf(f)!, t.ticket_id, has)) && !has(`.assembly/solved/${t.ticket_id}/${f}`))).map((f) => `${t.ticket_id}: ${f}`));
 }
 
+/**
+ * Issues with scenarios that name no check at all. The line would hand each of them back to the architect in the middle of
+ * the run (C-01). A divided file behaves as before, so the product's own tests decide there.
+ */
+export const withoutCheck = (tickets: BacklogTicket[]): string[] => tickets.filter((t) => t.acceptance_criteria_gherkin.length && !t.divide?.length && !t.target_files.some(isProof)).map((t) => t.ticket_id);
+
 /** The texts of the shared programs that a check loads, and of those that these load. */
 function helpersOf(path: string, text: string, has: (path: string) => boolean, read: (path: string) => string, seen = new Set<string>()): string[] {
   const python = [...text.matchAll(/^\s*(?:from\s+([\w.]+)\s+import\s+([\w, ]+)|import\s+([\w.]+))/gm)].flatMap((m) => (m[3] ? [m[3]] : [m[1]!, ...m[2]!.split(',').map((n) => `${m[1]}.${n.trim().split(' ')[0]}`)])).map((n) => `${n.replaceAll('.', '/')}.py`);
