@@ -82,6 +82,6 @@ A finding that is no key gets an exception in `.gitleaks.toml` of the repository
 
 | Version | Commit | What changed |
 | :--- | :--- | :--- |
-| 1.0.0 | the commit on `main` that added this file | First shared version |
+| 1.0.0 | `5050aaae054d8d641d4d9f0838452f0ff20f7e17` | First shared version |
 
 A new version gets a line here and a pull request in every repository that uses it. The lab sets no tags: the assembly line is used from this repository too, and a tag would make Dependabot move it to a commit nobody chose.

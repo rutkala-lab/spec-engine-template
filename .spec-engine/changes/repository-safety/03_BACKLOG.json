@@ -132,7 +132,7 @@
    "ticket_id": "SAF-T5",
    "epic": "REPOSITORY_SAFETY",
    "title": "zohelo, zohelo-bi and zohelo-data use it instead of their copies; decision O9 is replaced",
-   "status": "OPEN",
+   "status": "DONE",
    "depends_on": [
     "SAF-T4"
    ],
@@ -155,7 +155,7 @@
    "ticket_id": "SAF-T6",
    "epic": "REPOSITORY_SAFETY",
    "title": "my-house, my-guitar, job-radar and task-catcher use it",
-   "status": "OPEN",
+   "status": "DONE",
    "depends_on": [
     "SAF-T4"
    ],
