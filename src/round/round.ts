@@ -15,6 +15,7 @@ import { toQueue } from '../queue.js';
 import { isProof, isSteps, waitingOf } from '../review/proof.js';
 import { HALT, readCounters, setState, stateOf, type Counters, type State } from '../state.js';
 import { breakIt } from '../breaks.js';
+import { nobodyHasIt } from '../released.js';
 import { applyStep, codeStep, failed, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, PASSED, type Start } from '../stations.js';
 import { updateSummary } from '../summary.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
@@ -452,6 +453,7 @@ async function architects(a: App, repo: string, commit: string): Promise<string[
 /** Does this issue change stored data or what makes it? */
 export async function storesData(a: App): Promise<(t: Ticket) => boolean> {
   const { config, design } = await settings(a, 'main');
+  if (nobodyHasIt(config)) return () => false;
   return (t) => [...writesOf(t)].some((f) => design.storedData.some((d) => inside(f, d) || inside(d, f)) || config.dataPaths.some((p) => matches(f, p)));
 }
 

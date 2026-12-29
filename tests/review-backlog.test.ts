@@ -4,6 +4,7 @@ import test from 'node:test';
 import { loadDesign } from '../src/design.js';
 import type { BacklogTicket } from '../src/import.js';
 import { reviewBacklog, reviewNotes, type Backlog } from '../src/review/backlog.js';
+import { readReleases } from '../src/review/releases.js';
 import { readTree, renderTree, requirementIds } from '../src/review/tree.js';
 
 const design = loadDesign(JSON.stringify({
@@ -148,6 +149,23 @@ test('the design has the modules of the specification, and its core depends on n
   assert.deepEqual(faults({ ...backlog(ticket('A')), design: other }), [
     'design: B-11 module of the specification is not in the design: api', 'design: B-05 core home may not depend on module shop', 'design: B-11 module of the design is not in the specification: shop',
   ]);
+});
+
+test('a large backlog is written one release at a time, and no requirement is lost between two of them', () => {
+  const b = (written: number, later: Record<string, string[]>, ...tickets: BacklogTicket[]) => ({ ...backlog(...tickets), requirements: new Set(['WS-1', 'WS-3', 'WS-4', 'WS-5']), releases: readReleases(JSON.stringify({ written, later })) });
+  const one = ticket('A');
+  assert.deepEqual(faults(b(1, { 2: ['WS-4'], 3: ['WS-5'] }, one)), []);
+  assert.deepEqual(faults(b(1, { 2: ['WS-4'] }, one)), ['backlog: B-06 no ticket covers requirement WS-5']);
+  assert.deepEqual(faults(b(1, { 2: ['WS-1', 'WS-4', 'WS-5'] }, one)), [], 'the rest of WS-1 comes with release 2');
+  assert.deepEqual(faults(b(1, { 2: ['WS-4', 'WS-5'], 3: ['WS-4', 'WS-3', 'WS-9'] }, one)), ['releases: B-06 WS-4 stands there twice', 'releases: B-06 WS-3 is built already', 'releases: B-06 WS-9 is not in the specification']);
+  assert.deepEqual(faults(b(2, { 3: ['WS-4', 'WS-5'] }, one)), ['backlog: B-04 release 2 has no issue']);
+  assert.deepEqual(faults(b(1, { 3: ['WS-4', 'WS-5'] }, one, ticket('B', { release: 2 }))), ['B: B-04 it is of release 2, and releases.json says the issues are written up to release 1']);
+  assert.throws(() => readReleases('{"written":2,"later":{"2":["WS-4"]}}'), /release 2 is not a later one/);
+  assert.throws(() => readReleases('{"written":1}'), /later names/);
+  const text = renderTree(tree, [one], readReleases('{"written":1,"later":{"2":["WS-1","WS-4"]}}'));
+  assert.match(text, /A t \(release 1\)\n {4}- more issues are written with release 2/);
+  assert.match(text, /WS-4 write it\n {4}- issues are written with release 2/);
+  assert.match(text, /WS-5.*\n {4}- NO ISSUE/);
 });
 
 test('the tree for the owner shows every requirement with its issues, and what has none', () => {
