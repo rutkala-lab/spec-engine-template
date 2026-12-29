@@ -1,0 +1,103 @@
+{
+ "schema_version": "1.0.0",
+ "project_name": "statistics",
+ "tickets": [
+  {
+   "ticket_id": "STA-T1",
+   "epic": "STATISTICS",
+   "title": "The methods without a product",
+   "status": "DONE",
+   "depends_on": [],
+   "requirements": [
+    "STA-01",
+    "STA-02"
+   ],
+   "target_files": [
+    "stats/src/",
+    "package.json"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T1-1",
+     "given": "the source of the statistics",
+     "when": "its tests run",
+     "then": "no file names a product, needs a package or is longer than 500 lines"
+    }
+   ]
+  },
+  {
+   "ticket_id": "STA-T2",
+   "epic": "STATISTICS",
+   "title": "Checked by two other programs",
+   "status": "DONE",
+   "depends_on": [
+    "STA-T1"
+   ],
+   "requirements": [
+    "STA-03"
+   ],
+   "target_files": [
+    "stats/tests/reference.py",
+    "stats/tests/reference.test.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T2-1",
+     "given": "the same series given to SciPy and statsmodels",
+     "when": "the tests compare the answers",
+     "then": "they agree within one part in a hundred million, p-values within one in a million"
+    }
+   ]
+  },
+  {
+   "ticket_id": "STA-T3",
+   "epic": "STATISTICS",
+   "title": "A change is seen",
+   "status": "DONE",
+   "depends_on": [
+    "STA-T1"
+   ],
+   "requirements": [
+    "STA-04"
+   ],
+   "target_files": [
+    "stats/tests/results.test.ts",
+    "stats/tests/results.json"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T3-1",
+     "given": "a method that gives another result",
+     "when": "the tests run",
+     "then": "they fail and name the series"
+    }
+   ]
+  },
+  {
+   "ticket_id": "STA-T4",
+   "epic": "STATISTICS",
+   "title": "Guide, checks and updates",
+   "status": "DONE",
+   "depends_on": [
+    "STA-T1"
+   ],
+   "requirements": [
+    "STA-05",
+    "STA-06"
+   ],
+   "target_files": [
+    "stats/README.md",
+    ".github/workflows/stats.yml",
+    ".github/dependabot.yml"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T4-1",
+     "given": "a pull request that changes stats/",
+     "when": "GitHub runs its checks",
+     "then": "types, form and tests are checked"
+    }
+   ]
+  }
+ ]
+}

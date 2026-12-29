@@ -29,3 +29,8 @@ updates:
     schedule: {interval: weekly}
     groups:
       charts: {patterns: ["*"], update-types: [minor, patch]}
+  - package-ecosystem: npm # the test tools of the statistics
+    directory: /stats
+    schedule: {interval: weekly}
+    groups:
+      stats: {patterns: ["*"], update-types: [minor, patch]}
