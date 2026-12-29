@@ -21,6 +21,7 @@ const DOCS: Record<string, string> = {
   'input.md': '- src | the loader\n- README.md | says what it is for\n- #7 | loads twice\n',
   'initial-spec.md': '## Module: loading\nLoads files.\nSource: existing src, issue #7\n',
   'research.md': RESEARCH,
+  'research-check.md': 'Research by: https://claude.ai/code/session_1\nRead by: https://claude.ai/code/session_2\n- R-1, R-2, R-3 | holds | read the page\n- R-4 | not checked | the page is closed\n',
   'questions.md': '- none\n',
   '01_SRS.md': spec(ONCE),
 };
@@ -33,6 +34,7 @@ function product(): { run(...args: string[]): number; write(file: string, text: 
   writeFileSync(join(repo, 'src/load.ts'), '');
   writeFileSync(join(repo, 'README.md'), '');
   writeFileSync(join(repo, 'spec/issues.txt'), '7\n');
+  writeFileSync(join(repo, 'spec/research-check.md'), DOCS['research-check.md']!);
   writeFileSync(join(repo, 'spec/state.json'), JSON.stringify({ change_id: 'x', kind: 'existing', steps: {} }));
   git('init', '-b', 'main');
   git('add', '-A');
@@ -437,4 +439,46 @@ test('the look of a website decided by Claude needs each main page on a phone an
   };
   assert.match(closed(), /look-check\.md is missing/);
   assert.equal(closed(ownerCheck(row('phone'), row('computer'))), '');
+});
+
+test('research closes only with the note of a second session that names every finding', (t) => {
+  const p = product();
+  const log = t.mock.method(console, 'log', () => undefined);
+  const good = DOCS['research-check.md']!;
+  for (const [s, f] of [['input', 'input.md'], ['initial', 'initial-spec.md']]) {
+    p.write(f!, DOCS[f!]!);
+    assert.equal(p.run('close', s!), 0);
+  }
+  p.write('research.md', RESEARCH);
+  const refused = (text: string, why: RegExp) => {
+    p.write('research-check.md', text);
+    log.mock.resetCalls();
+    assert.equal(p.run('close', 'research'), 1, String(why));
+    assert.match(log.mock.calls.map((c) => c.arguments.join(' ')).join('\n'), why);
+  };
+  refused('', /research-check\.md is missing/);
+  refused(good.replace('session_2', 'session_1'), /read by the session that wrote the research/);
+  refused(good.replace(/^Research by.*\n/, ''), /does not say who wrote the research/);
+  refused(good.replace('R-1, ', ''), /1 findings are not in research-check\.md: R-1/);
+  refused(good.replace('R-4', 'R-9'), /does not have: R-9/);
+  refused(good.replace('R-4', 'R-3'), /names a finding twice: R-3/);
+  refused(good.replace('| holds |', '| wrong |'), /R-2: the second session disproved it: read the page/);
+  refused(good.replace(' | the page is closed', ''), /bad line in research-check\.md/);
+  p.write('research-check.md', good);
+  log.mock.resetCalls();
+  assert.equal(p.run('close', 'research'), 0);
+  assert.match(log.mock.calls.map((c) => c.arguments.join(' ')).join('\n'), /could not check 1 findings: R-4/);
+  p.write('research-check.md', good.replace('the page is closed', 'other'));
+  assert.equal(p.run('check'), 1, 'the note belongs to the seal');
+  // Closed on main before the note was asked for: it stays closed and is told.
+  const state = p.state();
+  const read = (f: string) => (f === 'research-check.md' ? undefined : DOCS[f]);
+  state.steps.research!.seal = seal('research', state.steps.initial!.seal, read);
+  p.write('state.json', JSON.stringify(state));
+  p.git('rm', '-q', '-f', 'spec/research-check.md');
+  p.git('add', '-A');
+  p.git('commit', '-m', 'closed');
+  log.mock.resetCalls();
+  assert.equal(p.run('check', '--base', 'main'), 0);
+  assert.match(log.mock.calls.map((c) => c.arguments.join(' ')).join('\n'), /note, refused when this step is closed again: research: research-check\.md is missing/);
 });
