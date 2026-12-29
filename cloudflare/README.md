@@ -45,7 +45,7 @@ Put the commit from the table of versions in place of `<commit>`, before and aft
 | :--- | :--- |
 | `live: true` | Sets up everything. Without it only the settings of previews are written, and a site with sign-in is refused until the main branch is online, because a preview without sign-in must not exist |
 | `check: true` | Writes nothing and names every change it would make. Use it before the first run on an account that already holds something |
-| `after: true` | Asks every address until it leads to the sign-in, or, on a public site, answers. Gives a new address about four minutes, then fails. Fails too when Cloudflare publishes the same branch from Git |
+| `after: true` | Asks every address until it leads to the sign-in, or, on a public site, answers or leads to another of its addresses. Gives a new address about four minutes, then fails. Fails too when Cloudflare publishes the same branch from Git |
 
 By hand: `node <lab>/cloudflare/run.mjs --config <file> --live --check`, with the same names in the environment.
 
@@ -125,7 +125,7 @@ DNS: a missing record is made and a `CNAME` that points elsewhere is moved, with
 
 | Version | Commit | What changed |
 | :--- | :--- | :--- |
-| 1.1.0 | named after the merge | Names a Git connection that publishes the site beside its own deploy |
+| 1.1.0 | named after the merge | Names a Git connection that publishes the site beside its own deploy. After the deploy a public address may lead to another one of the site |
 | 1.0.0 | `b31267dfd479afc20192a08017d564eafbd944e9` | First shared version |
 
 A new version gets a line here and a pull request in every repository that uses it. No tags: the reason stands in `safety/README.md`.

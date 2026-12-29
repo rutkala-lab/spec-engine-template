@@ -353,6 +353,14 @@ test('a Worker that Cloudflare builds from Git too', async () => {
   assert.match(blind.printed, /could not look whether a Git connection deploys my-worker too .*Invalid token/);
 });
 
+test('a public address may lead to another address of the site, and nowhere else', async () => {
+  const here = new Cloudflare();
+  await run(here, SITE);
+  const www = (to) => async (url) => (url.includes('www.') ? new Response(null, { status: 301, headers: { location: to } }) : new Response('hello'));
+  assert.equal((await run(here, SITE, { after: true, ask: www('https://example.com/') })).error, undefined);
+  for (const to of ['https://elsewhere.example/', 'https://www.example.com/', '/again']) assert.match((await run(here, SITE, { after: true, ask: www(to) })).error, /www\.example\.com: 301/);
+});
+
 test('a question is asked again when Cloudflare is busy, a write is not', async () => {
   const here = new Cloudflare();
   let busy = 2;

@@ -35,8 +35,10 @@ export async function answers({ api, a, settings, live, branch, say, name, ask =
         const response = await ask(`https://${host}/`, { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
         await response.body?.cancel();
         const to = response.headers.get('location');
-        const signIn = response.status >= 300 && response.status < 400 && !!to && new URL(to, `https://${host}`).hostname.endsWith('.cloudflareaccess.com');
-        good = settings.access ? signIn : response.status === 200;
+        const towards = response.status >= 300 && response.status < 400 && to ? new URL(to, `https://${host}`).hostname : '';
+        const signIn = towards.endsWith('.cloudflareaccess.com');
+        // A public site may send www to the address without it; that one is asked too.
+        good = settings.access ? signIn : response.status === 200 || (towards !== host && hosts.includes(towards));
         got = `${response.status}${signIn ? ', the sign-in' : ''}`;
       } catch (error) {
         got = `no answer (${error.cause?.code ?? error.name})`;
