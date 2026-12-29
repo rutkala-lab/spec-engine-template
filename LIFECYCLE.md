@@ -23,7 +23,7 @@ Gates and locks are in `AGENTS.md`. The tools of each layer are in `README.md`. 
 The architect decides technical and infrastructure choices, writes each one down with its reason, and reports it. The owner can overrule any of them.
 
 To the owner:
-- The idea, and one yes to a brief that Claude wrote. A brief that the owner wrote needs no second yes.
+- The idea, and the confirmed brief.
 - What the product must do, when neither the input nor the research answers it. Few questions, in plain words.
 - **One approval per product: the specification** (Gate 1). One screen, with the full file linked. It opens with the weak points: the architect's own proposals, facts not checked, rules no script checks, places where the brief and the market disagree. It names everything the product will delete for good, make public, or send to people; each of these is still asked before it is done.
 - Making something public, the first official release included. Contacting people. Deleting something for good.
@@ -40,7 +40,7 @@ The design and the backlog need no yes. The owner gets a report with pictures of
 
 ## 1. Idea and brief
 
-An idea starts with a few sentences of the owner, or with a discussion in the ideation tool when the owner wants one. Claude researches it and writes a brief with seven parts (`templates/brief.md`). The brief is scanned for personal details before it is filed as `ideas/<topic>.md`; if any are found, nothing is filed until the owner answers. The initial specification starts when the owner has said yes to the brief once, or at once when the owner wrote it. The architect writes the product card from it.
+An idea starts with a few sentences of the owner, or with a discussion in the ideation tool when the owner wants one. Claude researches it and writes a brief with seven parts (`templates/brief.md`). The brief is scanned for personal details before it is filed as `ideas/<topic>.md`; if any are found, nothing is filed until the owner answers. The initial specification starts only after the owner says yes to the brief or corrects it. The architect writes the product card from it.
 
 **Claude researches every brief alone.** It makes several separate web searches, also for what speaks against the idea, and opens each source before a fact goes into the brief. What it could not find or check stands in the brief under "Open questions". The owner is not needed for the research. Claude does not operate Google AI Mode, because Google forbids automated access to its search without its permission (`templates/brief.md`).
 
