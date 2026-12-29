@@ -18,6 +18,7 @@ States: **in the lab** (use it from here, at a fixed commit), **moving** (the ow
 | Statistics: growth and trend, season, forecast, before and after, correlation, prices, parts, regions | in the lab | `stats/README.md` | | zohelo-bi, where it comes from, changes over in [a pull request](https://github.com/zohelo/zohelo-bi/pull/699) |
 | Cloudflare setup: site, domain, sign-in | in the lab | `cloudflare/README.md` | zohelo, zohelo-bi | Also for a new site on a Worker. zohelo-data follows after its current run |
 | Python helpers: robots.txt, run reports, workers, Excel cells | in the lab | `python/README.md` | | zohelo-data, where they come from, follows after its current run |
+| Scenario checks from written steps: a browser, pages, functions and programs | in the lab | `steps/README.md` | | For applications built with Vite. my-house is the first |
 | Review and design agents | moving | [zohelo-data](https://github.com/zohelo/zohelo-data/tree/main/.claude/agents) | zohelo-data, zohelo-bi | Without the zohelo rules at the top |
 | Quality rules and role checklists | moving | [zohelo-data](https://github.com/zohelo/zohelo-data/tree/main/docs/standards) | zohelo-data | |
 | Guard against private data in git | moving | [workbench](https://github.com/rutkala-company/workbench/tree/main/framework/git) | workbench, my-house | |
