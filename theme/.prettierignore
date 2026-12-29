@@ -1,0 +1,7 @@
+package-lock.json
+gallery.html
+sample/*.html
+*.svg
+fonts/
+a11y-report*
+*.md

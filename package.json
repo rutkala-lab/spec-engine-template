@@ -9,7 +9,10 @@
     "./charts/samples": "./charts/src/samples.ts",
     "./charts/maps/poland": "./charts/src/maps/poland.ts",
     "./charts/theme.css": "./charts/src/theme.css",
-    "./stats": "./stats/src/index.ts"
+    "./stats": "./stats/src/index.ts",
+    "./steps": "./steps/index.mjs",
+    "./theme": "./theme/theme.css",
+    "./theme/*.css": "./theme/*.css"
   },
   "sideEffects": ["*.css"],
   "engines": { "node": ">=22" },
@@ -18,8 +21,8 @@
     "test": "rm -rf dist && tsc && node --test \"dist/tests/**/*.test.js\"",
     "rules": "tsc && node dist/src/review/rules.js"
   },
-  "peerDependencies": { "react": ">=19" },
-  "peerDependenciesMeta": { "react": { "optional": true } },
+  "peerDependencies": { "playwright": ">=1.50", "react": ">=19" },
+  "peerDependenciesMeta": { "playwright": { "optional": true }, "react": { "optional": true } },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "~5.9.0"

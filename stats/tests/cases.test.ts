@@ -37,7 +37,13 @@ type Cases = {
 const read = (f: string) => readFileSync(join(import.meta.dirname, "../cases", f), "utf8");
 const cases = JSON.parse(read("cases.json")) as Cases;
 const near = (v: number) => expect.closeTo(v, 7) as number;
-const link = (c: Correlation) => ({ r: near(c.r), n: c.n, independent: near(c.independent), p: near(c.p) });
+const link = (c: Correlation) => ({
+  r: near(c.r),
+  n: c.n,
+  independent: near(c.independent),
+  p: near(c.p),
+  steps: c.steps && { r: near(c.steps.r), independent: near(c.steps.independent), p: near(c.steps.p) },
+});
 
 describe("the cases of the rules", () => {
   it.each(cases.comparable)("made ready to compare: $name", ({ y, m, kind, expect: want }) => {
@@ -88,12 +94,18 @@ describe("the cases of the rules", () => {
     const rows = lines("unrelated-monthly.csv");
     const want = lines("unrelated-monthly.expected.csv").slice(1);
     expect(rows.length).toBe(2 * want.length);
-    const found = want.map(([pair, r, independent, p]) => {
+    const found = want.map(([pair, r, independent, p, steps]) => {
       const c = correlation(change(rows[2 * pair! - 2]!, 12, false), change(rows[2 * pair! - 1]!, 12, false))!;
-      expect(c, `pair ${pair}`).toEqual(link({ r: r!, n: 108, independent: independent!, p: p! }));
+      expect(c, `pair ${pair}`).toMatchObject({
+        r: near(r!),
+        n: 108,
+        independent: near(independent!),
+        p: near(p!),
+        steps: { p: near(steps!) },
+      });
       return c.p;
     });
     expect(found.filter((p) => p < 0.05).length).toBeLessThanOrEqual(0.08 * want.length);
-    expect(want.filter((w) => w[4]! < 0.05).length).toBeGreaterThanOrEqual(0.4 * want.length);
+    expect(want.filter((w) => w[5]! < 0.05).length).toBeGreaterThanOrEqual(0.4 * want.length);
   });
 });

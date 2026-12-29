@@ -1,0 +1,17 @@
+{
+ "schema_version": "1.0.0",
+ "project_name": "scenario-steps",
+ "tickets": [
+  {"ticket_id": "ST-T1", "epic": "SCENARIO_STEPS", "title": "The program and its steps", "status": "DONE", "depends_on": [], "requirements": ["ST-01", "ST-02", "ST-03", "ST-04", "ST-05", "ST-06", "ST-07"], "target_files": ["steps/index.mjs", "steps/product.mjs", "steps/verbs.mjs"], "acceptance_criteria_gherkin": [
+   {"id": "S-ST-T1-1", "given": "a small product and steps that hold", "when": "the check runs", "then": "every case is ok and the exit code is 0"},
+   {"id": "S-ST-T1-2", "given": "one wrong expectation for each kind of step", "when": "the check runs", "then": "each case fails and says what was found"},
+   {"id": "S-ST-T1-3", "given": "a set-up that names a button that is not there", "when": "the check runs", "then": "it ends as broken, without a count of cases"},
+   {"id": "S-ST-T1-4", "given": "a case that only says what is gone", "when": "the check starts", "then": "it is refused"}]},
+  {"ticket_id": "ST-T2", "epic": "SCENARIO_STEPS", "title": "Ten real checks of my-house", "status": "DONE", "depends_on": ["ST-T1"], "requirements": ["ST-02", "ST-06"], "target_files": ["none: they belong to my-house"], "acceptance_criteria_gherkin": [
+   {"id": "S-ST-T2-1", "given": "the code before the issues are built", "when": "the review of the line reads and runs them", "then": "it accepts all ten"}]},
+  {"ticket_id": "ST-T3", "epic": "SCENARIO_STEPS", "title": "The wider sample: steps of section Not there yet", "status": "OPEN", "depends_on": ["ST-T2"], "requirements": ["ST-06"], "target_files": ["steps/verbs.mjs"], "acceptance_criteria_gherkin": [
+   {"id": "S-ST-T3-1", "given": "a step that three issues need", "when": "it is added", "then": "a case that holds and one that does not are in the tests"}]},
+  {"ticket_id": "ST-T4", "epic": "SCENARIO_STEPS", "title": "my-house uses it", "status": "OPEN", "depends_on": ["ST-T2"], "requirements": ["ST-08"], "target_files": ["other repositories"], "acceptance_criteria_gherkin": [
+   {"id": "S-ST-T4-1", "given": "an issue built by the line", "when": "its check from steps runs", "then": "it passes and notices the small faults made on purpose"}]}
+ ]
+}

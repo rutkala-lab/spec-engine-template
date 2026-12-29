@@ -155,10 +155,13 @@ export function forecast(y: number[], m: number, h: number, limits: Limits = {})
   const nv = naiveForecast(y, m, h);
   // Smoothing has to beat the naive method on the past to be used; untested or tied, the simpler one stays.
   const useSmoothing = s && (!nv || (mae.smoothing !== null && mae.naive !== null && mae.smoothing < mae.naive));
-  const chosen = useSmoothing ? s : (nv ?? s);
-  if (!chosen) return null;
   // The past of a short series shows too little of how far a series that carries over can wander.
   const wider = 1 + ((0.7 * m + 2) / y.length) * Math.max(0, direction(y, m).carryOver) ** 2;
+  // A range that lies beyond a limit as a whole would be cut to one point, "0 for certain". Then the smoothing has run on
+  // too far, and the values of a year ago, which are within the limits, are the better guess.
+  const beyond = s?.mean.some((v, i) => v + 1.2816 * wider * s.sd[i]! <= min || v - 1.2816 * wider * s.sd[i]! >= max);
+  const chosen = useSmoothing && !(beyond && nv) ? s : (nv ?? s);
+  if (!chosen) return null;
   const sd = chosen.sd.map((v) => v * wider);
   const which = chosen.method;
   return {
