@@ -14,3 +14,8 @@ updates:
       - {dependency-name: "*", update-types: ["version-update:semver-major"]}
     groups:
       packages: {patterns: ["*"], update-types: [minor, patch]}
+  - package-ecosystem: npm # the rules and the browser of the accessibility check; its tests prove a new version
+    directory: /accessibility
+    schedule: {interval: weekly}
+    groups:
+      accessibility: {patterns: ["*"], update-types: [minor, patch]}

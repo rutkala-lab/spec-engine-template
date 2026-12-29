@@ -1,0 +1,248 @@
+{
+ "schema_version": "1.0.0",
+ "project_name": "accessibility-check",
+ "tickets": [
+  {
+   "ticket_id": "ACC-T1",
+   "epic": "ACCESSIBILITY_CHECK",
+   "title": "Settings, server and report",
+   "status": "DONE",
+   "depends_on": [],
+   "requirements": [
+    "ACC-06",
+    "ACC-09",
+    "ACC-10",
+    "ACC-12"
+   ],
+   "target_files": [
+    "accessibility/"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-ACC-T1-1",
+     "given": "settings with a misspelled name, no page, no build or an exception without a reason",
+     "when": "the check runs",
+     "then": "it is refused and says what is wrong"
+    },
+    {
+     "id": "S-ACC-T1-2",
+     "given": "a page with an error of its program, a failed request, an error text or a wrong status",
+     "when": "the check runs",
+     "then": "the page is named as not judged and the check fails"
+    },
+    {
+     "id": "S-ACC-T1-3",
+     "given": "a build, or the address of a running site",
+     "when": "the check runs",
+     "then": "the same command judges both"
+    }
+   ]
+  },
+  {
+   "ticket_id": "ACC-T2",
+   "epic": "ACCESSIBILITY_CHECK",
+   "title": "Known faults",
+   "status": "DONE",
+   "depends_on": [
+    "ACC-T1"
+   ],
+   "requirements": [
+    "ACC-07"
+   ],
+   "target_files": [
+    "accessibility/baseline.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-ACC-T2-1",
+     "given": "a page with weak contrast",
+     "when": "the check runs",
+     "then": "it fails and names the element"
+    },
+    {
+     "id": "S-ACC-T2-2",
+     "given": "the same fault on the list with a Bug",
+     "when": "the check runs",
+     "then": "it passes"
+    },
+    {
+     "id": "S-ACC-T2-3",
+     "given": "the same fault on the list without a Bug",
+     "when": "the check runs",
+     "then": "it fails"
+    }
+   ]
+  },
+  {
+   "ticket_id": "ACC-T3",
+   "epic": "ACCESSIBILITY_CHECK",
+   "title": "Keyboard focus",
+   "status": "DONE",
+   "depends_on": [
+    "ACC-T1"
+   ],
+   "requirements": [
+    "ACC-02",
+    "ACC-03"
+   ],
+   "target_files": [
+    "accessibility/rules.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-ACC-T3-1",
+     "given": "a button without a ring, one with a shadow that is always there, and one off the screen",
+     "when": "the check runs",
+     "then": "all three are found"
+    },
+    {
+     "id": "S-ACC-T3-2",
+     "given": "a ring drawn by a neighbour, or another background",
+     "when": "the check runs",
+     "then": "it passes"
+    },
+    {
+     "id": "S-ACC-T3-3",
+     "given": "a button completely under a bar, and one half under it",
+     "when": "the check runs",
+     "then": "the bar is named, with the first button only"
+    }
+   ]
+  },
+  {
+   "ticket_id": "ACC-T4",
+   "epic": "ACCESSIBILITY_CHECK",
+   "title": "Small screen and edges of fields",
+   "status": "DONE",
+   "depends_on": [
+    "ACC-T1"
+   ],
+   "requirements": [
+    "ACC-04",
+    "ACC-05"
+   ],
+   "target_files": [
+    "accessibility/rules.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-ACC-T4-1",
+     "given": "a box of 600 pixels",
+     "when": "the check runs",
+     "then": "it is found at 320 pixels"
+    },
+    {
+     "id": "S-ACC-T4-2",
+     "given": "a field with a light grey edge",
+     "when": "the check runs",
+     "then": "it is reported, and blocks when the settings ask for it"
+    }
+   ]
+  },
+  {
+   "ticket_id": "ACC-T5",
+   "epic": "ACCESSIBILITY_CHECK",
+   "title": "Prepared state",
+   "status": "DONE",
+   "depends_on": [
+    "ACC-T1"
+   ],
+   "requirements": [
+    "ACC-08"
+   ],
+   "target_files": [
+    "accessibility/scan.mjs"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-ACC-T5-1",
+     "given": "data made once, stored settings and answers from files",
+     "when": "the check runs",
+     "then": "every page has them and none sees the changes of another"
+    }
+   ]
+  },
+  {
+   "ticket_id": "ACC-T6",
+   "epic": "ACCESSIBILITY_CHECK",
+   "title": "The action, tested in the lab",
+   "status": "DONE",
+   "depends_on": [
+    "ACC-T2",
+    "ACC-T3",
+    "ACC-T4",
+    "ACC-T5"
+   ],
+   "requirements": [
+    "ACC-01",
+    "ACC-11"
+   ],
+   "target_files": [
+    "accessibility/action.yml",
+    ".github/workflows/accessibility.yml"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-ACC-T6-1",
+     "given": "a pull request that changes the check",
+     "when": "its workflow runs",
+     "then": "the action judges two small pages and all tests pass"
+    }
+   ]
+  },
+  {
+   "ticket_id": "ACC-T7",
+   "epic": "ACCESSIBILITY_CHECK",
+   "title": "zohelo, zohelo-bi and zohelo-data use it instead of their copies",
+   "status": "OPEN",
+   "depends_on": [
+    "ACC-T6"
+   ],
+   "requirements": [
+    "ACC-11",
+    "ACC-13"
+   ],
+   "target_files": [
+    "other repositories"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-ACC-T7-1",
+     "given": "the settings and lists of today",
+     "when": "both versions run on the same build",
+     "then": "the shared one finds everything the copy finds"
+    },
+    {
+     "id": "S-ACC-T7-2",
+     "given": "a pull request there",
+     "when": "its check runs",
+     "then": "it passes with the shared version"
+    }
+   ]
+  },
+  {
+   "ticket_id": "ACC-T8",
+   "epic": "ACCESSIBILITY_CHECK",
+   "title": "my-house uses it instead of its own program",
+   "status": "OPEN",
+   "depends_on": [
+    "ACC-T6"
+   ],
+   "requirements": [
+    "ACC-08",
+    "ACC-11"
+   ],
+   "target_files": [
+    "other repositories"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-ACC-T8-1",
+     "given": "a pull request there",
+     "when": "its check runs",
+     "then": "it opens the same pages and states as today and passes"
+    }
+   ]
+  }
+ ]
+}
