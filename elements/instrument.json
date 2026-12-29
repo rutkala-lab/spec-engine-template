@@ -1,0 +1,448 @@
+{
+  "set": "instrument",
+  "title": "Musical instrument or audio app",
+  "checked": "2026-12-29",
+  "note": "Sources: Android, Apple and Google Play, WHO and ITU, ISO 16, the LV2 standard, research on instruments, and products of others. mandatory: asked for by the store, the platform, a law, a standard or a named guide, or shown by research. to consider: seen only in products of others or in one source. Which rules are taken up was decided by one reading. The 10 ms were tested on one percussive instrument. The rules of a store or platform named here hold for others only as good practice.",
+  "elements": [
+    {
+      "id": "INSTR-01",
+      "group": "Playing",
+      "name": "Several fingers at once",
+      "level": "mandatory",
+      "when": "it is played by touch",
+      "meaning": "Touches are followed one by one, and a touch the system takes back never sounds.",
+      "evidence": [
+        {
+          "where": "Android, MotionEvent",
+          "quote": "In cases where only one pointer is cancelled, ACTION_POINTER_UP with FLAG_CANCELED will be sent instead.",
+          "link": "https://developer.android.com/reference/android/view/MotionEvent"
+        },
+        {
+          "where": "Android, Handle multi-touch gestures",
+          "quote": "the pointer ID of a pointer is guaranteed to remain constant as long as the pointer remains active",
+          "link": "https://developer.android.com/develop/ui/views/touch-and-input/gestures/multi"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-02",
+      "group": "Playing",
+      "name": "The edges of the screen",
+      "level": "mandatory",
+      "when": "it is played by touch",
+      "meaning": "Swipes of the system do not interrupt playing.",
+      "evidence": [
+        {
+          "where": "Android, Gesture navigation",
+          "quote": "Games must make sure to only exclude these areas when necessary, such as during gameplay.",
+          "link": "https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav"
+        },
+        {
+          "where": "Android, View",
+          "quote": "the system will put a limit of 200dp on the vertical extent of the exclusions it takes into account.",
+          "link": "https://developer.android.com/reference/android/view/View"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-03",
+      "group": "Playing",
+      "name": "Loudness and pitch under the fingers",
+      "level": "to consider",
+      "when": "a person plays notes on it",
+      "meaning": "The player can make a note louder, softer or bend it, also where the screen or keys measure no pressure.",
+      "evidence": [
+        {
+          "where": "Essl and others, NIME 2010",
+          "quote": "Currently available commodity hardware does not offer direct pressure sensing on the screen.",
+          "link": "https://www.medien.ifi.lmu.de/pubdb/publications/pub/essl2010pressuremusic/essl2010pressuremusic.pdf"
+        },
+        {
+          "where": "GeoShred, App Store",
+          "quote": "A fluid, expressive playing surface with finger vibrato, slide, and intelligent pitch rounding",
+          "link": "https://apps.apple.com/us/app/id1064769019?l=en-us"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-04",
+      "group": "Sound",
+      "name": "A target for the delay",
+      "level": "mandatory",
+      "when": "a person plays or sings through it live",
+      "meaning": "The time from the stroke to the sound and how much it varies each have a number, and both are measured.",
+      "evidence": [
+        {
+          "where": "Jack and others, Audio Mostly 2016",
+          "quote": "should aim for a latency of 10ms or less with 1ms jitter",
+          "link": "https://andrewmcpherson.org/instrumentslab-data/data/andrew/jack_am2016.pdf"
+        },
+        {
+          "where": "Android, Audio latency",
+          "quote": "indicates a continuous output latency of 45 ms or less.",
+          "link": "https://developer.android.com/ndk/guides/audio/audio-latency?hl=en"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-05",
+      "group": "Sound",
+      "name": "No gaps and no clicks",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The sound runs without a break on the weakest device it is made for, with a buffer and a sample rate that fit the device.",
+      "evidence": [
+        {
+          "where": "Android, Low latency audio",
+          "quote": "Use double buffering by setting the buffer size to twice the burst size.",
+          "link": "https://developer.android.com/games/sdk/oboe/low-latency-audio"
+        },
+        {
+          "where": "Android, Low latency audio",
+          "quote": "Use the natural sample rate of the device.",
+          "link": "https://developer.android.com/games/sdk/oboe/low-latency-audio"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-06",
+      "group": "Sound",
+      "name": "Nothing slow in the path of the sound",
+      "level": "mandatory",
+      "when": "it computes its own sound",
+      "meaning": "Files, network, waiting and heavy one-time work happen outside the function that delivers the sound.",
+      "evidence": [
+        {
+          "where": "Android, Low latency audio",
+          "quote": "If the callback is blocked, the buffer underflows and glitches occur in the audio.",
+          "link": "https://developer.android.com/games/sdk/oboe/low-latency-audio"
+        },
+        {
+          "where": "LV2, Worker",
+          "quote": "Plugins can use this interface to safely perform work that is not real-time safe",
+          "link": "https://raw.githubusercontent.com/lv2/lv2/main/lv2/worker.lv2/worker.meta.ttl"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-07",
+      "group": "Sound",
+      "name": "Late sound over Bluetooth",
+      "level": "mandatory",
+      "when": "a person plays or sings through it live",
+      "meaning": "The player is told when wireless headphones make the sound late.",
+      "evidence": [
+        {
+          "where": "Oboe, FAQ",
+          "quote": "The audio **device** does not support `LowLatency` streams, for example Bluetooth.",
+          "link": "https://raw.githubusercontent.com/google/oboe/main/docs/FAQ.md"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-08",
+      "group": "Sound",
+      "name": "Change of the output",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "With headphones plugged in, the sound goes on there. When they are pulled out, it does not burst out of the speaker.",
+      "evidence": [
+        {
+          "where": "Apple, Human Interface Guidelines, Playing audio",
+          "quote": "when disconnecting headphones, they expect playback to pause immediately.",
+          "link": "https://developer.apple.com/design/human-interface-guidelines/playing-audio.md"
+        },
+        {
+          "where": "Android, Handle changes in audio output",
+          "quote": "If you listen to music at a high volume, this can be a noisy surprise.",
+          "link": "https://developer.android.com/media/platform/output"
+        },
+        {
+          "where": "Android, AAudio",
+          "quote": "You must always stop and close a disconnected stream, regardless of the error code.",
+          "link": "https://developer.android.com/ndk/guides/audio/aaudio/aaudio"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-09",
+      "group": "Sound",
+      "name": "Calls and other apps",
+      "level": "mandatory",
+      "when": "it runs on a phone or tablet",
+      "meaning": "The app asks for the sound, falls silent when a call or another app takes it, and gives it back at the end.",
+      "evidence": [
+        {
+          "where": "Android, Core app quality",
+          "quote": "App should request audio focus when audio starts playing and abandon audio focus when playback stops.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        },
+        {
+          "where": "Apple, Human Interface Guidelines, Playing audio",
+          "quote": "be sure to flag your audio session in a way that lets other apps know when they can resume.",
+          "link": "https://developer.apple.com/design/human-interface-guidelines/playing-audio.md"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-10",
+      "group": "Sound",
+      "name": "Sound after the app is left",
+      "level": "mandatory",
+      "when": "it runs on a phone or tablet",
+      "meaning": "It is decided whether the sound ends or goes on when the app is left. If it goes on, it is shown and can be stopped from outside.",
+      "evidence": [
+        {
+          "where": "Android, Core app quality",
+          "quote": "When the app plays audio in the background, app must create a notification styled with MediaStyle.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        },
+        {
+          "where": "Android, Core app quality",
+          "quote": "Users should be able to control playback using the notification or lock screen controls or the controls on a connected accessory.",
+          "link": "https://developer.android.com/docs/quality-guidelines/core-app-quality"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-11",
+      "group": "Sound",
+      "name": "Safe loudness",
+      "level": "mandatory",
+      "when": "always",
+      "meaning": "The sound has a highest level and does not jump. The volume of the system decides in the end, and its count of loud listening is not bypassed.",
+      "evidence": [
+        {
+          "where": "Apple, Human Interface Guidelines, Playing audio",
+          "quote": "the system volume always governs the final output.",
+          "link": "https://developer.apple.com/design/human-interface-guidelines/playing-audio.md"
+        },
+        {
+          "where": "WHO and ITU, Safe listening devices and systems",
+          "quote": "Mode 1 for adults: 80 dB for 40 hours per week.",
+          "link": "https://who.int/publications/i/item/9789241515276"
+        },
+        {
+          "where": "Android, Sound dose",
+          "quote": "the audio framework analyzes and computes CSD",
+          "link": "https://source.android.com/docs/core/audio/sound-dose"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-12",
+      "group": "Sound",
+      "name": "Not by sound alone",
+      "level": "mandatory",
+      "when": "it tells the player something important by sound",
+      "meaning": "What matters, such as the beat, a wrong note or a full recording, can be seen or felt too.",
+      "evidence": [
+        {
+          "where": "Apple, Human Interface Guidelines, Playing audio",
+          "quote": "avoid communicating important information using only sound.",
+          "link": "https://developer.apple.com/design/human-interface-guidelines/playing-audio.md"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-13",
+      "group": "Pitch",
+      "name": "Right pitch",
+      "level": "mandatory",
+      "when": "it plays or measures notes",
+      "meaning": "The standard pitch is named, A is 440 Hz unless the player changes it, and every note is in tune with it.",
+      "evidence": [
+        {
+          "where": "ISO 16, Standard tuning frequency",
+          "quote": "Specifies the frequency for the note A in the treble stave and shall be 440 Hz.",
+          "link": "https://www.iso.org/standard/3601.html"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-14",
+      "group": "Pitch",
+      "name": "Other tunings",
+      "level": "to consider",
+      "when": "the real instrument is tuned in several ways",
+      "meaning": "The usual tunings are there by name.",
+      "evidence": [
+        {
+          "where": "Wikipedia, Guitar tunings",
+          "quote": "The low E string is tuned down one whole step (to D) and the rest of the strings remain in standard tuning.",
+          "link": "https://en.wikipedia.org/wiki/Guitar_tunings"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-15",
+      "group": "Input",
+      "name": "Microphone or instrument as input",
+      "level": "mandatory",
+      "when": "it takes in sound",
+      "meaning": "The player is asked before the first recording, sees when the app listens, and speaker and microphone do not howl.",
+      "evidence": [
+        {
+          "where": "Apple, App Review Guidelines",
+          "quote": "Apps must request explicit user consent and provide a clear visual and/or audible indication when recording, logging, or otherwise making a record of user activity.",
+          "link": "https://developer.apple.com/app-store/review/guidelines/"
+        },
+        {
+          "where": "Soundtrap, Help",
+          "quote": "Feedback can happen when the microphone is too close to the loudspeakers or when the volume is too high.",
+          "link": "https://support.soundtrap.com/hc/en-us/articles/206014372-Tips-to-Remove-Feedback-or-Howling-Noise-in-Soundtrap"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-16",
+      "group": "Input",
+      "name": "Keyboards and controllers (MIDI)",
+      "level": "to consider",
+      "when": "a person plays notes on it",
+      "meaning": "It can be played from a MIDI device or send to one, and a device that is pulled out leaves no note sounding.",
+      "evidence": [
+        {
+          "where": "Android, Native MIDI API",
+          "quote": "A typical example of a MIDI app that receives MIDI is a \"virtual synthesizer\" that receives MIDI performance data to control audio synthesis.",
+          "link": "https://developer.android.com/ndk/guides/audio/midi"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-17",
+      "group": "Content",
+      "name": "Rights in sounds and models",
+      "level": "mandatory",
+      "when": "it ships recordings, models or plugins",
+      "meaning": "The licence of each allows passing it on inside the app, not only using it.",
+      "evidence": [
+        {
+          "where": "TONE3000, Terms",
+          "quote": "You may not package, bundle, or redistribute tones obtained from TONE3000",
+          "link": "https://www.tone3000.com/terms"
+        },
+        {
+          "where": "Apple, App Review Guidelines",
+          "quote": "Make sure your app only includes content that you created or that you have a license to use.",
+          "link": "https://developer.apple.com/app-store/review/guidelines/"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-18",
+      "group": "Content",
+      "name": "Names of gear and artists",
+      "level": "mandatory",
+      "when": "it imitates real gear or names an artist",
+      "meaning": "Brands and artists do not look like makers or partners of the app, and a note says whose they are.",
+      "evidence": [
+        {
+          "where": "Apple, App Review Guidelines",
+          "quote": "Don’t use protected third-party material such as trademarks, copyrighted works, or patented ideas in your app without permission",
+          "link": "https://developer.apple.com/app-store/review/guidelines/"
+        },
+        {
+          "where": "GxPlugins, readme",
+          "quote": "The product names modeled in this software are trademarks of their respective companies that do not endorse and are not associated or affiliated with this simulation.",
+          "link": "https://raw.githubusercontent.com/brummer10/GxPlugins.lv2/master/README.md"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-19",
+      "group": "Use",
+      "name": "Own sounds are kept",
+      "level": "to consider",
+      "when": "the sound can be set",
+      "meaning": "The whole setting is saved under a name.",
+      "evidence": [
+        {
+          "where": "LV2, Presets",
+          "quote": "named sets of control values and possibly other state.",
+          "link": "https://raw.githubusercontent.com/lv2/lv2/main/lv2/presets.lv2/presets.meta.ttl"
+        },
+        {
+          "where": "Amp Rack, FAQ",
+          "quote": "When you save a preset, the entire effect engine configuration is saved.",
+          "link": "https://djshaji.github.io/amp-rack/faqs.html"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-20",
+      "group": "Use",
+      "name": "Metronome",
+      "level": "to consider",
+      "when": "people practise with it",
+      "meaning": "Tempo by number and by tapping; the click stays out of recordings.",
+      "evidence": [
+        {
+          "where": "GuitarRackCraft, readme",
+          "quote": "Scrollable metronome with tap tempo, beat accents and independent volume.",
+          "link": "https://raw.githubusercontent.com/Varcain/GuitarRackCraft/main/README.md"
+        },
+        {
+          "where": "GuitarRackCraft, readme",
+          "quote": "The click stays out of recordings and exports.",
+          "link": "https://raw.githubusercontent.com/Varcain/GuitarRackCraft/main/README.md"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-21",
+      "group": "Use",
+      "name": "Recording and taking out",
+      "level": "to consider",
+      "when": "a person plays or sings through it live",
+      "meaning": "What was played can be kept and taken out as a file.",
+      "evidence": [
+        {
+          "where": "GuitarRackCraft, readme",
+          "quote": "Audio recording (raw input + processed output)",
+          "link": "https://raw.githubusercontent.com/Varcain/GuitarRackCraft/main/README.md"
+        },
+        {
+          "where": "Koala Sampler, App Store",
+          "quote": "Export loops or entire tracks as professional quality WAV files",
+          "link": "https://apps.apple.com/us/app/koala-sampler-beat-maker/id1449584007"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-22",
+      "group": "Plugins",
+      "name": "Plugins fit for live sound",
+      "level": "mandatory",
+      "when": "it runs plugins",
+      "meaning": "Only plugins made for live sound run in its path, and one that is too slow is switched off and named.",
+      "evidence": [
+        {
+          "where": "LV2, Core",
+          "quote": "Plugin is capable of running in a hard real-time environment.",
+          "link": "https://raw.githubusercontent.com/lv2/lv2/main/lv2/core.lv2/lv2core.ttl"
+        }
+      ]
+    },
+    {
+      "id": "INSTR-23",
+      "group": "Plugins",
+      "name": "No programs from elsewhere",
+      "level": "mandatory",
+      "when": "it runs plugins and is offered in an app store",
+      "meaning": "New program parts come only with an update of the app from the store.",
+      "evidence": [
+        {
+          "where": "Google Play, Device and network abuse",
+          "quote": "an app may not download executable code (such as dex, JAR, .so files) from a source other than Google Play.",
+          "link": "https://support.google.com/googleplay/android-developer/answer/16559646?hl=en"
+        },
+        {
+          "where": "Apple, App Review Guidelines",
+          "quote": "nor may they download, install, or execute code which introduces or changes features or functionality of the app",
+          "link": "https://developer.apple.com/app-store/review/guidelines/"
+        }
+      ]
+    }
+  ]
+}
