@@ -20,6 +20,7 @@ import { reading } from './reading.js';
 import { breakIt } from './breaks.js';
 import { applyStep, codeStep, pullTests, review, reworkStep, testStep, writtenOnto, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
+import { openBacklog } from './gates/steps.js';
 import { mayRun } from './released.js';
 import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from './round/round.js';
 import { buildWorkflow, clashes, grownTooLarge, missingTests, named, unfitTests, withoutCheck, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
@@ -34,6 +35,14 @@ function need(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`missing environment variable ${name}`);
   return value;
+}
+
+/** A backlog that something is made from: its step is closed. */
+function closedBacklog(path: string): { tickets: BacklogTicket[] } {
+  const beside = (f: string) => resolve(dirname(path), f);
+  const open = openBacklog((f) => (existsSync(beside(f)) ? readFileSync(beside(f), 'utf8') : undefined));
+  if (open) throw new Error(`${path}: ${open}`);
+  return JSON.parse(readFileSync(path, 'utf8')) as { tickets: BacklogTicket[] };
 }
 
 function output(line: string) {
@@ -320,7 +329,7 @@ export async function main([command = '', arg]: string[]) {
     await tellArchitect(gh, login, lessons, answered(readFileSync(new URL('../../LESSONS.md', import.meta.url), 'utf8')), name);
   } else if (command === 'plan') {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
-    const backlog = JSON.parse(readFileSync(arg!, 'utf8')) as { tickets: BacklogTicket[] };
+    const backlog = closedBacklog(arg!);
     const plan = planOf(backlog.tickets, { done: await doneTickets(gh, login), first: config.first ?? [], agreed: (path) => isAgreed(path, existsSync) });
     save('work/plan.json', `${JSON.stringify(plan, null, 1)}\n`);
     console.log(renderPlan(plan));
@@ -328,7 +337,7 @@ export async function main([command = '', arg]: string[]) {
     const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
     // `workflow <backlog.json>[:ID,ID]`: with names, a run of these only. The checks of the whole backlog must be there all the same (LIFECYCLE.md, step 2, points 11 and 12).
     const [path, ids] = arg!.split(':');
-    const whole = (JSON.parse(readFileSync(path!, 'utf8')) as { tickets: BacklogTicket[] }).tickets;
+    const whole = closedBacklog(path!).tickets;
     const tickets = named(whole, ids?.split(','));
     if (!ids && (await gh.listIssues()).some((i) => i.title === LEARN && i.author === login && !i.closed)) throw new Error(`the issue "${LEARN}" is still open: its causes get their answers first`);
     const live = await doneTickets(gh, login);
@@ -387,7 +396,7 @@ export async function main([command = '', arg]: string[]) {
   } else if (command === 'corrected') {
     for (const n of (arg ?? '').split(/\s+/).filter(Boolean)) await corrected(app, Number(n));
   } else if (command === 'import' && arg) {
-    const backlog = JSON.parse(readFileSync(arg, 'utf8')) as { tickets: BacklogTicket[] };
+    const backlog = closedBacklog(arg);
     const result = await importBacklog(gh, backlog.tickets, login, undefined, process.env['ISSUE_TYPE']);
     output(`created=${result.created.length}`);
     output(`remaining=${result.remaining.length}`);
