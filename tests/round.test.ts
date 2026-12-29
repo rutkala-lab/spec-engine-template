@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { answered } from './answer.js';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -548,4 +548,14 @@ test('a paid coder starts with fresh tries, once, and the money of earlier round
   assert.equal(latest([opened]).spent, 0);
   assert.deepEqual((await round(s, [a], paid)).written, [a]);
   assert.deepEqual(asked, ['medium', 'medium', 'low']);
+});
+
+test('every job of a round that runs the rules of the product has the tool for the rules of Python', () => {
+  // The rules at the start of a round ran in a job without it, and the round ended red before a coder was asked (29 Dec 2026).
+  for (const file of ['round.yml', 'round-try.yml']) {
+    const jobs = readFileSync(join('.github/workflows', file), 'utf8').split(/\n(?= {2}[\w-]+:\n)/);
+    const running = jobs.filter((job) => /index\.js round-(review|test|group)\b/.test(job));
+    assert.ok(running.length > 0, file);
+    for (const job of running) assert.match(job, /pip install -q ruff==[\d.]+[\s\S]*index\.js round-(review|test|group)/, `${file}: ${job.split('\n')[0]}`);
+  }
 });
