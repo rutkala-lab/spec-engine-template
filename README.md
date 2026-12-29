@@ -2,6 +2,13 @@
 
 **Master source of Radek's spec-driven framework.** Framework rules change only here; every product repo starts from this template. This copy stays blank: product specs live in their own repos.
 
+## Goal of the lab
+Set by the owner on 29 Dec 2026, for the project `rutkala-lab` and this repository:
+- **Reusable components** for the projects of all organisations.
+- **Common practices, standards and framework**, combined from the experience of all projects.
+- **Cooperation with the main project `rutkala`.** That project integrates all projects; the lab supplies what they share.
+- **Active search**: the lab looks through all projects itself for content that belongs here, and does not wait to be asked.
+
 ## Product card
 - **What:** a framework that takes any idea through Specify → Plan → Tasks → Build (rules, templates, scripts, pipeline workflows).
 - **For:** every idea, software or not, gets a full spec and backlog before anything is built. AI only where a script can't do the job.
