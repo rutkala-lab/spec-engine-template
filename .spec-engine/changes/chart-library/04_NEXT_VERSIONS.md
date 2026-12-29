@@ -8,6 +8,7 @@ From the approved chart issues of zohelo-bi, as corrected in [its backlog](https
 | 1.1.0, built | [CHART-011](https://github.com/zohelo/zohelo-bi/issues/539) readable at 360 pixels | the rule for labels, at least 11 pixels, point shapes, the proof for all 48 types | its colours |
 | 1.1.0, built | [CHART-012](https://github.com/zohelo/zohelo-bi/issues/540) colours of the page | field `colours` | which colour belongs to whom |
 | 1.2.0, built | [CHART-016](https://github.com/zohelo/zohelo-bi/issues/620) one level down | field `down`, small menu | the steps, the way back |
+| 1.2.1, built | [CHART-011](https://github.com/zohelo/zohelo-bi/issues/539), repairs | text colours, more shapes in narrow charts, line ends | its text colours |
 | 1.3.0 | [CHART-014](https://github.com/zohelo/zohelo-bi/issues/618) borders of counties | program, source and its terms, 16 files in `charts/src/maps/` | nothing |
 
 [CHART-015](https://github.com/zohelo/zohelo-bi/issues/619) (map of counties) stays in zohelo-bi: it joins the files of CHART-014 into one map, and the library draws any map since 1.0.0.
@@ -16,7 +17,7 @@ From the approved chart issues of zohelo-bi, as corrected in [its backlog](https
 
 ## Decided for 1.1.0
 - **Shapes, not dashes.** The issue asks for five different pairs of dash and point shape. A dashed line already means forecast, trend or reference here, so a dashed series would read as a forecast. Five shapes on solid lines are five different pairs.
-- **A few shapes along a line,** about one every 80 pixels and always one at the end. Neighbours take turns, so that they do not cover each other. One coloured line among grey ones has none: nothing to tell apart.
+- **A few shapes along a line,** about one every 80 pixels and one at the end (narrow charts and line ends: see 1.2.1). Neighbours take turns, so that they do not cover each other. One coloured line among grey ones has none: nothing to tell apart.
 - **Existing charts look different,** and the reason is the rule of CHART-011. In the portal of zohelo-bi, 801 drawings with example data at 360, 768 and 1440 pixels had 214 labels cut or covered with 1.0.1 and none with 1.1.0.
 - **Widths of letters are measured** from the typeface Inter. The estimate before was a few per cent too small for long names; that cut most of the labels.
 - **Colours by id** hold the point shape too: it follows the place in the list, so any colour works, not only the names of theme.css.
@@ -26,6 +27,13 @@ From the approved chart issues of zohelo-bi, as corrected in [its backlog](https
 - **The menu stands under the values** that the mark shows anyway, so the reader sees what the step starts from. Each step is 44 pixels high.
 - **The mark says what it stands for** (`x`, `series`), checked for all 141 samples. Computed marks say nothing and offer nothing.
 - **The limit for the weight of all charts went from 50 to 52 kB:** the menu costs about 1 kB.
+
+## Decided for 1.2.1
+zohelo tried 1.1.0 with its new colours and found three faults. Our check of 801 drawings missed them because it looked only at labels against labels, with the old colours, at 360 pixels and wider.
+- **A text colour for each series colour.** On zohelo's colours: white on 1, 3 and 5 (6.5, 8.6 and 5.2 to 1), ink `#111827` on 2 and 4 (4.8 and 5.8). All five reach 4.5.
+- **The distance between shapes follows the plot:** a fifth of its width, from 36 to 80 pixels. Each of five crossing lines has at least three.
+- **Shapes make room.** Where a shape would cover another one or a label, the line shows it at its next free point before that. The end of a line is no longer sure to have one.
+- **Found on the way, repaired too:** the name of a reference line was hidden behind columns, and the values in the circles of a map had 2.8 to 1.
 
 ## Colours of zohelo
 Its choice `#1359c3`, `#db5d42`, `#04573f`, `#d57f00`, `#bb358d`, computed here again: neighbours at least 15.4 points of lightness apart, contrast on white at least 3.06, closest pair for colour-blind readers 23.3 (CIELAB). That holds on white. On a dark ground (`#191919`) the first and third reach only 2.7 and 2.0, so a dark design needs a set of its own. By the stricter OKLab measure orange and amber stay close (5.6, wanted 8); the shapes carry that pair. `theme.css` keeps its own colours, which have a dark set.

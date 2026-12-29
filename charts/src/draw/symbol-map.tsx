@@ -101,7 +101,7 @@ export function drawSymbolMap(c: Ctx): Scene {
         cy={r(it.y)}
         r={r(it.rad)}
         fill={fill}
-        fillOpacity={0.72}
+        fillOpacity={ramp ? 0.85 : 0.72}
         stroke={it.g === hl ? COL.ink : COL.surface}
         strokeWidth={it.g === hl ? 2 : 1}
       />
@@ -110,7 +110,8 @@ export function drawSymbolMap(c: Ctx): Scene {
   for (const it of items) {
     if (it.v === null) continue;
     const t = compact(it.v, c.unit, c.lang);
-    if (textWidth(t, 11, 600) <= it.rad * 2 - 4) d.text(it.x, it.y + 4, t, { anchor: "middle", tone: "inverse", weight: 600 });
+    if (textWidth(t, 11, 600) <= it.rad * 2 - 4)
+      d.text(it.x, it.y + 4, t, { anchor: "middle", tone: ramp ? "inverse" : "ink", weight: 600 });
   }
   // legend: nested reference circles under the map
   const lv = symbolLegendValues(vMax);

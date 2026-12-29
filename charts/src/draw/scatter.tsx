@@ -133,7 +133,7 @@ export function drawScatter(c: Ctx): Scene {
   // labels "all": when the dots are too crowded to label most of them, fall back to the highlighted one
   const crowded = o.labels === "all" && !o.connect && placed.length < Math.ceil(labelled.size * 0.7);
   for (const lb of crowded ? placed.filter((l) => l.key === hl) : placed)
-    d.text(lb.x, lb.y, lb.text, { anchor: lb.anchor, tone: "ink", weight: lb.key === hl ? 600 : 400 });
+    d.text(lb.x, lb.y, lb.text, { anchor: lb.anchor, tone: "ink", weight: lb.key === hl ? 600 : 400, halo: true });
   const sorted = o.connect ? ordered : pts.slice().sort((a, b) => a.x - b.x);
   const stops: Stop[] = sorted.map((p) => ({
     x: sx(p.x),

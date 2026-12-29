@@ -140,7 +140,7 @@ export function drawAreaShare(c: Ctx): Scene {
     const v = L.hi[lastI]! - L.lo[lastI]!;
     const val = `${fmtNum(v, c.lang, 0)}%`;
     const name = fitLabel(series[k]!, 11, (x1 - x0) * 0.6 - textWidth(` ${val}`, 11, 600), 600);
-    d.text(x1 - 6, (top + bot) / 2 + 4, `${name} ${val}`.trim(), { anchor: "end", tone: "ink", weight: 600 });
+    d.text(x1 - 6, (top + bot) / 2 + 4, `${name} ${val}`.trim(), { anchor: "end", tone: "ink", on: colors[k], weight: 600 });
   });
   const stops: Stop[] = xs.map((x, i) => ({
     x: X(i),

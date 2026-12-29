@@ -2,7 +2,7 @@
 
 import { fmtNum, fmtVal, periodLabel, textWidth } from "../format";
 import { type Identity, lineMarks } from "../identity";
-import { markedPoints } from "../marks";
+import { markGap, placeMarks } from "../marks";
 import { type Ticks, extent, niceTicks, periodPositions, timeTicks } from "../scale";
 import {
   COL,
@@ -135,6 +135,7 @@ export function annotate(c: Ctx, f: TimeFrame, s: Series | undefined, color: str
   const X = f.px(a.x);
   const Y = f.sy(v);
   c.d.circle(X, Y, 4.5, color);
+  c.d.taken.push({ x0: X - 5, x1: X + 5, y0: Y - 5, y1: Y + 5 });
   const w = textWidth(a.label, 11, 600);
   const right = X + 10 + w < f.x1;
   let ty = Math.max(f.y0 + 10, Y - 2);
@@ -170,20 +171,32 @@ export function drawSeriesLine(c: Ctx, f: TimeFrame, s: Series, color: string, w
   );
 }
 
-/** The point shapes that tell coloured lines apart (one coloured line needs none): sparse, and always at the end. */
-export function drawMarks(c: Ctx, f: Pick<TimeFrame, "xs" | "px" | "sy">, series: Series[], ids: Identity[], every = false) {
+/** Room between the end of a line and its name: more where the line ends in a point shape. */
+export const nameGap = (ids: Identity[], plain: number): number => (lineMarks(ids).some(Boolean) ? 11 : plain);
+
+/**
+ * The point shapes that tell coloured lines apart (one coloured line needs none). Called after the labels are drawn,
+ * which the shapes keep clear of; with `every` all points have one.
+ */
+export function drawMarks(c: Ctx, f: Pick<TimeFrame, "xs" | "px" | "sy" | "x0" | "x1">, series: Series[], ids: Identity[], every = false) {
   const marks = lineMarks(ids);
-  const n = marks.filter(Boolean).length;
-  let turn = 0;
-  series.forEach((s, i) => {
-    const mark = marks[i];
-    if (!mark) return;
+  const lines = series.flatMap((s, i) => {
+    if (!marks[i]) return [];
     const pts = f.xs.map((x) => {
       const v = valueAt(s, x);
       return v === null ? null : { x: f.px(x), y: f.sy(v) };
     });
-    const on = every ? pts.flatMap((p, k) => (p ? [k] : [])) : markedPoints(pts, turn++ / n);
-    for (const k of on) c.d.mark(pts[k]!.x, pts[k]!.y, 3.75, ids[i]!.color, mark);
+    return [{ i, pts }];
+  });
+  const on = every
+    ? lines.map((l) => l.pts.flatMap((p, k) => (p ? [k] : [])))
+    : placeMarks(
+        lines.map((l) => l.pts),
+        markGap(f.x1 - f.x0),
+        c.d.taken,
+      );
+  lines.forEach((l, n) => {
+    for (const k of on[n]!) c.d.mark(l.pts[k]!.x, l.pts[k]!.y, 3.75, ids[l.i]!.color, marks[l.i]);
   });
 }
 

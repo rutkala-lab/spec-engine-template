@@ -66,10 +66,11 @@ export function drawTileMap(c: Ctx): Scene {
       if (k < 0) d.rect(x, y, tw, th, COL.muted, { rx: 4, stroke: COL.lineStrong, sw: 1, dash: "3 2" });
       else d.rect(x, y, tw, th, mc.colors[k]!, { rx: 4 });
       if (hl && t.key === hl) d.rect(x + 1, y + 1, tw - 2, th - 2, "none", { rx: 3, stroke: COL.ink, sw: 2 });
+      const on = mc.categorical ? mc.colors[k] : undefined;
       const tone = k >= 0 && mc.dark(k) ? "inverse" : "ink";
-      d.text(x + tw / 2, y + th / 2 - 2, t.abbr, { anchor: "middle", tone, weight: 600 });
+      d.text(x + tw / 2, y + th / 2 - 2, t.abbr, { anchor: "middle", tone, on, weight: 600 });
       const second = mc.categorical && k >= 0 ? fitText(mc.labels[k]!, 11, tw - 6) : fmtNum(v, c.lang, c.unit.decimals);
-      d.text(x + tw / 2, y + th / 2 + 12, second, { anchor: "middle", tone });
+      d.text(x + tw / 2, y + th / 2 + 12, second, { anchor: "middle", tone, on });
     }
     stops.push({
       x: x + tw,

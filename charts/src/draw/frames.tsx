@@ -109,12 +109,12 @@ export function timeStops(
 }
 
 /** End labels on the right of a time chart, spread so they never collide. */
-export function endLabels(c: Ctx, f: TimeFrame, items: { label: string; y: number }[]) {
+export function endLabels(c: Ctx, f: TimeFrame, items: { label: string; y: number }[], gap = 6) {
   const ys = spread(
     items.map((i) => i.y + 4),
     13,
     f.y0,
     f.y1 + 4,
   );
-  items.forEach((it, i) => c.d.text(f.x1 + 6, ys[i]!, it.label, { tone: "ink-2" }));
+  items.forEach((it, i) => c.d.text(f.x1 + gap, ys[i]!, it.label, { tone: "ink-2" }));
 }

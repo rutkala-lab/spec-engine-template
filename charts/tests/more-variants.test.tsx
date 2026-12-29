@@ -43,7 +43,8 @@ describe("variant samples", () => {
         expect(h).not.toMatch(/NaN|undefined|Infinity/);
         expect(h).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
         for (const m of h.matchAll(/font-size:\s*([\d.]+)px/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(11);
-        for (const m of h.matchAll(/<text[^>]*fill="([^"]+)"/g)) expect(m[1]).toMatch(/^var\(--(ink|ink-2|ink-3|ink-muted|on-inverse)\)$/);
+        for (const m of h.matchAll(/<text[^>]*fill="([^"]+)"/g))
+          expect(m[1]).toMatch(/^var\(--(ink|ink-2|ink-3|ink-muted|on-inverse|on-series-(\d|context), var\(--ink\))\)$/);
       }
       const scene = buildScene(s, 640);
       expect(scene.stops.length).toBeGreaterThan(0);

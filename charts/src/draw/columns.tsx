@@ -44,7 +44,6 @@ export function drawColumns(c: Ctx): Scene {
   if (c.p.reference) {
     const y = ax.sy(c.p.reference.value);
     d.line(x0, y, x1, y, COL.reference, 1, "4 3");
-    d.text(x1, besideLine(y), c.p.reference.label, { anchor: "end", tone: "ink-2" });
   }
   // The emphasised bar: `highlight` names an x key, or "last" for the latest period.
   const hl = c.p.highlight === "last" ? xs[xs.length - 1] : c.p.highlight;
@@ -94,6 +93,8 @@ export function drawColumns(c: Ctx): Scene {
   shown.forEach((l, i) => {
     if ((xs.length - 1 - i) % every === 0) d.text(centred(c, cx(i), l), c.H - 8, l, { anchor: "middle" });
   });
+  // over the bars, which would cover it
+  if (c.p.reference) d.text(x1, besideLine(ax.sy(c.p.reference.value)), c.p.reference.label, { anchor: "end", tone: "ink-2", halo: true });
   const stops: Stop[] = xs.map((x, i) => {
     const v = vals[i] ?? null;
     return {

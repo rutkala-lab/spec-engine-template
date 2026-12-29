@@ -6,7 +6,7 @@ import { extent } from "../scale";
 import { COL, type Ctx, PCT_UNIT, type Scene, defId, linePath, seriesPath, valueAt, xKeys, besideLine } from "../scene";
 import type { Series } from "../types";
 import { bandFrame, endLabels, timeFrame, timeStops } from "./frames";
-import { drawBandBetween, drawMarks, tipTitle } from "./time-frame";
+import { drawBandBetween, drawMarks, nameGap, tipTitle } from "./time-frame";
 
 // ---------- area
 
@@ -44,7 +44,8 @@ export function drawArea(c: Ctx): Scene {
     const l = lastOf(s);
     return `${fitLabel(s, 11, c.phone ? 70 : 110)} ${fmtNum(l?.y, c.lang, c.unit.decimals)}`;
   });
-  const rightPad = c.phone || o.endLabels === false ? 8 : Math.min(c.W * 0.3, Math.max(...labels.map((l) => textWidth(l, 11))) + 10);
+  const gap = nameGap(ids, 6);
+  const rightPad = c.phone || o.endLabels === false ? 8 : Math.min(c.W * 0.3, Math.max(...labels.map((l) => textWidth(l, 11))) + 4 + gap);
   const f = timeFrame(c, xs, lo, hi, { rightPad, height: c.H });
   const zero = f.sy(Math.max(lo > 0 ? lo * 0 : 0, Math.min(0, hi)));
   if (rg) drawBandBetween(c, f, rg.lo, rg.hi);
@@ -84,7 +85,6 @@ export function drawArea(c: Ctx): Scene {
     c.d.path(seriesPath(c, pts), colors[i]!, o.surplus && i === 0 ? 1.5 : hero ? 2.5 : colors[i] === COL.context ? 1.25 : 2);
     if (o.markers && xs.length <= 40) pts.forEach((p) => p && !marks[i] && c.d.circle(p.x, p.y, hero ? 3.5 : 2.5, colors[i]!));
   });
-  drawMarks(c, f, series, ids, !!o.markers && xs.length <= 40);
   if (c.p.reference && !o.surplus) {
     const y = f.sy(c.p.reference.value);
     c.d.line(f.x0, y, f.x1, y, COL.reference, 1, "4 3");
@@ -95,7 +95,9 @@ export function drawArea(c: Ctx): Scene {
       c,
       f,
       series.map((s, i) => ({ label: labels[i]!, y: f.sy(lastOf(s)?.y ?? 0) })),
+      gap,
     );
+  drawMarks(c, f, series, ids, !!o.markers && xs.length <= 40);
   const stops = timeStops(c, f, series, ids, (s, _i, x) => {
     const v = valueAt(s, x);
     return v === null ? null : f.sy(v);
