@@ -7,6 +7,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
  */
 export const LIMITS = { files: 2, scenarios: 3, scenariosOfTwo: 2, checkChars: 7_000, readBytes: 60_000 };
 
+/** GitHub allows this many "blocked by" and this many "blocking" links on one issue (changelog of 21 Aug 2025). */
+export const LINKS = 50;
+
 /** Words that leave the decision to the coder. */
 export const OPEN_WORDS = ['if needed', 'as needed', 'if necessary', 'if possible', 'where possible', 'if appropriate', 'as appropriate', 'where appropriate', 'and so on', 'etc', 'to be decided', 'TBD', 'TODO', 'user-friendly', 'easy to use'];
 
@@ -59,6 +62,7 @@ export const RULES = {
   'B-13': 'One AI reading of the whole backlog was done, it quotes the issue word for word, and every note has an answer.',
   'B-14': 'Every standard element of the product type (`elements/`) is covered by a requirement of the specification, or a reason says why the product goes without it. Holds for a product whose `state.json` names its sets.',
   'B-15': 'The feasibility study gives every requirement a way: build it, reuse it from another product of ours, or take a part of others, with the reason. No way removes a requirement, so what is reused or taken still has an issue that connects and tests it (B-06). Holds for the same products as B-14.',
+  'B-16': `At most ${LINKS} issues wait directly for the same one, and an issue waits directly for at most ${LINKS}. GitHub shows every such link on the issue and allows no more. What follows from other links does not count.`,
 
   'R-01': 'It can be read in one way only.',
   'R-02': 'It asks for what its requirement says, no more and no less.',

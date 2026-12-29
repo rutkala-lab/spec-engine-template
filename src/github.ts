@@ -2,6 +2,8 @@ import { HALT, stateLabel, STATES } from './state.js';
 
 export interface Issue {
   number: number;
+  /** GitHub's lasting id; a link to an issue is made with it, not with the number */
+  id: number;
   title: string;
   body: string;
   author: string;
@@ -9,6 +11,8 @@ export interface Issue {
   createdAt: string;
   updatedAt?: string;
   closed?: boolean;
+  /** how many issues GitHub shows as blocking it, finished ones too */
+  blockers?: number;
 }
 
 /** The only GitHub calls the line needs so far. */
@@ -22,7 +26,11 @@ export interface GitHub {
   setLabels(number: number, labels: string[]): Promise<void>;
   close(number: number): Promise<void>;
   reopen(number: number): Promise<void>;
-  setBody(number: number, body: string): Promise<void>;
+  setBody(number: number, body: string, title?: string): Promise<void>;
+  /** GitHub's own link "blocked by", which its pages show and search. */
+  listBlockers(number: number): Promise<Issue[]>;
+  addBlocker(number: number, blockerId: number): Promise<void>;
+  removeBlocker(number: number, blockerId: number): Promise<void>;
   listComments(number: number): Promise<{ id: number; author: string; body: string }[]>;
   addComment(number: number, body: string): Promise<void>;
   updateComment(id: number, body: string): Promise<void>;
@@ -34,9 +42,21 @@ export class RateLimited extends Error {
   }
 }
 
-interface RawIssue { number: number; title: string; body: string | null; user: { login: string }; labels: { name: string }[]; created_at: string; updated_at: string; state?: string; pull_request?: unknown }
+interface RawIssue { number: number; id: number; title: string; body: string | null; user: { login: string }; labels: { name: string }[]; created_at: string; updated_at: string; state?: string; pull_request?: unknown; issue_dependencies_summary?: { total_blocked_by: number } }
 
-const toIssue = (r: RawIssue): Issue => ({ number: r.number, title: r.title, body: r.body ?? '', author: r.user.login, labels: r.labels.map((l) => l.name), createdAt: r.created_at, updatedAt: r.updated_at, closed: r.state === 'closed' });
+const toIssue = (r: RawIssue): Issue => ({ number: r.number, id: r.id, title: r.title, body: r.body ?? '', author: r.user.login, labels: r.labels.map((l) => l.name), createdAt: r.created_at, updatedAt: r.updated_at, closed: r.state === 'closed', blockers: r.issue_dependencies_summary?.total_blocked_by });
+
+/** Tries again after the time GitHub asks for, at most twice. */
+export async function patiently<T>(work: () => Promise<T>, wait: (seconds: number) => Promise<void>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await work();
+    } catch (e) {
+      if (!(e instanceof RateLimited) || attempt === 3) throw e;
+      await wait(e.retryAfterSeconds);
+    }
+  }
+}
 
 /** Any call to the repository; `path` starts after `/repos/<owner>/<name>`. */
 export type Call = <T>(method: string, path: string, body?: unknown) => Promise<T>;
@@ -96,7 +116,10 @@ export function restGitHub(repo: string, token: string, fetchFn: typeof fetch = 
     setLabels: async (n, labels) => void (await call('PUT', `/issues/${n}/labels`, { labels })),
     close: async (n) => void (await call('PATCH', `/issues/${n}`, { state: 'closed', state_reason: 'completed' })),
     reopen: async (n) => void (await call('PATCH', `/issues/${n}`, { state: 'open' })),
-    setBody: async (n, body) => void (await call('PATCH', `/issues/${n}`, { body })),
+    setBody: async (n, body, title) => void (await call('PATCH', `/issues/${n}`, { body, ...(title ? { title } : {}) })),
+    listBlockers: async (n) => (await pages<RawIssue>(`/issues/${n}/dependencies/blocked_by`)).map(toIssue),
+    addBlocker: async (n, id) => void (await call('POST', `/issues/${n}/dependencies/blocked_by`, { issue_id: id })),
+    removeBlocker: async (n, id) => void (await call('DELETE', `/issues/${n}/dependencies/blocked_by/${id}`)),
     listComments: async (n) => (await pages<{ id: number; body: string; user: { login: string } }>(`/issues/${n}/comments`)).map((c) => ({ id: c.id, author: c.user.login, body: c.body })),
     addComment: async (n, body) => void (await call('POST', `/issues/${n}/comments`, { body })),
     updateComment: async (id, body) => void (await call('PATCH', `/issues/comments/${id}`, { body })),

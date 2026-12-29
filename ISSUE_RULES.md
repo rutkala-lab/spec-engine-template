@@ -78,6 +78,7 @@ By script. One issue against all others, the specification and the repository.
 | B-13 | One AI reading of the whole backlog was done, it quotes the issue word for word, and every note has an answer. |
 | B-14 | Every standard element of the product type (`elements/`) is covered by a requirement of the specification, or a reason says why the product goes without it. Holds for a product whose `state.json` names its sets. |
 | B-15 | The feasibility study gives every requirement a way: build it, reuse it from another product of ours, or take a part of others, with the reason. No way removes a requirement, so what is reused or taken still has an issue that connects and tests it (B-06). Holds for the same products as B-14. |
+| B-16 | At most 50 issues wait directly for the same one, and an issue waits directly for at most 50. GitHub shows every such link on the issue and allows no more. What follows from other links does not count. |
 
 ## What no script can see
 

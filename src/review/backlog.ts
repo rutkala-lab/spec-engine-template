@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { inside, loadDesign, touchesStoredData, type Design } from '../design.js';
 import { toTicket, type BacklogTicket } from '../import.js';
+import { tooManyLinks } from '../links.js';
 import { renderTicket, readTicket, TicketError } from '../ticket/format.js';
 import { architecturalReview } from './architectural.js';
 import { formalReview, isProgram, isTicketId } from './formal.js';
@@ -72,6 +73,7 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
   for (const t of b.tickets) for (const f of t.new_files ?? []) creators.set(f, [...(creators.get(f) ?? []), t.ticket_id]);
   const scenarios = new Map<string, string>();
   const finished = b.finished ?? new Set<string>();
+  for (const [ticket, text] of tooManyLinks(b.tickets)) if (!only || only === ticket) faults.push({ ticket, fault: text });
   if (only && !byId.has(only)) faults.push({ ticket: only, fault: fault('B-02', 'is not in the backlog') });
 
   for (const [i, t] of b.tickets.entries()) {
