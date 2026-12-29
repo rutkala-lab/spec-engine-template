@@ -139,9 +139,9 @@ ${i ? `    needs: round${i}\n    if: \${{ !cancelled() && needs.round${i}.result
       round: '${String(i + 1).padStart(2, '0')}'
       issues: '${i ? `\${{ needs.round${i}.outputs.left }}` : all.join(' ')}'
 ${i ? '' : `      first: \${{ inputs.first }}\n`}      python: '${python}'
-${paid ? `      claude: \${{ vars.ANTHROPIC_FEDERATION_RULE_ID }} \${{ vars.ANTHROPIC_ORGANIZATION_ID }} \${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }} \${{ vars.ANTHROPIC_WORKSPACE_ID }}\n` : ''}    secrets:
+    secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
-${paid ? '' : `      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}\n`}`;
+${paid ? `      CLAUDE_SIGN: \${{ vars.ANTHROPIC_FEDERATION_RULE_ID }} \${{ vars.ANTHROPIC_ORGANIZATION_ID }} \${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }} \${{ vars.ANTHROPIC_WORKSPACE_ID }}  # as a secret, so that GitHub hides it in the log\n` : `      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}\n`}`;
   // What a round wrote goes live while the next round is written, one landing after the other.
   // The first one takes what an earlier run left written, so it waits for nothing.
   const landing = (i: number) => `  live${i}:

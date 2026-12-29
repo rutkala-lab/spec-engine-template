@@ -11,9 +11,9 @@ on:
       issues: { required: true, type: string, description: 'Numbers of the issues, with a space between them' }
       python: { type: string, default: '3.12' }
       first: { type: string, default: '', description: 'At most this many issues, for a trial; empty for all' }
-      claude: { type: string, default: '', description: 'How a try signs in to Claude: rule, organisation, account and workspace. No secret' }
     secrets:
       APP_PRIVATE_KEY: { required: true }
+      CLAUDE_SIGN: { required: false, description: 'How a try signs in to Claude: rule, organisation, account and workspace. No key, but as a secret GitHub hides it in the log' }
       GEMINI_API_KEY: { required: false, description: 'Only for a product without a paid coder in its settings' }
     outputs:
       left:
@@ -148,7 +148,6 @@ jobs:
       actions: read
     uses: ./.github/workflows/round-try.yml
     with:
-      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '1'
@@ -157,6 +156,7 @@ jobs:
       list: ${{ needs.open.outputs.list }}
       python: ${{ inputs.python }}
     secrets:
+      CLAUDE_SIGN: ${{ secrets.CLAUDE_SIGN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   try2:
     name: Try 2
@@ -168,7 +168,6 @@ jobs:
       actions: read
     uses: ./.github/workflows/round-try.yml
     with:
-      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '2'
@@ -177,6 +176,7 @@ jobs:
       list: ${{ needs.open.outputs.list }}
       python: ${{ inputs.python }}
     secrets:
+      CLAUDE_SIGN: ${{ secrets.CLAUDE_SIGN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   try3:
     name: Try 3
@@ -188,7 +188,6 @@ jobs:
       actions: read
     uses: ./.github/workflows/round-try.yml
     with:
-      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '3'
@@ -197,6 +196,7 @@ jobs:
       list: ${{ needs.open.outputs.list }}
       python: ${{ inputs.python }}
     secrets:
+      CLAUDE_SIGN: ${{ secrets.CLAUDE_SIGN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   try4:
     name: Try 4
@@ -208,7 +208,6 @@ jobs:
       actions: read
     uses: ./.github/workflows/round-try.yml
     with:
-      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '4'
@@ -217,6 +216,7 @@ jobs:
       list: ${{ needs.open.outputs.list }}
       python: ${{ inputs.python }}
     secrets:
+      CLAUDE_SIGN: ${{ secrets.CLAUDE_SIGN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   try5:
     name: Try 5
@@ -228,7 +228,6 @@ jobs:
       actions: read
     uses: ./.github/workflows/round-try.yml
     with:
-      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '5'
@@ -237,6 +236,7 @@ jobs:
       list: ${{ needs.open.outputs.list }}
       python: ${{ inputs.python }}
     secrets:
+      CLAUDE_SIGN: ${{ secrets.CLAUDE_SIGN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   try6:
     name: Try 6
@@ -248,7 +248,6 @@ jobs:
       actions: read
     uses: ./.github/workflows/round-try.yml
     with:
-      claude: ${{ inputs.claude }}
       line-ref: ${{ inputs.line-ref }}
       round: ${{ inputs.round }}
       try: '6'
@@ -257,6 +256,7 @@ jobs:
       list: ${{ needs.open.outputs.list }}
       python: ${{ inputs.python }}
     secrets:
+      CLAUDE_SIGN: ${{ secrets.CLAUDE_SIGN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   group:
     name: Test together
