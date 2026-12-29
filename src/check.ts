@@ -63,7 +63,12 @@ export function productCommand(folder: string, command: string, minutes = 25, mo
 
 /** What helps the coder: the failed cases, without those that passed and without the inside of a crash. */
 export function proofFaults(path: string, run: ProofRun): string {
-  if (run.crashed) return `${path} did not run to its end:\n${run.log.trim().split('\n').slice(-6).join('\n')}`;
+  if (run.crashed) {
+    // The reason stands above the last lines when a program that the check started broke off and the other cases went on.
+    const all = run.log.trim().split('\n');
+    const told = (i: number) => /^FAILED |^[\w.]*(Error|Exception): /.test(all[i] ?? '');
+    return `${path} did not run to its end:\n${all.filter((_, i) => i >= all.length - 6 || told(i) || (/^\s+at /.test(all[i]!) && told(i - 1))).join('\n')}`;
+  }
   const failed = run.log.split('\n').filter((l) => !/^(ok |\d+ cases, )/.test(l)).join('\n').trim();
   return `${path}\n${failed.replace(/\['Traceback.*?'([^']+)'\]/g, 'the program crashed: $1')}`;
 }
