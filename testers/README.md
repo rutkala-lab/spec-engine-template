@@ -49,7 +49,7 @@ A task is a sentence, or `{ text, proof }`. `proof` is a function of the page th
 
 ## Agent file
 
-Copy `first-time-user.md` to `.claude/agents/` of the product. Its hook lets the tester use only its browser and its pictures. Claude Code runs the hook only in a folder that you have marked as trusted. The report says whether the guard was seen. Another AI can be a tester too: give it the same sentence; then only the brief holds it.
+Copy `first-time-user.md` to `.claude/agents/` of the product. Its hook lets the tester use only its browser and its pictures. Claude Code runs the hook only in a folder that you have marked as trusted, and a cloud session does not count one: there only the brief holds the tester. The report says whether the guard was seen. Another AI can be a tester too: give it the same sentence; then only the brief holds it.
 
 An expert with a brief of its own, or a developer, starts without a role: `start --config ... --open --id <name>`. Then `{"a":"click","selector":"#x"}`, `{"a":"eval","js":"..."}` `{"a":"errors"}` and `"path"` of any file in `upload` work too. All actions are in `brief.md`.
 
@@ -57,6 +57,6 @@ An expert with a brief of its own, or a developer, starts without a role: `start
 
 | Version | Commit | What changed |
 | :--- | :--- | :--- |
-| 1.0.0 | the commit that merged this folder | First shared version |
+| 1.0.0 | `a4147d752ae2c8e8e4259f893ba8566bdcad033d` | First shared version |
 
 A new version gets a line here and a pull request in every repository that uses it. No tags: the reason stands in `safety/README.md`.

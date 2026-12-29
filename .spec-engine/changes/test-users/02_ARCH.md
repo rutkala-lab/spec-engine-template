@@ -29,6 +29,6 @@ flowchart LR
 - **U-13 A word that stands in two places is not clicked.** The first real tester landed on the wrong one of two "Catalog" because the program chose. Now it names the places and the tester decides.
 - **U-14 Sample data is announced** in the brief. Without it, the first round reported the notices about sample data as the worst fault of two products.
 
-**Not checked:** the hook was tested as a program with the input that the documentation shows, not inside Claude Code, because the container of 29 Dec 2026 has no signed-in one. The first round in a trusted folder shows it: the report says whether the guard was seen.
+**Not checked:** the hook was tested as a program with the input that the documentation shows, not inside Claude Code. In the cloud session of 29 Dec 2026 its debug log said that it skips the hooks of a project agent, because no folder counts as trusted there. The first round in a trusted folder on a computer shows whether the guard works: the report says whether it was seen.
 
 **First round**, 29 Dec 2026, one tester on a build of each of my-house, zohelo and zohelo-bi: 140 steps, 37 findings, 9 of 9 tasks answered.
