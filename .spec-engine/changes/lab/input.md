@@ -1,6 +1,6 @@
 # The lab as one product: review of what exists
 
-Step 2.1 of `LIFECYCLE.md` for this repository, 29 Dec 2026, read at commit d1fcc06. The framework, the assembly line and every shared part are one product, each shared part a module (`LIFECYCLE.md`, "What the line cannot build"). Written by Claude.
+Step 2.1 of `LIFECYCLE.md` for this repository, 29 Dec 2026, read at commit d1fcc06 and brought up to 75e2079. The framework, the assembly line and every shared part are one product, each shared part a module (`LIFECYCLE.md`, "What the line cannot build"). Written by Claude.
 
 **Tags** (`AGENTS.md`, 3b): *observed* has a file, a test or an issue beside it; *inferred* is a reading of Claude; *confirmed* is the owner's word, with its link; *decided* is Claude's decision, with its reason. A sentence with a path and no tag is observed.
 
@@ -60,7 +60,7 @@ They go to step 2.4, after the research.
 
 ## 7. What "done" means
 No message of the owner says when the lab is finished. What does stand:
-- For the line, two measures stand side by side: twenty issues, at least 14 without the owner (`.spec-engine/changes/assembly-line/01_SRS.md`, 4; that trial never ran), and 80 percent of the last 100 issues solved within three answers (`LIFECYCLE.md`, step 6). Pull request 219 keeps the second. This specification takes the second too (decided: it is counted after each round, the first by nobody).
+- For the line, two measures stand side by side: twenty issues, at least 14 without the owner (`.spec-engine/changes/assembly-line/01_SRS.md`, 4; that trial never ran), and 80 percent of the last 100 issues solved within three answers (`LIFECYCLE.md`, step 6). Since pull request 219 `LIFECYCLE.md` names only the second. This specification takes the second too (decided: it is counted after each round, the first by nobody).
 - For a part: it swaps in without loss, and a second product can use it (inferred from the "Swap without loss" requirements ACC-13, CF-15, PY-11 and the weak points of the charts and statistics).
 - For this specification: every module, built or wished, has requirements with a source, and an open issue for all that is not built (`LIFECYCLE.md`, step 2).
 
@@ -120,7 +120,7 @@ Design decisions stand with their reasons in each `02_ARCH.md` under `.spec-engi
 5. `AGENTS.md:36` sends this review to `.spec-engine/brownfield/<module>/`; the step check reads `input.md` in the change folder (`src/gates/content.ts`).
 6. `.github/workflows/merge.yml:42` holds back a change to `LIFECYCLE.md` as "the owner's"; `LIFECYCLE.md` says that Claude changes it.
 7. `README.md:33` and `README.md:41` still give a place to Muse and to a session in Google AI Mode.
-8. `LIFECYCLE.md:193` says that the three zohelo products name no element lists. All three name one now, says pull request 219, which repairs it; those repositories were not opened here.
+8. Repaired during this review: `LIFECYCLE.md` said that the three zohelo products name no element lists (pull request 219).
 9. `.spec-engine/STANDARDS.md:54` lets the owner validate before a release; by the newer rule they judge the live product.
 10. `AGENTS.md` and the empty `.spec-engine/00_PIPELINE_STATE.json` describe an older way to keep state beside `state.json` of the step check. Their words were repaired on 29 Dec 2026 (pull request 218); two files for one thing remain (inferred).
 
@@ -158,7 +158,8 @@ Design decisions stand with their reasons in each `02_ARCH.md` under `.spec-engi
 
 - #153 | Android apps cannot join the line; becomes new requirements of the module Assembly line
 - #172 | The list for instruments is done; open is the message when a product's own list is missing (module Standard elements)
-- #219 | Corrects two outdated points of `LIFECYCLE.md`: fault 8 and the measure of the coder (heading 7)
+- #221 | Repairs texts that no longer fit: faults 5, 6 and part of 7 (module Way of working)
+- #220 | This review itself
 - #193 | Draft of the shared review and design agents, half done and paused (module Review and design agents)
 - #147 | Update of packages for the charts; a normal update, no requirement
 - #148 | Update of TypeScript for the charts, two major versions; to be tried by the tests
