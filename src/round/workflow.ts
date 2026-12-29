@@ -43,15 +43,16 @@ ${paid ? `      claude: \${{ vars.ANTHROPIC_FEDERATION_RULE_ID }} \${{ vars.ANTH
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
 ${paid ? '' : `      GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}\n`}`;
   // What a round wrote goes live while the next round is written, one landing after the other.
-  const landing = (i: number) => `  live${i + 1}:
-    name: Go live ${i + 1}
-    needs: [round${i + 1}${i ? `, live${i}` : ''}]
-    if: \${{ !cancelled() && needs.round${i + 1}.result == 'success' }}
-    uses: ${AT}/round-land.yml@${version}  # version of the line
+  // The first one takes what an earlier run left written, so it waits for nothing.
+  const landing = (i: number) => `  live${i}:
+    name: Go live ${i}
+${i ? `    needs: [round${i}, live${i - 1}]
+    if: \${{ !cancelled() && needs.round${i}.result == 'success' }}
+` : ''}    uses: ${AT}/round-land.yml@${version}  # version of the line
     with:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
-${i < ROUNDS - LAST ? '      sparing: true  # the stored tables are built only when many issues need it\n' : ''}    secrets:
+${i <= ROUNDS - LAST ? '      sparing: true  # the stored tables are built only when many issues need it\n' : ''}    secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
 `;
   return `# Written by the assembly line from the plan of the backlog (src/round/workflow.ts there). One run builds all of it:
@@ -68,9 +69,9 @@ concurrency:
   group: line-build
   cancel-in-progress: false
 jobs:
-${rounds.map((i) => job(i) + landing(i)).join('')}  end:
+${landing(0)}${rounds.map((i) => job(i) + landing(i + 1)).join('')}  end:
     name: Every issue is closed
-    needs: [${rounds.flatMap((i) => [`round${i + 1}`, `live${i + 1}`]).join(', ')}]
+    needs: [${['live0', ...rounds.flatMap((i) => [`round${i + 1}`, `live${i + 1}`])].join(', ')}]
     if: \${{ !cancelled() }}
     uses: ${AT}/round-end.yml@${version}  # version of the line
     with:

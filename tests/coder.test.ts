@@ -228,6 +228,9 @@ test('S-COD-005-4 a changed file the issue does not name refuses the answer', as
 });
 
 test('small models close every file, or leave out the path or the word "find": the answer still counts', () => {
+  // It corrected itself: the last replacement with a text counts, and an empty second one says nothing.
+  const twice = (second: string) => readAnswer(`@@@ src/a.py\na = 1\n@@@ src/b.py\nb = 1\n@@@ src/long.py find\nline_5 = 1\n@@@ replace\nfive = 4\n@@@ replace\n${second}\n@@@ end\n`, work).get('src/long.py')!;
+  assert.ok(twice('five = 5').includes('\nfive = 5\n') && !twice('five = 5').includes('five = 4') && twice('').includes('\nfive = 4\n'));
   const files = readAnswer('@@@ src/a.py\na = 1\n@@@ end\n@@@ src/b.py\nb = 1\n@@@ end\n@@@ src/long.py\nline_5 = 1\n@@@ replace\nfive = 5\n@@@ find\nline_8 = 1\n@@@ replace\neight = 8\n@@@ end\n', work);
   assert.equal(files.get('src/a.py'), 'a = 1\n');
   assert.match(files.get('src/long.py')!, /line_4 = 1\nfive = 5\nline_6 = 1\nline_7 = 1\neight = 8/);
