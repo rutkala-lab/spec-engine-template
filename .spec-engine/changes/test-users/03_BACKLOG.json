@@ -198,7 +198,7 @@
    "ticket_id": "TST-T7",
    "epic": "TEST_USERS",
    "title": "my-house uses it instead of its own browser",
-   "status": "OPEN",
+   "status": "DONE",
    "depends_on": [
     "TST-T5",
     "TST-T6"
@@ -223,7 +223,7 @@
    "ticket_id": "TST-T8",
    "epic": "TEST_USERS",
    "title": "zohelo and zohelo-bi have test users",
-   "status": "OPEN",
+   "status": "DONE",
    "depends_on": [
     "TST-T5",
     "TST-T6"
