@@ -101,7 +101,7 @@ export function drawSymbolMap(c: Ctx): Scene {
         cy={r(it.y)}
         r={r(it.rad)}
         fill={fill}
-        fillOpacity={ramp ? 0.85 : 0.72}
+        fillOpacity={ramp ? 0.85 : 0.68}
         stroke={it.g === hl ? COL.ink : COL.surface}
         strokeWidth={it.g === hl ? 2 : 1}
       />

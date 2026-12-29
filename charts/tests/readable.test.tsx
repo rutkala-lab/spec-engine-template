@@ -1,5 +1,6 @@
 // What a reader without colour sees on the colours of a product: text on colours, point shapes in a narrow chart, line
 // ends that come close. The colours are those that zohelo chose; at 300 pixels, its narrowest card.
+import { readFileSync } from "node:fs";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { textWidth } from "../src/format";
@@ -179,5 +180,45 @@ describe("five lines that cross", () => {
     const { els } = buildScene(crossing(20, 0.4, "line-highlight"), 640);
     const m = els.find((e) => props(e).paintOrder === "stroke")!;
     expect(touching([m, m])).toHaveLength(1);
+  });
+});
+
+describe("the colours of theme.css", () => {
+  const [light, dark] = readFileSync("src/theme.css", "utf8")
+    .split('[data-theme="dark"]')
+    .map((css) => Object.fromEntries([...css.matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map((m) => [m[1]!, m[2]!]))) as [P, P];
+  /** `over` at an opacity on `under`. */
+  const mix = (over: string, under: string, a: number) =>
+    "#" +
+    [1, 3, 5]
+      .map((i) =>
+        Math.round(parseInt(over.slice(i, i + 2), 16) * a + parseInt(under.slice(i, i + 2), 16) * (1 - a))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("");
+
+  it("text on both ends of the diverging scale and on the second step of the dark scale has 4.5 to 1", () => {
+    for (const c of [light["div-negative"], light["div-positive"]]) expect(contrast("#ffffff", c)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(dark.ink, dark["seq-2"])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("text in the circle of a map has 5 to 1, and the circle 3 to 1 against the land", () => {
+    const land = light["surface-muted"];
+    const circle = buildScene({ ...EXTRA_VARIANT_SAMPLES, ...VARIANT_SAMPLES, ...CHART_SAMPLES }["symbol-map"]!, 600).els.find(
+      (e) => e.type === "circle",
+    )!;
+    const seen = mix(COLOURS[0]!, land, props(circle).fillOpacity);
+    expect(contrast(INK, seen)).toBeGreaterThan(5);
+    expect(contrast(seen, land)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("a long name at a line end keeps 13 letters in a chart of 294 pixels", () => {
+    const s = CHART_SAMPLES["line-highlight"]!;
+    const long = { ...s, series: s.series.map((q, i) => ({ ...q, label: i ? q.label : "loans to enterprises", short: undefined })) };
+    const texts = buildScene(long as ChartData, 294)
+      .els.filter((e) => e.type === "text")
+      .map((e) => box(e).t);
+    expect(texts.some((t) => t.startsWith("loans to ente"))).toBe(true);
   });
 });
