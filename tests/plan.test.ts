@@ -72,7 +72,8 @@ test('S-PLN-010: the workflow of a backlog holds every issue once and may start 
   // A round waits for the round before, not for its going live; what goes live waits for its own round and the landing before.
   assert.match(text, /\n {2}round2:\n.*\n {4}needs: round1\n/);
   assert.match(text, /\n {2}live2:\n.*\n {4}needs: \[round2, live1\]\n[\s\S]*?round-land\.yml@/);
-  assert.equal(text.match(/sparing: true/g)!.length, 10);
+  assert.match(text, /\n {2}live0:\n {4}name: Go live 0\n {4}uses:/); // what an earlier run left written
+  assert.equal(text.match(/sparing: true/g)!.length, 11);
   assert.match(text, /^ {2}actions: write/m);
   assert.match(text, /^run-name: 'Full run, 3 issues'$/m);
   assert.match(text, /GEMINI/);

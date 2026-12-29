@@ -191,6 +191,11 @@ export function readAnswer(answer: string, work: Work): Files {
     if (p.name === 'find') Object.assign(p, { find: true, name: parts.slice(0, i).findLast((q) => !['find', 'replace'].includes(q.name))?.name ?? 'find' });
     if (p.name !== 'replace' && parts[i + 1]?.name === 'replace') p.find = true;
   }
+  // A coder that corrects itself writes "replace" twice after one "find" (29 Dec 2026, two issues): the last text that is not empty counts.
+  for (let i = parts.length - 1; i > 1; i--) {
+    if (parts[i]!.name !== 'replace' || parts[i - 1]!.name !== 'replace') continue;
+    parts.splice(parts[i]!.lines.some((l) => l.trim()) ? i - 1 : i, 1);
+  }
   // The name of a file without its folder is clear when only one file of the issue has it.
   for (const p of parts) {
     const same = mine.filter((f) => f.endsWith(`/${p.name}`));
