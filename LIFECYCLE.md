@@ -152,7 +152,7 @@ When level 3 fails too, the issue stops and the owner is told.
 **Keeping the line honest:**
 - **By hand first.** One real issue goes through every station by hand before the workflow is automated, station by station.
 - **Planted faults.** Before the first real issue, the line must reject four faulty changes.
-- **Fixed test set.** The first 20 issues and the planted faults are run again whenever a rule, the coder setting or the model changes.
+- **After a change of the line.** The planted faults run again whenever a rule, the coder setting or the model changes. Whether the change helped, the next 100 issues show (step 6).
 - **Repeated faults.** When the same kind of fault fails two issues, the architect proposes one new check. For an issue it becomes a rule in `ISSUE_RULES.md`.
 - **Scoreboard**, by script: issues merged at the first try, reworks and fix tries per issue, issues sent to the architect, findings a script could repeat, faults found in UAT and after a release.
 
@@ -190,9 +190,9 @@ A shared part goes through the line as soon as the line can take it. Until then 
 - That a decision of Claude is what the owner would have chosen. A script sees that the decision, its reason and the second reading exist, not that they are right, and not that the second session really was another one. The owner finds out on the live product, so a wrong turn costs more than it did with a yes before the build.
 - The specification follows the names and order of the standard's sections. The full text of the standards is paid and was not read (`.spec-engine/STANDARDS.md`).
 - The check on the order of the design steps sees files, not thinking. It cannot tell whether the architect had research or another product in mind while writing, whether a source really supports what cites it, whether the study was thought through before the design, whether a line of the review was written after reading the file, or whether the owner's quoted words are real: the link has to be opened. It binds only where it is a required check of the repository.
-- The checks on standard elements and on the feasibility study hold for a product that names its lists in `state.json`. The three zohelo products name none yet: their missing elements are worked through first.
+- The checks on standard elements and on the feasibility study hold for a product that names its lists in `state.json`.
 - A list shows what comparable products and standards have on the day it was made. It is no proof that nothing else is worth having.
-- Whether strict rules make a lower model good enough. The pass mark measures it: 20 issues, at least 14 without the owner. An issue is finished when it is live (after the first official release: on UAT) with all tests passed.
+- Whether strict rules make a lower model good enough. The goal in step 6 measures it, over the last 100 issues. An issue is finished when it is live (after the first official release: on UAT) with all tests passed.
 - How often each level of coder succeeds on real issues, and how level 3 starts without a person. In the first round with Haiku (28 Dec 2026, zohelo-data) 23 of 40 issues passed for 0.93 dollars; most of the others failed because of faults in the issue texts and settings.
 - How testers sign in to UAT and report. It is tried before the line depends on it.
 - For the architect: a UAT for data products.
