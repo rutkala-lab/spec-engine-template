@@ -30,9 +30,9 @@ export function fetchAll(repo: string): void {
 }
 
 /** The commits of the run that are not on the main branch, oldest first. */
-export function writtenOn(repo: string): Written[] {
-  if (!has(repo, `origin/${BUILD}`)) return [];
-  return git(repo, 'rev-list', '--reverse', `origin/main..origin/${BUILD}`).split('\n').filter(Boolean).flatMap((commit) => {
+export function writtenOn(repo: string, on = `origin/${BUILD}`): Written[] {
+  if (!has(repo, on)) return [];
+  return git(repo, 'rev-list', '--reverse', `origin/main..${on}`).split('\n').filter(Boolean).flatMap((commit) => {
     const issue = ID.exec(git(repo, 'log', '-1', '--format=%B', commit))?.[1];
     if (!issue) return [];
     return [{ commit, issue: Number(issue), files: git(repo, 'diff', '--name-only', '--no-renames', '-z', `${commit}^`, commit).split('\0').filter(Boolean) }];
@@ -136,9 +136,26 @@ export function drop(repo: string, branch: string): void {
   git(repo, 'update-ref', '-d', `refs/remotes/origin/${branch}`);
 }
 
-/** Keeps exactly these commits on the branch of the run. Those that no longer fit are named: they have to be written again. */
-export function keep(repo: string, commits: Written[]): Written[] {
-  const { head, left } = replay(repo, 'origin/main', commits);
-  push(repo, `refs/heads/${BUILD}`, head);
-  return left;
+/**
+ * Changes the branch of the run. A round is written while an earlier one goes live, so two jobs change this branch: a push
+ * counts only when nobody moved the branch meanwhile, else the change is made again on what stands there now.
+ */
+export function moveBuild<T extends { head: string }>(repo: string, change: () => T): T {
+  const tip = () => (has(repo, `origin/${BUILD}`) ? git(repo, 'rev-parse', `origin/${BUILD}`) : '');
+  for (let i = 0; ; i++) {
+    fetchAll(repo);
+    const before = tip();
+    const done = change();
+    try {
+      git(repo, 'push', '-q', `--force-with-lease=refs/heads/${BUILD}:${before}`, 'origin', `${done.head}:refs/heads/${BUILD}`);
+      git(repo, 'update-ref', `refs/remotes/origin/${BUILD}`, done.head);
+      return done;
+    } catch (e) {
+      fetchAll(repo);
+      if (i >= 9 || tip() === before) throw e;
+    }
+  }
 }
+
+/** Keeps these commits on the branch of the run, on top of the main branch. Those that no longer fit are named: they have to be written again. */
+export const keep = (repo: string, stays: (w: Written) => boolean): Written[] => moveBuild(repo, () => replay(repo, 'origin/main', writtenOn(repo).filter(stays))).left;

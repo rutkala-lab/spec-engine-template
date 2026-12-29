@@ -167,6 +167,36 @@ test('S-PLN-001 a round writes several issues side by side, and they go live as 
   assert.deepEqual((await report(appOf(s), checkout(s), [1, 2, 3, 4])).open.map((o) => o.issue), [4]);
 });
 
+test('S-PLN-020 a round is written while the one before goes live, and nothing of either is lost', async () => {
+  const s = fakeServer(files(), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n, n === 'd' ? { blockedBy: [2] } : {}) })));
+  await round(s, [1, 2], modelOf({ a: ['new'], b: ['new'] }));
+  const w = world(s);
+  let second: { written: number[] } | undefined;
+  // The second round begins and saves its answers while the first one waits for its checks.
+  const done = await land(appOf(s), checkout(s), { ...w, wait: async (ms) => { second ??= await round(s, [1, 2, 3, 4], modelOf({ c: ['new'], d: ['new'] })); await w.wait(ms); } });
+  assert.deepEqual(second!.written, [3, 4]);
+  assert.deepEqual(done.live.sort(), [1, 2, 3, 4]); // what was saved meanwhile goes live in the same job
+  assert.deepEqual(names.map((n) => word(s, n)), ['new', 'new', 'new', 'new']);
+  assert.deepEqual(states(s), ['live', 'live', 'live', 'live']);
+});
+
+test('S-PLN-021 an answer that stands on something the landing sent back is kept and not saved as written', async () => {
+  const s = fakeServer(files(), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n, n === 'd' ? { blockedBy: [2] } : {}) })));
+  await round(s, [2], modelOf({ b: ['new'] }));
+  // The round is open when b goes live, breaks the page and comes back.
+  const { batch } = await openRound(appOf(s), checkout(s), [1, 2, 3, 4]);
+  assert.deepEqual(batch.starts.map((x) => x.issue).sort(), [1, 3, 4]);
+  const done = await land(appOf(s), checkout(s), world(s, () => (word(s, 'b') === 'new' ? ['the page is empty'] : [])));
+  assert.deepEqual(done.back, [2]);
+  let b = await reviewAll(checkout(s, batch.base), travel(batch));
+  b = (await codeAll(checkout(s, b.base), b, modelOf({ a: ['new'], c: ['new'], d: ['new'] }), 0, true)).batch;
+  b = testGroup(checkout(s, b.base), await testAll(checkout(s, b.base), b));
+  const closed = await closeRound(appOf(s), checkout(s), travel(b));
+  assert.deepEqual([closed.written.sort(), closed.left], [[1, 3], [4]]);
+  assert.deepEqual(states(s), ['written', 'working', 'written', 'working']);
+  assert.deepEqual((await land(appOf(s), checkout(s), world(s))).live.sort(), [1, 3]);
+});
+
 test('S-PLN-002 one bad issue in a group is found by halving, the others go live without it', async () => {
   // The product's unit tests run only for the group, and they refuse the new word of c.
   const s = fakeServer(files({}, { test: "! grep -q \"'new'\" src/c.mjs" }), names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n) })));
