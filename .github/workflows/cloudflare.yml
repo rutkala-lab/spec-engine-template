@@ -31,5 +31,5 @@ jobs:
         env: {OUTCOME: "${{ steps.action.outcome }}", CLOUDFLARE_ACCOUNT_ID: none, CLOUDFLARE_API_TOKEN: none}
         run: |
           test "$OUTCOME" = failure
-          (node cloudflare/setup.mjs --config cloudflare/tests/site.ts --check 2>&1 || true) | tee /tmp/said
+          (node cloudflare/run.mjs --config cloudflare/tests/site.ts --check 2>&1 || true) | tee /tmp/said
           grep -q 'GET /accounts/\*\*\*/pages/projects/site: 4' /tmp/said

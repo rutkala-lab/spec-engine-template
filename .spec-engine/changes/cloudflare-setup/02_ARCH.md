@@ -8,7 +8,7 @@ flowchart LR
     S[settings file] & V[keys of the workflow]
   end
   subgraph lab[spec-engine-template, cloudflare/]
-    A[action.yml] --> M[setup.mjs] --> C[settings.mjs: refuse, read values]
+    A[action.yml] --> R[run.mjs] --> M[setup.mjs] --> C[settings.mjs: refuse, read values]
     M --> P[pages.mjs: project, variables, domains] & I[access.mjs: sign-in] & N[answers.mjs: after the deploy]
     P & I & N --> W[api.mjs]
   end

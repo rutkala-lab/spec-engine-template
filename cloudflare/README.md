@@ -34,7 +34,7 @@ Put the commit from the table of versions in place of `<commit>`, before and aft
 | `check: true` | Writes nothing and names every change it would make. Use it before the first run on an account that already holds something |
 | `after: true` | Asks every address until it leads to the sign-in, or, on a public site, answers. Gives a new address about four minutes, then fails |
 
-By hand: `node <lab>/cloudflare/setup.mjs --config <file> --live --check`, with the same names in the environment.
+By hand: `node <lab>/cloudflare/run.mjs --config <file> --live --check`, with the same names in the environment.
 
 ## Settings
 

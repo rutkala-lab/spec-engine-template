@@ -34,4 +34,4 @@ runs:
         if [ "$LIVE" = true ]; then options+=(--live); fi
         if [ "$CHECK" = true ]; then options+=(--check); fi
         if [ "$AFTER" = true ]; then options+=(--after); fi
-        node "$GITHUB_ACTION_PATH/setup.mjs" "${options[@]}"
+        node "$GITHUB_ACTION_PATH/run.mjs" "${options[@]}"

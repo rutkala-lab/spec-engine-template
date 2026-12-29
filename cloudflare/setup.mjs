@@ -1,15 +1,11 @@
-#!/usr/bin/env node
 // Makes the Cloudflare side of a website match the settings of the product. How to use it: cloudflare/README.md.
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
 import { ensureAccess, existingAccess } from './access.mjs';
 import { answers } from './answers.mjs';
 import { connect } from './api.mjs';
 import { ensureDomains, ensureProject, ensureRuntime } from './pages.mjs';
 import { environment, readAll, validate } from './settings.mjs';
 
-function messages(hide, print, github) {
+export function messages(hide, print, github) {
   const clean = (text) => [...hide].filter(Boolean).sort((x, y) => y.length - x.length).reduce((out, secret) => out.replaceAll(secret, '***'), text);
   const escape = (text) => text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
   const line = (kind) => (title, text) => print(github ? `::${kind} title=${title}::${escape(clean(text))}` : `${kind === 'notice' ? '' : `${kind}: `}${title}: ${clean(text)}`);
@@ -70,19 +66,4 @@ export async function setup(settings, { env: variables = process.env, live = fal
   } catch (error) {
     throw new Error(clean(error.message));
   }
-}
-
-async function main() {
-  const { values } = parseArgs({
-    options: { config: { type: 'string' }, live: { type: 'boolean' }, check: { type: 'boolean' }, after: { type: 'boolean' }, branch: { type: 'string' } },
-  });
-  if (!values.config) throw new Error('--config names the settings of the product');
-  const settings = (await import(pathToFileURL(resolve(values.config)).href)).default;
-  await setup(settings, values);
-}
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  main().catch((error) => {
-    messages(new Set(), console.error, !!process.env.GITHUB_ACTIONS).error('cloudflare', error.message);
-    process.exitCode = 1;
-  });
 }

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { setup } from '../setup.mjs';
@@ -349,11 +352,15 @@ test('settings that are not understood are refused', () => {
 
 test('the command: says what is missing and ends with 1; reads settings written in TypeScript', () => {
   const at = (path) => fileURLToPath(new URL(path, import.meta.url));
-  const start = (...args) => spawnSync(process.execPath, [at('../setup.mjs'), ...args], { encoding: 'utf8', env: { PATH: process.env.PATH } });
+  const start = (...args) => spawnSync(process.execPath, [at('../run.mjs'), ...args], { encoding: 'utf8', env: { PATH: process.env.PATH } });
+  const link = join(mkdtempSync(join(tmpdir(), 'link-')), 'cloudflare');
+  symlinkSync(at('..'), link);
+  const linked = spawnSync(process.execPath, [join(link, 'run.mjs')], { encoding: 'utf8' });
+  assert.equal(linked.status, 1, 'started through a link it must not pass in silence');
   const none = start();
   assert.equal(none.status, 1);
-  assert.match(none.stderr, /--config names the settings/);
+  assert.match(none.stdout, /--config names the settings/);
   const typed = start('--config', at('site.ts'));
   assert.equal(typed.status, 1);
-  assert.match(typed.stderr, /missing environment variable CLOUDFLARE_ACCOUNT_ID/);
+  assert.match(typed.stdout, /missing environment variable CLOUDFLARE_ACCOUNT_ID/);
 });
