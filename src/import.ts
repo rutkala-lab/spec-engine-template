@@ -1,4 +1,4 @@
-import { RateLimited, type GitHub } from './github.js';
+import { patiently, type GitHub } from './github.js';
 import { fault } from './review/rules.js';
 import { parseTicket, parseUse, renderTicket, TicketError, type Scenario, type Ticket } from './ticket/format.js';
 
@@ -29,10 +29,14 @@ export interface BacklogTicket {
   acceptance_criteria_gherkin: Scenario[];
 }
 
+export const titleOf = (b: BacklogTicket): string => `${b.ticket_id}: ${b.title}`;
+
 /** The id an issue has in its backlog. */
 export const taskOf = (body: string): string | undefined => MARKER.exec(body)?.[1];
 const MARKER = /<!-- task-id: (\S+) -->/;
 export const PER_RUN = 60;
+
+export const pause = (seconds: number): Promise<void> => new Promise((r) => setTimeout(r, seconds * 1000));
 
 export interface ImportResult {
   /** task id to issue number, for every task that exists after this run */
@@ -82,7 +86,7 @@ export async function importBacklog(
   gh: GitHub,
   tickets: BacklogTicket[],
   appLogin: string,
-  wait: (seconds: number) => Promise<void> = (s) => new Promise((r) => setTimeout(r, s * 1000)),
+  wait = pause,
   type?: string,
 ): Promise<ImportResult> {
   const map: Record<string, number> = {};
@@ -101,15 +105,7 @@ export async function importBacklog(
       return n;
     });
     const body = toBody(b, blockedBy);
-    for (let attempt = 1; ; attempt++) {
-      try {
-        map[b.ticket_id] = await gh.createIssue(`${b.ticket_id}: ${b.title}`, body, ['line:inbox'], type);
-        break;
-      } catch (e) {
-        if (!(e instanceof RateLimited) || attempt === 3) throw e;
-        await wait(e.retryAfterSeconds);
-      }
-    }
+    map[b.ticket_id] = await patiently(() => gh.createIssue(titleOf(b), body, ['line:inbox'], type), wait);
     created.push(b.ticket_id);
   }
   return { map, created, remaining: tickets.filter((t) => map[t.ticket_id] === undefined).map((t) => t.ticket_id) };

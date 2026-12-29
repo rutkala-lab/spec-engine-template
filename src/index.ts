@@ -8,6 +8,7 @@ import { loadConfig } from './config.js';
 import { switchesFrom } from './control/pause.js';
 import { patientFetch, restCall, restGitHub } from './github.js';
 import { doneTickets, importBacklog, taskOf, type BacklogTicket } from './import.js';
+import { alignIssues, setLinks } from './links.js';
 import { reviewWaiting } from './waiting.js';
 import { hierarchyText, isAgreed, PLAN, planOf, renderPlan } from './plan.js';
 import { intake } from './intake.js';
@@ -206,6 +207,13 @@ export async function main([command = '', arg]: string[]) {
     if (process.env['GITHUB_STEP_SUMMARY']) appendFileSync(process.env['GITHUB_STEP_SUMMARY'], `${lines.join('\n')}\n`);
   };
   if (command === 'round-open') {
+    // Between two rounds of a run the issues stay as they are: an answer to an older text would be dropped.
+    const backlog = resolve(PRODUCT, openProduct(PRODUCT).config.spec ?? '.spec-engine', '03_BACKLOG.json');
+    if (Number(need('ROUND')) === 1 && existsSync(backlog)) {
+      const { tickets } = JSON.parse(readFileSync(backlog, 'utf8')) as { tickets: BacklogTicket[] };
+      const { texts, added, removed } = await alignIssues(gh, tickets, login);
+      summary([`The issues say what the backlog says: ${texts} texts changed, ${added} links added, ${removed} removed.`]);
+    }
     const { batch, held } = await openRound(app, PRODUCT, numbers(need('ISSUES')));
     saveBatch(batch);
     const workers = Math.min(16, Math.ceil(batch.starts.length / 8));
@@ -301,8 +309,13 @@ export async function main([command = '', arg]: string[]) {
     const result = await importBacklog(gh, backlog.tickets, login, undefined, process.env['ISSUE_TYPE']);
     output(`created=${result.created.length}`);
     output(`remaining=${result.remaining.length}`);
+  } else if (command === 'links' && arg) {
+    // `links <backlog.json>`: GitHub shows on every open issue what it waits for, as the backlog says.
+    const { added, removed } = await setLinks(gh, (JSON.parse(readFileSync(arg, 'utf8')) as { tickets: BacklogTicket[] }).tickets, login);
+    output(`added=${added}`);
+    output(`removed=${removed}`);
   } else {
-    throw new Error('usage: intake <issue> | pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | reading <pull request> | undo <issue> | corrected <issue> | import <backlog.json> | plan <backlog.json> | workflow <backlog.json> | round-...');
+    throw new Error('usage: intake <issue> | pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | reading <pull request> | undo <issue> | corrected <issue> | import <backlog.json> | links <backlog.json> | plan <backlog.json> | workflow <backlog.json> | round-...');
   }
 }
 

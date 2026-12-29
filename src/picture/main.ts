@@ -29,7 +29,7 @@ async function pages<T>(path: string, list: (body: never) => T[]): Promise<T[]> 
   }
 }
 
-interface Raw { number: number; title: string; body: string | null; state: string; created_at: string; labels: { name: string }[]; user: { login: string }; pull_request?: unknown }
+interface Raw { number: number; id: number; title: string; body: string | null; state: string; created_at: string; labels: { name: string }[]; user: { login: string }; pull_request?: unknown }
 
 async function starts(product: string, id: number): Promise<Start[]> {
   const folder = mkdtempSync(join(tmpdir(), 'picture-'));
@@ -50,7 +50,7 @@ async function main([product, folder]: string[]): Promise<void> {
   if (!product || !folder) throw new Error('needs the product and the folder for the picture');
   const labels = STATES.filter((l) => l !== 'ignored').map(stateLabel);
   const raw = new Map((await Promise.all(labels.map((l) => pages(`${product}/issues?state=all&labels=${encodeURIComponent(l)}`, (b: Raw[]) => b)))).flat().filter((i) => !i.pull_request).map((i) => [i.number, i]));
-  const issues = [...raw.values()].map((i): Issue => ({ number: i.number, title: i.title, body: i.body ?? '', labels: i.labels.map((l) => l.name), author: i.user.login, closed: i.state === 'closed', createdAt: i.created_at }));
+  const issues = [...raw.values()].map((i): Issue => ({ number: i.number, id: i.id, title: i.title, body: i.body ?? '', labels: i.labels.map((l) => l.name), author: i.user.login, closed: i.state === 'closed', createdAt: i.created_at }));
   const [run] = ((await (await api(`${product}/actions/workflows/build.yml/runs?per_page=1`)).json()) as { workflow_runs: { id: number; status: string; updated_at: string; html_url: string }[] }).workflow_runs;
   const going = run && run.status !== 'completed' ? run : undefined;
   const jobs = going ? await pages(`${product}/actions/runs/${going.id}/jobs`, (b: { jobs: Job[] }) => b.jobs) : [];

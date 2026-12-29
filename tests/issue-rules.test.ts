@@ -80,6 +80,7 @@ const BROKEN: Record<Exclude<RuleId, `R-${string}` | 'B-12' | 'F-15'>, () => str
   'B-10': one({ objective: 'Another issue does the rest' }),
   'B-11': () => faults([ticket('A-001'), api('B-001')], { design: { ...design, modules: design.modules.slice(0, 1) } }),
   'B-13': () => reviewNotes('', []).map((f) => f.fault),
+  'B-16': () => faults([ticket('A-001'), ...Array.from({ length: 51 }, (_, i) => ticket(`A-1${i}`, { depends_on: ['A-001'] }))]),
   'B-15': () => reviewFeasibility('', readTree('- WS-1 Loads')).faults,
   'B-14': () => compareElements(loadSets([]), '', '').faults,
 };
