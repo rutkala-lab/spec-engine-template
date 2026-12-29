@@ -50,6 +50,12 @@ test("rules", { concurrency: 3 }, async (t) => {
       assert.equal(written.code, 0, written.words);
       assert.deepEqual(written.list(), [{ page: "/contrast", width: 1000, rule: "color-contrast", impact: "serious", bug: "", targets: [".weak"] }]);
     }),
+    t.test("one page can be opened in another appearance", async () => {
+      const r = await run(`pages: [{ path: "/contrast" }, { path: "/contrast", name: "dark", context: { colorScheme: "dark" } }]`);
+      const by = (page) => r.report.violations.filter((v) => v.page === page && v.rule === "color-contrast").flatMap((v) => v.targets);
+      assert.deepEqual(by("/contrast"), [".weak"]);
+      assert.deepEqual(by("dark"), ["#dark"]);
+    }),
     t.test("focus: no ring, a shadow that is always there and an element off the screen are found; other signs pass", async () => {
       const r = await run(`pages: [{ path: "/focus" }]`);
       assert.deepEqual(r.targets("focus-visible"), ["#away", "#none", "#shadow"]);

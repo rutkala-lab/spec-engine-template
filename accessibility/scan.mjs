@@ -106,9 +106,9 @@ export function jobsOf(pages, config) {
 
 export async function scan({ origin, config, known, only }) {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-  const contextFor = (width, storageState) => {
-    const more = typeof config.context === "function" ? config.context(width) : config.context;
-    return browser.newContext({ viewport: { width, height: HEIGHT }, reducedMotion: "reduce", ...more, ...(storageState && { storageState }) });
+  const contextFor = (width, storageState, p) => {
+    const [all, own] = [config.context, p?.context].map((c) => (typeof c === "function" ? c(width) : c));
+    return browser.newContext({ viewport: { width, height: HEIGHT }, reducedMotion: "reduce", ...all, ...own, ...(storageState && { storageState }) });
   };
   const found = [];
   const unsure = [];
@@ -131,7 +131,7 @@ export async function scan({ origin, config, known, only }) {
     const next = jobs.entries();
     const work = async () => {
       for (const [i, { p, width }] of next) {
-        const context = await contextFor(width, state);
+        const context = await contextFor(width, state, p);
         try {
           const init = { ...config.init, ...p.init };
           if (Object.keys(init).length) {

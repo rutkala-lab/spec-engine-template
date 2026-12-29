@@ -6,11 +6,11 @@ import { pathToFileURL } from "node:url";
 export const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 export const OWN_RULES = ["focus-visible", "focus-not-obscured", "reflow", "control-boundary"];
 
-const SHARED = ["ready", "failText", "failSelectors", "init", "off", "maxTabs"];
+const SHARED = ["ready", "failText", "failSelectors", "init", "off", "maxTabs", "context"];
 const PAGE = new Set([...SHARED, "path", "name", "status", "widths", "open"]);
 const ALL = new Set([
   ...SHARED,
-  ...["root", "spa", "api", "fixtures", "ignoreResponses", "widths", "context", "tags", "blocking", "setup", "prepare", "pages", "workers"],
+  ...["root", "spa", "api", "fixtures", "ignoreResponses", "widths", "tags", "blocking", "setup", "prepare", "pages", "workers"],
 ]);
 
 function refuseUnknown(object, known, where) {

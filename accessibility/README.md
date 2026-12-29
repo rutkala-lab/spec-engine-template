@@ -62,7 +62,7 @@ node ../lab/accessibility/check.mjs --config scripts/a11y.config.mjs
 | `setup({ page, context, origin })` | runs once, to sign in or make data; cookies, local storage and IndexedDB reach every page |
 | `prepare(page, made)` | runs after each page has loaded |
 | `init` | entries of local storage, for all pages or one |
-| `context` | options of the browser context, or a function of the width |
+| `context` | options of the browser context, or a function of the width; for all pages or one, such as `{ colorScheme: "dark" }` |
 | `off` | rules that do not apply, each with its reason: `{ reflow: "a map" }`; for all pages or one |
 | `blocking` | weights and names of rules that block: `["serious", "critical"]` |
 | `tags` | groups of axe rules |

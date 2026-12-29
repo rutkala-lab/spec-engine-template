@@ -193,7 +193,7 @@
   {
    "ticket_id": "ACC-T7",
    "epic": "ACCESSIBILITY_CHECK",
-   "title": "zohelo, zohelo-bi and zohelo-data use it instead of their copies",
+   "title": "zohelo and zohelo-bi use it instead of their copies",
    "status": "OPEN",
    "depends_on": [
     "ACC-T6"
@@ -241,6 +241,30 @@
      "given": "a pull request there",
      "when": "its check runs",
      "then": "it opens the same pages and states as today and passes"
+    }
+   ]
+  },
+  {
+   "ticket_id": "ACC-T9",
+   "epic": "ACCESSIBILITY_CHECK",
+   "title": "zohelo-data uses it instead of its copy, after its full run",
+   "status": "OPEN",
+   "depends_on": [
+    "ACC-T6"
+   ],
+   "requirements": [
+    "ACC-11",
+    "ACC-13"
+   ],
+   "target_files": [
+    "other repositories"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-ACC-T9-1",
+     "given": "the full run of zohelo-data has ended",
+     "when": "the copy goes",
+     "then": "the proofs of PORT-014 and PORT-047, which start the copy, run the shared version and pass"
     }
    ]
   }

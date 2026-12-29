@@ -24,7 +24,9 @@ Every website of ours has to be usable without a mouse, on a small screen and wi
 | Prepared state | one action before the scan | stored settings, answers of the server | whole project made through the interface |
 | Pages | 22, 20 and 1 | 46 | 60 |
 
-The survey said that my-house "wrote its own" check and that the file is identical in the three zohelo repositories. Both hold. It missed the second check of zohelo-bi. The assembly line's own proofs in zohelo-data also call axe on single screens; they belong to the run in progress and stay.
+The survey said that my-house "wrote its own" check and that the file is identical in the three zohelo repositories. Both hold. It missed the second check of zohelo-bi. The assembly line's own proofs in zohelo-data also call axe on single screens; they belong to the run in progress and stay. Two of its open issues, PORT-014 and PORT-047, are tested by starting the copy itself, so zohelo-data can switch only after that run.
+
+The approved backlog of zohelo changes the copy in four issues (LOOK-005, 008, 010 and 013). With the shared version all four need only the settings and the list, so their texts have to be corrected before they are built.
 
 ## 4. Requirements
 - **ACC-01 Known rules** (Z, ZB, R-2). Every listed page is searched with the rules for WCAG 2.0, 2.1 and 2.2, level A and AA, at every listed width. More rules can be added.
