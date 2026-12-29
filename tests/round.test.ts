@@ -10,7 +10,7 @@ import { TESTS } from '../src/check.js';
 import type { Net } from '../src/model.js';
 import { git as gitIn } from '../src/product.js';
 import { land, named, units, type World } from '../src/round/land.js';
-import { closeRound, codeAll, latest, openRound, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from '../src/round/round.js';
+import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from '../src/round/round.js';
 import { readCounters, stateOf } from '../src/state.js';
 import { machinesAnswered } from '../src/index.js';
 import { listsNamed, distance, keepBest, PASSED, pullTests, testsOf, type Start } from '../src/stations.js';
@@ -333,6 +333,66 @@ test('S-PLN-007 a loss in the stored tables brings code and tables back, and the
   assert.deepEqual(flowsOf(s), [2, 1].flatMap((n) => [`ops.yml copy save ${n}`, 'pipeline.yml build', `ops.yml copy check ${n}`, `ops.yml copy restore ${n}`, `ops.yml copy end ${n}`]));
   assert.ok((await s.gh.listComments(2)).some((c) => c.body.includes('silver.rates: the table is gone')));
   assert.match(s.git('for-each-ref', 'refs/line/stored-limit'), /stored-limit\/1$/);
+});
+
+/** A job that GitHub ends in the middle: this part of the world stops it once. */
+const cutAt = (w: World, where: 'wait' | 'pages'): World => {
+  let cut = false;
+  const stop = async <T>(go: () => Promise<T>): Promise<T> => {
+    if (cut) return go();
+    cut = true;
+    throw new Error('cut off');
+  };
+  return where === 'wait' ? { ...w, wait: (ms) => stop(() => w.wait(ms)) } : { ...w, pages: (live) => stop(() => w.pages(live)) };
+};
+
+test('a landing that was cut off before or after its merge is finished by the next one', async () => {
+  for (const where of ['wait', 'pages'] as const) {
+    const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }]);
+    await round(s, [1, 2], modelOf({ a: ['new'], b: ['new'] }));
+    await assert.rejects(land(appOf(s), checkout(s), cutAt(world(s), where)), /cut off/);
+    assert.deepEqual([word(s, 'a'), states(s)], [where === 'wait' ? 'old' : 'new', ['written', 'written']]);
+    const w = world(s);
+    assert.deepEqual((await land(appOf(s), checkout(s), w)).live.sort(), [1, 2]);
+    assert.deepEqual([states(s), word(s, 'b'), w.tested.length], [['live', 'live'], 'new', where === 'wait' ? 1 : 0]);
+    assert.equal(s.pulls.filter((p) => p.open).length, 0);
+    assert.equal(s.git('for-each-ref', 'refs/line/landing'), '');
+  }
+});
+
+test('a landing that was cut off after its merge and turns out broken goes back, and the issue that broke it is found', async () => {
+  const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }]);
+  await round(s, [1, 2], modelOf({ a: ['new'], b: ['new'] }));
+  const broken = () => (word(s, 'b') === 'new' ? ['the page is empty'] : []);
+  await assert.rejects(land(appOf(s), checkout(s), cutAt(world(s, broken), 'pages')), /cut off/);
+  const done = await land(appOf(s), checkout(s), world(s, broken));
+  assert.deepEqual([done.live, done.back, word(s, 'a'), word(s, 'b')], [[1], [2], 'new', 'old']);
+});
+
+test('what a cut-off round had finished passes in the next one without a question to the coder', async () => {
+  const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }]);
+  const { batch } = await openRound(appOf(s), checkout(s), [1, 2]);
+  const { batch: coded } = await codeAll(checkout(s, batch.base), await reviewAll(checkout(s, batch.base), travel(batch)), modelOf({ a: ['new'], b: ['wrong'] }), 0, false);
+  const tested = await testAll(checkout(s, batch.base), travel(coded));
+  assert.deepEqual(await takeOver(appOf(s), checkout(s), travel(tested)), [1]);
+  assert.deepEqual((await round(s, [1, 2], modelOf({ b: ['new'] }))).written.sort(), [1, 2]);
+  assert.deepEqual(await takeOver(appOf(s), checkout(s), travel(tested)), [], 'what is written already stays as it is');
+  assert.deepEqual(states(s), ['written', 'written']);
+});
+
+test('only the last run that chose issues can have a cut-off round', async () => {
+  const job = (name: string, conclusion: string | null = 'success') => ({ name, conclusion });
+  const lost = (jobs: Record<number, ReturnType<typeof job>[]>) => lostRound({
+    run: 'https://example.org/run/50',
+    actions: async (_: string, path: string) => (path.includes('/workflows/') ? { workflow_runs: Object.keys(jobs).map((id) => ({ id: Number(id), status: 'completed' })) }
+      : path.includes('/jobs') ? { jobs: jobs[Number(path.split('/')[3])] } : { workflow_id: 3 }),
+  } as unknown as App);
+  const cut = [job('Round 1 / Choose'), job('Round 1 / Try 1 / Write'), job('Round 1 / Save'), job('Round 2 / Choose'), job('Round 2 / Try 1 / Write'), job('Round 2 / Try 2 / Write', 'cancelled'), job('Round 2 / Save', 'skipped')];
+  const whole = [job('Round 1 / Choose'), job('Round 1 / Try 1 / Write'), job('Round 1 / Save')];
+  assert.deepEqual(await lost({ 40: cut, 30: whole }), { run: 40, round: '02' });
+  assert.equal(await lost({ 40: whole, 30: cut }), undefined);
+  assert.deepEqual(await lost({ 40: [job('Round 1 / Choose', 'failure')], 30: cut }), { run: 30, round: '02' });
+  assert.equal(await lost({ 40: [job('Round 1 / Choose'), job('Round 1 / Try 1 / Write', 'skipped'), job('Round 1 / Save', 'skipped')], 30: cut, 60: cut }), undefined);
 });
 
 test('S-PLN-010 while issues are still to be written, a few of them do not start a build of the stored tables', async () => {

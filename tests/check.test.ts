@@ -150,3 +150,35 @@ test('the rules of the product compare an answer with the product it was written
   assert.equal(rules({ ...c, on }), 'passed');
   assert.equal(rules(c), 'failed', 'a group is compared with the main branch');
 });
+
+test('a group is asked with every finished check: what it broke stops it, what was red before does not', () => {
+  const other = (word: string) => `export const PROVES = ["src/b.mjs"];\nimport { a } from '../../../src/a.mjs';\nconst ok = a === '${word}';\nconsole.log((ok ? 'ok' : 'FAILED') + ' S-O-1 the other');\nconsole.log('1 cases, ' + (ok ? 0 : 1) + ' failed');\nprocess.exitCode = ok ? 0 : 1;\n`;
+  const scenarios = (c: Change) => runTests(c, ['scenarios'])[0]!;
+  // `git` keeps the check in both commits, so it was finished before this change.
+  const both = (word: string): Change => {
+    const c = product(good);
+    for (const [folder, message] of [[c.base, 'a'], [c.head, 'b']] as const) {
+      mkdirSync(join(folder, 'ops/proof/home'), { recursive: true });
+      writeFileSync(join(folder, 'ops/proof/home/o.mjs'), other(word));
+      execFileSync('git', ['-C', folder, 'add', '-A']);
+      execFileSync('git', ['-C', folder, '-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '--amend', '-m', message]);
+    }
+    return c;
+  };
+  const broke = both('old');
+  assert.equal(scenarios(broke).result, 'passed', 'one issue alone does not see it');
+  assert.equal(scenarios({ ...broke, whole: 15 }).result, 'failed');
+  assert.match(scenarios({ ...broke, whole: 15 }).log, /broke something finished earlier\. ops\/proof\/home\/o\.mjs/);
+  const before = scenarios({ ...both('never'), whole: 15 });
+  assert.equal(before.result, 'passed');
+  assert.match(before.log, /red on the main branch too.*o\.mjs/);
+  assert.match(scenarios({ ...broke, whole: -1 }).log, /0 of 1 finished checks of other files were asked, 1 were not/);
+});
+
+test('for a group the borders of the design are looked at in every file', () => {
+  const two = loadDesign(JSON.stringify({ modules: [{ name: 'home', paths: ['src'], mayImport: [] }, { name: 'shop', paths: ['shop'], mayImport: [] }], uses: { table: [], tool: [], package: [], key: [], format: [] }, storedData: [], generated: [] }));
+  const c = product({ ...good, 'src/user.ts': "import { x } from '../shop/x.js';\nexport const y = x;\n", 'shop/x.ts': 'export const x = 1;\n' });
+  const changed = { ...c, design: two, changes: c.changes.filter((x) => x.path !== 'src/user.ts') };
+  assert.equal(runTests(changed, ['rules'])[0]!.result, 'passed');
+  assert.match(runTests({ ...changed, whole: 15 }, ['rules'])[0]!.log, /home may not import shop/);
+});

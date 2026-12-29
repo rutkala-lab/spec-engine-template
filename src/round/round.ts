@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { lastFailure, settings, type App, type Failed } from '../app.js';
+import { all, lastFailure, settings, type App, type Failed } from '../app.js';
 import { changesOf, failureText, productCommand, type TestName } from '../check.js';
 import { licenceReasons } from '../check/scan.js';
 import { inside } from '../design.js';
@@ -369,8 +369,8 @@ const passed = (s: Start) => s.result === 'passed' && s.files !== undefined;
 const GROUP: TestName[] = ['files', 'rules', 'unit', 'scenarios', 'keys'];
 
 /** It is right, but something it needs is not: its answer is kept for the next round, and no try is counted. */
-function stays({ files = [], ...s }: Start): Start {
-  return { ...s, result: 'reviewed', kept: true, last: { files, failed: `${PASSED} What it builds on is written again, so it has to pass once more.` } };
+function stays({ files = [], ...s }: Start, why = 'What it builds on is written again, so it has to pass once more.'): Start {
+  return { ...s, result: 'reviewed', kept: true, last: { files, failed: `${PASSED} ${why}` } };
 }
 
 /**
@@ -546,6 +546,38 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
     if (!isDone(issue)) await mark(a, issue, w ? 'working' : 'written', s.counters);
   }
   return { written, left };
+}
+
+/**
+ * A round of an earlier run that was cut off after its coder was asked: GitHub ends a job after six hours, and a person can
+ * stop a run. Only the last run that chose issues counts, because it took over from the one before.
+ */
+export async function lostRound(a: App): Promise<{ run: number; round: string } | undefined> {
+  const mine = Number(a.run.split('/').at(-1));
+  const { workflow_id } = await a.actions<{ workflow_id: number }>('GET', `/actions/runs/${mine}`);
+  const { workflow_runs: runs } = await a.actions<{ workflow_runs: { id: number; status: string }[] }>('GET', `/actions/workflows/${workflow_id}/runs?per_page=20`);
+  for (const run of runs.filter((r) => r.id < mine && r.status === 'completed').sort((x, y) => y.id - x.id)) {
+    const jobs = await all<{ name: string; conclusion: string | null }>(a.actions, `/actions/runs/${run.id}/jobs`, (p) => (p as { jobs: { name: string; conclusion: string | null }[] }).jobs);
+    const ended = (name: RegExp, how: (c: string | null) => boolean) => new Set(jobs.flatMap((j) => (name.test(j.name) && how(j.conclusion) ? [/^Round (\d+) /.exec(j.name)![1]!] : [])));
+    const saved = ended(/^Round \d+ \/ Save$/, (c) => c === 'success');
+    const asked = ended(/^Round \d+ \/ Try \d+ \/ Write$/, (c) => c !== 'skipped');
+    const lost = [...asked].filter((r) => !saved.has(r)).sort((x, y) => Number(y) - Number(x))[0];
+    if (lost) return { run: run.id, round: lost.padStart(2, '0') };
+    if (ended(/^Round \d+ \/ Choose$/, (c) => c === 'success').size) return undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Takes over what a cut-off round had finished. Its answers were not tested together, and this job runs nothing of the
+ * product, so they are kept: the next round tests them again without asking a model.
+ */
+export async function takeOver(a: App, repo: string, b: Batch): Promise<number[]> {
+  fetchAll(repo);
+  const safe = new Set(writtenOn(repo).map((w) => w.issue)); // it was cut off while it saved
+  const starts = b.starts.filter((s) => !safe.has(s.issue));
+  await closeRound(a, repo, { ...b, starts: starts.map((s) => (passed(s) ? stays(s, 'Its round was cut off, so it has to pass once more.') : s)) });
+  return starts.filter(passed).map((s) => s.issue);
 }
 
 /** The end of the run: everything is closed, or it says what is still open. */

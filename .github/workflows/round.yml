@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 355 # with nothing to write it waits for what goes live beside it
     permissions:
       contents: read
-      actions: read # sees whether an earlier round still goes live
+      actions: read # sees whether an earlier round still goes live, and reads the files of one that was cut off
     outputs:
       base: ${{ steps.open.outputs.base }}
       workers: ${{ steps.open.outputs.workers }}
@@ -60,14 +60,37 @@ jobs:
           path: product
           fetch-depth: 0
           persist-credentials: false
-      - id: open
-        run: node .line/dist/src/index.js round-open
+      - id: lost
+        name: Was a round of an earlier run cut off
+        run: node .line/dist/src/index.js round-lost
         env: &as-app
           APP_CLIENT_ID: ${{ inputs.app-client-id }}
           APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           ISSUES: ${{ inputs.issues }}
           ROUND: ${{ inputs.round }}
+      - name: What it had finished
+        id: old
+        if: steps.lost.outputs.run != ''
+        continue-on-error: true # GitHub keeps such files for some weeks; without them the issues are written again
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ steps.lost.outputs.run }}
+          github-token: ${{ github.token }}
+          pattern: round-${{ steps.lost.outputs.round }}-*
+          path: in
+      - name: Take it over
+        if: steps.lost.outputs.run != '' && steps.old.outcome == 'success' && hashFiles('in/**/batch.json') != ''
+        run: node .line/dist/src/index.js round-take-over
+        env:
+          APP_CLIENT_ID: ${{ inputs.app-client-id }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LOST_RUN: ${{ steps.lost.outputs.run }}
+          LOST_ROUND: ${{ steps.lost.outputs.round }}
+      - id: open
+        run: node .line/dist/src/index.js round-open
+        env: *as-app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: round-${{ inputs.round }}-0-a
