@@ -1,4 +1,5 @@
 {
+  "note": "Template for a new product. It is not the state of this repository or of any change: that is .spec-engine/changes/<id>/state.json.",
   "framework_version": "1.1.0",
   "standards": [
     "Spec-Kit",

@@ -62,7 +62,7 @@ One workflow for every product and topic: idea → prototyping (design only) →
 - `steps/`: the program that runs a scenario check from written steps, used at a fixed commit: open a page, press, type, read, call a function, run a program.
 - `templates/brief.md`: the text that turns a discussion into a brief.
 - `AGENTS.md`: provider-agnostic rules (gates, interview protocol, locks, build mode).
-- `.spec-engine/00_PIPELINE_STATE.json`: gate state, product type, build mode.
+- `.spec-engine/00_PIPELINE_STATE.json`: a template for a new product, not the state of this repository. The state of a product or change is the `state.json` in its folder.
 - `.spec-engine/01_SRS_ISO29148.md`: requirements (what and why).
 - `.spec-engine/STANDARDS.md`: which official standards the files follow, what was read of them, and where we leave them.
 - `.spec-engine/02_ARCH_ARC42_C4.md`: plan (how).
