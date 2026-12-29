@@ -1,7 +1,8 @@
-import type { BacklogTicket } from '../import.js';
+import { toTicket, type BacklogTicket } from '../import.js';
 import type { Plan } from '../plan.js';
-import { changeOf, isProof, waitingOf } from '../review/proof.js';
-import { plain } from '../review/technical.js';
+import { changeOf, isProof, isSteps, waitingOf } from '../review/proof.js';
+import { fault, LIMITS } from '../review/rules.js';
+import { plain, sizeReview } from '../review/technical.js';
 
 export class NotReady extends Error {}
 
@@ -27,10 +28,7 @@ export function unfitTests(tickets: BacklogTicket[], done: Set<string>, has: (pa
   const by = new Map(tickets.map((t) => [t.ticket_id, t]));
   const writers = new Map<string, string[]>();
   for (const t of tickets) for (const f of t.target_files) if (!/(^|\/)proof\//.test(f) && !has(f)) writers.set(f, [...(writers.get(f) ?? []), t.ticket_id]);
-  const below = (id: string, found = new Set([id])): Set<string> => {
-    for (const n of by.get(id)?.depends_on ?? []) if (!found.has(n)) below(n, found.add(n));
-    return found;
-  };
+  const below = (id: string) => behind(by, id);
   const lacks: string[] = [];
   const early: string[] = [];
   for (const t of tickets.filter((x) => !done.has(x.ticket_id))) {
@@ -42,6 +40,52 @@ export function unfitTests(tickets: BacklogTicket[], done: Set<string>, has: (pa
     early.push(...checks.flatMap(([f, text]) => [...writers].filter(([m, ids]) => text.includes(m) && names(text, m) && !ids.some((i) => first.has(i))).map(([m, ids]) => `${t.ticket_id}: ${f} names ${m}, which only ${ids.join(', ')} writes later`)));
   }
   return { lacks, early };
+}
+/** The issue itself and all that it waits for, directly or behind others. */
+function behind(by: Map<string, BacklogTicket>, id: string, found = new Set([id])): Set<string> {
+  for (const n of by.get(id)?.depends_on ?? []) if (!found.has(n)) behind(by, n, found.add(n));
+  return found;
+}
+
+/**
+ * Issues that are over the limits of size on the product of today. Files grow when issues go live, so a backlog that was
+ * inside the limits when it was accepted can be over them later (29 Dec 2026: 15 issues). The run does not start while there
+ * is one. An issue with a ready answer asks nobody, so its size does not matter.
+ */
+export function grownTooLarge(tickets: BacklogTicket[], done: Set<string>, generated: string[], has: (path: string) => boolean, read: (path: string) => string, size: (path: string) => number): string[] {
+  return tickets.filter((t) => !done.has(t.ticket_id) && !has(`.assembly/solved/${t.ticket_id}`)).flatMap((t) => {
+    const waits = (f: string) => waitingOf(f, t.ticket_id, has);
+    const long = t.target_files.filter((f) => isProof(f) && has(waits(f))).reduce((sum, f) => sum + read(waits(f)).length, 0);
+    return [
+      ...sizeReview(toTicket(t, []), size, generated, (f) => has(waits(f))),
+      ...(long >= LIMITS.checkChars ? [fault('C-04', `characters of the check: ${long}, the limit is ${LIMITS.checkChars}`)] : []),
+    ].map((f) => `${t.ticket_id}: ${f}`);
+  });
+}
+
+/**
+ * Ready answers that hold the same file. `unordered`: no link says which comes first, so the one that lands last would
+ * decide by chance; the run does not start. `lost`: the later one lacks lines that the earlier one adds. It may do so on
+ * purpose, so the architect looks at these. Steps of a list are joined, never replaced.
+ */
+export function clashes(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean, read: (path: string) => string): { unordered: string[]; lost: string[] } {
+  const by = new Map(tickets.map((t) => [t.ticket_id, t]));
+  const held = new Map<string, string[]>();
+  for (const t of tickets) if (!done.has(t.ticket_id)) for (const f of new Set(t.target_files)) if (!isSteps(f) && has(`.assembly/solved/${t.ticket_id}/${f}`)) held.set(f, [...(held.get(f) ?? []), t.ticket_id]);
+  const unordered: string[] = [];
+  const lost: string[] = [];
+  for (const [file, ids] of held) for (const [i, a] of ids.entries()) for (const b of ids.slice(i + 1)) {
+    const [first, later] = behind(by, b).has(a) ? [a, b] : behind(by, a).has(b) ? [b, a] : [];
+    if (!first || !later) {
+      unordered.push(`${file}: ${a} and ${b}, and no link says which comes first`);
+      continue;
+    }
+    const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);
+    const known = new Set([...(has(file) ? lines(read(file)) : []), ...lines(read(`.assembly/solved/${later}/${file}`))]);
+    const gone = lines(read(`.assembly/solved/${first}/${file}`)).filter((l) => !known.has(l));
+    if (gone.length) lost.push(`${file}: ${later} comes after ${first} and lacks ${gone.length} of its new lines, the first is: ${gone[0]!.slice(0, 120)}`);
+  }
+  return { unordered, lost };
 }
 const names = (text: string, path: string) => new RegExp(`(?<![\\w/])${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w/])`).test(text);
 

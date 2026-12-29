@@ -10,6 +10,7 @@ The safety set has its own versions, in `safety/README.md`.
 
 | Commit | State | What changed for a product | What a product has to do |
 | :--- | :--- | :--- | :--- |
+| `1f6f31623a39e18e7bf95f0fbcd8f771e4cbec76` | For a product that has not started its run, when it needs what is new here. No product has run its backlog with it | Element list `design-tool` for design tools in the browser; the gate says when a product names no list for its type (128) | To use the list, name it in `sets` of `state.json`. That opens the specification again, and every step after it |
 | `986236d70c302e98324ee1bc1e954d09763d409e` | **Recommended.** zohelo-data names it since 29 Dec; the lab has not seen a finished round with it | A Python check gets at most 6 GB of address space; a lost test machine no longer ends the round; a silent test store costs no try; the plan is refused while a check lacks the result of an example (118) | Programs in checks that reserve much memory, such as DuckDB, have to be tried first |
 | `ff183046de4424a464a1b792962cc638d19a13b0` | Replaced | The next round is written while the one before goes live (114); GitHub shows which issue waits for which (113, new rule B-16); an answer is compared with the product it was written on (116, 117) | Write `build.yml` again, and use the newest `templates/import-backlog.yml` |
 | `f1c38b6ce5abe4370b84df8f6194e59ce02753ad` | Replaced | A round takes every free issue; every plan holds the hierarchy of the issues (110) | |
