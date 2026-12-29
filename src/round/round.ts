@@ -42,8 +42,11 @@ const below = (s: Start): number[] => s.needs ?? (s.under ?? []).map((u) => u.is
 
 export interface Opened { batch: Batch; held: { issue: number; why: string }[] }
 
-/** More issues make a round too long for its jobs, and one behind more others than a round has tries is not reached. */
-const LARGEST = 120;
+/**
+ * As many issues at once as the backlog allows (owner, 29 Dec 2026). What waits costs no machine: it joins when what it
+ * needs has passed. Until then 120 were taken and 16 free ones left out. One behind more others than a round has tries is not reached.
+ */
+const LARGEST = 400;
 const TRIES = 6;
 
 /** How many open issues wait for each one, directly or behind others. */
@@ -59,8 +62,8 @@ function waitingFor(tickets: Map<number, Ticket>, open: (n: number) => boolean):
 }
 
 /**
- * Chooses what can be written now out of the issues of the backlog that are open. The one that holds up most others goes
- * first. An issue may need others of the same round: its first try is made as soon as they passed, on top of them. (Until
+ * Chooses what can be written now out of the issues of the backlog that are open. What waits for nothing goes first, and of
+ * these the one that holds up most others. An issue may need others of the same round: its first try is made as soon as they passed, on top of them. (Until
  * 28 Dec 2026 it was written beside them, and 46 of 49 such issues failed because what they need was missing.)
  */
 export async function openRound(a: App, repo: string, wanted: number[]): Promise<Opened> {
@@ -95,7 +98,9 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
   }
   const holdsUp = waitingFor(tickets, (n) => !isDone(at.get(n)!) && !written.has(n));
   const depth = new Map<number, number>();
-  for (const n of [...new Set(wanted)].sort((x, y) => holdsUp(y) - holdsUp(x) || x - y)) {
+  // What waits for nothing goes first: it is worked on for sure, one behind others only when they pass.
+  const free = (n: number) => Number((tickets.get(n)?.blockedBy ?? []).every((b) => written.has(b) || (at.get(b) && isDone(at.get(b)!))));
+  for (const n of [...new Set(wanted)].sort((x, y) => free(y) - free(x) || holdsUp(y) - holdsUp(x) || x - y)) {
     const issue = at.get(n);
     if (!issue) {
       held.push({ issue: n, why: 'it is no issue of the line' });
@@ -121,6 +126,11 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
         if (!below) return `it waits for #${b}`;
         open.push(below);
       }
+      // Who changes the same file follows the other one in this round, on top of it.
+      for (const f of writesOf(ticket)) {
+        const other = isSteps(f) ? undefined : starts.find((x) => x.issue === taken.get(f));
+        if (other && !open.includes(other)) open.push(other);
+      }
       const row = 1 + Math.max(0, ...open.map((x) => depth.get(x.issue)!));
       if (row > TRIES) return 'too many issues of this round stand before it';
       const add = (x: number) => { if (!needs.includes(x)) needs.push(x); };
@@ -133,9 +143,6 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
       depth.set(n, ready ? 1 : row);
       const missing = notReady(issue.body, (p) => paths.has(p), config.stored ? [] : design.storedData, config);
       if (missing) return missing;
-      const mine = [...needs, ...under.map((u) => u.issue)];
-      const twice = [...writesOf(ticket)].filter((f) => !isSteps(f) && taken.has(f) && !mine.includes(taken.get(f)!));
-      if (twice.length) return `another issue of this round writes ${twice.join(', ')}`;
       return starts.length >= LARGEST ? 'the round is full' : undefined;
     };
     const why = hold();
@@ -168,8 +175,11 @@ export const again = (c: Counters): Counters => (c.level === 2 && !c.tries && c.
 /** A new coder starts with fresh tries, on the best try there is. It gets them once: a paid model that failed so often will fail again. */
 export const withCoder = (c: Counters, coder: string): Counters => (c.coder === coder ? c : { ...c, coder, level: 1, tries: 0 });
 
-/** The part of one worker; the same worker gets the same issues at every try. */
-export const part = (b: Batch, worker: number, workers: number): Batch => ({ ...b, starts: b.starts.filter((_, i) => i % workers === worker) });
+/** The part of one worker. What has an answer to test is shared out evenly, so that no worker keeps the others waiting. */
+export const part = (b: Batch, worker: number, workers: number): Batch => {
+  const work = (s: Start) => s.answer !== undefined && s.result === 'reviewed';
+  return { ...b, starts: [...b.starts.filter(work), ...b.starts.filter((s) => !work(s))].filter((_, i) => i % workers === worker) };
+};
 
 /** Later results replace earlier ones of the same issue; the order of the first list stays. */
 export function latest(batches: Batch[]): Batch {

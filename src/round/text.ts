@@ -7,7 +7,6 @@ const list = (numbers: number[]) => numbers.map((n) => `#${n}`).join(', ') || 'n
 /** The reason in a few words, the same for many issues. What names one issue or one file stays in the folded list. */
 export function reasonOf(why: string): string {
   if (/^it waits for #/.test(why)) return 'wait for an earlier issue';
-  if (/^another issue of this round writes /.test(why)) return 'change a file that another issue of this round changes';
   if (why === 'the round is full') return 'find the round full';
   if (/^too many issues of this round/.test(why)) return 'stand behind too many others of this round';
   if (/^it stands at "(for-architect|waiting-owner)"/.test(why)) return 'wait for Claude or the owner';
