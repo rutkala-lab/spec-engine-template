@@ -1,0 +1,530 @@
+/* Layout and shared parts of a web page. Every class starts with w-. No colour, letter or size stands here, only names from
+   colours.css. Nothing needs JavaScript. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: var(--space-6);
+}
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 var(--size-text) / 1.6 var(--font-text);
+}
+img,
+svg {
+  max-width: 100%;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+blockquote {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-spacing);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--size-1);
+}
+h2 {
+  font-size: var(--size-2);
+}
+h3 {
+  font-size: var(--size-3);
+  line-height: 1.3;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  color: var(--accent-strong);
+  text-decoration-thickness: 2px;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ---- frame: width, sections, columns */
+.w-wrap {
+  width: 100%;
+  max-width: calc(var(--page-max) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  --gutter: 16px;
+}
+@media (min-width: 640px) {
+  .w-wrap {
+    --gutter: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .w-wrap {
+    --gutter: 32px;
+  }
+}
+.w-section {
+  padding-block: var(--space-section);
+}
+/* Two white sections after each other are one space apart, not two. */
+.w-section:not([class*="w-section--"]) + .w-section:not([class*="w-section--"]) {
+  padding-top: 0;
+}
+.w-section--soft {
+  background: var(--surface-soft);
+}
+.w-section--tint {
+  background: var(--surface-tint);
+}
+.w-section--deep {
+  background: var(--surface-deep);
+}
+.w-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+}
+.w-stack--wide {
+  gap: var(--space-8);
+}
+.w-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8) 40px;
+}
+/* short parts, such as key figures, two in a row on a phone */
+.w-row--pairs {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  column-gap: var(--space-6);
+}
+@media (min-width: 640px) {
+  .w-row--3,
+  .w-row--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .w-row--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .w-row--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .w-row--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .w-row--main {
+    grid-template-columns: minmax(0, 764fr) minmax(0, 340fr);
+    column-gap: 64px;
+  }
+}
+
+/* ---- skip link, header, footer */
+.w-skip {
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-2);
+  z-index: 2;
+  padding: var(--space-3) var(--space-4);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.w-skip:not(:focus) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.w-skip:hover {
+  color: var(--on-accent);
+}
+.w-header {
+  position: relative;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line-firm);
+}
+.w-header > .w-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--header-height);
+}
+.w-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  font: 700 1.875rem / 1 var(--font-title);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.w-brand:hover {
+  color: var(--accent);
+}
+.w-brand img,
+.w-brand svg {
+  display: block;
+  height: 40px;
+  width: auto;
+}
+.w-nav,
+.w-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.w-nav a,
+.w-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+.w-nav a {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.w-nav a:hover,
+.w-nav [aria-current] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.5em;
+}
+.w-header__end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+@media (max-width: 899px) {
+  .w-header .w-header__wide {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .w-menu {
+    display: none;
+  }
+}
+/* menu of a phone: opens without a script */
+.w-menu > summary {
+  list-style: none;
+}
+.w-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.w-menu > nav {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: 1;
+  padding: var(--space-2) 16px var(--space-4);
+  background: var(--surface);
+  border-block: 1px solid var(--line-firm);
+}
+.w-menu .w-nav {
+  flex-direction: column;
+}
+.w-menu .w-nav li + li {
+  border-top: 1px solid var(--line);
+}
+.w-menu .w-nav a {
+  width: 100%;
+  font-size: var(--size-text);
+}
+.w-footer {
+  padding-block: var(--space-8);
+  background: var(--surface-soft);
+  color: var(--ink-quiet);
+  font-size: var(--size-small);
+}
+.w-section--soft + .w-footer {
+  border-top: 1px solid var(--line);
+}
+.w-footer .w-brand {
+  font-size: 1.5rem;
+}
+.w-footer .w-links a {
+  color: var(--ink-2);
+}
+.w-footer .w-links a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* ---- text */
+.w-hero {
+  font-size: var(--size-hero);
+  line-height: 1.08;
+}
+.w-lead {
+  max-width: 60ch;
+  color: var(--ink-quiet);
+  font-size: var(--size-lead);
+  line-height: 1.5;
+}
+.w-quiet {
+  color: var(--ink-quiet);
+  font-size: var(--size-small);
+  line-height: 1.5;
+}
+.w-prose {
+  max-width: var(--text-max);
+}
+.w-prose > * + * {
+  margin-top: var(--space-4);
+}
+.w-prose > * + h2 {
+  margin-top: var(--space-12);
+}
+.w-prose > * + h3 {
+  margin-top: var(--space-8);
+}
+
+/* ---- buttons and links */
+.w-lead + .w-actions {
+  margin-top: var(--space-3);
+}
+.w-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.w-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 0.9375rem / 1.4 var(--font-text);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.w-button:hover {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--on-accent);
+}
+.w-button--second {
+  border-color: var(--line-control);
+  background: transparent;
+  color: var(--ink);
+}
+.w-button--second:hover {
+  border-color: var(--accent);
+  background: var(--surface-tint);
+  color: var(--ink);
+}
+.w-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
+}
+
+/* ---- shared parts */
+/* rule: open, with a line above, as the key figures of zohelo. box: closed, for a coloured section. */
+.w-card {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  justify-items: start;
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--accent);
+}
+.w-card--box {
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.w-figure {
+  font: 600 var(--size-figure) / 1.15 var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.w-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.w-list > li {
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.w-list--dated > li {
+  display: grid;
+  gap: 2px var(--space-6);
+}
+@media (min-width: 640px) {
+  .w-list--dated > li {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+}
+.w-news {
+  font: 400 1.25rem / 1.4 var(--font-title);
+}
+.w-facts {
+  display: grid;
+  gap: var(--space-4);
+}
+.w-facts dt {
+  font-weight: 700;
+}
+.w-scroll {
+  overflow-x: auto;
+}
+.w-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.w-table :is(th, td) {
+  padding: 10px var(--space-3) 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+.w-table thead th {
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+}
+.w-table tbody th {
+  font-weight: 400;
+}
+.w-table .w-number {
+  padding-right: 0;
+  font-family: var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.w-open {
+  border-bottom: 1px solid var(--line);
+}
+.w-open:first-of-type {
+  border-top: 1px solid var(--line);
+}
+.w-open > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 56px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.w-open > summary::-webkit-details-marker {
+  display: none;
+}
+.w-open > summary::after {
+  content: "+" / "";
+  color: var(--accent);
+  font: 400 1.5rem / 1 var(--font-figure);
+}
+.w-open[open] > summary::after {
+  content: "\2212" / "";
+}
+.w-open > summary:hover {
+  color: var(--accent);
+}
+.w-open > :not(summary) {
+  max-width: var(--text-max);
+  padding-bottom: var(--space-6);
+}
+.w-note {
+  padding: var(--space-4) 18px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-soft);
+}
+.w-field {
+  display: grid;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+.w-field :is(input, select, textarea) {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 var(--size-text) / 1.4 var(--font-text);
+}
+
+/* ---- the dark section takes the dark colours for everything inside it: <section class="w-section w-section--deep" data-theme="dark"> */
+[data-theme="dark"] {
+  color: var(--ink);
+}
+
+/* ---- on paper */
+@media print {
+  .w-header__end,
+  .w-header nav,
+  .w-skip,
+  .w-actions,
+  .w-footer .w-links {
+    display: none;
+  }
+  .w-section,
+  .w-footer {
+    padding-block: 12pt;
+    background: none;
+  }
+  body {
+    font-size: 10.5pt;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  .w-card,
+  .w-list > li,
+  figure,
+  tr {
+    break-inside: avoid;
+  }
+}
+@page {
+  margin: 18mm;
+}

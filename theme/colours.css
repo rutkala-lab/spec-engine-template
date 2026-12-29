@@ -1,0 +1,156 @@
+/* The one list of colours, letters, sizes and distances. page.css and the charts of the lab take everything from here, by name.
+   Newspaper look of zohelo.com (its design of 27 Dec 2026). Dark colours apply inside data-theme="dark". */
+:where(:root) {
+  color-scheme: light;
+
+  /* grounds of a section, from light to dark */
+  --surface: #ffffff;
+  --surface-soft: #f4f7f9;
+  --surface-tint: #ebf5f6;
+  --surface-deep: #1e252b;
+
+  /* text */
+  --ink: #24292e;
+  --ink-2: #3d444b;
+  --ink-quiet: #5d636b;
+
+  /* lines: between things, around a field or button, the strong line of the header */
+  --line: #e2e8f0;
+  --line-control: #7d858e;
+  --line-firm: #24292e;
+
+  /* what can be pressed */
+  --accent: #2c6e76;
+  --accent-strong: #1f535a;
+  --on-accent: #ffffff;
+  --focus: #2b5480;
+
+  /* a state always has a word as well */
+  --good: #15803d;
+  --warn: #b45309;
+  --bad: #b91c1c;
+
+  /* letters */
+  --font-title: "Newsreader", Georgia, serif;
+  --font-text: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-figure: "Inter", system-ui, sans-serif;
+  --title-weight: 600;
+  --title-spacing: -0.01em;
+  --size-hero: clamp(2.25rem, 1.55rem + 2.9vw, 3.375rem);
+  --size-1: clamp(2rem, 1.6rem + 1.7vw, 2.75rem);
+  --size-2: clamp(1.625rem, 1.5rem + 0.6vw, 2rem);
+  --size-3: 1.25rem;
+  --size-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  --size-text: 1rem;
+  --size-small: 0.875rem;
+  --size-figure: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+
+  /* distances */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-section: clamp(40px, 24px + 3.6vw, 72px);
+  --page-max: 1168px;
+  --text-max: 68ch;
+  --header-height: 70px;
+  --radius: 4px;
+
+  /* names the charts of the lab ask for */
+  --font-sans: var(--font-figure);
+  --radius-sm: 3px;
+  --radius-md: var(--radius);
+  --shadow-menu: 0 12px 32px -4px rgb(15 23 42 / 0.16);
+  --surface-sunken: var(--surface-soft);
+  --surface-muted: #edf1f4;
+  --line-subtle: #edf1f4;
+  --line-strong: #cbd3db;
+  --grid: #e8ecef;
+  --ink-3: #4b525a;
+  --ink-muted: var(--ink-quiet);
+  --on-inverse: #ffffff;
+  --series-1: #007f9c;
+  --series-2: #b4501e;
+  --series-3: #284f8a;
+  --series-4: #a463ee;
+  --series-5: #772222;
+  --series-context: #848d9a;
+  --on-series-1: #ffffff;
+  --on-series-2: #ffffff;
+  --on-series-3: #ffffff;
+  --on-series-4: #111827;
+  --on-series-5: #ffffff;
+  --on-series-context: #111827;
+  --series-reference: #4b525a;
+  --series-reference-light: #9ca3af;
+  --band: #e3f1f4;
+  --band-edge: #4f8791;
+  --seq-1: #a5d3dc;
+  --seq-2: #5fb0c0;
+  --seq-3: #1f8ca6;
+  --seq-4: #006a83;
+  --seq-5: #00485a;
+  --div-negative: #b4501e;
+  --div-mid: #f0efec;
+  --div-positive: #007f9c;
+  --change-good-fg: #166534;
+  --change-bad-fg: #a3261f;
+}
+
+:where([data-theme="dark"]) {
+  color-scheme: dark;
+  --surface: #181b1e;
+  --surface-soft: #202428;
+  --surface-tint: #163238;
+  --surface-deep: #1e252b;
+  --ink: #e8eaed;
+  --ink-2: #ccd1d6;
+  --ink-quiet: #a2a9b2;
+  --line: #30363c;
+  --line-control: #7f8892;
+  --line-firm: #a2a9b2;
+  --accent: #7fc6cd;
+  --accent-strong: #a9dde2;
+  --on-accent: #111315;
+  --focus: #8fb4e8;
+  --good: #5fd39a;
+  --warn: #f2c14e;
+  --bad: #ff8a80;
+
+  --shadow-menu: 0 12px 32px -4px rgb(0 0 0 / 0.5);
+  --surface-muted: #2a2f34;
+  --line-subtle: #2a2f34;
+  --line-strong: #4a525a;
+  --grid: #30363c;
+  --ink-3: #b8bec5;
+  --on-inverse: #111315;
+  --series-1: #3fb0cb;
+  --series-2: #e0834f;
+  --series-3: #7c78dc;
+  --series-4: #f4d35e;
+  --series-5: #b8f0dc;
+  --series-context: #8a919a;
+  --on-series-1: #111315;
+  --on-series-2: #111315;
+  --on-series-3: #111315;
+  --on-series-4: #111315;
+  --on-series-5: #111315;
+  --on-series-context: #111315;
+  --series-reference: #b8bec5;
+  --series-reference-light: #6b727a;
+  --band: #1d3a42;
+  --band-edge: #5f9ba6;
+  --seq-1: #0b5568;
+  --seq-2: #157a93;
+  --seq-3: #3fb0cb;
+  --seq-4: #7ccbdd;
+  --seq-5: #bfe6ee;
+  --div-negative: #e0834f;
+  --div-mid: #383c40;
+  --div-positive: #3fb0cb;
+  --change-good-fg: #5fd39a;
+  --change-bad-fg: #ff8a80;
+}
