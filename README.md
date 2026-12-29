@@ -37,6 +37,7 @@ One workflow for every product and topic: idea → prototyping (design only) →
 ## Files
 - `LIFECYCLE.md`: the workflow from idea to production.
 - `ISSUE_RULES.md`: the mandatory rules every issue has to pass. Printed from `src/review/rules.ts`, which the script uses.
+- `safety/`: the repository safety set that every repository uses at a fixed commit: pinned actions, Dependabot settings, security policy, search for keys, cleanup of merged branches.
 - `templates/brief.md`: the text that turns a discussion into a brief.
 - `AGENTS.md`: provider-agnostic rules (gates, interview protocol, locks, build mode).
 - `.spec-engine/00_PIPELINE_STATE.json`: gate state, product type, build mode.

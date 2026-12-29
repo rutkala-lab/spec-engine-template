@@ -1,0 +1,16 @@
+# One pull request a week for each kind. Dependabot sends no alert for an action pinned to a commit, so this is how a
+# pinned action gets its fixes.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      actions: {patterns: ["*"]}
+  - package-ecosystem: npm
+    directory: /
+    schedule: {interval: weekly}
+    ignore: # a new major version is raised on purpose
+      - {dependency-name: "*", update-types: ["version-update:semver-major"]}
+    groups:
+      packages: {patterns: ["*"], update-types: [minor, patch]}

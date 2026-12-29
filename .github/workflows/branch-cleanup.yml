@@ -1,0 +1,21 @@
+# Deletes merged branches with the lab's own safety set (safety/README.md).
+name: branch cleanup
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: '23 4 * * 1' # Mondays: every merged branch that was left behind
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: read
+jobs:
+  cleanup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./safety/branch-cleanup

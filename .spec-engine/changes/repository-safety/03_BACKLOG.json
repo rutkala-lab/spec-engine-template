@@ -1,0 +1,178 @@
+{
+ "schema_version": "1.0.0",
+ "project_name": "repository-safety",
+ "tickets": [
+  {
+   "ticket_id": "SAF-T1",
+   "epic": "REPOSITORY_SAFETY",
+   "title": "Check of actions, Dependabot settings and policy",
+   "status": "DONE",
+   "depends_on": [],
+   "requirements": [
+    "SAF-01",
+    "SAF-02",
+    "SAF-03"
+   ],
+   "target_files": [
+    "safety/check/",
+    "tests/safety.test.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-SAF-T1-1",
+     "given": "a workflow with actions/checkout@v4",
+     "when": "the check runs",
+     "then": "it is refused with file and line"
+    },
+    {
+     "id": "S-SAF-T1-2",
+     "given": "a repository without Dependabot settings or policy",
+     "when": "the check runs",
+     "then": "both are named"
+    },
+    {
+     "id": "S-SAF-T1-3",
+     "given": "a private repository with policy 'false'",
+     "when": "the check runs",
+     "then": "the missing policy is no fault"
+    }
+   ]
+  },
+  {
+   "ticket_id": "SAF-T2",
+   "epic": "REPOSITORY_SAFETY",
+   "title": "Search for keys",
+   "status": "DONE",
+   "depends_on": [],
+   "requirements": [
+    "SAF-04",
+    "SAF-06"
+   ],
+   "target_files": [
+    "safety/check/secrets.sh",
+    "tests/safety.test.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-SAF-T2-1",
+     "given": "a pull request",
+     "when": "the check runs",
+     "then": "only its commits are searched"
+    },
+    {
+     "id": "S-SAF-T2-2",
+     "given": "a weekly run",
+     "when": "the check runs",
+     "then": "the whole history is searched"
+    },
+    {
+     "id": "S-SAF-T2-3",
+     "given": "a checkout without history",
+     "when": "the check runs",
+     "then": "it is refused and says what to set"
+    }
+   ]
+  },
+  {
+   "ticket_id": "SAF-T3",
+   "epic": "REPOSITORY_SAFETY",
+   "title": "Cleanup of merged branches",
+   "status": "DONE",
+   "depends_on": [],
+   "requirements": [
+    "SAF-05",
+    "SAF-06"
+   ],
+   "target_files": [
+    "safety/branch-cleanup/",
+    "tests/safety.test.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-SAF-T3-1",
+     "given": "a merged branch that another open pull request goes into",
+     "when": "the cleanup runs",
+     "then": "the branch is kept"
+    },
+    {
+     "id": "S-SAF-T3-2",
+     "given": "GitHub does not answer one request",
+     "when": "the cleanup runs",
+     "then": "nothing is deleted"
+    }
+   ]
+  },
+  {
+   "ticket_id": "SAF-T4",
+   "epic": "REPOSITORY_SAFETY",
+   "title": "The lab uses the set and pins its own 39 references",
+   "status": "DONE",
+   "depends_on": [
+    "SAF-T1",
+    "SAF-T2",
+    "SAF-T3"
+   ],
+   "requirements": [
+    "SAF-01",
+    "SAF-08"
+   ],
+   "target_files": [
+    ".github/"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-SAF-T4-1",
+     "given": "the workflows of the lab",
+     "when": "the check runs",
+     "then": "no reference is refused"
+    }
+   ]
+  },
+  {
+   "ticket_id": "SAF-T5",
+   "epic": "REPOSITORY_SAFETY",
+   "title": "zohelo, zohelo-bi and zohelo-data use it instead of their copies; decision O9 is replaced",
+   "status": "OPEN",
+   "depends_on": [
+    "SAF-T4"
+   ],
+   "requirements": [
+    "SAF-07"
+   ],
+   "target_files": [
+    "other repositories"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-SAF-T5-1",
+     "given": "a pull request there",
+     "when": "its check runs",
+     "then": "it passes with the shared version"
+    }
+   ]
+  },
+  {
+   "ticket_id": "SAF-T6",
+   "epic": "REPOSITORY_SAFETY",
+   "title": "my-house, my-guitar, job-radar and task-catcher use it",
+   "status": "OPEN",
+   "depends_on": [
+    "SAF-T4"
+   ],
+   "requirements": [
+    "SAF-07"
+   ],
+   "target_files": [
+    "other repositories"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-SAF-T6-1",
+     "given": "a pull request there",
+     "when": "its safety check runs",
+     "then": "it passes with the shared version"
+    }
+   ]
+  }
+ ]
+}
