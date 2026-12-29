@@ -18,6 +18,9 @@ To stop the line: Actions, `line stop`, Run workflow, `stop`. It works for every
 
 An undo brings back the code only. Stored data stays as the change left it. The issue then waits with the label `line:waiting-owner`; to build it again, change that label to `line:ready`.
 
+## When a run was cut off
+Start the run again; nothing is repaired by hand. The next landing finishes the group that was on its way or takes it back, and the first round takes over the saved answers of the round that was cut off. Saved answers are kept by GitHub for a limited time; after that the issues are written again.
+
 ## When it needs the owner
 Only where a mention says so: an approval on a pull request, or the label `stops the line`. That label means the live product may be broken and could not be repaired by script. Take it away when it is repaired, and the line goes on.
 

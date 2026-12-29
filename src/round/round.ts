@@ -161,7 +161,7 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
     const told = toldNow(issue);
     const isNew = before.told !== undefined && before.told !== told;
     const { thinksLong: _, ...rest } = before;
-    const counters = { ...(isNew ? { ...rest, level: 1 as const, tries: 0 } : config.coder ? withCoder(before, config.coder.model) : again(before)), told };
+    const counters = { ...(isNew ? { ...rest, level: 1 as const, tries: 0, ...(rest.requests ? { reworded: true as const } : {}) } : config.coder ? withCoder(before, config.coder.model) : again(before)), told };
     starts.push({
       issue: n, title: issue.title, body: issue.body, base, result: 'open', why: [], ...(under.length ? { under } : {}), ...(needs.length ? { needs } : {}), ...(isNew ? { failures: [] } : await lastFailure(a, issue, ticket)),
       counters: { ...counters, startedAt: counters.startedAt ?? new Date().toISOString(), level: counters.level === 1 ? startLevel(ticket) : counters.level, runs: [...new Set([...(counters.runs ?? []), a.run])] },
@@ -342,6 +342,7 @@ export function testAll(folder: string, b: Batch, all: Batch = b): Promise<Batch
 function noticed(folder: string, s: Start): Start {
   if (!passed(s) || s.divided) return s;
   const { tried, missed, weak } = breakIt(folder, s.base, readTicket(s.body).ticket);
+  if (tried) s = { ...s, noticed: [tried - missed.length, tried] };
   if (tried) console.log(`#${s.issue}: the check noticed ${tried - missed.length} of ${tried} faults made on purpose${missed.length ? `; not noticed: ${missed.join('; ')}` : ''}`);
   if (!weak || s.solved) return s; // the architect wrote this answer and its check; for that one it is only a note
   const found = `noticed ${tried - missed.length} of ${tried} faults made on purpose in the new code`;

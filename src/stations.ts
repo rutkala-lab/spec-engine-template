@@ -46,6 +46,8 @@ export interface Start {
   under?: Pick<Start, 'issue' | 'title' | 'body'>[];
   /** issues of the same round it needs, in their order: it is written and tested on top of them, as soon as they passed */
   needs?: number[];
+  /** faults made on purpose in the new code: how many its check noticed, and how many were made */
+  noticed?: [number, number];
   /** it passed, but not what it needs; its answer is kept although no try failed */
   kept?: true;
   /** the answer is Claude's own from `.assembly/solved/`: its imports stand where they stand for a reason */

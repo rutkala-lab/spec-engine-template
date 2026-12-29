@@ -26,6 +26,7 @@ import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, PICTUR
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
 import { ofRound, sum, writeSpent } from './round/spent.js';
+import { addEnded, endedIn, lastText } from './round/last.js';
 import { scoreOf, scoreText } from './round/score.js';
 import { answered, LEARN, learn, lessonsText, readRun, tellArchitect } from './lessons.js';
 
@@ -256,8 +257,15 @@ export async function main([command = '', arg]: string[]) {
   } else if (command === 'round-close') {
     const { round, tries } = ofRound();
     const all = tries.size ? writeSpent(PRODUCT, `${process.env['GITHUB_RUN_ID'] ?? ''}/${round}`, sum(tries.values())) : undefined;
-    const { written, left } = await closeRound(app, PRODUCT, readBatch());
-    summary([...closeText(written, left), ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`]), '', ...scoreText(scoreOf())]);
+    const last = readBatch();
+    const { written, left } = await closeRound(app, PRODUCT, last);
+    let coder: string[];
+    try {
+      coder = lastText(addEnded(PRODUCT, endedIn(last.starts, written)));
+    } catch (e) {
+      coder = [`The count over the last issues failed: ${(e as Error).message}`]; // the round is saved; a count never makes it red
+    }
+    summary([...closeText(written, left), ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`]), '', ...scoreText(scoreOf()), ...coder]);
   } else if (command === 'round-land') {
     const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 75, sparing: process.env['SPARING'] === 'true', left: () => 350 - process.uptime() / 60 });
     summary(landText(done));
