@@ -26,6 +26,11 @@ Actions, `build the backlog`, Run workflow, `first`: a number, such as 3. The ru
 ## When a run was cut off
 Start the run again; nothing is repaired by hand. The next landing finishes the group that was on its way or takes it back, and the first round takes over the saved answers of the round that was cut off. Saved answers are kept by GitHub for a limited time; after that the issues are written again.
 
+## When the joint test did not end
+The answers that passed together are saved, the others are tested again in the next round without asking the coder. Answers that a version before 29 December 2026 saved without a joint test are found by the run itself: they do not go live, the first round takes them off the branch, tests them again and saves them.
+
+To test only these and pay for nothing new, start the run with `first` = their number. They are taken before every other issue. One that fails now is a normal failed try, and the coder may be asked about it in the same round. The run says for each issue that waits why it does.
+
 ## Adding checks after the import
 The checks are written after the backlog is closed and imported (`LIFECYCLE.md`, step 2, point 11). In one pull request, for as many tasks as you like:
 

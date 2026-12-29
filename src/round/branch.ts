@@ -14,7 +14,7 @@ const ID = /^Line-Issue: (\d+)$/m;
 // Moves are never guessed: the waiting checks of different issues look alike, and git would mix them up.
 export const AS = ['-c', 'user.name=assembly-line', '-c', 'user.email=line@users.noreply.github.com', '-c', 'core.hooksPath=/dev/null', '-c', 'merge.renames=false', '-c', 'merge.directoryRenames=false'];
 
-export interface Written { issue: number; commit: string; files: string[] }
+export interface Written { issue: number; commit: string; files: string[]; /** it passed the tests together with all that stood there before it */ together?: boolean }
 
 export const has = (repo: string, ref: string): boolean => {
   try {
@@ -33,9 +33,10 @@ export function fetchAll(repo: string): void {
 export function writtenOn(repo: string, on = `origin/${BUILD}`): Written[] {
   if (!has(repo, on)) return [];
   return git(repo, 'rev-list', '--reverse', `origin/main..${on}`).split('\n').filter(Boolean).flatMap((commit) => {
-    const issue = ID.exec(git(repo, 'log', '-1', '--format=%B', commit))?.[1];
+    const text = git(repo, 'log', '-1', '--format=%B', commit);
+    const issue = ID.exec(text)?.[1];
     if (!issue) return [];
-    return [{ commit, issue: Number(issue), files: git(repo, 'diff', '--name-only', '--no-renames', '-z', `${commit}^`, commit).split('\0').filter(Boolean) }];
+    return [{ commit, issue: Number(issue), together: /^Line-Together: yes$/m.test(text), files: git(repo, 'diff', '--name-only', '--no-renames', '-z', `${commit}^`, commit).split('\0').filter(Boolean) }];
   });
 }
 
@@ -87,10 +88,10 @@ export function replay(repo: string, onto: string, commits: Written[]): { head: 
 }
 
 /** Text of a commit of the run; GitHub reads the first line, the run reads the last. */
-const message = (title: string, issue: number, ready?: string) => `${title}\n\nLine-Issue: ${issue}${ready ? `\nReady-Answer: ${ready}` : ''}`;
+const message = (title: string, issue: number, together = false, ready?: string) => `${title}\n\nLine-Issue: ${issue}${together ? '\nLine-Together: yes' : ''}${ready ? `\nReady-Answer: ${ready}` : ''}`;
 
 /** Writes the tested files of one issue as one commit on top of what is checked out. Nothing of them runs here. */
-export function commitIssue(repo: string, c: Pick<Change, 'issue' | 'title' | 'ticket' | 'files' | 'proofs'> & { /** the folder of a ready answer whose files hold newer changes too, so they differ from it */ ready?: string }): string {
+export function commitIssue(repo: string, c: Pick<Change, 'issue' | 'title' | 'ticket' | 'files' | 'proofs'> & { /** the folder of a ready answer whose files hold newer changes too, so they differ from it */ ready?: string; together?: boolean }): string {
   const faults = refused(c);
   if (faults.length) throw new PublishError(faults.join('; '));
   // Git itself writes the files, so a folder that is a link to another place cannot lead out of the product.
@@ -114,7 +115,7 @@ export function commitIssue(repo: string, c: Pick<Change, 'issue' | 'title' | 't
   }
   for (const path of [...c.files.keys()].filter((p) => changeOf(p))) git(repo, 'rm', '-q', '--cached', '--ignore-unmatch', '--', waitingOf(changeOf(path)!, c.ticket.task, known));
   for (const path of c.ticket.remove) git(repo, 'rm', '-rq', '--cached', '--ignore-unmatch', '--', path);
-  git(repo, ...AS, 'commit', '-q', '--allow-empty', '-m', message(c.title, c.issue, c.ready && git(repo, 'rev-parse', `HEAD:${c.ready}`)));
+  git(repo, ...AS, 'commit', '-q', '--allow-empty', '-m', message(c.title, c.issue, c.together, c.ready && git(repo, 'rev-parse', `HEAD:${c.ready}`)));
   git(repo, 'checkout', '-q', '-f', 'HEAD');
   git(repo, 'clean', '-ffdq');
   return git(repo, 'rev-parse', 'HEAD');

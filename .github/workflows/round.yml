@@ -275,7 +275,9 @@ jobs:
         run: python -m pip install -q ruff==0.16.8
       - name: Test everything that passed alone together
         run: node .line/dist/src/index.js round-group
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # Also when the time was over: what was tested together until then counts, "Save" keeps the rest for the next round.
+      - if: always() && hashFiles('out/batch.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: round-${{ inputs.round }}-7-a
           path: out/batch.json
