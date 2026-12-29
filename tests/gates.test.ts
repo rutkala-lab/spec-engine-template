@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { checkContent, type Facts } from '../src/gates/content.js';
 import { main } from '../src/gates/main.js';
-import { checkOrder, seal, type State } from '../src/gates/steps.js';
+import { checkOrder, openBacklog, seal, type State } from '../src/gates/steps.js';
 import { loadSets } from '../src/review/elements.js';
 
 const RESEARCH = ['product', 'practice', 'standard', 'layout'].map((t, i) => `- R-${i + 1} | loading | ${t} | "words" | https://example.com | 2026-12-26`).join('\n');
@@ -79,6 +79,61 @@ test('one pull request closes one step', () => {
   p.git('add', '-A');
   p.git('commit', '-m', 'merged');
   assert.equal(p.run('check', '--base', 'main'), 0);
+});
+
+test('a product goes back with its later files as they are on main, and closes them again in order', () => {
+  const p = product();
+  for (const [step, file] of [['input', 'input.md'], ['initial', 'initial-spec.md'], ['research', 'research.md'], ['questions', 'questions.md']] as const) {
+    p.write(file, DOCS[file]!);
+    assert.equal(p.run('close', step), 0, step);
+  }
+  p.git('add', '-A');
+  p.git('commit', '-m', 'four steps');
+  const check = () => p.run('check', '--base', 'main');
+  assert.equal(p.run('open', 'initial'), 0);
+  assert.deepEqual(Object.keys(p.state().steps), ['input']);
+  assert.equal(check(), 0);
+  p.write('initial-spec.md', `${DOCS['initial-spec.md']}\nOne more sentence.\n`);
+  assert.equal(p.run('close', 'questions', '--base', 'main'), 1, 'in order');
+  p.write('questions.md', '- none\n\n');
+  assert.equal(p.run('close', 'initial', '--base', 'main'), 1, 'a later file changed ahead of its step');
+  p.write('questions.md', DOCS['questions.md']!);
+  p.write('01_SRS.md', DOCS['01_SRS.md']!);
+  assert.equal(p.run('close', 'initial', '--base', 'main'), 1, 'a new later file');
+  p.git('add', '-A');
+  assert.equal(check(), 1);
+  p.git('rm', '-f', 'spec/01_SRS.md');
+  assert.equal(p.run('close', 'initial', '--base', 'main'), 0);
+  assert.equal(check(), 0);
+  assert.deepEqual(Object.keys(p.state().steps), ['input', 'initial']);
+  p.git('add', '-A');
+  p.git('commit', '-m', 'back');
+  p.write('research.md', `${RESEARCH}\n`);
+  assert.equal(p.run('close', 'research', '--base', 'main'), 0);
+  assert.equal(check(), 0);
+});
+
+test('nothing is made from a backlog whose step is open', () => {
+  assert.equal(openBacklog(() => undefined), undefined, 'a folder without steps');
+  const state = (steps: State['steps']) => (f: string) => (f === 'state.json' ? JSON.stringify({ change_id: 'x', kind: 'existing', steps }) : 'x');
+  assert.match(openBacklog(state({}))!, /the step backlog is not closed/);
+  const steps: State['steps'] = {};
+  let before = '';
+  for (const s of ['input', 'initial', 'research', 'questions', 'specification', 'design', 'backlog'] as const) {
+    before = seal(s, before, () => 'x');
+    steps[s] = { seal: before, approval: { words: 'yes', link: 'https://example.com/m', date: '2026-12-29' } };
+  }
+  const read = (f: string) => (f === 'releases.json' ? undefined : state(steps)(f));
+  const sealed = seal('backlog', steps.design!.seal, read);
+  steps.backlog!.seal = sealed;
+  assert.equal(openBacklog(read), undefined);
+  assert.match(openBacklog((f) => (f === 'research.md' ? 'changed' : read(f)))!, /research was changed/);
+});
+
+test('research that is put off is no reason, a search that found nothing is one', () => {
+  const none = (why: string) => checkContent('research', facts({ 'research.md': RESEARCH.replace(/- R-4 .*/, `- none | loading | layout | ${why}`) })).join();
+  for (const why of ['no source yet', 'to do later', 'The old version stays.', 'no source on mistakes was looked for; to do before the design', 'nothing found']) assert.match(none(why), /no reason why/, why);
+  for (const why of ['it has no screen of its own', 'searched Google Scholar and nngroup.com, nothing found', 'it has nothing to do with screens']) assert.equal(none(why), '', why);
 });
 
 const facts = (over: Record<string, string> = {}, more: Partial<Facts> = {}): Facts => ({
