@@ -68,7 +68,7 @@ for cell in xlsx_cells.cells("report.xlsx"):  # or bytes, or an open file
 
 | Version | Commit | sha256 of the archive | What changed |
 | :--- | :--- | :--- | :--- |
-| 1.0.0 | named after the merge | | First version, from zohelo-data's `ingestion/common`, with the repairs listed in `02_ARCH.md` |
+| 1.0.0 | `e84900c34a99cfe61deab874853cbfbe922ff031` | `1ba785e187b32ddd6c3f48b274f123d94feeaa9b3d4f70ae8f23ba178b7af7d1` | First version, from zohelo-data's `ingestion/common`, with the repairs listed in `02_ARCH.md` |
 
 ## Change it
 
