@@ -34,10 +34,13 @@ export function connect({ token, check = false, fetch = globalThis.fetch, wait =
     throw new Error(`${method} ${path}: ${status} ${errors || reason || 'no reason given'}`);
   }
 
+  // "Not there" is one thing, "could not route to it" (7000, 7003) another: a wrong number of the account.
+  const missing = ({ status, answer }) => status === 404 && !(answer?.errors ?? []).some((e) => [7000, 7003].includes(e.code));
+
   /** One thing; null when it does not exist. */
   async function get(path) {
     const said = await ask('GET', path);
-    if (said.status === 404) return null;
+    if (missing(said)) return null;
     if (!said.answer?.success) fail('GET', path, said);
     return said.answer.result;
   }
@@ -49,7 +52,7 @@ export function connect({ token, check = false, fetch = globalThis.fetch, wait =
       const asked = `${path}${path.includes('?') ? '&' : '?'}page=${page}`;
       const said = await ask('GET', asked);
       // While only checking, the project that would be made is not there yet.
-      if (check && said.status === 404) return all;
+      if (check && missing(said)) return all;
       if (!said.answer?.success) fail('GET', asked, said);
       all.push(...(said.answer.result ?? []));
       if (page >= (said.answer.result_info?.total_pages ?? 1)) return all;

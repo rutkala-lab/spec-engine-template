@@ -11,6 +11,9 @@ export class Cloudflare {
     const answer = (status, result, info) => new Response(JSON.stringify(status < 400 ? { success: true, errors: [], result, result_info: info } : { success: false, errors: [{ code: 1000 + status, message: result }] }), { status });
     if (headers.Authorization !== `Bearer ${TOKEN}`) return answer(403, 'Authentication error');
     const at = new URL(url);
+    if (at.pathname.includes('/accounts/') && !at.pathname.includes(`/accounts/${ACCOUNT}/`)) {
+      return new Response(JSON.stringify({ success: false, errors: [{ code: 7003, message: 'Could not route to the address, perhaps your object identifier is invalid?' }] }), { status: 404 });
+    }
     const path = at.pathname.replace('/client/v4', '').replace(`/accounts/${ACCOUNT}`, '');
     const data = body && JSON.parse(body);
     const refused = this.refuse?.(method, path, data);

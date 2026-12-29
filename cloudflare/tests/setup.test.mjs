@@ -312,6 +312,12 @@ test('a question is asked again when Cloudflare is busy, a write is not', async 
   assert.equal(tries, 1);
 });
 
+test('a wrong number of the account is an error, not an empty account', async () => {
+  const env = { CLOUDFLARE_ACCOUNT_ID: 'typing-mistake' };
+  assert.match((await run(new Cloudflare(), SITE, { env, check: true })).error, /7003 Could not route/);
+  assert.match((await run(new Cloudflare(), PORTAL, { env, live: false })).error, /7003 Could not route/);
+});
+
 test('missing or wrong values from the environment stop before anything is written', async () => {
   for (const [env, why] of [
     [{ CLOUDFLARE_API_TOKEN: '' }, /missing environment variable CLOUDFLARE_API_TOKEN/],

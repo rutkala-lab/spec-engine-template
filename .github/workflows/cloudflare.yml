@@ -27,7 +27,7 @@ jobs:
           working-directory: cloudflare
           check: 'true'
         env: {CLOUDFLARE_ACCOUNT_ID: none, CLOUDFLARE_API_TOKEN: none}
-      - name: Cloudflare refused the made-up key, so the settings were read and the call was made
+      - name: Cloudflare refused the made-up account, so the settings were read and the call was made
         env: {OUTCOME: "${{ steps.action.outcome }}", CLOUDFLARE_ACCOUNT_ID: none, CLOUDFLARE_API_TOKEN: none}
         run: |
           test "$OUTCOME" = failure
