@@ -42,6 +42,7 @@ export const RULES = {
   'C-02': 'The check holds the exact result of every example.',
   'C-03': 'Before the coding, the check runs to its end and at least one case of every scenario fails. A check that crashes or passes already proves nothing.',
   'C-04': `The check of an issue is shorter than ${LIMITS.checkChars.toLocaleString('en-US')} characters. A longer one shows that the issue is too big: it is split, with its check.`,
+  'C-05': 'The check writes only into a temporary folder, never into the product, not even for a moment: other checks read the product at the same time.',
 
   'A-01': 'Its module is in the closed design.',
   'A-02': 'Every file it changes, creates or removes lies inside its module.',

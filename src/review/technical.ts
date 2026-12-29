@@ -23,7 +23,7 @@ export function sizeReview(ticket: Ticket, size: (path: string) => number, gener
   return failures;
 }
 
-export interface Proof { text: string; run: ProofRun }
+export interface Proof { text: string; run: ProofRun; /** what it changed in the product while it ran */ wrote?: string[] }
 
 /** How an example's result may stand in program text: its quotes escaped, its spaces broken over lines. */
 export const plain = (text: string) => text.replace(/\\(["'`\\])/g, '$1').replace(/\s+/g, ' ');
@@ -48,6 +48,7 @@ export function checkReview(ticket: Ticket, proof: (path: string) => Proof | und
     else if (p.run.crashed) failures.push(fault('C-03', `${path} did not run to its end: ${p.run.log.trim().split('\n').slice(-3).join(' / ')}`));
     else found.push(p);
   }
+  for (const p of found) if (p.wrote?.length) failures.push(fault('C-05', `the check writes into the product: ${p.wrote.slice(0, 5).join(', ')}`));
   if (failures.length) return failures;
   const texts = found.map((p) => plain(p.text));
   const cases = found.flatMap((p) => p.run.cases);

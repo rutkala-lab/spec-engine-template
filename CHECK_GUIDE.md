@@ -1,6 +1,6 @@
 # How the architect writes a scenario check
 
-Every issue gets its check before the run of the assembly line. The check decides alone whether the work of a cheap model is good, so a weak check lets wrong work through. This is the method; the rules C-01 to C-03 in `ISSUE_RULES.md` say what a script refuses.
+Every issue gets its check before the run of the assembly line. The check decides alone whether the work of a cheap model is good, so a weak check lets wrong work through. This is the method; the rules C-01 to C-05 in `ISSUE_RULES.md` say what a script refuses.
 
 ## First: does this issue need a check written by hand?
 
@@ -39,6 +39,7 @@ An issue that fails its three answers, or of which the coder says that it cannot
 - Each case goes through a function (`found=lambda: ...`), so that a file that is not there yet gives FAILED and no crash.
 - It rests on three things only: files of its own issue, what is on the main branch today, and agreed names. For a file another issue writes it uses a stand-in with the agreed names; that both fit together is tested when the group is put together.
 - `PROVES` names the files it proves, as narrow as is true. It runs again whenever one of them changes.
+- It writes only into a temporary folder that it makes itself (`tempfile.mkdtemp()`, `mkdtempSync`) and takes a copy of what it wants to change. In the product's folder a file that stands there for a second makes another check fail that reads it, and right answers were written again for money (29 Dec 2026). `tests` refuses such a check (C-05).
 - It needs no network, no key and no clock of today; days are given.
 - It ends in a few seconds; one that starts the temporary store may take a minute.
 
