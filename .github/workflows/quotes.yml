@@ -1,0 +1,38 @@
+# Opens every link of a changed element list and looks for the quoted words. A page that refuses is "not checked".
+name: quotes
+on:
+  pull_request:
+    paths: ['elements/**', src/review/quotes.ts, .github/workflows/quotes.yml]
+  workflow_dispatch:
+    inputs:
+      sets:
+        description: Names of sets in elements/, with spaces between them
+        required: true
+permissions:
+  contents: read
+jobs:
+  quotes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts && npm run build
+      - env:
+          SETS: ${{ inputs.sets }}
+        run: |
+          set -euo pipefail
+          files=()
+          if [ -n "$SETS" ]; then
+            for name in $SETS; do files+=("elements/$name.json"); done
+          else
+            # The checkout of a pull request is its merge with main, so the first parent is main.
+            mapfile -t files < <(git diff --name-only --diff-filter=d HEAD^1 HEAD -- elements)
+          fi
+          [ ${#files[@]} -gt 0 ] || { echo "no list changed"; exit 0; }
+          node dist/src/review/quotes.js --elements "${files[@]}"

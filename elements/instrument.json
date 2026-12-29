@@ -10,7 +10,7 @@
       "name": "Several fingers at once",
       "level": "mandatory",
       "when": "it is played by touch",
-      "meaning": "Touches are followed one by one, and a touch the system takes back never sounds.",
+      "meaning": "Touches are followed one by one. When the system takes a touch back, its note ends at once and quietly, and no note keeps sounding.",
       "evidence": [
         {
           "where": "Android, MotionEvent",

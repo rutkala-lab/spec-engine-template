@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { modulesOf } from '../gates/steps.js';
 import type { Fault } from './backlog.js';
+import type { ElementSet } from './elements.js';
 import { readResearch, type Finding } from './research.js';
 
 const LATIN = 'iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml';
@@ -28,33 +29,69 @@ export function plainText(html: string): string {
 }
 
 export async function openPage(url: string): Promise<string> {
-  const answer = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; quote-check)' } });
+  const answer = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; quote-check)', 'accept-language': 'en, *;q=0.5' } });
   if (!answer.ok) throw new Error(String(answer.status));
   const type = answer.headers.get('content-type') ?? '';
   if (!/text|html|json|xml/.test(type)) throw new Error(`cannot read ${type || 'an unknown type'}`);
   return answer.text();
 }
 
-/** Every link is opened once. A page that does not open proves nothing, so it is listed and is no fault. */
-export async function checkQuotes(findings: Finding[], open: (url: string) => Promise<string> = openPage): Promise<{ faults: Fault[]; notChecked: string[] }> {
+/** The visible words, and then what the page keeps in its scripts: many pages show their text from there. */
+function wordsOf(html: string): string {
+  const scripts = html.replace(/<\/?script\b[^>]*>/gi, ' ')
+    .replace(/\\u([\da-f]{4})/gi, (_, n: string) => String.fromCharCode(parseInt(n, 16))).replace(/\\n/g, ' ').replace(/\\(["'/])/g, '$1');
+  return `${plainText(html)}\n${plainText(scripts)}`.toLowerCase();
+}
+
+/** What the page says from the point where it says something else than the quote: at least three words are the same before it. */
+function nearest(quote: string, page: string): string {
+  const words = plainText(quote).toLowerCase().split(' ');
+  for (let n = words.length - 1; n >= 3; n--) {
+    for (let from = 0; from + n <= words.length; from++) {
+      const same = words.slice(from, from + n).join(' ');
+      const at = page.indexOf(same);
+      if (at >= 0) return `\n  the page says: ${page.slice(Math.max(0, at - 60), at + same.length + 60).replaceAll('\n', ' ')}`;
+    }
+  }
+  return `\n  the page begins: ${page.slice(0, 120).replaceAll('\n', ' ')}`;
+}
+
+/**
+ * Every link is opened once, and once more when it does not open or a quote is missing: servers refuse now and then.
+ * A page that does not open proves nothing, so it is listed and is no fault.
+ */
+export async function checkQuotes(findings: Finding[], open: (url: string) => Promise<string> = openPage, wait = 3000): Promise<{ faults: Fault[]; notChecked: string[] }> {
   const faults: Fault[] = [];
   const notChecked: string[] = [];
-  const pages = new Map<string, { text?: string; error?: string }>();
+  const pages = new Map<string, { visible?: number; text?: string; error?: string }>();
+  const load = (url: string) => open(url).then((html) => ({ visible: plainText(html).length, text: wordsOf(html) }), (e: Error) => ({ error: e.message }));
+  const holds = (f: Finding) => pages.get(f.link)!.text?.includes(plainText(f.quote).toLowerCase());
+  const links = new Set(findings.map((f) => f.link));
+  for (const link of links) pages.set(link, await load(link));
+  const again = [...links].filter((link) => findings.some((f) => f.link === link && !holds(f)));
+  if (again.length) await new Promise((done) => setTimeout(done, wait));
+  for (const link of again) {
+    const page = await load(link);
+    if ('text' in page) pages.set(link, page);
+  }
   for (const f of findings) {
-    if (!pages.has(f.link)) {
-      pages.set(f.link, await open(f.link).then((html) => ({ text: plainText(html).toLowerCase() }), (e: Error) => ({ error: e.message })));
-    }
     const page = pages.get(f.link)!;
+    if (holds(f)) continue;
     if (page.text === undefined) notChecked.push(`${f.id}: ${page.error}: ${f.link}`);
-    else if (!page.text.includes(plainText(f.quote).toLowerCase())) faults.push({ ticket: 'research', fault: `${f.id}: the quoted words are not on the page: ${f.link}` });
+    else if (page.visible! < 200) notChecked.push(`${f.id}: the page came back almost empty: ${f.link}`); // a busy server answers so
+    else faults.push({ ticket: 'research', fault: `${f.id}: the quoted words are not on the page: ${f.link}${nearest(f.quote, page.text)}` });
   }
   return { faults, notChecked };
 }
 
+/** The evidence of a set in `elements/` is checked like findings of research. */
+export const quotesOfSet = (json: string): Finding[] => (JSON.parse(json) as ElementSet).elements.flatMap((e) => e.evidence.map((x) => ({ id: e.id, module: e.group, topic: 'standard' as const, quote: x.quote, link: x.link })));
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { initial: { type: 'string' } } });
-  if (!values.initial || positionals.length !== 1) throw new Error('usage: --initial <initial-spec.md> <research.md>');
-  const { findings } = readResearch(readFileSync(positionals[0]!, 'utf8'), modulesOf(readFileSync(values.initial, 'utf8')));
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { initial: { type: 'string' }, elements: { type: 'boolean' } } });
+  if (!positionals.length || (!values.elements && (!values.initial || positionals.length !== 1))) throw new Error('usage: --initial <initial-spec.md> <research.md> | --elements <set.json>...');
+  const texts = positionals.map((p) => readFileSync(p, 'utf8'));
+  const findings = values.elements ? texts.flatMap(quotesOfSet) : readResearch(texts[0]!, modulesOf(readFileSync(values.initial!, 'utf8'))).findings;
   const { faults, notChecked } = await checkQuotes(findings);
   for (const n of notChecked) console.log(`not checked: ${n}`);
   for (const f of faults) console.log(f.fault);

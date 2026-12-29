@@ -144,6 +144,7 @@ test('the review of an existing product leaves out no file and no open issue', (
   assert.deepEqual(checkContent('input', facts()), []);
   assert.match(checkContent('input', facts({}, { files: ['src/load.ts', 'README.md', 'ops/a.py'] })).join(), /1 files are not in the review: ops\/a.py/);
   assert.match(checkContent('input', facts({}, { openIssues: [7, 9] })).join(), /1 open issues are not in the review: #9/);
+  assert.deepEqual(checkContent('input', facts({ 'input.md': `What it is for:\n- one user\n\n${DOCS['input.md']}` })), [], 'an ordinary bullet above the list');
   assert.match(checkContent('input', facts({ 'input.md': '- . | everything\n- #7 | x' })).join(), /whole repository/);
 });
 
