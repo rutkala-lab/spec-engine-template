@@ -128,7 +128,7 @@ The owner says yes to the first official release, because it makes the product p
 
 Every run of every product ends with this step (owner, 27 Dec 2026), so that each next run starts from better rules.
 
-Every round also says on the page of its run how well the coder worked alone: how many issues it got, how many passed at the first try and within three, why the others did not, and which issues held up most others (`src/round/score.ts`). The workflow is improved round by round until, of the last 100 issues, at least 80 percent pass within three answers and 95 percent of those stay without a later correction; only then do people test the product. Inviting people is the owner's decision.
+Every round also says on the page of its run how well the coder worked alone: how many issues it got, how many passed at the first try and within three, why the others did not, and which issues held up most others (`src/round/score.ts`). The workflow is improved round by round until, of the last 100 issues, at least 80 percent pass within three answers and 95 percent of those go live without a correction by Claude; only then do people test the product. Inviting people is the owner's decision.
 
 1. **A script collects** the reason of every failed try of the run and groups them by cause: how many tries, how many issues, whether they passed later, one example.
 2. **The script compares** the groups with `LESSONS.md` of this framework. It writes the new causes, and those that came back although they have an answer, into one issue for the architect.
