@@ -4,12 +4,20 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
+  "exports": {
+    "./charts": "./charts/src/index.ts",
+    "./charts/samples": "./charts/src/samples.ts",
+    "./charts/maps/poland": "./charts/src/maps/poland.ts",
+    "./charts/theme.css": "./charts/src/theme.css"
+  },
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "tsc",
     "test": "rm -rf dist && tsc && node --test \"dist/tests/**/*.test.js\"",
     "rules": "tsc && node dist/src/review/rules.js"
   },
+  "peerDependencies": { "react": ">=19" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "~5.9.0"

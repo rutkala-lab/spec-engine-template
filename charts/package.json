@@ -1,0 +1,28 @@
+{
+  "name": "charts",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "check": "tsc -p . && prettier --check .",
+    "test": "vitest run",
+    "drawings": "UPDATE_DRAWINGS=1 vitest run tests/library.test.ts",
+    "gallery": "node gallery.mjs",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "prettier": "3.9.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "5.1.0"
+  }
+}

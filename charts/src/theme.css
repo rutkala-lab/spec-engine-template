@@ -1,0 +1,77 @@
+/* Ready colours and fonts of the charts. A product with its own design gives the same names instead and leaves this file
+   out; what it sets on :root wins over the values here. Dark colours are used where data-theme="dark" stands. */
+:where(:root) {
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --shadow-menu: 0 10px 24px rgba(17, 24, 39, 0.16);
+  --focus: #1e4e8c;
+  --surface: #ffffff;
+  --surface-sunken: #f9fafb;
+  --surface-muted: #f3f4f6;
+  --line-subtle: #eef0f3;
+  --line-strong: #d5d9df;
+  --grid: #e5e7eb;
+  --ink: #111827;
+  --ink-2: #374151;
+  --ink-3: #4b5563;
+  --ink-muted: #6b7280;
+  --on-inverse: #ffffff;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-context: #848d9a;
+  --series-reference: #4b5563;
+  --series-reference-light: #9ca3af;
+  --band: #e8eff8;
+  --band-edge: #5f84b5;
+  --seq-1: #86b6ef;
+  --seq-2: #5598e7;
+  --seq-3: #2a78d6;
+  --seq-4: #1c5cab;
+  --seq-5: #104281;
+  --div-negative: #d0484a;
+  --div-mid: #f0efec;
+  --div-positive: var(--series-1);
+  --change-good-fg: #1b5e3f;
+  --change-bad-fg: #a3261f;
+}
+
+/* Values grow from dark to light here, so that a high value stands out from the dark ground. */
+:where([data-theme="dark"]) {
+  --shadow-menu: 0 10px 24px rgba(0, 0, 0, 0.5);
+  --focus: #6aabf1;
+  --surface: #191919;
+  --surface-sunken: #202020;
+  --surface-muted: #2a2a2a;
+  --line-subtle: #2a2a2a;
+  --line-strong: #4a4a4a;
+  --grid: #333333;
+  --ink: #efefef;
+  --ink-2: #cfcfcf;
+  --ink-3: #b8b8b8;
+  --ink-muted: #9c9c9c;
+  --on-inverse: #111111;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-context: #8a8f98;
+  --series-reference: #b8b8b8;
+  --series-reference-light: #6b6f76;
+  --band: #1f2f45;
+  --band-edge: #6f95c8;
+  --seq-1: #1757ac;
+  --seq-2: #2370cd;
+  --seq-3: #338ced;
+  --seq-4: #6aabf1;
+  --seq-5: #b6d5f8;
+  --div-negative: #eb6263;
+  --div-mid: #383838;
+  --div-positive: var(--series-1);
+  --change-good-fg: #4cc38a;
+  --change-bad-fg: #f28b82;
+}
