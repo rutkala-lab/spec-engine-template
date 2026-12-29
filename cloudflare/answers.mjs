@@ -1,4 +1,6 @@
-// After the deploy: does every address ask for the sign-in, or, on a public site, answer?
+// After the deploy: does every address ask for the sign-in, or, on a public site, answer? And does nothing else deploy?
+import { otherWays } from './ways.mjs';
+
 const TRIES = 24;
 
 async function addresses({ api, a, settings, live, branch }) {
@@ -20,7 +22,7 @@ async function addresses({ api, a, settings, live, branch }) {
   return [...own, ...(name ? [`${worker}.${name}.workers.dev`] : [])];
 }
 
-export async function answers({ api, a, settings, live, branch, say, ask = globalThis.fetch, wait = 10_000 }) {
+export async function answers({ api, a, settings, live, branch, say, name, ask = globalThis.fetch, wait = 10_000 }) {
   const hosts = await addresses({ api, a, settings, live, branch });
   if (!hosts.length) throw new Error('there is no address to ask');
   const bad = [];
@@ -33,8 +35,10 @@ export async function answers({ api, a, settings, live, branch, say, ask = globa
         const response = await ask(`https://${host}/`, { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
         await response.body?.cancel();
         const to = response.headers.get('location');
-        const signIn = response.status >= 300 && response.status < 400 && !!to && new URL(to, `https://${host}`).hostname.endsWith('.cloudflareaccess.com');
-        good = settings.access ? signIn : response.status === 200;
+        const towards = response.status >= 300 && response.status < 400 && to ? new URL(to, `https://${host}`).hostname : '';
+        const signIn = towards.endsWith('.cloudflareaccess.com');
+        // A public site may send www to the address without it; that one is asked too.
+        good = settings.access ? signIn : response.status === 200 || (towards !== host && hosts.includes(towards));
         got = `${response.status}${signIn ? ', the sign-in' : ''}`;
       } catch (error) {
         got = `no answer (${error.cause?.code ?? error.name})`;
@@ -43,6 +47,17 @@ export async function answers({ api, a, settings, live, branch, say, ask = globa
     if (good) say('address', settings.access ? `${host} asks for the sign-in` : `${host} answers`);
     else bad.push(`${host}: ${got}`);
   }
-  if (bad.length) throw new Error(`${settings.access ? 'not behind the sign-in' : 'the site does not answer'}: ${bad.join('; ')}`);
+  const { pages, worker } = settings;
+  const ways = await otherWays({
+    api, a,
+    project: pages && (await api.get(`${a}/pages/projects/${pages.project}`)),
+    worker: worker && (await api.list(`${a}/workers/workers`)).find((w) => w.name === worker),
+  });
+  // The deploy is done, so stopping here leaves the right site online and makes the run red until somebody acts.
+  const now = ways.filter((way) => way.kind === (live ? 'production' : 'preview'));
+  name(ways.filter((way) => !now.includes(way)));
+  const wrong = now.map((way) => way.text);
+  if (bad.length) wrong.unshift(`${settings.access ? 'not behind the sign-in' : 'the site does not answer'}: ${bad.join('; ')}`);
+  if (wrong.length) throw new Error(wrong.join('. '));
   return hosts;
 }

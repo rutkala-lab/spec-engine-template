@@ -152,10 +152,13 @@ def naive(y, m, h):
     return {"method": "naive", "mean": [float(y[len(y) - m + k % m]) for k in range(h)], "sd": [off * math.sqrt(k // m + 1) for k in range(h)]}
 
 
-def forecast(y, m, h):
+def forecast(y, m, h, least=None, most=None):
     n = len(y)
     if n < (2 * m if m > 1 else 8):
         return None
+    # A limit that the series itself has passed is ignored.
+    least = -np.inf if least is None or min(y) < least else least
+    most = np.inf if most is None or max(y) > most else most
     room = n - max(2 * m + 2, 6)
     ahead = min(h, max(0, room))
     miss = {"smoothing": [], "naive": []}
@@ -163,12 +166,14 @@ def forecast(y, m, h):
         cut = n - ahead - o
         for f in (smoothing(y[:cut], m, ahead), naive(y[:cut], m, ahead)):
             if f:
-                miss[f["method"]] += [abs(a - b) for a, b in zip(y[cut : cut + ahead], f["mean"])]
+                miss[f["method"]] += [abs(a - b) for a, b in zip(y[cut : cut + ahead], np.clip(f["mean"], least, most))]
     mae = {k: float(np.mean(v)) if v else None for k, v in miss.items()}
     better = None not in mae.values() and mae["smoothing"] < mae["naive"]
     chosen = smoothing(y, m, h) if better else naive(y, m, h)
     wider = 1 + (0.7 * m + 2) / n * max(0, direction(y, m)["carryOver"]) ** 2
-    return {**chosen, "sd": [wider * v for v in chosen["sd"]], "mae": mae}
+    middle, sd = np.array(chosen["mean"]), wider * np.array(chosen["sd"])
+    low, high, middle = (np.clip(v, least, most).tolist() for v in (middle - 1.2816 * sd, middle + 1.2816 * sd, middle))
+    return {"method": chosen["method"], "mean": middle, "sd": sd.tolist(), "low": low, "high": high, "mae": mae}
 
 
 def strength(y, m):
@@ -262,6 +267,9 @@ def inputs():
         ["exactly two years", walk(24), 12, 12],
         ["never changes", [5.75] * 36, 12, 3],
         ["23 months are too few", walk(23), 12, 12],
+        ["falls towards zero, which it can't pass", [round(max(0.1, 6 - 0.55 * i + 0.3 * v), 2) for i, v in enumerate(noise(11))], 1, 3, 0],
+        ["a share close to 100", [round(min(100, 90 + 0.8 * i + 0.5 * v), 1) for i, v in enumerate(noise(12))], 1, 3, 0, 100],
+        ["a limit that the series has passed is ignored", [round(v, 2) for v in carried(20, 0.5)], 1, 3, 0],
     ]
     s.append(["flat", [5.75] * 36, 12])
     s.append(["straight line", line, 12])
@@ -277,7 +285,7 @@ def inputs():
             {"name": "nothing leads", "a": base, "b": other, "maxLag": 4},
         ],
         "trend": [{"name": n, "y": y, "m": m, "asLevel": level} for n, y, m, level in t],
-        "forecast": [{"name": n, "y": y, "m": m, "h": h} for n, y, m, h in f],
+        "forecast": [dict(zip(("name", "y", "m", "h", "min", "max"), q)) for q in f],
         "seasonStrength": [{"name": n, "y": y, "m": m} for n, y, m in s],
     }
 
@@ -299,7 +307,7 @@ def answers(cases):
     for q in cases["trend"]:
         q["expect"] = trend(q["y"], q["m"], q["asLevel"])
     for q in cases["forecast"]:
-        q["expect"] = forecast(q["y"], q["m"], q["h"])
+        q["expect"] = forecast(q["y"], q["m"], q["h"], q.get("min"), q.get("max"))
     for q in cases["seasonStrength"]:
         q["expect"] = strength(q["y"], q["m"])
     return cases

@@ -229,6 +229,31 @@
      "then": "every answer is the one the issue names"
     }
    ]
+  },
+  {
+   "ticket_id": "STA-T10",
+   "epic": "STATISTICS",
+   "title": "Limits, and a test on real series",
+   "status": "DONE",
+   "depends_on": [
+    "STA-T9"
+   ],
+   "requirements": [
+    "STA-14"
+   ],
+   "target_files": [
+    "stats/src/forecast.ts",
+    "stats/src/before-after.ts",
+    "stats/proof/real.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T10-1",
+     "given": "a share that falls towards zero",
+     "when": "it is forecast with the limit 0",
+     "then": "no value of the forecast or its range is below 0, and without a limit every figure is as before"
+    }
+   ]
   }
  ]
 }

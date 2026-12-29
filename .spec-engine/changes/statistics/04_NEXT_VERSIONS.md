@@ -1,7 +1,8 @@
 # Statistics: plan of the next versions
 
-3.0.0 holds everything zohelo asked for so far. No version is planned. Known limits that a next one could take up, each named in `stats/RULES.md`, section 6:
+**3.2.0: a forecast range that holds on real series** (STA-15). zohelo runs `stats/proof/real.ts` on its published series; the widths follow from its result. The likely cause for yearly series, seen on made-up ones: growth that goes on by itself, from the second year ahead on.
+
+Known limits that a later version could take up, each named in `stats/RULES.md`, section 6:
 
 - a walk seen through strong noise is called a trend too often;
-- the forecast range is too narrow where growth goes on by itself;
 - three odd values in three or four years can still upset the season of `stl`.

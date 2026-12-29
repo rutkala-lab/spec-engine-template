@@ -1,7 +1,7 @@
 // What happened after a date, against the forecast from the time before it.
 
 import { mean } from "./basics";
-import { forecast } from "./forecast";
+import { forecast, type Limits } from "./forecast";
 
 export type BeforeAfter = {
   /** For each value after the date: the forecast and its 80% range. */
@@ -15,14 +15,13 @@ export type BeforeAfter = {
   below: number;
 };
 
-/** `at`: the place of the first value after the date. Null under three whole years (yearly: 8) before or 3 values after. */
-export function beforeAfter(y: number[], m: number, at: number): BeforeAfter | null {
+/** `at`: the place of the first value after the date; `limits`: as in `forecast`. Null under three whole years (yearly: 8) before or 3 values after. */
+export function beforeAfter(y: number[], m: number, at: number, limits: Limits = {}): BeforeAfter | null {
   const after = y.slice(at);
   if (at < 3 * m || after.length < 3) return null;
-  const f = forecast(y.slice(0, at), m, after.length)?.forecast;
+  const f = forecast(y.slice(0, at), m, after.length, limits)?.forecast;
   if (!f) return null;
-  const low = f.mean.map((v, i) => v - 1.2816 * f.sd[i]!);
-  const high = f.mean.map((v, i) => v + 1.2816 * f.sd[i]!);
+  const { low, high } = f;
   // A series without any swing has a range without width; a rounded last digit is not outside it.
   const still = 1e-10 * Math.max(...y.map(Math.abs));
   return {
