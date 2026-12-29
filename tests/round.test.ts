@@ -12,7 +12,7 @@ import { git as gitIn } from '../src/product.js';
 import { land, named, units, type World } from '../src/round/land.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from '../src/round/round.js';
 import { readCounters, stateOf } from '../src/state.js';
-import { listsNamed, distance, keepBest, pullTests } from '../src/stations.js';
+import { listsNamed, distance, keepBest, PASSED, pullTests, testsOf, type Start } from '../src/stations.js';
 import { renderTicket, type Ticket } from '../src/ticket/format.js';
 import { fakeServer } from './fake-server.js';
 import { config } from './helpers.js';
@@ -456,6 +456,30 @@ test('S-COD-005 answers of Claude that build on each other pass in one round, an
   // One that stands on the answer of a model waits until that one has passed.
   const waits = fakeServer({ ...files(), ...solved('b', 'N-002', grown('a')) }, list);
   assert.deepEqual((await openRound(appOf(waits), checkout(waits), [1, 2])).batch.starts.map((x) => [x.issue, x.needs, x.under]), [[1, undefined, undefined], [2, [1], undefined]]);
+});
+
+test('an answer kept from an earlier round is tested on top of the ready answers it builds on', async () => {
+  const list = ['a', 'b'].map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: `<!-- task-id: N-00${i + 1} -->\n${ticket(n, { blockedBy: n === 'b' ? [1] : [] })}` }));
+  const grown = `export { word } from './a.mjs';\n`; // new only on top of what it needs
+  const s = fakeServer({ ...files(), '.assembly/solved/N-001/src/a.mjs': `export const word = 'new';\n`, '.assembly/solved/N-002/src/b.mjs': grown }, list);
+  const { batch } = await openRound(appOf(s), checkout(s), [1, 2]);
+  const kept = batch.starts.map((x): Start => ({ ...x, result: 'reviewed', ...(x.issue === 2 ? { last: { files: [['src/b.mjs', grown]], failed: PASSED } } : {}) }));
+  const asked = await codeAll(checkout(s), { ...batch, starts: kept }, modelOf({}));
+  assert.deepEqual((await testAll(checkout(s), asked.batch)).starts.map((x) => [x.issue, x.result]), [[1, 'passed'], [2, 'passed']]);
+});
+
+test('a test that failed for a download runs once more, any other failure stands', () => {
+  const s = fakeServer(files(), []);
+  const none = { task: 'N-001', change: [], create: [], remove: [] } as unknown as Parameters<typeof testsOf>[2];
+  const asked: string[][] = [];
+  const answer = (log: string): Parameters<typeof testsOf>[4] => (_, names = []) => {
+    asked.push([...names]);
+    return names.map((name) => (name === 'scenarios' && asked.length === 1 ? { name, result: 'failed', log } : { name, result: 'passed', log: '' })) as ReturnType<NonNullable<Parameters<typeof testsOf>[4]>>;
+  };
+  const folder = checkout(s);
+  assert.deepEqual(testsOf(folder, 'HEAD', none, ['rules', 'scenarios'], answer('(ERROR Could not establish connection)')).map((r) => r.result), ['passed', 'passed']);
+  assert.deepEqual(asked.splice(0), [['rules', 'scenarios'], ['scenarios']]);
+  assert.deepEqual(testsOf(folder, 'HEAD', none, ['rules', 'scenarios'], answer('expected 1, found 2')).map((r) => r.result), ['passed', 'failed']);
 });
 
 test('S-PLN-014 an issue is started when what it needs has passed, in the same round and on top of it', async () => {

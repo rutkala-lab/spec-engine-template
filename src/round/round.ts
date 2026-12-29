@@ -306,7 +306,7 @@ export function testAll(folder: string, b: Batch, all: Batch = b): Promise<Batch
   let installed = false;
   return each(b, (s) => s.result === 'reviewed' && s.answer !== undefined, (s) => {
     stand(folder, s, all);
-    for (const u of s.solved ? (s.under ?? []) : []) {
+    for (const u of s.under ?? []) { // also under an answer kept from an earlier round
       const below = withoutModel(folder, { ...u, base: b.base, result: 'reviewed', why: [], failures: [], counters: s.counters });
       if (below) applyStep(folder, below);
     }
