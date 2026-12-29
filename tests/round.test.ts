@@ -820,7 +820,11 @@ test('S-PLN-023 an issue alone in its pull request goes back only when it is red
   let first = true;
   const shaky = async (ms: number) => {
     await w.wait(ms);
-    if (first) for (const p of s.pulls.filter((x) => x.open)) s.lineTests.set(s.sha(p.ref), 'failure');
+    if (first) {
+      for (const p of s.pulls.filter((x) => x.open)) s.lineTests.set(s.sha(p.ref), 'failure');
+      // Real checks take minutes. Within one second Git would give the second try the same commit, and so the same red check.
+      await new Promise((next) => setTimeout(next, 1100));
+    }
     first = false;
   };
   s.logs.push('red once');
