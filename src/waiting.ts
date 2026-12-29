@@ -3,12 +3,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { toTicket, type BacklogTicket } from './import.js';
 import { isProof, waitingOf, placeProof, runProof } from './review/proof.js';
+import { watchWrites } from './review/writes.js';
 import { checkReview } from './review/technical.js';
 import { solvedOf } from './stations.js';
 
 /**
  * The review of the tests that wait for their issue, as a round makes it before the coding: each one runs to its end on
- * the product of today, fails for every scenario and holds every example. For the architect, while writing them. The
+ * the product of today, fails for every scenario, holds every example and writes nothing into the product (C-05, looked at here only). For the architect, while writing them. The
  * product is left as it was. Gives the faults of each issue; an issue without a waiting test is left out.
  */
 export function reviewWaiting(folder: string, tickets: BacklogTicket[], more: Record<string, string> = {}): Map<string, string[]> {
@@ -22,7 +23,9 @@ export function reviewWaiting(folder: string, tickets: BacklogTicket[], more: Re
     try {
       faults.set(t.ticket_id, checkReview(toTicket(t, []), (path) => {
         const text = placeProof(folder, path, t.ticket_id);
-        return text === undefined ? undefined : { text, run: runProof(folder, path, { PYTHONPATH: resolve(folder), ...more }) };
+        if (text === undefined) return undefined;
+        const wrote = watchWrites(folder);
+        return { text, run: runProof(folder, path, { PYTHONPATH: resolve(folder), PYTHONDONTWRITEBYTECODE: '1', ...more }), wrote: wrote() };
       }, !existsSync(join(folder, solvedOf(t.ticket_id)))));
     } finally {
       for (const f of tests) rmSync(join(folder, f), { force: true });

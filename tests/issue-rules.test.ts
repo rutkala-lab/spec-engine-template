@@ -65,6 +65,7 @@ const BROKEN: Record<Exclude<RuleId, `R-${string}` | 'B-12' | 'F-15'>, () => str
   'C-02': () => check('FAILED S-A-001', '1 cases, 1 failed'),
   'C-03': () => check('ok S-A-001', '1 cases, 0 failed'),
   'C-04': () => checkReview(toTicket(ticket('A-001', { target_files: ['ops/proof/home/a.py'], new_files: ['ops/proof/home/a.py'] }), []), () => ({ text: 'x'.repeat(7000), run: readRun('FAILED S-A-001\n1 cases, 1 failed', 1) })),
+  'C-05': () => checkReview(toTicket(ticket('A-001', { target_files: ['ops/proof/home/a.py'], new_files: ['ops/proof/home/a.py'] }), []), () => ({ text: 'x', run: readRun('FAILED S-A-001\n1 cases, 1 failed', 1), wrote: ['src/x.ts'] })),
   'A-01': one({ module: 'shop' }),
   'A-02': one({ target_files: ['src/api/a.ts'] }),
   'A-03': one({ uses: ['package: left-pad'] }),

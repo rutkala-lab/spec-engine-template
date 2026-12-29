@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -64,4 +65,18 @@ test('the architect sees which waiting test proves nothing, and the product stay
   assert.deepEqual(judged(line('FAILED', '6 rows')), [['A', []]]);
   assert.match(judged(line('ok', '6 rows'))[0]![1].join(), /passes before anything is coded/);
   assert.match(judged(line('FAILED', 'rows'))[0]![1].join(), /does not hold the result: 6 rows/);
+});
+
+test('a check that writes into the product is refused, also when it takes the file away again', () => {
+  const end = 'print("FAILED S-A-1 6 rows")\nprint("1 cases, 1 failed")\nraise SystemExit(1)\n';
+  const judged = (text: string) => {
+    const { folder: at } = folder({ '.assembly/proof/ops/proof/m/a.py': text + end, 'src/one.ts': '1\n', '.gitignore': 'cache/\n' });
+    execFileSync('git', ['-C', at, 'init', '-q']);
+    return [...reviewWaiting(at, [issue('A')])][0]![1].join();
+  };
+  assert.equal(judged('import tempfile, os\nopen(os.path.join(tempfile.mkdtemp(), "x"), "w").write("x")\n'), '');
+  assert.equal(judged('import os\nos.mkdir("cache")\nopen("cache/x", "w").write("x")\n'), '', 'Git ignores it');
+  assert.match(judged('open("src/two.ts", "w").write("x")\n'), /C-05.*writes into the product: src\/two\.ts/);
+  assert.match(judged('open("src/one.ts", "w").write("2")\n'), /C-05.*src\/one\.ts/);
+  assert.match(judged('import os\nopen("src/two.ts", "w").close()\nos.remove("src/two.ts")\n'), /C-05.*a file for a moment in src/);
 });
