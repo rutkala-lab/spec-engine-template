@@ -269,3 +269,16 @@ test('the seal of a product without sets is the one it always had', () => {
   assert.equal(seal('backlog', 'before', read, ['bi']), seal('backlog', 'before', read));
   assert.notEqual(seal('design', 'before', read, ['bi']), seal('design', 'before', read), 'the study is sealed with the design');
 });
+
+test('only the specification, and the brief of a new product, need words of the owner', () => {
+  const files: Record<string, string> = { 'input.md': 'a', 'initial-spec.md': 'b', 'research.md': 'c', 'questions.md': 'd', '01_SRS.md': 'e', '02_ARCH.md': 'f', 'design.json': '{}', '03_BACKLOG.json': '[]', 'backlog-notes.md': 'g' };
+  const read = (f: string) => files[f];
+  const state: State = { change_id: 'x', kind: 'new', steps: {} };
+  let before = '';
+  for (const step of ['input', 'initial', 'research', 'questions', 'specification', 'design', 'backlog'] as const) state.steps[step] = { seal: (before = seal(step, before, read)) };
+  assert.deepEqual(checkOrder(state, read), ["input is closed without the owner's words and their link", "specification is closed without the owner's words and their link", 'design is closed without the link to the report for the owner', 'backlog is closed without the link to the report for the owner']);
+  const at = { link: 'https://example.com/m', date: '2026-12-29' };
+  state.steps.design!.report = at;
+  state.steps.backlog!.approval = { words: 'yes', ...at };
+  assert.equal(checkOrder(state, read).length, 2, 'an approval from before counts as the report');
+});

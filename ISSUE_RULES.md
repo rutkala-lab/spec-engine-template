@@ -6,7 +6,7 @@ Every issue passes every rule. There are no exceptions and no warnings: one brok
 
 ## Formal review
 
-By script. Before the owner approves the backlog, and again when the issue enters the line.
+By script. Before the backlog is closed, and again when the issue enters the line.
 
 | Rule | Mandatory |
 | :--- | :--- |
@@ -82,7 +82,7 @@ By script. One issue against all others, the specification and the repository.
 
 ## What no script can see
 
-By one AI session that did not write the issues, once, before the owner approves the backlog. It only writes notes. The architect corrects the issue or answers the note; an open note stops the backlog (B-13).
+By one AI session that did not write the issues, once, before the backlog is closed. It only writes notes. The architect corrects the issue or answers the note; an open note stops the backlog (B-13).
 
 | Rule | Mandatory |
 | :--- | :--- |

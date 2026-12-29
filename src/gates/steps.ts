@@ -7,14 +7,16 @@ export const STEPS = [
   { name: 'research', files: ['research.md'], approval: 'never' },
   { name: 'questions', files: ['questions.md'], approval: 'never' },
   { name: 'specification', files: ['01_SRS.md'], approval: 'always' },
-  { name: 'design', files: ['02_ARCH.md', 'design.json'], approval: 'always' },
-  { name: 'backlog', files: ['03_BACKLOG.json', 'backlog-notes.md'], approval: 'always' },
+  { name: 'design', files: ['02_ARCH.md', 'design.json'], approval: 'never', report: true },
+  { name: 'backlog', files: ['03_BACKLOG.json', 'backlog-notes.md'], approval: 'never', report: true },
 ] as const;
 export type StepName = (typeof STEPS)[number]['name'];
 
 /** The owner's own words, with the link to the message. */
 export interface Approval { words: string; link: string; date: string }
-export interface Closed { seal: string; approval?: Approval }
+/** The message that told the owner about a step that needs no approval. */
+export interface Report { link: string; date: string }
+export interface Closed { seal: string; approval?: Approval; report?: Report }
 /** `state.json` of a product's change folder. */
 export interface State {
   change_id: string;
@@ -41,6 +43,7 @@ export function seal(step: StepName, before: string, read: Read, sets?: string[]
   return hash.digest('hex');
 }
 
+const LINK = /^https?:\/\/\S+$/;
 const approvalNeeded = (step: (typeof STEPS)[number], kind: State['kind']) => step.approval === 'always' || (step.approval === 'new' && kind === 'new');
 
 /**
@@ -73,9 +76,12 @@ export function checkOrder(state: State, read: Read, base?: State, onMain: Read 
       open = step.name;
       continue;
     }
-    if (approvalNeeded(step, state.kind) && !(closed.approval?.words && /^https?:\/\/\S+$/.test(closed.approval.link) && closed.approval.date)) {
+    if (approvalNeeded(step, state.kind) && !(closed.approval?.words && LINK.test(closed.approval.link) && closed.approval.date)) {
       faults.push(`${step.name} is closed without the owner's words and their link`);
     }
+    // An approval from the time before 29 December 2026, when both steps needed one, counts as the report.
+    const told = closed.report ?? closed.approval;
+    if ('report' in step && !(told && LINK.test(told.link) && told.date)) faults.push(`${step.name} is closed without the link to the report for the owner`);
     before = now;
   }
   const moved = STEPS.filter((s) => state.steps[s.name] && state.steps[s.name]?.seal !== base?.steps[s.name]?.seal).map((s) => s.name);

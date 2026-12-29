@@ -10,7 +10,7 @@ import { checkContent, type Facts } from './content.js';
 import { checkOrder, seal, STEPS, type State, type StepName } from './steps.js';
 
 const USAGE = `usage: close <step> | open <step> | check   --repo <folder> --change <folder in the repo> --issues <file with open issue numbers> [--finished <file with the ids of merged tickets>] [--answered <file with the ids of written tickets>]
-  close: [--words <the owner's words> --link <message> --date <yyyy-mm-dd>]   open: goes back to this step, it and every later one are open
+  close: [--words <the owner's words> --link <message> --date <yyyy-mm-dd>], for design and backlog --link and --date of the report   open: goes back to this step, it and every later one are open
   close, check: [--base <git ref of main>], for close origin/main if not given`;
 
 export function main(args: string[]): number {
@@ -80,6 +80,7 @@ export function main(args: string[]): number {
       state.steps[name] = {
         seal: seal(name, i ? state.steps[STEPS[i - 1]!.name]!.seal : '', read, state.sets),
         ...(v.words && v.link && v.date ? { approval: { words: v.words, link: v.link, date: v.date } } : {}),
+        ...(!v.words && v.link && v.date ? { report: { link: v.link, date: v.date } } : {}),
       };
       faults = checkOrder(state, read, undefined, onMain);
     }
