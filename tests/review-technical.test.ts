@@ -35,6 +35,15 @@ test('an issue that divides a file may rely on the tests that exist', () => {
   assert.deepEqual(checkReview({ ...ticket, create: ['ops/a.py'], divide: ['ops/b.py'] }, () => undefined), []);
 });
 
+test('a check that fills the memory ends alone, and the machine goes on', () => {
+  // A fault made on purpose let a program walk in a circle for ever. The machine died twice with the answers of 18 issues (29 Dec 2026).
+  const folder = mkdtempSync(join(tmpdir(), 'proof-'));
+  writeFileSync(join(folder, 'full.py'), "parts = []\nwhile True:\n    parts.append(bytes(1 << 28))\n");
+  const run = runProof(folder, 'full.py');
+  assert.equal(run.crashed, true);
+  assert.match(run.log, /MemoryError/);
+});
+
 test('S-REV-102-6 a check sees no secret of the job, and runs in its own place', () => {
   const folder = mkdtempSync(join(tmpdir(), 'proof-'));
   mkdirSync(join(folder, '.assembly/proof/ops/proof/register'), { recursive: true });

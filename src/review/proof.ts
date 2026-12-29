@@ -92,9 +92,16 @@ export function readRun(log: string, exit: number | null): ProofRun {
 /** What a check may see. Nothing of the job is passed on, so a key in it cannot leak (S-REV-102-6). */
 export const proofEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => ({ PATH: env['PATH'], HOME: env['HOME'], LANG: 'C.UTF-8' });
 
+/**
+ * A program that never stops filling the memory takes the whole machine with it, and the answers of every other issue there.
+ * So the system ends the tested program first, and a check in Python gets at most 6 GB. Node.js has a limit of its own.
+ */
+export const FIRST_TO_END = 'echo 1000 2>/dev/null > /proc/self/oom_score_adj || true;';
+const LIMITED = `${FIRST_TO_END} [ "$1" != python3 ] || ulimit -v 6291456; exec env -u PWD -u OLDPWD -u SHLVL -u _ "$@"`;
+
 export function runProof(folder: string, path: string, more: Record<string, string> = {}, seconds = 300): ProofRun {
   const command = path.endsWith('.py') ? 'python3' : 'node';
-  const done = spawnSync(command, [path], { cwd: folder, env: { ...proofEnv(), ...more }, encoding: 'utf8', timeout: seconds * 1000, maxBuffer: 1 << 26 });
+  const done = spawnSync('sh', ['-c', LIMITED, 'check', command, path], { cwd: folder, env: { ...proofEnv(), ...more }, encoding: 'utf8', timeout: seconds * 1000, maxBuffer: 1 << 26 });
   const run = readRun(`${done.stderr ?? ''}${done.stdout ?? ''}`, done.status);
   // A check may print its last line and break after it; the exit code 1 then looks like a failed case.
   return done.status && /^Traceback \(most recent call last\)|^Node\.js v\d/m.test(done.stderr ?? '') ? { ...run, crashed: true } : run;
