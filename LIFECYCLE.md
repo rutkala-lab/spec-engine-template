@@ -179,7 +179,9 @@ Every round also says on the page of its run how well the coder worked alone: ho
 
 **The steps hold for everything in this repository**: the framework, the line and every shared part (owner, 29 Dec 2026). Together they are one product, with each shared part as a module, so there is one specification. It ends with lessons like every product. A part that moves here from a product is an existing product: the review of its code and issues is part of the input.
 
-One thing differs: the line cannot build itself. The architect builds it, issue by issue from the closed backlog, with the check written first. Its code and workflows are merged without asking when every test is green and they follow the closed backlog, or repair a fault that does harm; a script merges, no AI, wherever GitHub lets it (owner, 27 Dec 2026). This file, and what is under "Only the owner decides", wait for the owner.
+One thing differs: the line cannot build itself. The architect builds it, issue by issue from the closed backlog, with the check written first. Its code and workflows are merged without asking when every test is green and they follow the closed backlog, or repair a fault that does harm; a script merges, no AI, wherever GitHub lets it (owner, 27 Dec 2026). What is under "Only the owner decides" waits for the owner.
+
+**This file is changed by Claude too** (owner, 29 Dec 2026: "Yes, and later changes too"): in a pull request of its own that says what changes and why, merged when every test is green, and the owner is told what changed. A change that would take one of the points under "Only the owner decides" away from the owner is not covered and is asked first (Claude's rule).
 
 A shared part goes through the line as soon as the line can take it. Until then the architect writes it in the same way as the line, and the state of the part says so.
 
