@@ -63,6 +63,7 @@ export function drawStackedColumns(c: Ctx): Scene {
       x: cx,
       y: f.sy(pct ? 100 : totals[i]!),
       title: tipTitle(c, x),
+      at: { x },
       rows: stackRows(c, series, colors, x, i, part, pct, totals[i]!),
       band: [cx - f.step / 2, f.y0 - 8, f.step, f.y1 - f.y0 + 8],
     });
@@ -120,6 +121,7 @@ function drawStackedBarsH(c: Ctx): Scene {
       x: f.sx(acc),
       y: y + barH / 2,
       title: catLabel(c.p, x),
+      at: { x },
       rows: stackRows(c, series, colors, x, i, part, pct, totals[i]!),
       band: [0, f.rowY(i), c.W, rowH],
     });

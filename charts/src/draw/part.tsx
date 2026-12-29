@@ -152,6 +152,7 @@ export function drawPie(c: Ctx): Scene {
       x: cx + rm * Math.sin(g.mid),
       y: cy - rm * Math.cos(g.mid),
       title: pt.label,
+      at: pt.key === FOLDED_KEY ? undefined : { x: pt.key },
       rows: [
         { label: s?.label ?? "", value, color: pt.color },
         ...pt.folded.map((f) => ({ label: f.label, value: fmtVal(f.value, c.unit, c.lang) })),
@@ -276,6 +277,7 @@ export function drawWaffle(c: Ctx): Scene {
       x: ce.n ? ce.x / ce.n : lx,
       y: ce.n ? ce.y / ce.n : y + 16,
       title: row.label,
+      at: row.key === "rest" ? undefined : { x: row.key },
       rows: [
         ...(row.key === "rest" && !of100 ? [] : [{ label: s?.label ?? "", value, color: row.color }]),
         { label: pl ? "Kwadraty (na 100)" : "Squares (of 100)", value: String(row.cells) },

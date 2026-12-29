@@ -42,7 +42,7 @@ export function drawStacked(c: Ctx): Scene {
       cx += w;
       return { label: s.label, value: `${fmtNum(v, c.lang, c.unit.decimals || 0)}%`, color: colors[j] };
     });
-    stops.push({ x: x0 + W / 2, y, title: catLabel(c.p, k), rows, band: [0, y - (above ? 18 : 8), c.W, pitch - 4] });
+    stops.push({ x: x0 + W / 2, y, title: catLabel(c.p, k), at: { x: k }, rows, band: [0, y - (above ? 18 : 8), c.W, pitch - 4] });
   });
   return { height: top + keys.length * pitch - (pitch - barH - 20), els: d.els, stops, pick: "y" };
 }
@@ -92,6 +92,7 @@ export function drawSegmented(c: Ctx): Scene {
       x: bx + bw,
       y: g.y + g.h / 2,
       title: catLabel(c.p, g.k),
+      at: { x: g.k },
       rows: [{ label: s?.label ?? "", value: `${fmtVal(vals[g.i]!, c.unit, c.lang)}${c.unit.symbol === "%" ? "" : ` (${pct})`}`, color }],
       band: [0, ly[n]! - 9, c.W, 18],
     });
@@ -160,6 +161,7 @@ export function drawPyramid(c: Ctx): Scene {
       x: mid + midW / 2 + Math.max(vr === null ? 0 : sw(vr), or === null ? 0 : sw(or)),
       y: y + barH / 2,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [
         { label: L?.label ?? "", value: fmtVal(vl, unit, c.lang), color: cl },
         { label: R?.label ?? "", value: fmtVal(vr, unit, c.lang), color: cr },
@@ -250,6 +252,7 @@ export function drawHistogram(c: Ctx): Scene {
       x: x0 + (i + 0.5) * bw,
       y: cumulative ? ax.sy(shares.cumulative[i]!) : ax.sy(v),
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [
         { label: s?.label ?? "", value: fmtVal(valueAt(s, k), c.unit, c.lang), color: COL.series(1) },
         ...(cumulative

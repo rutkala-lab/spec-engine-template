@@ -139,6 +139,7 @@ export function drawSymbolMap(c: Ctx): Scene {
       x: it.x,
       y: it.y,
       title: c.p.categories?.find((q) => q.key === it.g)?.label ?? (pl ? t?.name_pl : t?.name_en) ?? it.g,
+      at: { x: it.g },
       rows: [
         { label: size?.label ?? "", value: fmtVal(it.v, c.unit, c.lang), color: fill },
         ...(rate

@@ -126,6 +126,7 @@ export function drawContributions(c: Ctx): Scene {
       x: cx(i),
       y: Math.min(ax.sy(st.pos), st.total === null ? zeroY : ax.sy(st.total)),
       title: tipTitle(c, x),
+      at: { x },
       rows,
       band: [cx(i) - step / 2, y0 - 6, step, y1 - y0 + 6] as [number, number, number, number],
     };

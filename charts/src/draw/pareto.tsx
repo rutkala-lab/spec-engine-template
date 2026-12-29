@@ -86,6 +86,7 @@ export function drawPareto(c: Ctx): Scene {
     x: cx(i),
     y: ax.sy(rw.cumulative),
     title: rw.label,
+    at: { x: rw.key },
     rows: [
       { label: c.p.series[0]?.label ?? "", value: fmtVal(rw.value, c.unit, c.lang), color: COL.series(1) },
       { label: pl ? "Udział" : "Share", value: `${fmtNum(rw.share, c.lang, 1)}%` },

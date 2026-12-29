@@ -119,6 +119,7 @@ export function drawKpiCard(c: Ctx): Scene {
         x: px(i),
         y: py(q.y!),
         title: periodText(c, q.x),
+        at: { x: q.x },
         rows: [{ label: m.s?.label ?? "", value: fmtVal(q.y, u, c.lang), color: COL.series(1) }],
         guide: [px(i), sy0 - 2, px(i), sy0 + sh + 2],
         dots: [{ x: px(i), y: py(q.y!), color: COL.series(1) }],
@@ -146,6 +147,7 @@ export function drawKpiCard(c: Ctx): Scene {
         x: sx(m.last.y),
         y: ty + bh / 2,
         title: periodText(c, m.last.x),
+        at: { x: m.last.x },
         rows: [...baseRows(), { label: m.target.label, value: fmtVal(m.target.value, u, c.lang), color: COL.ink }],
         band: [0, 0, w, ty + bh + 24],
       });
@@ -156,6 +158,7 @@ export function drawKpiCard(c: Ctx): Scene {
       x: Math.min(w, textWidth(value, size, 600)),
       y: 18 + size / 2,
       title: periodText(c, m.last.x),
+      at: { x: m.last.x },
       rows: baseRows(),
       band: [0, 0, w, y + 6],
     });
@@ -199,6 +202,7 @@ export function drawSparkline(c: Ctx): Scene {
         x: x + bw / 2,
         y: top,
         title: periodText(c, q.x),
+        at: { x: q.x },
         rows: [{ label: s?.label ?? "", value: fmtVal(q.y, u, c.lang), color }],
         band: [i * step, y0 - 4, step, y1 - y0 + 8],
       });
@@ -216,6 +220,7 @@ export function drawSparkline(c: Ctx): Scene {
         x: px(i),
         y: sy(q.y),
         title: periodText(c, q.x),
+        at: { x: q.x },
         rows: [{ label: s?.label ?? "", value: fmtVal(q.y, u, c.lang), color: COL.series(1) }],
         guide: [px(i), y0 - 4, px(i), y1 + 4],
         dots: [{ x: px(i), y: sy(q.y), color: COL.series(1) }],
@@ -339,6 +344,7 @@ export function drawTable(c: Ctx): Scene {
       x: x0 + series.length * colW - 8,
       y: y + rowH / 2,
       title: group ? `${rw.label} (${pl ? "razem" : "total"})` : rw.label,
+      at: { x: rw.key },
       rows: tipRows,
       band: [0, y, c.W, rowH],
     });

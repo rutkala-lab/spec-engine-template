@@ -70,6 +70,7 @@ export function drawHeatmap(c: Ctx): Scene {
         x: x + cw,
         y: y + ch / 2,
         title: period ? periodLabel(period, c.lang, "long") : `${g.rowLabel[r]} · ${catLabel(c.p, col)}`,
+        at: period ? { x: period } : { x: col, series: row },
         rows: [
           {
             label: c.p.series.length === 1 ? (c.p.series[0]?.label ?? "") : g.rowLabel[r]!,

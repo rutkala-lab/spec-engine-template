@@ -29,6 +29,7 @@ The survey named the library ready, with zohelo names and the map of Poland to t
 - **CHL-09 Readable everywhere** (BI, CHART-011; since 1.1.0). No label is cut, covered or under 11 pixels at 360, 768 and 1440 pixels, and coloured lines differ by shape too. Here looks may change, against CHL-01.
 - **CHL-10 One page, one colour for a thing** (BI, CHART-012; since 1.1.0).
 - **CHL-11 One unit on one scale** (BI, CHART-005; since 1.1.0). What is not drawn is named.
+- **CHL-12 One level down** (BI, CHART-016; since 1.2.0). A mark offers the steps that the page gives, by click, touch and keyboard. The page owns the next level and the way back.
 
 ## 5. Research
 | Id | Finding | Source | Read |

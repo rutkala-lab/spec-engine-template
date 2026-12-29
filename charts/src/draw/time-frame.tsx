@@ -118,6 +118,7 @@ export function timeStops(c: Ctx, f: TimeFrame, series: Series[], ids: Identity[
       x: X,
       y: dots.length ? Math.min(...dots.map((d) => d.y)) : f.y0,
       title: k >= fi ? `${tipTitle(c, x)} · ${w.forecast}` : tipTitle(c, x),
+      at: { x },
       rows,
       guide: [X, f.y0, X, f.y1] as [number, number, number, number],
       dots,

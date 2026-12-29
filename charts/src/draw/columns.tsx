@@ -100,6 +100,7 @@ export function drawColumns(c: Ctx): Scene {
       x: cx(i),
       y: v === null ? zeroY : Math.min(ax.sy(v), zeroY),
       title: i >= fi ? `${tipTitle(c, x)} · ${words(c.lang).forecast}` : tipTitle(c, x),
+      at: { x },
       rows: [{ label: s?.label ?? "", value: fmtVal(v, c.unit, c.lang), color: v !== null && v < 0 ? COL.negative : COL.positive }],
       band: [cx(i) - step / 2, y0 - 6, step, y1 - y0 + 6] as [number, number, number, number],
     };

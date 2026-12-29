@@ -62,7 +62,7 @@ export function drawBump(c: Ctx): Scene {
       .filter((o) => o.r !== undefined)
       .sort((p, q) => p.r! - q.r!)
       .map((o) => ({ label: `${o.r}. ${o.s.label}`, value: fmtVal(valueAt(o.s, x), c.unit, c.lang), color: color(o.i), mark: marks[o.i] }));
-    return { x: X, y: f.y0, title: tipTitle(c, x), rows, guide: [X, f.y0, X, f.y1] as [number, number, number, number] };
+    return { x: X, y: f.y0, title: tipTitle(c, x), at: { x }, rows, guide: [X, f.y0, X, f.y1] as [number, number, number, number] };
   });
   return { height, els: c.d.els, stops, pick: "x", initial: "last" };
 }
@@ -103,6 +103,7 @@ export function drawLollipop(c: Ctx): Scene {
       x: v === null || v === undefined ? x0 : sx(v),
       y,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [{ label: s?.label ?? "", value: fmtVal(v, c.unit, c.lang), color }],
       band: [0, y - rowH / 2, c.W, rowH],
     });
@@ -162,6 +163,7 @@ export function drawDotPlot(c: Ctx): Scene {
       x: sx(Math.max(...vs, hi ?? -Infinity, vs.length ? -Infinity : ticks.min)),
       y,
       title: catLabel(c.p, k),
+      at: { x: k },
       rows: [
         ...series.map((s, j) => ({ label: s.label, value: fmtVal(valueAt(s, k), c.unit, c.lang), color: colors[j] })),
         ...(iv
@@ -245,6 +247,7 @@ export function drawRankingTable(c: Ctx): Scene {
       x: xVal,
       y: y + rowH / 2,
       title: `${rank}. ${catLabel(c.p, k)}`,
+      at: { x: k },
       rows: [
         { label: cur?.label ?? "", value: valLabels[i]!, color: COL.series(1) },
         ...(prev ? [{ label: prev.label, value: fmtVal(valueAt(prev, k), c.unit, c.lang) }] : []),

@@ -141,6 +141,7 @@ export function drawStrip(c: Ctx): Scene {
         x: row.px[k]!,
         y: cy + row.off[k]!,
         title: catLabel(c.p, pt.x),
+        at: { x: pt.x, series: row.g.id },
         rows: [
           { label: row.g.label, value: fmtVal(pt.y, c.unit, c.lang), color },
           ...(med !== null ? [{ label: pl ? "Mediana" : "Median", value: fmtVal(med, c.unit, c.lang) }] : []),
@@ -351,6 +352,7 @@ export function drawFan(c: Ctx): Scene {
       x: X,
       y: dots[0]?.y ?? f.y0,
       title: tipTitle(c, x),
+      at: { x },
       rows,
       guide: [X, f.y0, X, f.y1] as [number, number, number, number],
       dots,

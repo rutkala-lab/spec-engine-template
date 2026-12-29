@@ -139,6 +139,7 @@ export function drawScatter(c: Ctx): Scene {
     x: sx(p.x),
     y: ax.sy(p.y),
     title: catLabel(c.p, p.key),
+    at: { x: p.key },
     rows: [
       { label: xs?.label ?? "x", value: fmtVal(p.x, ux, c.lang) },
       { label: ys?.label ?? "y", value: fmtVal(p.y, uy, c.lang) },

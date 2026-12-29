@@ -104,7 +104,7 @@ export function timeStops(
       if (y !== null) dots.push({ x: X, y, color: ids[i]!.color, mark: marks[i] });
       return { label: s.label, value: fmtVal(valueAt(s, x), c.unit, c.lang), color: ids[i]!.color, mark: marks[i] };
     });
-    return { x: X, y: dots[0]?.y ?? f.y0, title: tipTitle(c, x), rows, guide: [X, f.y0, X, f.y1], dots };
+    return { x: X, y: dots[0]?.y ?? f.y0, title: tipTitle(c, x), at: { x }, rows, guide: [X, f.y0, X, f.y1], dots };
   });
 }
 

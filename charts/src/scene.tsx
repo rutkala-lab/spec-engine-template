@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 import { type Lang, fitLabel, fmtTick, textWidth } from "./format";
 import { type Mark, markPath } from "./marks";
 import { periodPositions } from "./scale";
-import type { ChartProps, Series, Unit } from "./types";
+import type { ChartProps, MarkKey, Series, Unit } from "./types";
 
 // ---------- colours by job (CSS custom properties only; the names are in theme.css)
 
@@ -200,6 +200,8 @@ export type Stop = {
   y: number;
   /** Date or category first. */
   title: string;
+  /** What the mark stands for in the data; missing on computed marks (a total, a folded rest). */
+  at?: MarkKey;
   rows: TipRow[];
   /** Crosshair line (x1, y1, x2, y2). */
   guide?: [number, number, number, number];
