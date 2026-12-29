@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BacklogTicket } from '../src/import.js';
-import { buildWorkflow, missingTests, unfitTests, pictureWorkflow } from '../src/round/workflow.js';
+import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, pictureWorkflow } from '../src/round/workflow.js';
 import { hierarchyText, linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
 
 const ticket = (id: string, files: string[], after: string[] = [], read: string[] = []): BacklogTicket => ({
@@ -112,4 +112,33 @@ test('a check no answer can pass is refused before the run', () => {
   assert.deepEqual(faults(reads), { lacks: [], early: ['A: ops/proof/app/a.py names app/list.csv, which only B writes later'] }); // eight files of divided issues, 29 Dec 2026
   assert.deepEqual(faults(reads, [{ ...a, depends_on: ['B'] }, b]), none);
   assert.deepEqual(faults('', [a, b], ['A']), none);
+});
+
+test('the run does not start while an issue grew over a limit of size', () => {
+  const a = { ...ticket('A', ['app/a.py', 'ops/proof/app/a.py']), read: ['app/big.py'] };
+  const files: Record<string, string> = { 'app/big.py': 'x'.repeat(59_000), '.assembly/proof/ops/proof/app/a.py': 'short' };
+  const has = (p: string) => Object.keys(files).some((f) => f === p || f.startsWith(`${p}/`));
+  const faults = (done: string[] = [], generated: string[] = []) => grownTooLarge([a], new Set(done), generated, has, (p) => files[p]!, (p) => files[p]?.length ?? 0);
+  assert.deepEqual(faults(), []);
+  files['app/a.py'] = 'y'.repeat(1_001);
+  assert.match(faults().join(), /^A: T-03 .*60001/);
+  assert.deepEqual(faults(['A']), []);
+  assert.deepEqual(faults([], ['app/big.py']), [], 'a file only a tool writes costs the coder nothing');
+  files['.assembly/proof/ops/proof/app/a.py'] = 'z'.repeat(7_000);
+  assert.match(faults([], ['app/big.py']).join(), /^A: C-04 /);
+  files['.assembly/solved/A/app/a.py'] = 'answer';
+  assert.deepEqual(faults(), [], 'an issue with its answer asks nobody');
+});
+
+test('two ready answers of the same file need an order, and the later one keeps what the earlier one adds', () => {
+  const files: Record<string, string> = { 'app/x.py': 'one\ntwo\n', '.assembly/solved/A/app/x.py': 'one\ntwo\nthree\n', '.assembly/solved/B/app/x.py': 'one\ntwo\nfour\n' };
+  const found = (tickets: BacklogTicket[], done: string[] = []) => clashes(tickets, new Set(done), (p) => p in files, (p) => files[p]!);
+  const a = ticket('A', ['app/x.py']);
+  assert.deepEqual(found([a, ticket('B', ['app/x.py'])]), { unordered: ['app/x.py: A and B, and no link says which comes first'], lost: [] });
+  const ordered = [a, ticket('C', ['app/c.py'], ['A']), ticket('B', ['app/x.py'], ['C'])];
+  assert.deepEqual(found(ordered), { unordered: [], lost: ['app/x.py: B comes after A and lacks 1 of its new lines, the first is: three'] });
+  assert.deepEqual(found([...ordered].reverse()), found(ordered), 'the order of the list does not matter');
+  assert.deepEqual(found(ordered, ['A']), { unordered: [], lost: [] });
+  files['.assembly/solved/B/app/x.py'] = 'one\nthree\nfour\n';
+  assert.deepEqual(found(ordered), { unordered: [], lost: [] });
 });
