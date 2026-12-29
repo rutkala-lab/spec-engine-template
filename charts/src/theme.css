@@ -23,6 +23,12 @@
   --series-4: #eda100;
   --series-5: #e87ba4;
   --series-context: #848d9a;
+  --on-series-1: #000000;
+  --on-series-2: #111827;
+  --on-series-3: #111827;
+  --on-series-4: #111827;
+  --on-series-5: #111827;
+  --on-series-context: #111827;
   --series-reference: #4b5563;
   --series-reference-light: #9ca3af;
   --band: #e8eff8;
@@ -60,6 +66,12 @@
   --series-4: #d28e05;
   --series-5: #e24d8b;
   --series-context: #8a8f98;
+  --on-series-1: #111111;
+  --on-series-2: #111111;
+  --on-series-3: #111111;
+  --on-series-4: #111111;
+  --on-series-5: #111111;
+  --on-series-context: #111111;
   --series-reference: #b8b8b8;
   --series-reference-light: #6b6f76;
   --band: #1f2f45;

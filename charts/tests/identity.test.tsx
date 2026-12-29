@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { identities, lineMarks } from "../src/identity";
 import { Chart, type ChartData, Legend, type Series, buildScene, legendItems, toTable } from "../src/index";
-import { MARKS, markPath, markedPoints } from "../src/marks";
+import { MARKS, markPath, placeMarks } from "../src/marks";
 
 const YEARS = ["2021", "2022", "2023", "2024", "2025"];
 const line = (id: string, at: number, more: Partial<Series> = {}): Series => ({
@@ -59,15 +59,14 @@ describe("lines that do not need colour to be told apart", () => {
   });
 
   it("a dense line has a few marks, always one at the end, and neighbours take turns", () => {
-    const pts = Array.from({ length: 200 }, (_, i) => ({ x: i * 3 }));
-    const a = markedPoints(pts, 0);
-    const b = markedPoints(pts, 0.5);
+    const pts = Array.from({ length: 200 }, (_, i) => ({ x: i * 3, y: 100 }));
+    const [a, b] = placeMarks([pts, pts.map((p) => ({ ...p, y: p.y + 60 }))]) as [number[], number[]];
     expect(a[0]).toBe(199);
     expect(b[0]).toBe(199);
     expect(a.length).toBeLessThan(10);
     expect(a.slice(1).filter((i) => b.includes(i))).toEqual([]);
-    expect(markedPoints([null, { x: 5 }, null], 0)).toEqual([1]);
-    expect(markedPoints([null], 0)).toEqual([]);
+    expect(placeMarks([[null, { x: 5, y: 5 }, null]])).toEqual([[1]]);
+    expect(placeMarks([[null]])).toEqual([[]]);
   });
 });
 

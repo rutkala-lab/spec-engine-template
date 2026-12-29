@@ -35,7 +35,8 @@ export function drawBump(c: Ctx): Scene {
   const marks = lineMarks(ids);
   const color = (i: number) => ids[i]!.color;
   const labels = series.map((s) => `${last.get(s.id) ?? "–"}. ${fitLabel(s, 11, c.phone ? 90 : 130, s.id === hl ? 600 : 400)}`);
-  const rightPad = Math.min(c.W * 0.34, Math.max(...labels.map((l, i) => textWidth(l, 11, series[i]!.id === hl ? 600 : 400))) + 12);
+  const gap = marks.some(Boolean) ? 11 : 8;
+  const rightPad = Math.min(c.W * 0.34, Math.max(...labels.map((l, i) => textWidth(l, 11, series[i]!.id === hl ? 600 : 400))) + 4 + gap);
   const height = Math.max(c.H, TOP + n * (c.phone ? 22 : 26) + AXIS + 10);
   const f = timeFrame(c, xs, 1, n, { rightPad, height, zero: false, noAxis: true });
   const ry = linear(1, Math.max(2, n), f.y0 + 4, f.y1 - 4);
@@ -53,7 +54,7 @@ export function drawBump(c: Ctx): Scene {
     const r = last.get(s.id);
     if (r === undefined) return;
     const on = !hl || s.id === hl;
-    c.d.text(f.x1 + 8, ry(r) + 4, labels[i]!, { tone: on ? "ink" : "ink-2", weight: s.id === hl ? 600 : 400 });
+    c.d.text(f.x1 + gap, ry(r) + 4, labels[i]!, { tone: on ? "ink" : "ink-2", weight: s.id === hl ? 600 : 400 });
   });
   const stops = xs.map((x, k) => {
     const X = f.px(x);

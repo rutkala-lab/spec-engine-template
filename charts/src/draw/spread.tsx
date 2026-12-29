@@ -18,7 +18,7 @@ import {
   xKeys,
   besideLine,
 } from "../scene";
-import { drawMarks } from "./time-frame";
+import { drawMarks, nameGap } from "./time-frame";
 import type { ChartProps, Series } from "../types";
 
 // ---------- strip / beeswarm
@@ -264,7 +264,8 @@ export function drawFan(c: Ctx): Scene {
   const nameOf = (s: Series) => (whole ? s.label : (s.short ?? s.label));
   const endText = (e: (typeof ends)[number]) =>
     lines.length > 1 ? `${fitLabel({ label: nameOf(e.s) }, 12, room(e), 600)} ${e.text}`.trim() : e.text;
-  const rightPad = Math.min(c.W * 0.34, Math.max(12, ...ends.map((e) => textWidth(endText(e), 12, 600) + 12)));
+  const gap = m.bands.length ? 7 : nameGap(ids, 7);
+  const rightPad = Math.min(c.W * 0.34, Math.max(12, ...ends.map((e) => textWidth(endText(e), 12, 600) + 5 + gap)));
   const f = timeFrame(c, m.xs, lo, hi, rightPad);
   if (band) {
     const ya = f.sy(Math.max(band[0], band[1]));
@@ -310,9 +311,6 @@ export function drawFan(c: Ctx): Scene {
       d.path(linePath(p.map((q, i) => (i <= m.from ? q : null))), COL.ink, 2.25);
     }
     m.scenarios.forEach((s, i) => drawLine(s, colors[i]!, 2, !m.sharedHistory));
-    // shapes only where the scenarios differ, not on the history they share
-    const xs = m.sharedHistory ? m.xs.slice(m.from + 1) : m.xs;
-    drawMarks(c, { ...f, xs }, m.scenarios, ids);
   }
   // end labels
   const lineColor = (s: Series) => (m.bands.length ? COL.ink : colors[m.scenarios.indexOf(s)]!);
@@ -327,8 +325,10 @@ export function drawFan(c: Ctx): Scene {
   placed.forEach((e, k) => {
     const x = f.px(e.last!.x);
     if (!markOf(e.s)) d.circle(x, f.sy(e.last!.y!), 3.5, lineColor(e.s));
-    d.text(x + 7, ly[k]!, endText(e), { tone: "ink", weight: 600, size: 12 });
+    d.text(x + gap, ly[k]!, endText(e), { tone: "ink", weight: 600, size: 12 });
   });
+  // shapes only where the scenarios differ, not on the history they share
+  if (!m.bands.length) drawMarks(c, { ...f, xs: m.sharedHistory ? m.xs.slice(m.from + 1) : m.xs }, m.scenarios, ids);
   const stops: Stop[] = m.xs.map((x) => {
     const X = f.px(x);
     const rows = m.bands.length

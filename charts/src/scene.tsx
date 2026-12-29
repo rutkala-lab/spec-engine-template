@@ -3,9 +3,12 @@
 
 import type { ReactElement } from "react";
 import { type Lang, fitLabel, fmtTick, textWidth } from "./format";
-import { type Mark, markPath } from "./marks";
+import { type Box, type Mark, markPath } from "./marks";
 import { periodPositions } from "./scale";
+import { TONE, type Tone, textOn } from "./tone";
 import type { ChartProps, MarkKey, Series, Unit } from "./types";
+
+export type { Tone };
 
 // ---------- colours by job (CSS custom properties only; the names are in theme.css)
 
@@ -62,21 +65,13 @@ export function rampColors(classes: number): string[] {
   return classes === 4 ? [1, 2, 4, 5].map(COL.seq) : [1, 2, 3, 4, 5].slice(0, classes).map(COL.seq);
 }
 
-export type Tone = "ink" | "ink-2" | "ink-3" | "muted" | "inverse";
-
-const TONE: Record<Tone, string> = {
-  ink: "var(--ink)",
-  "ink-2": "var(--ink-2)",
-  "ink-3": "var(--ink-3)",
-  muted: "var(--ink-muted)",
-  inverse: "var(--on-inverse)",
-};
-
 /** Smallest text the library draws (design template: chart text never below 11px on screen). */
 export const MIN_TEXT = 11;
 
 export class Draw {
   els: ReactElement[] = [];
+  /** Labels and annotated points so far: point shapes keep clear of them. */
+  taken: Box[] = [];
   private k = 0;
 
   path(d: string, stroke: string, width: number, o: { fill?: string; dash?: string; cap?: "round" | "butt"; opacity?: number } = {}) {
@@ -166,16 +161,29 @@ export class Draw {
     x: number,
     y: number,
     t: string,
-    o: { size?: number; tone?: Tone; anchor?: "start" | "middle" | "end"; weight?: 400 | 500 | 600 } = {},
+    o: {
+      size?: number;
+      tone?: Tone;
+      /** The colour that the text stands on; see textOn. */
+      on?: string;
+      /** A rim in the colour of the ground, where the text may cross marks. */
+      halo?: boolean;
+      anchor?: "start" | "middle" | "end";
+      weight?: 400 | 500 | 600;
+    } = {},
   ) {
     const size = Math.max(MIN_TEXT, o.size ?? 11);
+    const w = textWidth(t, size, o.weight ?? 400);
+    const x0 = o.anchor === "end" ? x - w : o.anchor === "middle" ? x - w / 2 : x;
+    if (t) this.taken.push({ x0, x1: x0 + w, y0: y - size * 0.75, y1: y + size * 0.2 });
     this.els.push(
       <text
         key={this.k++}
         x={r(x)}
         y={r(y)}
         textAnchor={o.anchor ?? "start"}
-        fill={TONE[o.tone ?? "muted"]}
+        fill={o.on ? textOn(o.on, o.tone) : TONE[o.tone ?? "muted"]}
+        {...(o.halo ? { stroke: COL.surface, strokeWidth: 3, strokeLinejoin: "round", paintOrder: "stroke" } : {})}
         style={{ fontSize: `${size}px`, fontWeight: o.weight ?? 400 }}
       >
         {t}

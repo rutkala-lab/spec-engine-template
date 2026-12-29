@@ -116,9 +116,9 @@ function drawTreemapHierarchy(c: Ctx, groups: { group: string; total: number; ke
       c.d.rect(rc.x + 1, rc.y + 1, rc.w - 2, rc.h - 2, color, { rx: 2 });
       const share = `${fmtNum((v / total) * 100, c.lang, 1)}%`;
       if (rc.w >= 64 && rc.h >= 38) {
-        c.d.text(rc.x + 7, rc.y + 17, catFit(c.p, k, rc.w - 12, 11, 600), { tone: "ink", weight: 600 });
-        c.d.text(rc.x + 7, rc.y + 31, fitText(`${fmtNum(v, c.lang, c.unit.decimals)} · ${share}`, 11, rc.w - 12), { tone: "ink" });
-      } else if (rc.w >= 40 && rc.h >= 20) c.d.text(rc.x + 5, rc.y + 15, catFit(c.p, k, rc.w - 8), { tone: "ink" });
+        c.d.text(rc.x + 7, rc.y + 17, catFit(c.p, k, rc.w - 12, 11, 600), { on: color, weight: 600 });
+        c.d.text(rc.x + 7, rc.y + 31, fitText(`${fmtNum(v, c.lang, c.unit.decimals)} · ${share}`, 11, rc.w - 12), { on: color });
+      } else if (rc.w >= 40 && rc.h >= 20) c.d.text(rc.x + 5, rc.y + 15, catFit(c.p, k, rc.w - 8), { on: color });
       stops.push({
         x: rc.x + rc.w / 2,
         y: rc.y + rc.h / 2,
