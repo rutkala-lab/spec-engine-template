@@ -33,7 +33,7 @@ The architect decides technical and infrastructure choices, writes each one down
 
 **A fact that only the owner knows is never guessed.** It is marked unknown and stays out of the product until the owner gives it. For an existing product that holds for every fact about the owner and how they use it.
 
-**No decision of Claude is written down as the owner's.** Nothing says that the owner read, reviewed or approved a text when that did not happen. An approval that the owner really gave stays as it is.
+**No decision of Claude is written down as the owner's.** Words that cover many decisions, such as the ones above, are no yes to one text and never stand as its approval. Nothing says that the owner read, reviewed or approved a text when that did not happen. An approval that the owner really gave stays as it is.
 
 The record of the specification opens with the weak points: the architect's own proposals, how many requirements neither the owner nor a source from outside asked for, facts not checked, rules no script checks, places where the brief and the market disagree. It names everything the product will delete for good, make public, or send to people.
 
@@ -47,7 +47,7 @@ These two are Claude's rules, not the owner's, because nobody looks at the text 
 
 The design and the backlog need no decision of this kind. The owner gets a report with pictures of the main screens, and work goes on without waiting for an answer.
 
-**The look of a website** (owner, 29 Dec 2026): a clickable sample of the main pages is made before the backlog is written, and is looked at on the screen sizes of a phone and a computer. The decision on the look names it. The sample is a throwaway trial. It shows the look and the way through the pages, not a smaller product, and the specification stays complete.
+**The look of a website** is decided before the backlog is written. A second session that did not make the design compares pictures of the main pages, on a phone and a computer, with the specification (`templates/look-check.md`), and the decision links it. This is Claude's rule: it takes the place of the owner's yes to a clickable sample. A sample may still be made as a throwaway trial where pictures do not answer a question. It shows the look and the way through the pages, not a smaller product, and the specification stays complete.
 
 **The run of a backlog asks the owner nothing** (owner, 27 Dec 2026: "remove my answer requests"). The closed specification covers the issues that build it. What used to wait for the owner is handled like this:
 - Rules, workflows, secrets, existing tests, test and release settings, and a licence that is not on the allowed list: no cheap model may change them. The architect writes them, and they pass the same tests.
@@ -107,7 +107,7 @@ Everything made here is a document or a throwaway trial, never the product. Alwa
 3. *Research:* the four topics for what changes. A finding that is there already and still holds is named again; a topic that does not apply says why.
 4. *Questions:* only what is still open, or "none".
 5. *Specification:* the changed requirements, compared with the standard elements they touch and with the owner's words. The decision names the difference.
-6. *Feasibility and design:* the way for each changed requirement, and every changed screen with its states and a picture. The owner gets a report; a changed look of a website needs a sample and a decision.
+6. *Feasibility and design:* the way for each changed requirement, and every changed screen with its states and a picture. The owner gets a report; a changed look of a website needs its pictures checked and a decision.
 7. *Backlog, reading, import, tests, plan:* the same rules and the same scripts, for a few issues.
 8. *Assembly line, test users, release, lessons:* unchanged. The test users get the tasks that the change touches.
 

@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { checkContent, checkOwner, sourceCount, type Facts } from '../src/gates/content.js';
 import { main } from '../src/gates/main.js';
-import { checkOrder, openBacklog, seal, type State } from '../src/gates/steps.js';
-import { reviewOwnerCheck } from '../src/review/owner-check.js';
+import { checkOrder, generalApproval, openBacklog, seal, type State } from '../src/gates/steps.js';
+import { reviewLookCheck, reviewOwnerCheck } from '../src/review/owner-check.js';
 import { loadSets } from '../src/review/elements.js';
 
 const MESSAGE = 'https://claude.ai/code/project/chan_1?thread=cmsg_1';
@@ -403,4 +403,38 @@ test('the brief and the look of a website can be closed by a decision, and an op
   assert.equal(ask('Unknown: the reminder stays out'), '');
   assert.match(ask('Decided: daily'), /no decision with its reason/);
   assert.match(ask('Unknown:'), /not marked unknown/);
+});
+
+test('general words of the owner are no approval of one step', () => {
+  const yes = (words: string, link = MESSAGE) => ({ seal: '', approval: { words, link, date: '2026-12-29' } });
+  assert.match(generalApproval('specification', { specification: yes('I want you make all recommended decisions') })!, /cover decisions in general.*--decision/);
+  assert.match(generalApproval('design', { specification: yes('ok'), design: yes('ok') })!, /they stand at specification too/);
+  assert.equal(generalApproval('design', { specification: yes('ok'), design: yes('ok', `${MESSAGE}2`) }), undefined);
+  assert.equal(generalApproval('specification', { specification: yes('Use the recommended one, I accept the specification') }), undefined);
+  const both = { seal: '', approval: { words: 'yes', link: MESSAGE, date: '2026-12-29' }, decision: { what: 'a', why: 'b', link: RECORD, date: '2026-12-29' } };
+  const read = (f: string) => (f === 'input.md' ? 'brief' : undefined);
+  assert.match(checkOrder({ change_id: 'x', kind: 'new', steps: { input: { ...both, seal: seal('input', '', read) } } }, read).join(), /it is one of them/);
+});
+
+test('the look of a website decided by Claude needs each main page on a phone and a computer, looked at by a second session', () => {
+  const row = (size: string, result = 'WS-1') => `- home | ${size} | shots/${size}.png | ${result}`;
+  const files = (text: string | undefined): ((f: string) => string | undefined) => (f) => ({ 'look-check.md': text, '01_SRS.md': spec(ONCE), 'shots/phone.png': 'x', 'shots/computer.png': 'x' })[f];
+  const said = (text?: string) => reviewLookCheck(files(text), RECORD).join('\n');
+  assert.equal(said(ownerCheck(row('phone'), row('computer'))), '');
+  assert.match(said(), /is missing/);
+  assert.match(said(ownerCheck(row('phone'))), /home was looked at on a phone only/);
+  assert.match(said(ownerCheck(row('phone'), row('computer', 'not met: the button is cut off'))), /home, computer: the picture does not show/);
+  assert.match(said(ownerCheck(row('phone').replace('phone.png', 'none.png'), row('computer'))), /no such picture/);
+  assert.match(said(ownerCheck(row('phone'), row('computer')).replace(READER, RECORD)), /by the session that wrote down/);
+  const before = { ...DOCS, '02_ARCH.md': 'a', 'design.json': '{}' } as Record<string, string>;
+  const closed = (look?: string) => {
+    const read = (f: string) => (f === 'look-check.md' ? look : f.startsWith('shots/') ? 'x' : before[f]);
+    const decision = { what: 'a', why: 'b', link: RECORD, date: '2026-12-29' };
+    const state: State = { change_id: 'x', kind: 'existing', sets: ['website'], steps: {} };
+    let last = '';
+    for (const s of ['input', 'initial', 'research', 'questions', 'specification', 'design'] as const) state.steps[s] = { seal: (last = seal(s, last, read, state.sets)), ...(s === 'specification' ? { approval: { words: 'yes', link: MESSAGE, date: '2026-12-29' } } : s === 'design' ? { decision } : {}) };
+    return checkOrder(state, read).join();
+  };
+  assert.match(closed(), /look-check\.md is missing/);
+  assert.equal(closed(ownerCheck(row('phone'), row('computer'))), '');
 });
