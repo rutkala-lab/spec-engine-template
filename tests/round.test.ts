@@ -543,6 +543,31 @@ test('S-COD-005 an answer that Claude corrected after it was written does not go
   assert.equal(s.git('show', 'main:src/a.mjs'), answer('second').trim());
 });
 
+test('a ready answer keeps what others changed in its file meanwhile, and stops where both changed the same place', async () => {
+  const place = '.assembly/solved/N-001/src/a.mjs';
+  const text = (word: string, first = 'first', last = 'last') => `// ${first}\n// 1\n// 2\n// 3\nexport const word = '${word}';\n// 4\n// 5\n// 6\n// ${last}\n`;
+  const start = () => fakeServer({ ...files(), 'src/a.mjs': text('old'), [place]: text('new'), 'x.mjs': text('old', 'newer'), 'y.mjs': text('other'), 'z.mjs': text('new', 'first', 'corrected') }, [{ title: 'N-001: a', body: `<!-- task-id: N-001 -->\n${ticket('a')}` }]);
+  const put = async (s: Server, path: string, from: string) => {
+    const { sha } = await s.call<{ sha: string }>('POST', '/git/trees', { base_tree: 'main', tree: [{ path, mode: '100644', type: 'blob', sha: s.git('rev-parse', `main:${from}`) }] });
+    s.git('update-ref', 'refs/heads/main', s.git('commit-tree', sha, '-p', 'main', '-m', 'N-009: another issue'));
+  };
+  const s = start();
+  await put(s, 'src/a.mjs', 'x.mjs');
+  assert.deepEqual((await round(s, [1], modelOf({}))).written, [1]);
+  assert.deepEqual((await land(appOf(s), checkout(s), world(s))).live, [1], 'it differs from the ready answer, and that is no correction');
+  assert.equal(s.git('show', 'main:src/a.mjs'), text('new', 'newer').trim());
+  const again = start();
+  await put(again, 'src/a.mjs', 'x.mjs');
+  await round(again, [1], modelOf({}));
+  await put(again, place, 'z.mjs');
+  assert.match((await land(appOf(again), checkout(again), world(again))).waits[0]!.why, /corrected his answer/);
+  const both = start();
+  await put(both, 'src/a.mjs', 'y.mjs');
+  const done = await round(both, [1], modelOf({}));
+  assert.deepEqual([done.written, states(both)], [[], ['for-architect']]);
+  assert.match((await both.gh.listComments(1)).map((c) => c.body).join(), /src\/a\.mjs was changed at the same place .* by: N-009: another issue/);
+});
+
 test('the coder sees the columns of the lists that a check names', () => {
   const s = fakeServer({ ...files(), 'lists/kpi/_shared.csv': 'kpi_key,name_en\n', 'lists/kpi/nbp.csv': 'kpi_key,name_en\nrate,Rate\n', 'seeds/age.csv': 'age_key,sort\n_T,1\n', 'seeds/sex.csv': 'sex_key\n' }, []);
   assert.deepEqual(listsNamed(checkout(s), ['lists({"kpi": []}) for nbp, and age.csv']), ['--- lists/kpi/_shared.csv\nkpi_key,name_en\n', '--- seeds/age.csv\nage_key,sort\n_T,1']);

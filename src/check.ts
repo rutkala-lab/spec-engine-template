@@ -105,12 +105,16 @@ function madeUp(head: string, log: string): string {
   }).join('');
 }
 
+/** The finished check fails in the same way without the change, so another issue broke it (issue 139). It stops that one when its group goes live. */
+const redBefore = (c: Change, path: string, run: ProofRun): boolean => existsSync(join(c.base, path)) && proofFaults(path, runProof(c.base, path, { PYTHONPATH: c.base })) === proofFaults(path, run);
+
 function scenarios(c: Change): { ok: boolean; log: string } {
   const changed = c.changes.flatMap((x) => [x.path, x.oldPath ?? x.path]);
   const text = (p: string) => (existsSync(join(c.head, p)) ? readFileSync(join(c.head, p), 'utf8') : '');
   const all = git(c.head, 'ls-files').split('\n').filter((p) => isProof(p) && !isHelper(p) && isNeeded(p, text(p), changed));
   const mine = [...c.ticket.create, ...c.ticket.change].filter(isProof);
   const faults: string[] = [];
+  const old: string[] = [];
   let count = 0;
   for (const path of [...mine, ...all.filter((p) => !mine.includes(p))]) {
     if (!existsSync(join(c.head, path))) {
@@ -122,11 +126,16 @@ function scenarios(c: Change): { ok: boolean; log: string } {
     const run = mine.includes(path) && MISSING.test(first.log) ? withAgreed(c, alone) : first;
     count += run.cases.length;
     const bad = run.crashed || run.cases.some((x) => x.result !== 'ok');
-    if (bad) faults.push(`${mine.includes(path) ? '' : 'The change broke something finished earlier. '}${proofFaults(path, run)}${madeUp(c.head, run.log)}`);
+    if (!bad) continue;
+    if (!mine.includes(path) && redBefore(c, path, run)) {
+      old.push(path);
+      continue;
+    }
+    faults.push(`${mine.includes(path) ? '' : 'The change broke something finished earlier. '}${proofFaults(path, run)}${madeUp(c.head, run.log)}`);
   }
   const others = c.whole === undefined || faults.length ? undefined : finished(c, c.whole, new Set([...mine, ...all]));
   if (others) faults.push(...others.faults);
-  return { ok: !faults.length, log: [...faults, ...(others?.notes ?? [])].join('\n\n') || `${count} cases passed` };
+  return { ok: !faults.length, log: [...faults, ...(old.length ? [`These finished checks were red before this change in the same way, so it is not judged by them: ${old.join(', ')}`] : []), ...(others?.notes ?? [])].join('\n\n') || `${count} cases passed` };
 }
 
 /**
@@ -147,7 +156,7 @@ function finished(c: Change, minutes: number, asked: Set<string>): { faults: str
     const result = (folder: string) => runProof(folder, path, { PYTHONPATH: folder });
     const run = result(c.head);
     if (!run.crashed && run.cases.every((x) => x.result === 'ok')) continue;
-    if (existsSync(join(c.base, path)) && proofFaults(path, result(c.base)) === proofFaults(path, run)) old.push(path);
+    if (redBefore(c, path, run)) old.push(path);
     else faults.push(`The change broke something finished earlier. ${proofFaults(path, run)}`);
   }
   return { faults, notes: [

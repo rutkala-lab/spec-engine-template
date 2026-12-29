@@ -1,5 +1,6 @@
+import { merge3 } from './merge3.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { basename, dirname, join, resolve } from 'node:path';
 import { changesOf, failureText, productCommand, QUICK, runTests, type TestName, type TestResult } from './check.js';
 import { codeWithAgent } from './coder-agent.js';
@@ -52,6 +53,8 @@ export interface Start {
   kept?: true;
   /** the answer is Claude's own from `.assembly/solved/`: its imports stand where they stand for a reason */
   solved?: true;
+  /** files of a ready answer into which newer changes of other issues were taken */
+  merged?: [string, string][];
   /** an answer without a model was tried in this round: a division by script, or the files of level 3 */
   given3?: true;
   /** lists the architect has finished; they move from their waiting place into the product, as the checks do */
@@ -191,6 +194,34 @@ export const solvedOf = (task: string): string => `.assembly/solved/${task}`;
 /** The first words about an answer that was right while something it needs was not. */
 export const PASSED = 'This answer passed its tests.';
 
+/** The version of a file on which Claude wrote its ready answer: the one that stood there when the answer was saved last. */
+export function writtenOnto(folder: string, task: string, file: string): { commit: string; text: string } | undefined {
+  const commit = git(folder, 'log', '-1', '--format=%H', '--', `${solvedOf(task)}/${file}`).trim();
+  return commit && git(folder, 'ls-tree', commit, '--', file) ? { commit, text: execFileSync('git', ['-C', folder, 'show', `${commit}:${file}`], { encoding: 'utf8', maxBuffer: 1 << 28 }) } : undefined;
+}
+
+/**
+ * A ready answer holds whole files, and other issues may have changed them since it was written. So only its own change
+ * goes in. Where both changed the same place nothing is tested: the architect gets the file and the issues.
+ */
+function broughtUp(folder: string, s: Start): Start {
+  const task = parseTicket(s.body).task;
+  if (!s.solved || !task) return s;
+  const merged: [string, string][] = [];
+  const clash: string[] = [];
+  const answer = s.answer!.map(([path, text]): [string, string] => {
+    const before = writtenOnto(folder, task, path);
+    if (!before || !existsSync(join(folder, path))) return [path, text];
+    const now = readFileSync(join(folder, path), 'utf8');
+    const both = merge3(before.text, now, text);
+    if (both === undefined) clash.push(`${path} was changed at the same place after ${solvedOf(task)} was written, by: ${git(folder, 'log', '--format=%s', `${before.commit}..HEAD`, '--', path).trim().split('\n').join('; ')}`);
+    else if (both !== text) merged.push([path, both]);
+    return [path, both ?? text];
+  });
+  if (clash.length) return { ...s, result: 'for-architect', why: [...clash, 'The answer was not tested. Bring it in line with the file of today.'] };
+  return merged.length ? { ...s, answer, merged } : s;
+}
+
 /** An answer that needs no model, tried first in every round. The free limits are not touched. */
 export function withoutModel(folder: string, s: Start): Start | undefined {
   if (s.given3) return undefined;
@@ -297,6 +328,8 @@ const tags = (text: string): string => [...text.matchAll(/\{%.*?%\}|\{\{.*?\}\}/
  */
 export function applyStep(folder: string, s: Start): Start {
   if (!s.answer) return s;
+  s = broughtUp(folder, s);
+  if (s.result === 'for-architect' || !s.answer) return s;
   const ticket = parseTicket(s.body);
   write(folder, s.answer.map(([p, text]): [string, string] => [p, p.endsWith('.sql') ? text.replace(/[ \t]+$/gm, '') : text]));
   const python = s.answer.map(([p]) => p).filter((p) => p.endsWith('.py'));

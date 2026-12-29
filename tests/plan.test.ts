@@ -112,6 +112,8 @@ test('a check no answer can pass is refused before the run', () => {
   assert.deepEqual(faults(reads), { lacks: [], early: ['A: ops/proof/app/a.py names app/list.csv, which only B writes later'] }); // eight files of divided issues, 29 Dec 2026
   assert.deepEqual(faults(reads, [{ ...a, depends_on: ['B'] }, b]), none);
   assert.deepEqual(faults('', [a, b], ['A']), none);
+  const all: Record<string, string> = { [`.assembly/proof/${check}`]: '"172 entries, 0 refused"\nfrom ops.proof import world\n', 'ops/proof/world.py': 'open("app/list.csv")' };
+  assert.deepEqual(unfitTests([a, b], new Set(), (p) => p in all, (p) => all[p]!).early, ['A: ops/proof/app/a.py names app/list.csv, which only B writes later'], 'a helper counts as the check');
 });
 
 test('the run does not start while an issue grew over a limit of size', () => {
@@ -139,6 +141,10 @@ test('two ready answers of the same file need an order, and the later one keeps 
   assert.deepEqual(found(ordered), { unordered: [], lost: ['app/x.py: B comes after A and lacks 1 of its new lines, the first is: three'] });
   assert.deepEqual(found([...ordered].reverse()), found(ordered), 'the order of the list does not matter');
   assert.deepEqual(found(ordered, ['A']), { unordered: [], lost: [] });
+  const onto = (old: string) => clashes(ordered, new Set(), (p) => p in files, (p) => files[p]!, () => old).lost.length;
+  assert.equal(onto('one\ntwo\n'), 1, 'both add at the same place');
+  files['.assembly/solved/B/app/x.py'] = 'zero\none\ntwo\n';
+  assert.equal(onto('one\ntwo\n'), 0, 'the line takes both changes');
   files['.assembly/solved/B/app/x.py'] = 'one\nthree\nfour\n';
   assert.deepEqual(found(ordered), { unordered: [], lost: [] });
 });
