@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { modulesOf } from '../gates/steps.js';
 import type { Fault } from './backlog.js';
@@ -113,12 +114,41 @@ export async function checkQuotes(findings: Finding[], open: (url: string) => Pr
 /** The evidence of a set in `elements/` is checked like findings of research. */
 export const quotesOfSet = (json: string): Finding[] => (JSON.parse(json) as ElementSet).elements.flatMap((e) => e.evidence.map((x) => ({ id: e.id, module: e.group, topic: 'standard' as const, quote: x.quote, link: x.link })));
 
+/** The findings a report is about. Other words in the file may change without opening every page again. */
+const stamp = (findings: Finding[]) => createHash('sha256').update(JSON.stringify(findings.map((f) => [f.id, f.quote, f.link]))).digest('hex');
+
+/** `quotes.md`, kept beside the research: what happened when a script opened every link. */
+export function quotesReport(findings: Finding[], r: { faults: Fault[]; notChecked: string[] }, run: string): string {
+  const of = (list: string[], id: string) => list.find((x) => x.startsWith(`${id}: `))?.slice(id.length + 2);
+  const wrong = r.faults.map((x) => x.fault);
+  const rows = findings.map(({ id }) => {
+    if (of(wrong, id)) return `- ${id} | not on the page`;
+    const why = of(r.notChecked, id);
+    return why ? `- ${id} | not checked | ${why.replace(/\s+/g, ' ')}` : `- ${id} | on the page`;
+  });
+  return `<!-- Written by the workflow "research links", not by hand. A new or changed finding needs a new run. -->\nRun: ${run}\nFindings: ${stamp(findings)}\n\n${rows.join('\n')}\n`;
+}
+
+/** Asked when the step `research` is closed: the report is of these findings, came from GitHub, and no quote is missing on its page. */
+export function reviewQuotesReport(text: string | undefined, findings: Finding[]): { faults: string[]; notChecked: string[] } {
+  if (!findings.length) return { faults: [], notChecked: [] };
+  if (!text?.trim()) return { faults: ['quotes.md is missing: the workflow "research links" opens every link of the research on GitHub and writes it (templates/research-links.yml)'], notChecked: [] };
+  const faults = /^Run: https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/actions\/runs\/\d+\s*$/m.test(text) ? [] : ['quotes.md names no run on GitHub (Run: <link>)'];
+  if (/^Findings: (\w+)\s*$/m.exec(text)?.[1] !== stamp(findings)) return { faults: [...faults, 'quotes.md is about other findings than research.md has now: run the workflow "research links" again'], notChecked: [] };
+  const rows = new Map([...text.matchAll(/^- (R-\d+) \| (on the page|not on the page|not checked)\b/gm)].map((m) => [m[1]!, m[2]!]));
+  const ids = (what: string | undefined) => findings.map((f) => f.id).filter((id) => rows.get(id) === what);
+  if (ids(undefined).length) faults.push(`findings without a line in quotes.md: ${ids(undefined).join(', ')}`);
+  if (ids('not on the page').length) faults.push(`the quoted words are not on the page: ${ids('not on the page').join(', ')}. The log of the run shows what the page says; correct the quote or the link`);
+  return { faults, notChecked: ids('not checked') };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { initial: { type: 'string' }, elements: { type: 'boolean' } } });
-  if (!positionals.length || (!values.elements && (!values.initial || positionals.length !== 1))) throw new Error('usage: --initial <initial-spec.md> <research.md> | --elements <set.json>...');
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { initial: { type: 'string' }, elements: { type: 'boolean' }, report: { type: 'string' }, run: { type: 'string', default: 'by hand' } } });
+  if (!positionals.length || (!values.elements && (!values.initial || positionals.length !== 1))) throw new Error('usage: --initial <initial-spec.md> <research.md> [--report <quotes.md> --run <link to the run>] | --elements <set.json>...');
   const texts = positionals.map((p) => readFileSync(p, 'utf8'));
   const findings = values.elements ? texts.flatMap(quotesOfSet) : readResearch(texts[0]!, modulesOf(readFileSync(values.initial!, 'utf8'))).findings;
   const { faults, notChecked } = await checkQuotes(findings);
+  if (values.report) writeFileSync(values.report, quotesReport(findings, { faults, notChecked }, values.run));
   for (const n of notChecked) console.log(`not checked: ${n}`);
   for (const f of faults) console.log(f.fault);
   console.log(`${findings.length} findings, ${faults.length} faults, ${notChecked.length} not checked`);

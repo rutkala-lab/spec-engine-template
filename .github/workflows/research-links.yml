@@ -1,0 +1,66 @@
+# Opens every link of a product's research and looks for the quoted words. The report `quotes.md` belongs beside the research:
+# the step `research` closes only with it (LIFECYCLE.md, step 2, point 3). A page that refuses is "not checked".
+# Products call it at a fixed commit: templates/research-links.yml. Here it checks the research of the lab.
+name: research links
+on:
+  workflow_call:
+    inputs:
+      line-ref: { required: true, type: string }
+      change: { type: string, default: '', description: 'One change folder; empty for those whose research the pull request changes' }
+  pull_request:
+    paths: ['.spec-engine/changes/**/research.md', src/review/quotes.ts, .github/workflows/research-links.yml]
+permissions:
+  contents: read
+jobs:
+  links:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rutkala-lab/spec-engine-template
+          ref: ${{ inputs.line-ref || github.sha }}
+          path: line
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: product
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+        working-directory: line
+      - name: Open the links
+        working-directory: product
+        env:
+          CHANGE: ${{ inputs.change }}
+          EVENT: ${{ github.event_name }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          folders=()
+          if [ -n "$CHANGE" ]; then
+            folders=("${CHANGE%/}")
+          elif [ "$EVENT" = pull_request ]; then
+            # The checkout of a pull request is its merge with main, so the first parent is main.
+            mapfile -t folders < <(git diff --name-only --diff-filter=d HEAD^1 HEAD -- '.spec-engine/changes/**/research.md' | xargs -r -d '\n' dirname)
+          fi
+          [ ${#folders[@]} -gt 0 ] || { echo "no research changed"; exit 0; }
+          failed=0
+          for folder in "${folders[@]}"; do
+            mkdir -p "$RUNNER_TEMP/out/$folder"
+            report="$RUNNER_TEMP/out/$folder/quotes.md"
+            node ../line/dist/src/review/quotes.js --initial "$folder/initial-spec.md" --report "$report" --run "$RUN" "$folder/research.md" || failed=1
+            # Also in the log, for a session that cannot load the file.
+            if [ -f "$report" ]; then echo "----- $folder/quotes.md"; cat "$report"; echo "-----"; fi
+          done
+          exit $failed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: quotes
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          include-hidden-files: true

@@ -9,10 +9,14 @@ import { checkContent, checkOwner, sourceCount, type Facts } from '../src/gates/
 import { main } from '../src/gates/main.js';
 import { checkOrder, generalApproval, openBacklog, seal, type State } from '../src/gates/steps.js';
 import { reviewLookCheck, reviewOwnerCheck } from '../src/review/owner-check.js';
+import { quotesReport } from '../src/review/quotes.js';
+import { readResearch } from '../src/review/research.js';
 import { loadSets } from '../src/review/elements.js';
 
 const MESSAGE = 'https://claude.ai/code/project/chan_1?thread=cmsg_1';
 const RESEARCH = ['product', 'practice', 'standard', 'layout'].map((t, i) => `- R-${i + 1} | loading | ${t} | "words" | https://example.com | 2026-12-26`).join('\n');
+const FINDINGS = readResearch(RESEARCH, ['loading']).findings;
+const RUN = 'https://github.com/o/r/actions/runs/1';
 const SKELETON = readFileSync('.spec-engine/01_SRS_ISO29148.md', 'utf8');
 /** The skeleton with every place filled in. */
 const spec = (functions: string) => SKELETON.replace(/<!--[\s\S]*?-->/g, '').replace(/(### 3\.2 Functions\s+)\[UNRESOLVED\]/, (_, h: string) => h + functions).replaceAll('[UNRESOLVED]', 'text');
@@ -21,6 +25,7 @@ const DOCS: Record<string, string> = {
   'input.md': '- src | the loader\n- README.md | says what it is for\n- #7 | loads twice\n',
   'initial-spec.md': '## Module: loading\nLoads files.\nSource: existing src, issue #7\n',
   'research.md': RESEARCH,
+  'quotes.md': quotesReport(FINDINGS, { faults: [], notChecked: ['R-3: 403: https://example.com'] }, RUN),
   'research-check.md': 'Research by: https://claude.ai/code/session_1\nRead by: https://claude.ai/code/session_2\n- R-1, R-2, R-3 | holds | read the page\n- R-4 | not checked | the page is closed\n',
   'questions.md': '- none\n',
   '01_SRS.md': spec(ONCE),
@@ -34,7 +39,7 @@ function product(): { run(...args: string[]): number; write(file: string, text: 
   writeFileSync(join(repo, 'src/load.ts'), '');
   writeFileSync(join(repo, 'README.md'), '');
   writeFileSync(join(repo, 'spec/issues.txt'), '7\n');
-  writeFileSync(join(repo, 'spec/research-check.md'), DOCS['research-check.md']!);
+  for (const f of ['research-check.md', 'quotes.md']) writeFileSync(join(repo, 'spec', f), DOCS[f]!);
   writeFileSync(join(repo, 'spec/state.json'), JSON.stringify({ change_id: 'x', kind: 'existing', steps: {} }));
   git('init', '-b', 'main');
   git('add', '-A');
@@ -472,13 +477,44 @@ test('research closes only with the note of a second session that names every fi
   assert.equal(p.run('check'), 1, 'the note belongs to the seal');
   // Closed on main before the note was asked for: it stays closed and is told.
   const state = p.state();
-  const read = (f: string) => (f === 'research-check.md' ? undefined : DOCS[f]);
+  const read = (f: string) => (f === 'research-check.md' || f === 'quotes.md' ? undefined : DOCS[f]);
   state.steps.research!.seal = seal('research', state.steps.initial!.seal, read);
   p.write('state.json', JSON.stringify(state));
-  p.git('rm', '-q', '-f', 'spec/research-check.md');
+  p.git('rm', '-q', '-f', 'spec/research-check.md', 'spec/quotes.md');
   p.git('add', '-A');
   p.git('commit', '-m', 'closed');
   log.mock.resetCalls();
   assert.equal(p.run('check', '--base', 'main'), 0);
   assert.match(log.mock.calls.map((c) => c.arguments.join(' ')).join('\n'), /note, refused when this step is closed again: research: research-check\.md is missing/);
+});
+
+test('research closes only with the report of the script that opened its links on GitHub', (t) => {
+  const p = product();
+  const log = t.mock.method(console, 'log', () => undefined);
+  for (const [s, f] of [['input', 'input.md'], ['initial', 'initial-spec.md']]) {
+    p.write(f!, DOCS[f!]!);
+    assert.equal(p.run('close', s!), 0);
+  }
+  p.write('research.md', RESEARCH);
+  const said = () => log.mock.calls.map((c) => c.arguments.join(' ')).join('\n');
+  const refused = (text: string, why: RegExp) => {
+    p.write('quotes.md', text);
+    log.mock.resetCalls();
+    assert.equal(p.run('close', 'research'), 1, String(why));
+    assert.match(said(), why);
+  };
+  const good = DOCS['quotes.md']!;
+  refused('', /quotes\.md is missing/);
+  refused(good.replace(RUN, 'by hand'), /names no run on GitHub/);
+  refused(good.replace('- R-2 | on the page\n', ''), /without a line in quotes\.md: R-2/);
+  refused(quotesReport(FINDINGS, { faults: [{ ticket: 'research', fault: 'R-1: the quoted words are not on the page: https://example.com\n  the page says: x' }], notChecked: [] }, RUN), /not on the page: R-1\./);
+  p.write('quotes.md', good);
+  p.write('research.md', RESEARCH.replace('"words"', '"other words"'));
+  log.mock.resetCalls();
+  assert.equal(p.run('close', 'research'), 1);
+  assert.match(said(), /about other findings than research\.md has now/);
+  p.write('research.md', `${RESEARCH}\n\nA remark needs no new run.\n`);
+  log.mock.resetCalls();
+  assert.equal(p.run('close', 'research'), 0);
+  assert.match(said(), /could not open 1 findings: R-3/);
 });
