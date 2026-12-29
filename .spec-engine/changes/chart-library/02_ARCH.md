@@ -33,4 +33,6 @@ flowchart LR
 ## Proof of CHL-01
 Before the move, 1,128 drawings were recorded from zohelo-bi: every sample, Polish and English, four widths, with values at the pointer, table and legend. The shared version gives the same, without one difference. This did not see two faults: a style sheet that no longer came with the chart, and outlines painted in another order behind the home page of zohelo-bi. A comparison of the built pages in a browser found both; they are repaired, and the first has a test.
 
+**Weight** was not compared at first. The review in zohelo-bi found that its home page loaded 39% more program, because the adapter held the outlines and the chart in one file. Version 1.0.1 marks the library as free of side effects, so that a page loads only what it uses, and has a size test.
+
 **Not checked:** other browsers than Chromium; a bundler other than Vite; the licence of the outlines at the office itself (R-1, R-2).

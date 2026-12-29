@@ -51,6 +51,10 @@ The charts use names (`--series-1`, `--seq-3`, `--ink`), never colours. Import `
 - Two languages, `pl` and `en`. Descriptions of variants in the catalogue use Poland as the example.
 - The aria-label is yours to write: one sentence with the finding.
 
+## Weight
+
+A page loads only what it uses: a number format 0.4 kB, the chart with all types 46 kB, compressed; React not counted. Two habits of the product keep it so. A file that passes on names of the library holds nothing else that a page may need alone, such as the outlines of a map. And its own package says `"sideEffects": ["*.css"]`. `tests/size.test.ts` keeps the limits.
+
 ## Change it
 
 `npm run check && npm test`. `tests/drawings.json` holds a sum of every sample; a change that alters a drawing names the samples. When the change is wanted, `npm run drawings`, and say in the table what looks different.
