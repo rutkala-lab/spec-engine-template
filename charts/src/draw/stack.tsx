@@ -1,7 +1,8 @@
 // Stacked columns and bars.
 
 import { fmtNum, fmtVal, textWidth } from "../format";
-import { COL, type Ctx, PCT_UNIT, type Scene, type Stop, catLabel, seriesColor, valueAt, xKeys } from "../scene";
+import { identityColors } from "../identity";
+import { COL, type Ctx, PCT_UNIT, type Scene, type Stop, catLabel, valueAt, xKeys } from "../scene";
 import type { Series } from "../types";
 import { horizontalFrame } from "./bars";
 import { bandFrame } from "./frames";
@@ -26,7 +27,7 @@ export function drawStackedColumns(c: Ctx): Scene {
   if (c.p.opts?.horizontal) return drawStackedBarsH(c);
   const { series, xs, pct, totals, part } = stackedParts(c.p);
   const f = pct ? bandFrame({ ...c, unit: PCT_UNIT }, xs, 0, 100, c.H) : bandFrame(c, xs, 0, Math.max(...totals, 0) * 1.08, c.H);
-  const colors = series.map((s, i) => seriesColor(s.role, i));
+  const colors = identityColors(c.p, series);
   const o = c.p.opts ?? {};
   const bw = Math.max(3, Math.min(f.step * (o.barWidth === "narrow" ? 0.44 : 0.68), o.barWidth === "narrow" ? 32 : 56));
   const stops: Stop[] = [];
@@ -94,7 +95,7 @@ function stackRows(
 /** stacked-columns `opts.horizontal`: one stacked bar per category row, the total (or 100%) at the end. */
 function drawStackedBarsH(c: Ctx): Scene {
   const { series, xs, pct, totals, part } = stackedParts(c.p);
-  const colors = series.map((s, i) => seriesColor(s.role, i));
+  const colors = identityColors(c.p, series);
   const rowH = c.phone ? 28 : 25;
   const barH = c.phone ? 18 : 17;
   const totLabels = totals.map((t) => fmtNum(t, c.lang, c.unit.decimals));

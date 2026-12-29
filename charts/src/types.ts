@@ -1,5 +1,6 @@
 // What a chart is given. Every type is drawn by <Chart type=… />; pages give data and never style charts themselves.
 
+import type { Mark } from "./marks";
 import type { RegionMap } from "./regions";
 
 /** The chart types (the KPI tile is a page component, not a chart), grouped in four style families below. */
@@ -173,9 +174,11 @@ export type ChartType = (typeof CHART_TYPES)[number];
 export type Point = { x: string; y: number | null };
 
 export type Series = {
-  /** Stable key (geography key, member key, KPI key, year…). Colour follows the key, never the position. */
+  /** Stable key (geography key, member key, KPI key, year…). */
   id: string;
   label: string;
+  /** Shorter name for the drawing where `label` does not fit ("Warm.-maz."). */
+  short?: string;
   /** hero = series-1 emphasised; context = series-context; series = next categorical slot. Default: series. */
   role?: "hero" | "context" | "series";
   points: Point[];
@@ -248,6 +251,11 @@ export type ChartData = {
   reference?: { value: number; label: string };
   /** Series id or category key to emphasise. */
   highlight?: string;
+  /**
+   * Colours of the page: series id or category key → colour. Give every chart of a page the same list, and a country
+   * keeps its colour (and the point shape of its line) on each of them, also where another country is missing.
+   */
+  colours?: Record<string, string>;
   /** One annotated point, e.g. a peak. */
   annotate?: { x: string; label: string };
   /** For x-axis labels of time charts. */
@@ -294,7 +302,12 @@ export type ChartProps = ChartData & {
 
 export type ChartTable = { caption: string; columns: string[]; rows: string[][]; numeric: boolean[] };
 
-export type LegendItem = { label: string; color: string; shape: "line" | "square" | "dot" | "band" | "tick" };
+export type LegendItem = {
+  label: string;
+  color: string;
+  shape: "line" | "square" | "dot" | "band" | "tick";
+  /** Point shape on the line. */ mark?: Mark;
+};
 
 /** A documented example of one chart type (the chart library page shows every one of these live). */
 export type ChartSample = ChartData & {

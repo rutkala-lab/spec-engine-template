@@ -86,7 +86,7 @@ describe("draw helpers", () => {
     expect(bulletTarget({ ...base, lang: "pl", reference: undefined, opts: { target: 5 } })).toEqual({ value: 5, label: "cel" });
     expect(bulletTarget({ ...base, reference: undefined, opts: {} })).toBeUndefined();
     expect(bandText(ctx({ ...base, lang: "en", unit: { symbol: "%", isRate: true, decimals: 1 } }), [3, 1])).toMatch(/^1\.0–3\.0\s?%$/);
-    const colors = groupColors([
+    const colors = groupColors(base, [
       { id: "a", label: "a", points: [] },
       { id: "b", label: "b", points: [] },
     ]);

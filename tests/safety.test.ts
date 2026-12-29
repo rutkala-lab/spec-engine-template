@@ -175,3 +175,78 @@ test('the lab passes its own check of files', () => {
   const run = files(resolve('.'));
   assert.equal(run.status, 0, run.stdout);
 });
+
+/** Runs the reader of the settings with a stand-in for `gh`: a path that is not in `answers` is refused. */
+function settings(t: { after(f: () => void): void }, answers: Record<string, unknown>, ...words: string[]) {
+  const root = mkdtempSync(join(tmpdir(), 'settings-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeFileSync(join(root, 'answers.json'), JSON.stringify(answers));
+  writeFileSync(join(root, 'gh'), `#!/usr/bin/env node
+const answers = JSON.parse(require('node:fs').readFileSync(${JSON.stringify(join(root, 'answers.json'))}, 'utf8'));
+if (process.argv.length !== 4 || process.argv[2] !== 'api') { console.error('only reading is allowed'); process.exit(9); }
+const answer = answers[process.argv[3]];
+if (answer === undefined || typeof answer === 'string') { console.error(answer ?? 'HTTP 404'); process.exit(1); }
+console.log(JSON.stringify(answer));
+`);
+  chmodSync(join(root, 'gh'), 0o755);
+  return spawnSync('node', [join(SAFETY, 'settings/settings.mjs'), ...words], { encoding: 'utf8', env: { ...process.env, PATH: `${root}:${process.env.PATH}` } });
+}
+const on = { status: 'enabled' };
+const required = (integration_id?: number) => ({ type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'check', integration_id }] } });
+const protectedMain = [{ type: 'deletion' }, { type: 'non_fast_forward' }, { type: 'pull_request', parameters: { required_approving_review_count: 0 } }, required(15368)];
+const asAsked = {
+  'repos/o/r': { visibility: 'public', default_branch: 'main', security_and_analysis: { secret_scanning: on, secret_scanning_push_protection: on, dependabot_security_updates: on } },
+  'repos/o/r/rules/branches/main': protectedMain,
+  'repos/o/r/pulls?state=closed&sort=updated&direction=desc&per_page=20': [{ number: 7, merged_at: 'x', base: { ref: 'main' }, head: { sha: 'abc' } }],
+  'repos/o/r/commits/abc/check-runs?per_page=100': { check_runs: [{ name: 'check' }] },
+  'repos/o/r/private-vulnerability-reporting': { enabled: true },
+  'repos/o/r/dependabot/alerts?per_page=1': [],
+};
+
+test('a repository with all settings passes', (t) => {
+  const run = settings(t, asAsked, 'o/r', 'check');
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.doesNotMatch(run.stdout, /note|missing/);
+});
+
+test('every setting that is off is named', (t) => {
+  const run = settings(t, {
+    ...asAsked, 'repos/o/r': { visibility: 'public', default_branch: 'main', security_and_analysis: {} }, 'repos/o/r/rules/branches/main': [],
+    'repos/o/r/private-vulnerability-reporting': { enabled: false }, 'repos/o/r/dependabot/alerts?per_page=1': 'Dependabot alerts are disabled for this repository.',
+  }, 'o/r', 'check');
+  assert.equal(run.status, 1);
+  for (const words of ['can be deleted', 'can be rewritten', 'without a pull request', '"check" is not required', 'secret scanning is off', 'push protection', 'vulnerability reporting', 'security updates', 'alerts are off']) assert.match(run.stdout, new RegExp(words));
+});
+
+test('a required check of another app, and one that did not run, are named', (t) => {
+  const run = settings(t, { ...asAsked, 'repos/o/r/rules/branches/main': [...protectedMain.slice(0, 3), required()], 'repos/o/r/commits/abc/check-runs?per_page=100': { check_runs: [] } }, 'o/r', 'check');
+  assert.equal(run.status, 1);
+  assert.match(run.stdout, /may come from any app/);
+  assert.match(run.stdout, /#7 was merged without a run of check/);
+});
+
+test('a repository whose program pushes to main needs only the two basic rules', (t) => {
+  const answers = { ...asAsked, 'repos/o/r/rules/branches/main': protectedMain.slice(0, 2) };
+  assert.equal(settings(t, answers, 'o/r', '--pushes-to-main').status, 0);
+  assert.equal(settings(t, answers, 'o/r', 'check').status, 1);
+});
+
+test('a private repository on the free plan is not blamed for what GitHub does not offer', (t) => {
+  const run = settings(t, { ...asAsked, 'repos/o/r': { visibility: 'private', default_branch: 'main' }, 'repos/o/r/rules/branches/main': 'Upgrade to GitHub Pro or make this repository public' }, 'o/r', 'check');
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+});
+
+test('an answer that cannot be read never counts as good', (t) => {
+  for (const path of Object.keys(asAsked)) assert.equal(settings(t, { ...asAsked, [path]: 'HTTP 502' }, 'o/r', 'check').status, 2, path);
+  assert.equal(settings(t, asAsked, 'o/r').status, 2, 'no check named');
+});
+
+test('the printed rule has no way around it and does not ask for the newest main', (t) => {
+  const rule = JSON.parse(settings(t, {}, '--rule', 'test', 'safety').stdout) as { bypass_actors: unknown[]; rules: { type: string; parameters?: Record<string, unknown> }[] };
+  assert.deepEqual(rule.bypass_actors, []);
+  assert.deepEqual(rule.rules.map((r) => r.type), ['deletion', 'non_fast_forward', 'pull_request', 'required_status_checks']);
+  assert.equal(rule.rules[2]!.parameters!.required_approving_review_count, 0);
+  assert.deepEqual(rule.rules[3]!.parameters, { strict_required_status_checks_policy: false, required_status_checks: ['test', 'safety'].map((context) => ({ context, integration_id: 15368 })) });
+  const basic = JSON.parse(settings(t, {}, '--rule', '--pushes-to-main').stdout) as { rules: { type: string }[] };
+  assert.deepEqual(basic.rules.map((r) => r.type), ['deletion', 'non_fast_forward']);
+});

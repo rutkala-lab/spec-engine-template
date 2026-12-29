@@ -1,8 +1,9 @@
 // Treemap, flat or in groups.
 
 import { fitText, fmtNum, fmtVal } from "../format";
+import { identityColors } from "../identity";
 import { classOf } from "../scale";
-import { COL, type Ctx, type Scene, type Stop, catLabel, rampColors, valueAt, xKeys } from "../scene";
+import { COL, type Ctx, type Scene, type Stop, catLabel, rampColors, valueAt, xKeys, catFit } from "../scene";
 import { breaksFor } from "./classes";
 
 // ---------- treemap (squarified)
@@ -74,6 +75,13 @@ export function treemapGroups(p: Ctx["p"]): { group: string; total: number; keys
     .sort((a, b) => b.total - a.total);
 }
 
+export function treemapGroupColors(p: Ctx["p"], groups: { group: string }[]): string[] {
+  return identityColors(
+    p,
+    groups.map((g) => ({ id: g.group })),
+  );
+}
+
 /** Label of a treemap group: its own category (key = group) or the group key. */
 export function groupLabel(p: Ctx["p"], g: string): string {
   return p.categories?.find((q) => q.key === g)?.label ?? g;
@@ -89,9 +97,10 @@ function drawTreemapHierarchy(c: Ctx, groups: { group: string; total: number; ke
   );
   const stops: Stop[] = [];
   const pl = c.lang === "pl";
+  const colors = treemapGroupColors(c.p, groups);
   groups.forEach((g, gi) => {
     const o = outer[gi]!;
-    const color = gi < 5 ? COL.series(gi + 1) : COL.context;
+    const color = colors[gi]!;
     const head = o.h >= 60 && o.w >= 60 ? 18 : 0;
     const gShare = `${fmtNum((g.total / total) * 100, c.lang, 1)}%`;
     c.d.rect(o.x + 1, o.y + 1, o.w - 2, o.h - 2, COL.sunken, { rx: 3, stroke: COL.lineStrong, sw: 1 });
@@ -107,9 +116,9 @@ function drawTreemapHierarchy(c: Ctx, groups: { group: string; total: number; ke
       c.d.rect(rc.x + 1, rc.y + 1, rc.w - 2, rc.h - 2, color, { rx: 2 });
       const share = `${fmtNum((v / total) * 100, c.lang, 1)}%`;
       if (rc.w >= 64 && rc.h >= 38) {
-        c.d.text(rc.x + 7, rc.y + 17, fitText(catLabel(c.p, k), 11, rc.w - 12, 600), { tone: "ink", weight: 600 });
+        c.d.text(rc.x + 7, rc.y + 17, catFit(c.p, k, rc.w - 12, 11, 600), { tone: "ink", weight: 600 });
         c.d.text(rc.x + 7, rc.y + 31, fitText(`${fmtNum(v, c.lang, c.unit.decimals)} · ${share}`, 11, rc.w - 12), { tone: "ink" });
-      } else if (rc.w >= 40 && rc.h >= 20) c.d.text(rc.x + 5, rc.y + 15, fitText(catLabel(c.p, k, true), 11, rc.w - 8), { tone: "ink" });
+      } else if (rc.w >= 40 && rc.h >= 20) c.d.text(rc.x + 5, rc.y + 15, catFit(c.p, k, rc.w - 8), { tone: "ink" });
       stops.push({
         x: rc.x + rc.w / 2,
         y: rc.y + rc.h / 2,
@@ -147,9 +156,9 @@ export function drawTreemap(c: Ctx): Scene {
     const tone = cls >= 2 ? "inverse" : "ink";
     const share = `${fmtNum((vals[i]! / total) * 100, c.lang, 1)}%`;
     if (rc.w >= 64 && rc.h >= 38) {
-      c.d.text(rc.x + 8, rc.y + 18, fitText(catLabel(c.p, k), 12, rc.w - 14, 600), { tone, weight: 600, size: 12 });
+      c.d.text(rc.x + 8, rc.y + 18, catFit(c.p, k, rc.w - 14, 12, 600), { tone, weight: 600, size: 12 });
       c.d.text(rc.x + 8, rc.y + 33, fitText(`${fmtNum(vals[i], c.lang, c.unit.decimals)} · ${share}`, 11, rc.w - 14), { tone });
-    } else if (rc.w >= 40 && rc.h >= 20) c.d.text(rc.x + 5, rc.y + 15, fitText(catLabel(c.p, k, true), 11, rc.w - 8), { tone });
+    } else if (rc.w >= 40 && rc.h >= 20) c.d.text(rc.x + 5, rc.y + 15, catFit(c.p, k, rc.w - 8), { tone });
     stops.push({
       x: rc.x + rc.w / 2,
       y: rc.y + rc.h / 2,

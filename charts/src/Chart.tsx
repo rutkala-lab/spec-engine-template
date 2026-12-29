@@ -28,8 +28,11 @@ import { drawTileMap } from "./draw/tile-map";
 import { drawTreemap } from "./draw/treemap";
 import { drawBridge, drawIbcsBars, drawIbcsColumns, drawVarianceBars, drawVarianceColumns } from "./draw/variance";
 import { textWidth } from "./format";
+import { LineKey } from "./key";
+import { markPath } from "./marks";
 import { COL, type Ctx, Draw, type Scene, type Stop, r } from "./scene";
 import type { ChartProps, ChartType } from "./types";
+import { leftOutText, oneUnit } from "./units";
 import "./chart.css";
 
 /** Width used before the container is measured (SSR, tests). */
@@ -104,7 +107,8 @@ const HEIGHT: Partial<Record<ChartType, [number, number]>> = {
 };
 
 /** Lays out one chart at a pixel width. Exported for tests and server rendering. */
-export function buildScene(p: ChartProps, width: number): Scene {
+export function buildScene(given: ChartProps, width: number): Scene {
+  const { p } = oneUnit(given);
   const W = Math.max(200, Math.round(width));
   const phone = W < PHONE_WIDTH;
   const [hd, hp] = HEIGHT[p.type] ?? [240, 220];
@@ -186,7 +190,9 @@ export function Chart(props: ChartProps) {
   const base = useMemo(() => buildScene(props, W), [props, W]);
   // fill: the wrapper stretches with its card (the svg is positioned inside it, so it never pushes the card
   // taller); when the card offers more height than the chart needs, redraw at that height.
-  const fill = !!props.fill && W >= PHONE_WIDTH;
+  const note = useMemo(() => leftOutText(props, oneUnit(props).left), [props]);
+  // With a sentence under the chart the plot keeps its own height.
+  const fill = !!props.fill && W >= PHONE_WIDTH && !note;
   const offered = fill && measured.h ? measured.h : 0;
   const scene = useMemo(() => {
     if (!offered || offered <= base.height + 8) return base;
@@ -223,7 +229,11 @@ export function Chart(props: ChartProps) {
 
   let tip: { left: number; top: number } | null = null;
   if (stop) {
-    const tw = Math.max(textWidth(stop.title, 12), ...stop.rows.map((row) => textWidth(`${row.label} ${row.value}`, 13, 600) + 34)) + 22;
+    const tw =
+      Math.max(
+        textWidth(stop.title, 12),
+        ...stop.rows.map((row) => textWidth(`${row.label} ${row.value}`, 13, 600) + (row.mark ? 38 : 34)),
+      ) + 22;
     const th = 24 + stop.rows.length * 19;
     let left = stop.x + 14;
     if (left + tw > Wpx) left = stop.x - 14 - tw;
@@ -283,9 +293,13 @@ export function Chart(props: ChartProps) {
               rx={3}
             />
           ) : null}
-          {stop?.dots?.map((d, i) => (
-            <circle key={i} cx={r(d.x)} cy={r(d.y)} r={4.5} fill={d.color} stroke={COL.surface} strokeWidth={1.5} />
-          ))}
+          {stop?.dots?.map((d, i) =>
+            d.mark && d.mark !== "circle" ? (
+              <path key={i} d={markPath(d.mark, d.x, d.y, 4.5)} fill={d.color} stroke={COL.surface} strokeWidth={1.5} paintOrder="stroke" />
+            ) : (
+              <circle key={i} cx={r(d.x)} cy={r(d.y)} r={4.5} fill={d.color} stroke={COL.surface} strokeWidth={1.5} />
+            ),
+          )}
         </g>
       </svg>
       {stop && tip ? (
@@ -293,13 +307,20 @@ export function Chart(props: ChartProps) {
           <span className="zc-tip__title">{stop.title}</span>
           {stop.rows.map((row, i) => (
             <span className="zc-tip__row" key={i}>
-              {row.color ? <i style={{ background: row.color }} /> : <i className="zc-tip__none" />}
+              {row.color && row.mark ? (
+                <LineKey color={row.color} mark={row.mark} />
+              ) : row.color ? (
+                <i style={{ background: row.color }} />
+              ) : (
+                <i className="zc-tip__none" />
+              )}
               <span>{row.label}</span>
               <strong>{row.value}</strong>
             </span>
           ))}
         </div>
       ) : null}
+      {note ? <p className="zc-note">{note}</p> : null}
       <span className="zc-sr" aria-live="polite">
         {keyboard ? spoken : ""}
       </span>

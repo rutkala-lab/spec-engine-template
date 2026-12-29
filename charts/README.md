@@ -43,17 +43,28 @@ All fields and what each type expects: `src/types.ts`. In Dependabot, ignore `@r
 
 ## Colours
 
-The charts use names (`--series-1`, `--seq-3`, `--ink`), never colours. Import `theme.css`, or define every name that stands in it yourself. Dark colours apply inside `data-theme="dark"`. Series take their colour by place, at most five, the rest is grey: after five, colours can't be told apart safely. Three of the light series colours have less than 3:1 contrast with white, so keep the labels, the legend or the table with them.
+The charts use names (`--series-1`, `--seq-3`, `--ink`), never colours. Import `theme.css`, or define every name that stands in it yourself. Dark colours apply inside `data-theme="dark"`. Series take their colour by place, at most five, the rest is grey: after five, colours can't be told apart safely.
+
+Where a chart has two or more coloured lines, each also has its own point shape, in the drawing, the legend and at the pointer, so that nobody needs the colour. A dashed line means a forecast, a trend or a reference, never a series.
+
+A page with several charts gives all of them the same `colours`, for example `{ PL: "var(--series-1)", DE: "var(--series-2)", CZ: "var(--series-3)" }`, by series id or category key. Then the Czech line keeps its colour and shape on a chart without Germany. It applies where colour says who it is (lines, areas, stacked and grouped charts, parts of a whole, groups on a map); one highlighted item among grey ones stays in series colour 1.
+Three of the light series colours have less than 3:1 contrast with white, so keep the labels, the legend or the table with them.
+
+## Labels and units
+
+One rule for every type: a name that does not fit is replaced by `short` (of the category or series), then cut with "…", then left out. The table and the values at the pointer keep the whole name. No text is smaller than 11 pixels. `tests/labels.test.ts` draws every sample at 360, 768 and 1440 pixels and fails on a label that is cut or covered.
+
+A chart with one scale draws one unit: that of the chart, or of its first series. Series with another `unit` are named under the chart ("Not on this scale: average wage (zł)") and stand in the table with their unit. Scatter, tables, scorecards and circles on a map have a scale for each series and draw everything.
 
 ## Limits
 
-- Text widths are computed for the typeface Inter. With another one, labels can sit a little too close or too far.
+- Text widths are computed for the typeface Inter. With another one, labels can be cut or sit a little too far apart.
 - Two languages, `pl` and `en`. Descriptions of variants in the catalogue use Poland as the example.
 - The aria-label is yours to write: one sentence with the finding.
 
 ## Weight
 
-A page loads only what it uses: a number format 0.4 kB, the chart with all types 46 kB, compressed; React not counted. Two habits of the product keep it so. A file that passes on names of the library holds nothing else that a page may need alone, such as the outlines of a map. And its own package says `"sideEffects": ["*.css"]`. `tests/size.test.ts` keeps the limits.
+A page loads only what it uses: a number format 0.4 kB, the chart with all types 48 kB, compressed; React not counted. Two habits of the product keep it so. A file that passes on names of the library holds nothing else that a page may need alone, such as the outlines of a map. And its own package says `"sideEffects": ["*.css"]`. `tests/size.test.ts` keeps the limits.
 
 ## Change it
 
@@ -61,9 +72,10 @@ A page loads only what it uses: a number format 0.4 kB, the chart with all types
 
 ## Versions
 
-| Version | Commit                                     | What changed                                       |
-| :------ | :----------------------------------------- | :------------------------------------------------- |
-| 1.0.0   | `46361b7eff518290262f6bc7dffd132adb91e699` | First shared version                               |
-| 1.0.1   | `fc1120c0809ebe0090fa0d12a68855b7dabd3de6` | A page loads only what it uses. No drawing changed |
+| Version | Commit                                     | What changed                                                                                                                                                                                                                                                                                                    |
+| :------ | :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.0   | `46361b7eff518290262f6bc7dffd132adb91e699` | First shared version                                                                                                                                                                                                                                                                                            |
+| 1.0.1   | `fc1120c0809ebe0090fa0d12a68855b7dabd3de6` | A page loads only what it uses. No drawing changed                                                                                                                                                                                                                                                              |
+| 1.1.0   | `a9090e6569a06d43348a35c4d3f97bffed90b603` | New: `colours`, `short` for series, one unit on one scale. **Looks different:** coloured lines have point shapes; labels are measured exactly, so names that were cut or covered fit now and plots move by a few pixels; a name without room becomes its short name; on a phone whole names stay where they fit |
 
 A new version gets a line here and a pull request in every repository that uses it. No tags: the reason stands in `safety/README.md`.
