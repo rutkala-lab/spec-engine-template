@@ -5,7 +5,7 @@ What an organisation, or a personal account, needs once before its first product
 Steps 1 and 2 need the owner: they make keys and an account that can spend money.
 
 ## Before you start
-The setup refuses a product that is private, or whose type is not `web` or `data` (`src/setup.ts`). Such a product can use everything up to the approved backlog, not the line.
+The setup refuses a product that is private, or whose type is not `web` or `data` (`src/setup.ts`). Such a product can use everything up to the closed backlog, not the line.
 
 ## 1. The GitHub App
 The line writes as an app, because what GitHub's own token does starts no workflow.

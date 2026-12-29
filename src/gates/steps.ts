@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { reviewOwnerCheck } from '../review/owner-check.js';
 
 /** Step 2 of LIFECYCLE.md in order. A step can be closed only when every step before it is closed. */
 export const STEPS = [
@@ -14,9 +15,11 @@ export type StepName = (typeof STEPS)[number]['name'];
 
 /** The owner's own words, with the link to the message. */
 export interface Approval { words: string; link: string; date: string }
+/** What Claude decided in the place of the owner, and why. It never says that the owner read or approved anything. */
+export interface Decision { what: string; why: string; link: string; date: string }
 /** The message that told the owner about a step that needs no approval. */
 export interface Report { link: string; date: string }
-export interface Closed { seal: string; approval?: Approval; report?: Report }
+export interface Closed { seal: string; approval?: Approval; decision?: Decision; report?: Report }
 /** `state.json` of a product's change folder. */
 export interface State {
   change_id: string;
@@ -31,20 +34,23 @@ type Read = (file: string) => string | undefined;
 /**
  * The seal of a step covers its files and the seal before it, so a change to an earlier step opens every later one.
  * For a product with standard elements the specification also covers the names of the sets and `elements.md`,
- * and the design covers `feasibility.md`. The backlog covers `releases.json` where a product has one.
+ * and the design covers `feasibility.md`. The backlog covers `releases.json`, and the
+ * specification `owner-check.md`, where a product has one.
  */
 export function seal(step: StepName, before: string, read: Read, sets?: string[]): string {
   const hash = createHash('sha256').update(before);
   for (const f of STEPS.find((s) => s.name === step)!.files) hash.update(`\0${f}\0`).update(read(f) ?? '');
   if (sets && step === 'specification') hash.update(`\0sets\0${JSON.stringify(sets)}\0elements.md\0`).update(read('elements.md') ?? '');
   if (sets && step === 'design') hash.update('\0feasibility.md\0').update(read('feasibility.md') ?? '');
+  const compared = step === 'specification' ? read('owner-check.md') : undefined;
+  if (compared !== undefined) hash.update('\0owner-check.md\0').update(compared);
   const releases = step === 'backlog' ? read('releases.json') : undefined;
   if (releases !== undefined) hash.update('\0releases.json\0').update(releases);
   return hash.digest('hex');
 }
 
 const LINK = /^https?:\/\/\S+$/;
-/** The owner says yes to the look of a website, so its design needs the words too. */
+/** The look of a website is decided on a clickable sample, so its design needs a yes or a decision too. */
 const approvalNeeded = (step: (typeof STEPS)[number], state: Pick<State, 'kind' | 'sets'>) =>
   step.approval === 'always' || (step.approval === 'new' && state.kind === 'new') || (step.name === 'design' && !!state.sets?.includes('website'));
 
@@ -78,11 +84,13 @@ export function checkOrder(state: State, read: Read, base?: State, onMain: Read 
       open = step.name;
       continue;
     }
-    if (approvalNeeded(step, state) && !(closed.approval?.words && LINK.test(closed.approval.link) && closed.approval.date)) {
-      faults.push(`${step.name} is closed without the owner's words and their link`);
+    const { approval: yes, decision: own } = closed;
+    if (approvalNeeded(step, state) && !(yes?.words && LINK.test(yes.link) && yes.date) && !(own?.what && own.why && LINK.test(own.link) && own.date)) {
+      faults.push(`${step.name} is closed without the owner's words and their link, and without Claude's decision with its reason and link`);
     }
+    if (own && step.name === 'specification') faults.push(...reviewOwnerCheck(read('owner-check.md'), read('01_SRS.md') ?? '', own.link));
     // An approval from the time before 29 December 2026, when both steps needed one, counts as the report.
-    const told = closed.report ?? closed.approval;
+    const told = closed.report ?? closed.approval ?? closed.decision;
     if ('report' in step && !(told && LINK.test(told.link) && told.date)) faults.push(`${step.name} is closed without the link to the report for the owner`);
     before = now;
   }

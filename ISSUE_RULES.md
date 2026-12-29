@@ -49,13 +49,13 @@ By script, when the issue enters the line. A fault goes to the architect at once
 
 ## Architectural review
 
-By script. Does the issue stay inside the approved design?
+By script. Does the issue stay inside the closed design?
 
 | Rule | Mandatory |
 | :--- | :--- |
-| A-01 | Its module is in the approved design. |
+| A-01 | Its module is in the closed design. |
 | A-02 | Every file it changes, creates or removes lies inside its module. |
-| A-03 | Every table, tool, package, key and data format it uses is in the approved design. |
+| A-03 | Every table, tool, package, key and data format it uses is in the closed design. |
 
 ## Review of the whole backlog
 

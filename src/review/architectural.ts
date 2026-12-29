@@ -2,7 +2,7 @@ import { mayUse, moduleOf, type Design } from '../design.js';
 import { fault } from './rules.js';
 import type { Ticket } from '../ticket/format.js';
 
-/** The ticket stays inside its module and uses only what the approved design names. */
+/** The ticket stays inside its module and uses only what the closed design names. */
 export function architecturalReview(ticket: Ticket, design: Design): string[] {
   const failures: string[] = [];
   // a missing module is a fault of the formal review

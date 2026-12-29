@@ -11,14 +11,14 @@ import { checkContent, checkOwner, sourceCount, type Facts } from './content.js'
 import { checkOrder, seal, STEPS, type State, type StepName } from './steps.js';
 
 const USAGE = `usage: close <step> | open <step> | check   --repo <folder> --change <folder in the repo> --issues <file with open issue numbers> [--finished <file with the ids of merged tickets>] [--answered <file with the ids of written tickets>]
-  close: [--words <the owner's words> --link <message> --date <yyyy-mm-dd>], for design and backlog --link and --date of the report   open: goes back to this step, it and every later one are open
+  close: [--words <the owner's words> --link <message> --date <yyyy-mm-dd>], or [--decision <what Claude decided> --why <reason> --link <where it is written down> --date <yyyy-mm-dd>], for design and backlog --link and --date of the report   open: goes back to this step, it and every later one are open
   sources --repo <folder> --change <folder in the repo>: how many requirements have neither the owner's words nor a source from outside; changes nothing
   close, check: [--base <git ref of main>], for close origin/main if not given`;
 
 export function main(args: string[]): number {
   const { values: v, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: { repo: { type: 'string', default: '.' }, change: { type: 'string' }, issues: { type: 'string' }, finished: { type: 'string' }, answered: { type: 'string' }, base: { type: 'string' }, words: { type: 'string' }, link: { type: 'string' }, date: { type: 'string' } },
+    options: { repo: { type: 'string', default: '.' }, change: { type: 'string' }, issues: { type: 'string' }, finished: { type: 'string' }, answered: { type: 'string' }, base: { type: 'string' }, words: { type: 'string' }, decision: { type: 'string' }, why: { type: 'string' }, link: { type: 'string' }, date: { type: 'string' } },
   });
   const [command, step] = positionals;
   const change = v.change?.replace(/\/+$/, '');
@@ -38,6 +38,10 @@ export function main(args: string[]): number {
   }
   if (!change || !v.issues || !(command === 'check' || ((command === 'close' || command === 'open') && STEPS.some((s) => s.name === step)))) {
     console.error(USAGE);
+    return 2;
+  }
+  if (v.words && v.decision) {
+    console.error('a step is closed by the words of the owner or by a decision of Claude, not by both');
     return 2;
   }
   const folder = join(v.repo, change);
@@ -64,7 +68,7 @@ export function main(args: string[]): number {
     const unowned = [...checkOwner(name, facts), ...(approval ? [ownerFault(approval) ?? []].flat() : [])].map((f) => `${name}: ${f}`);
     if (isNew) faults.push(...unowned);
     else for (const f of unowned) console.log(`note, refused when this step is closed again: ${f}`);
-    if (name === 'specification' && isNew) console.log(`For the summary that the owner approves:\n${sourceCount(facts).join('\n')}`);
+    if (name === 'specification' && isNew) console.log(`For the decision or the summary that closes this step:\n${sourceCount(facts).join('\n')}`);
     if (name === 'specification' && !state.sets?.length) {
       console.log(`note: state.json names no element list for the type of this product, so ${state.sets ? 'only the list for every product was compared' : 'no list was compared'}. Name it in "sets". A type without a list in elements/ gets one first: file a finding in rutkala-lab/spec-engine-template.`);
     }
@@ -101,7 +105,8 @@ export function main(args: string[]): number {
       state.steps[name] = {
         seal: seal(name, i ? state.steps[STEPS[i - 1]!.name]!.seal : '', read, state.sets),
         ...(v.words && v.link && v.date ? { approval: { words: v.words, link: v.link, date: v.date } } : {}),
-        ...(!v.words && v.link && v.date ? { report: { link: v.link, date: v.date } } : {}),
+        ...(v.decision && v.why && v.link && v.date ? { decision: { what: v.decision, why: v.why, link: v.link, date: v.date } } : {}),
+        ...(!v.words && !v.decision && v.link && v.date ? { report: { link: v.link, date: v.date } } : {}),
       };
       faults = checkOrder(state, read, undefined, onMain);
     }
