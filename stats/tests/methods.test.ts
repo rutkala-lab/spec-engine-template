@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   betaConvergence,
   change,
+  comparable,
   correlation,
   crossCorrelation,
   decompose,
@@ -144,5 +145,28 @@ describe("convergence", () => {
         true,
       ),
     ).toEqual([1, 1]);
+  });
+});
+
+describe("a common course is no link", () => {
+  const wobble = (seed: number) => {
+    let s = seed;
+    return () => (s = (s * 48271) % 2147483647) / 2147483647 - 0.5;
+  };
+  const amount = (rise: number, seed: number) => {
+    const w = wobble(seed);
+    return Array.from({ length: 120 }, (_, i) => 100 * (1 + (rise * i) / 119) * (1 + 0.01 * w()));
+  };
+  it("names two straight lines a link in at most one of ten pairs, though r is large", () => {
+    const pairs = Array.from({ length: 60 }, (_, i) =>
+      correlation(comparable(amount(1, 2 * i + 11), 12, "level"), comparable(amount(1.3, 2 * i + 12), 12, "level")),
+    );
+    expect(pairs.filter((c) => Math.abs(c!.r) > 0.5).length).toBeGreaterThan(50);
+    expect(pairs.filter((c) => c!.p < 0.05).length).toBeLessThanOrEqual(6);
+  });
+  it("gives a range, not a point, when the forecast runs on below its limit", () => {
+    const { low, high, mean } = forecast([9, 8, 6.9, 6, 4.8, 3.9, 3, 2.1, 1.2, 0.4], 1, 3, { min: 0 })!.forecast;
+    expect(Math.min(...low, ...mean)).toBeGreaterThanOrEqual(0);
+    high.forEach((v, i) => expect(v).toBeGreaterThan(low[i]!));
   });
 });

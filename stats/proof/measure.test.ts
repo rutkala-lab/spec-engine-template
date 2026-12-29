@@ -1,7 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "vitest";
-import { beforeAfter, change, correlation, crossCorrelation, forecast, trend } from "../src/index";
+import { beforeAfter, change, comparable, correlation, crossCorrelation, forecast, trend } from "../src/index";
+import { tPValue } from "../src/student";
 
 // How often the rules are wrong, and how often they find what is there (npm run proof; not part of npm test).
 // Every series is made up, so the right answer is known. Numbers per cell: RUNS series or pairs.
@@ -92,6 +93,105 @@ describe("proof", () => {
           say(
             name(m, n),
             ...CARRY.map((c) => share(() => correlation(change(made(n, c), m, false), change(made(n, c), m, false))!.p < 0.05)),
+          );
+      } else if (PART === "growing" || PART === "growing-linked") {
+        // Amounts and rates that go somewhere. In brackets: rules 3.1.0, which asked for the first of the two links only.
+        const sizes = LENGTHS.filter(([, n]) => ![48, 24].includes(n) || PART === "growing");
+        type Course = (t: number, rise: number, own: number) => number; // t from 0 to 1, own: drawn for each series
+        const line: Course = (t, rise) => 1 + rise * t;
+        const percent: Course = (t, rise) => (1 + rise) ** t;
+        const slower: Course = (t, rise, own) => 1 + (rise * (1 - Math.exp(-(1 + 2 * own) * t))) / (1 - Math.exp(-1 - 2 * own));
+        const faster: Course = (t, rise, own) => 1 + rise * t ** (1.5 + own);
+        const bend: Course = (t, rise, own) => 1 + rise * (0.3 * t + 1.2 * Math.max(0, t - 0.25 - 0.5 * own));
+        const sameBend: Course = (t, rise) => 1 + rise * (0.3 * t + 1.4 * Math.max(0, t - 0.5));
+        const step: Course = (t, rise, own) => 1 + rise / (1 + Math.exp(-10 * (t - 0.25 - 0.5 * own)));
+        const jump: Course = (t, rise) => 1 + rise * t + (t > 0.5 ? 0.1 : 0);
+        const amount = (n: number, m: number, f: Course, rise: number, noise: number[], season = 0) => {
+          const own = dice();
+          return Array.from({ length: n }, (_, i) => {
+            const swing = 1 + season * Math.sin((2 * Math.PI * i) / m);
+            return 100 * f(i / (n - 1), rise, own) * swing * Math.exp(noise[i]!);
+          });
+        };
+        const small = (n: number, size: number, walk = false) => made(n, walk ? 1 : 0).map((v) => v * size);
+        type Pair = (n: number, m: number) => [(number | null)[], (number | null)[]];
+        const two =
+          (f: Course, rises: [number, number], size: number, walk = false, season = 0): Pair =>
+          (n, m) => {
+            const [a, b] = rises.map((r) => comparable(amount(n, m, f, r, small(n, size, walk), season), m, "level"));
+            return [a!, b!];
+          };
+        const withRate =
+          (f: Course, walk: boolean): Pair =>
+          (n, m) => {
+            const own = 1 + 2 * dice();
+            const wobble = small(n, 0.05, walk);
+            const rate = wobble.map((v, i) => 4 + 8 * Math.exp((-own * i) / (n - 1)) + v);
+            return [comparable(amount(n, m, f, 1, small(n, 0.005, walk)), m, "level"), comparable(rate, m, "rate")];
+          };
+        const real =
+          (r: number, f: Course, rises: [number, number], rate = false): Pair =>
+          (n, m) => {
+            const x = small(n, 0.01, true);
+            const y = small(n, 0.01, true).map((v, i) => r * x[i]! + Math.sqrt(1 - r * r) * v);
+            const b = rate ? y.map((v) => 50 - 20 * v) : amount(n, m, f, rises[1], y);
+            return [comparable(amount(n, m, f, rises[0], x), m, "level"), comparable(b, m, rate ? "rate" : "level")];
+          };
+        const kinds: [string, Pair][] =
+          PART === "growing"
+            ? [
+                ["lines, +20% and +26%, noise 0.5%", two(line, [0.2, 0.26], 0.005)],
+                ["lines, +100% and +130%, noise 0.1%", two(line, [1, 1.3], 0.001)],
+                ["lines, +100% and +130%, noise 0.5%", two(line, [1, 1.3], 0.005)],
+                ["lines, +100% and +130%, noise 2%", two(line, [1, 1.3], 0.02)],
+                ["lines, +100% and +130%, walk with steps of 0.1%", two(line, [1, 1.3], 0.001, true)],
+                ["lines, +100% and +130%, walk with steps of 0.5%", two(line, [1, 1.3], 0.005, true)],
+                ["lines, +200% and +260%, noise 0.5%", two(line, [2, 2.6], 0.005)],
+                ["lines, +100% and −40%, noise 0.5%", two(line, [1, -0.4], 0.005)],
+                ["lines, −40% and −60%, noise 0.5%", two(line, [-0.4, -0.6], 0.005)],
+                ["lines with a season of 10%, noise 0.5%", two(line, [1, 1.3], 0.005, false, 0.1)],
+                ["steady per cent, +100% and +130%, noise 0.5%", two(percent, [1, 1.3], 0.005)],
+                ["both slow down, noise 0.5%", two(slower, [1, 1.3], 0.005)],
+                ["both slow down, walk 0.5%", two(slower, [1, 1.3], 0.005, true)],
+                ["both fall ever slower, noise 0.5%", two(slower, [-0.4, -0.6], 0.005)],
+                ["both speed up, noise 0.5%", two(faster, [1, 1.3], 0.005)],
+                ["both speed up, walk 0.5%", two(faster, [1, 1.3], 0.005, true)],
+                ["each bends at a time of its own, noise 0.5%", two(bend, [1, 1.3], 0.005)],
+                ["each bends at a time of its own, walk 0.5%", two(bend, [1, 1.3], 0.005, true)],
+                ["each moves to a new level at a time of its own, noise 0.5%", two(step, [1, 1.3], 0.005)],
+                ["each moves to a new level at a time of its own, walk 0.5%", two(step, [1, 1.3], 0.005, true)],
+                ["an amount on a line, a rate that falls ever slower, noise", withRate(line, false)],
+                ["an amount on a line, a rate that falls ever slower, walks", withRate(line, true)],
+                ["both bend at the same time, noise 0.5%", two(sameBend, [1, 1.3], 0.005)],
+                ["both jump by 10 points in the same period, noise 0.5%", two(jump, [1, 1.3], 0.005)],
+              ]
+            : [
+                ...[0.5, 0.7, 0.9].flatMap((r): [string, Pair][] => [
+                  [`r ${r}, lines, +100% and +150%`, real(r, line, [1, 1.5])],
+                  [`r ${r}, steady per cent, +100% and +150%`, real(r, percent, [1, 1.5])],
+                  [`r ${r}, an amount on a line and a rate`, real(r, line, [1, 0], true)],
+                ]),
+                ["r 0.9, steady per cent, +400% and no growth", real(0.9, percent, [4, 0])],
+              ];
+        head(
+          PART === "growing"
+            ? "No link there, but p < 0.05 (%); in brackets rules 3.1.0"
+            : "A real link is found (%); in brackets rules 3.1.0",
+          sizes.map(([m, n]) => name(m, n)),
+        );
+        for (const [title, f] of kinds)
+          say(
+            title,
+            ...sizes.map(([m, n]) => {
+              let [now, before] = [0, 0];
+              for (let i = 0; i < RUNS; i++) {
+                const c = correlation(...f(n, m))!;
+                if (c.p < 0.05) now++;
+                const free = c.independent - 2;
+                if (free > 0 && tPValue(c.r * Math.sqrt(free / (1 - c.r ** 2)), free) < 0.05) before++;
+              }
+              return `${((100 * now) / RUNS).toFixed(1)} (${((100 * before) / RUNS).toFixed(0)})`;
+            }),
           );
       } else if (PART === "linked") {
         const strengths = [0.5, 0.7, 0.9];
