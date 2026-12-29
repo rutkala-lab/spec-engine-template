@@ -9,10 +9,17 @@ export type Forecast = {
   mean: number[];
   /** Standard deviation of the forecast error at each horizon, wider for a short series that carries over. */
   sd: number[];
+  /** The 80% range: 1.2816 times the uncertainty on both sides, within the limits. */
+  low: number[];
+  high: number[];
   /** One-step in-sample residual standard deviation. */
   sigma: number;
 };
 
+/** What the values can't pass, such as 0 for an amount or 100 for a share in per cent. */
+export type Limits = { min?: number; max?: number };
+
+type Plain = Omit<Forecast, "low" | "high">;
 type Params = { alpha: number; beta: number; gamma: number; phi: number };
 
 /** Additive damped-trend smoothing (Holt; Holt-Winters when m > 1): fitted one-step errors and the final state. */
@@ -52,7 +59,7 @@ function smooth(y: number[], m: number, p: Params) {
   return { level, slope, season, sse, count };
 }
 
-function smoothingForecast(y: number[], m: number, h: number): Forecast | null {
+function smoothingForecast(y: number[], m: number, h: number): Plain | null {
   const seasonalOn = m > 1;
   if (y.length < (seasonalOn ? 2 * m + 2 : 6)) return null;
   let best: { p: Params; fit: ReturnType<typeof smooth> } | null = null;
@@ -86,7 +93,7 @@ function smoothingForecast(y: number[], m: number, h: number): Forecast | null {
 }
 
 /** Seasonal naive: the same period a season earlier (m = 1: the last value). */
-function naiveForecast(y: number[], m: number, h: number): Forecast | null {
+function naiveForecast(y: number[], m: number, h: number): Plain | null {
   if (y.length < m + 2) return null;
   const errs = y.slice(m).map((v, i) => v - y[i]!);
   const sigma = Math.sqrt(errs.reduce((a, e) => a + e * e, 0) / errs.length);
@@ -112,10 +119,15 @@ export type Backtest = {
  * Forecast h periods ahead. Two methods compete on the series' own past (rolling origin: forecast from an earlier
  * point, compare with what happened): exponential smoothing and the naive "same as a season ago". The one with the
  * smaller error is used, so a model is never preferred to common sense without earning it.
+ *
+ * `limits`: forecast and range stay within them. A limit that the series itself has passed is not one, and is ignored.
  */
-export function forecast(y: number[], m: number, h: number): { forecast: Forecast; backtest: Backtest } | null {
+export function forecast(y: number[], m: number, h: number, limits: Limits = {}): { forecast: Forecast; backtest: Backtest } | null {
   // Too little history for any honest forecast: two seasons, or eight points without a season.
   if (y.length < (m > 1 ? 2 * m : 8)) return null;
+  const min = limits.min !== undefined && y.every((v) => v >= limits.min!) ? limits.min : -Infinity;
+  const max = limits.max !== undefined && y.every((v) => v <= limits.max!) ? limits.max : Infinity;
+  const within = (v: number) => Math.min(max, Math.max(min, v));
   // Room for testing on the past: what is left after the shortest history smoothing needs.
   const room = y.length - Math.max(2 * m + 2, 6);
   const hb = Math.min(h, Math.max(0, room));
@@ -133,8 +145,8 @@ export function forecast(y: number[], m: number, h: number): { forecast: Forecas
     ] as const) {
       if (!f) continue;
       actual.forEach((a, i) => {
-        err[name].push(Math.abs(a - f.mean[i]!));
-        if (positive) pct[name].push(Math.abs((a - f.mean[i]!) / a) * 100);
+        err[name].push(Math.abs(a - within(f.mean[i]!)));
+        if (positive) pct[name].push(Math.abs((a - within(f.mean[i]!)) / a) * 100);
       });
     }
   }
@@ -143,13 +155,23 @@ export function forecast(y: number[], m: number, h: number): { forecast: Forecas
   const nv = naiveForecast(y, m, h);
   // Smoothing has to beat the naive method on the past to be used; untested or tied, the simpler one stays.
   const useSmoothing = s && (!nv || (mae.smoothing !== null && mae.naive !== null && mae.smoothing < mae.naive));
-  const chosen = useSmoothing ? s : (nv ?? s);
-  if (!chosen) return null;
   // The past of a short series shows too little of how far a series that carries over can wander.
   const wider = 1 + ((0.7 * m + 2) / y.length) * Math.max(0, direction(y, m).carryOver) ** 2;
+  // A range that lies beyond a limit as a whole would be cut to one point, "0 for certain". Then the smoothing has run on
+  // too far, and the values of a year ago, which are within the limits, are the better guess.
+  const beyond = s?.mean.some((v, i) => v + 1.2816 * wider * s.sd[i]! <= min || v - 1.2816 * wider * s.sd[i]! >= max);
+  const chosen = useSmoothing && !(beyond && nv) ? s : (nv ?? s);
+  if (!chosen) return null;
+  const sd = chosen.sd.map((v) => v * wider);
   const which = chosen.method;
   return {
-    forecast: { ...chosen, sd: chosen.sd.map((v) => v * wider) },
+    forecast: {
+      ...chosen,
+      mean: chosen.mean.map(within),
+      sd,
+      low: chosen.mean.map((v, i) => within(v - 1.2816 * sd[i]!)),
+      high: chosen.mean.map((v, i) => within(v + 1.2816 * sd[i]!)),
+    },
     backtest: { mae, mape: positive && pct[which].length ? mean(pct[which]) : null, tests: err[which].length },
   };
 }

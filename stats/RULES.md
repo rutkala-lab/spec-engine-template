@@ -1,6 +1,6 @@
 # Rules for trend, growth, links and forecasts
 
-For every product that says "rises", "falls", "these two move together" or "next year about", in any language. A program that follows these rules and passes the cases gives the same answers as `stats/src`. Rules version 3.0.0; name the commit of this repository that you follow.
+For every product that says "rises", "falls", "these two move together" or "next year about", in any language. A program that follows these rules and passes the cases gives the same answers as `stats/src`. Rules version 3.2.0; name the commit of this repository that you follow.
 
 `n`: how many values. `m`: periods in a year (12, 4 or 1). Places count from 0. `p`: the chance of a result at least this clear when nothing is there.
 
@@ -48,13 +48,18 @@ Sources: Prais and Winsten 1954 (step 6), Newey and West 1987 (step 7), Kendall 
 3. r: Pearson's correlation of the pairs. a and b: distances from the mean over the pairs.
 4. For every shift k from 1 to the last place: over the places i where i and i + k both hold a pair, `ra = Σ a(i)·a(i+k) / Σ a²`, `rb` the same, and w = the number of such places / n.
 5. `share = 1 + 2 Σ w × ra × rb`. **Independent pairs** = n / share when share is above 1, else n (Bartlett's correction).
-6. p from Student's t with `r × √((independent − 2) / (1 − r²))` and independent − 2 degrees of freedom, which need not be whole. With 2 or fewer independent pairs, p = 1.
+6. p from Student's t with `r × √(d / (1 − r²))` and d = independent − 2 degrees of freedom, which need not be whole. With d at 0 or below, p = 1.
+7. **The steps must be linked too.** Two amounts that grow along straight lines share no more than that: the same step is a smaller share of a larger amount each year, so both changes in per cent sink, and steps 1 to 6 call that a link. So for each series take the N = n − 1 steps from one pair to the next, `(x(i) − x(i before)) / (i − i before)`, and put each at the place i. Least squares on a column of ones, the place and the square of the place; keep the residuals. When none of them is above `1e-10 ×` the largest absolute value of the series over the pairs, the series has a smooth course and nothing else: p = 1.
+8. Steps 3 to 6 on the two rows of residuals, with N for n, and with d = independent × (1 − 2 / N) − 2, because the curve took two more figures.
+9. The p of the link is the larger one of the two. When the two r have opposite signs, or one is 0, p = 1. The r to show is the one of step 3.
 
-**What to say.** Name a link only when p is below 0.05, however large r is. Otherwise: "no link can be told".
+Fewer than 6 pairs can never show a link.
+
+**What to say.** Name a link only when p is below 0.05, however large r is. Otherwise: "no link can be told", never "there is no link": with 15 yearly values most real links stay unseen (section 6).
 
 **Which one leads.** Work out the correlation at every shift and take the one with the largest |r|. Name a leader only when its p times the number of shifts is below 0.05 and it stands on at least 15 pairs. From fewer pairs even a strong lead is rarely found, so among many tried pairs most leaders named there would be chance.
 
-**Many pairs at once.** About 1 to 2 of 100 pairs without a link still name a leader, and 5 name a link. One pair that a reader chose may be shown; a list of the links found among hundreds may not.
+**Many pairs at once.** Up to 1 of 100 pairs without a link still names a leader, and 1 to 10 name a link. One pair that a reader chose may be shown; a list of the links found among hundreds may not.
 
 ## 4. Forecast
 
@@ -73,6 +78,8 @@ h: how many periods ahead. Fewer than two whole years, or 8 values of a yearly s
 
 **The range.** Multiply the uncertainty by `1 + (0.7m + 2) / n × max(0, c)²`, c being the carry-over of section 2, worked out on the values as they are. The past of a short series shows too little of how far a series that carries over can wander. The 80% range is the forecast ± 1.2816 × uncertainty.
 
+**Limits.** Whoever calls may say what the values can't pass: at least 0 for an amount, at most 100 for a share in per cent. Forecast, both ends of the range and the test forecasts are then cut there; the uncertainty stays. A limit that the series itself has passed is ignored. When at any step the whole 80% range of the smoothing lies at or beyond a limit, "same as a year ago" is used for all steps: cut there, the range would be a single point, and a page would say "0 for certain".
+
 **Before and after a date.** Forecast from the values before the date, at least three whole years, and compare at least 3 values after it.
 
 Sources: Holt 1957, Winters 1960, Gardner and McKenzie 1985 (damped slope). The factor for the range is ours, found by trial and measured on other made-up series than those it was chosen on.
@@ -83,7 +90,7 @@ Sources: Holt 1957, Winters 1960, Gardner and McKenzie 1985 (damped slope). The 
 | :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cases/cases.json`                     | Input and answer for growth and trend, season strength, series made ready to compare (`comparable`), link, shifts with the leader (`leads`) and forecast. `null`: a period without a value, or no answer |
 | `cases/unrelated-monthly.csv`          | 400 walks of 120 months, one a line. Lines 1 and 2 are the first pair, and so on: 200 pairs that have nothing to do with each other                                                                      |
-| `cases/unrelated-monthly.expected.csv` | For each pair, the link of the differences against 12 months before, and p without the rule                                                                                                              |
+| `cases/unrelated-monthly.expected.csv` | For each pair, the link of the differences against 12 months before, the p of its steps alone, and p without the rule                                                                                    |
 
 Equal means: within one part in a million, or 1e-9 near zero. `cases/make.py` is the same set of rules in Python, written with SciPy and statsmodels; it may be copied.
 
@@ -92,16 +99,21 @@ Equal means: within one part in a million, or 1e-9 near zero. `cases/make.py` is
 2,000 made-up series or pairs for each number; all tables are in `proof/`, made by `npm run proof`. A number can be off by about 1 by chance.
 
 - **No trend there, 36 to 240 months, carry-over 0 to 1:** a direction is named in at most 5.5% (24 quarters 6.1%, 15 years 6.3%). The rule of 1.0.0 did so in 64 to 67% at carry-over 0.9 and 80 to 92% for random walks.
-- **No link there, same range:** at most 6.2%.
+- **No link there, same range:** at most 2.8%.
+- **No link there, but both go somewhere** (`proof/growing.md`): amounts on straight lines, up and down, by 20 to 260%, with little and much noise, with a season, at a steady per cent, or an amount and a rate: at most 3.3%, where rules 3.1.0 named up to 100%. Both slow down: at most 5% with noise, 10% as walks in 3 years, 3% in 10. Each bends or moves to a new level at a time of its own: at most 9%, but 11% in 15 years; from 120 months on at most 1.7%.
 - **The 80% range of a forecast** holds 79 to 92% of later values, for 24 to 120 months, 24 and 48 quarters and 10 to 25 years, for a carry-over of 0 to 1, with and without a season (500 series for each number, so it can be off by 2 or 3). In 2.0.0 it held 70 to 87%.
-- **Before and after:** when nothing happened, more than half of the values lie outside on one side in 0 to 20% of cases. It is 6 to 20% with only 3 months after the date, 0 to 11% with 12 months.
+- **Before and after**, when nothing happened, "more than half of the values lie outside on one side" is still true at about 1 in 8 dates for monthly and quarterly series and at 1 in 4 for yearly ones. This is zohelo's measurement on its published series, at dates chosen at random (29 Dec 2026). 12 values after the date were no better than 3. Our made-up series gave 6 to 20% with 3 months and 0 to 11% with 12; the second figure was too good, because their growth does not go on by itself as real growth does. So tell readers how often it happens by chance, and give no answer for yearly series.
 - **A real trend is still found.** A walk that drifts by 0.4 of its usual step: 58% at 36 months, 82% at 60, 99% at 120. A line of six spreads: 98% at 36 months.
-- **A real link is still found.** r = 0.7 between two walks: 47% at 36 months, 58% at 60, 88% at 120. r = 0.9: 89% at 36.
+- **A real link is still found.** r = 0.7 between two walks: 45% at 36 months, 58% at 60, 88% at 120. r = 0.9: 89% at 36. From 60 months on that is as many as before 3.2.0, for values that carry over (`proof/growing-linked.md`, before in brackets).
 
 **Where they are weak:**
 
+- **Links in few yearly values.** 15 years: r = 0.7 is found in 33% (before 3.2.0 in 77%), r = 0.9 in 84%. 25 years: 84% and 100%. So few values can't show both that two series share a course and that they share more than it.
+- **A slow link under much noise.** Steps 7 to 9 look at the steps from month to month. Two series that share only a slow wave of several years, each with strong noise of its own in every month, are mostly missed.
+- **Something that happened to both at the same time** counts as a link: a jump in the same month (85 to 99%) or a bend at the same time (4 to 55%, 92% in 15 years). The numbers can't tell a common cause from a chance, so look at the date before you name such a link.
 - A slow line in values that carry over by 0.8 is mostly missed under 240 months (7 to 10% at 36 to 60 months, 34% at 120). Such a series looks like a walk; no test can tell them apart in so short a time.
 - A random walk seen through strong noise (two steps wide) is still called a trend too often: 19% at 36 months, 48% at 120. With noise of half a step: at most 6%.
 - Growth that carries over by half from month to month: 8 to 12% false, in 15 years 20%.
+- On zohelo's 837 published series the 80% range held about 90% of the monthly and quarterly values and 73% of the yearly ones (zohelo's measurement, 29 Dec 2026). The yearly range is too narrow; until it is repaired, call it "7 cases out of 10".
 - The 80% range holds only 74 to 84% where growth goes on by itself: a walk that drifts, or one whose steps carry over by half.
 - A series that breaks (a new definition, a crisis) is not covered.

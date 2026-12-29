@@ -23,6 +23,8 @@ The survey named it free of dependencies and of zohelo. Checked: true, but for t
 | W-5 | The 80% range is too narrow for short series that carry over | 500 made-up series in each cell: 70 to 78% held at 36 months | "with 80% confidence" for 70% |
 | W-6 | The pace of a trend takes the season for growth when the series does not end with a whole year | 40 months without growth that end in the high season | a pace that is not there |
 | W-7 | A series that is already a change is changed once more before it is compared | zohelo, German employment and GDP growth | "leads by a year, the other way round" for two series that move together |
+| W-8 | Two amounts that both grow along a straight line are named a link: their changes in per cent sink together | [Issue 186](https://github.com/rutkala-lab/spec-engine-template/issues/186), by zohelo; measured again with 2,000 pairs for each number: up to 100% | a link between wages and any other amount that grew as smoothly |
+| W-9 | A forecast whose whole range lies beyond a limit is cut to one point | Ten years that fall from 9 to 0.4, limit 0: "0, from 0 to 0" | certainty where there is none |
 
 The first check of the forecast range used yearly walks only (77 to 81% held), and missed W-5.
 
@@ -40,3 +42,6 @@ The first check of the forecast range used yearly walks only (77 to 81% held), a
 - **STA-11 One rule for growth** (zohelo, as above), for a figure a year and a month.
 - **STA-12 The methods of ANALYS-006 and 008 to 013** (zohelo, as above). Numbers only, null when there is no answer.
 - **STA-13 The caller says what a series is** (zohelo, as above): an amount, a rate, or already a change.
+- **STA-14 A range stays within what is possible** (zohelo, as above): the caller can set a lower and an upper limit.
+- **STA-16 No link from a common course** (zohelo, as above). About 5% at most for two unrelated series that grow, fall, slow down or bend, amounts and rates, and as many real links as before where the data allow it. Where not, the rules say so.
+- **STA-15 The ranges hold on real series too** (zohelo, as above). Open: yearly 73%, monthly and quarterly about 90%.
