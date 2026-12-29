@@ -1,6 +1,6 @@
 // KPI card, sparkline and table of values.
 
-import { fitText, fmtChangeArrow, fmtDiff, fmtNum, fmtVal, periodLabel, textWidth } from "../format";
+import { fitText, fmtChangeArrow, fmtDiff, fmtNum, fmtVal, periodLabel, textWidth, fitLabel } from "../format";
 import { classOf, extent } from "../scale";
 import { COL, type Ctx, type Scene, type Stop, type Tone, catLabel, linePath, r, rampColors, valueAt, xKeys } from "../scene";
 import type { ChartProps, Series } from "../types";
@@ -74,7 +74,7 @@ export function drawKpiCard(c: Ctx): Scene {
   const u = m.s?.unit ?? c.unit;
   const value = fmtVal(m.last?.y, u, c.lang);
   const w = c.W;
-  d.text(0, 14, fitText(m.s?.label ?? "", 12, w), { tone: "ink-2", size: 12, weight: 500 });
+  d.text(0, 14, m.s ? fitLabel(m.s, 12, w, 500) : "", { tone: "ink-2", size: 12, weight: 500 });
   const size = c.phone ? 28 : 34;
   numText(c, 0, 18 + size, value, { size, weight: 600, anchor: "start" });
   let y = 18 + size + 20;
@@ -290,7 +290,7 @@ export function drawTable(c: Ctx): Scene {
   const ramp = rampColors(4);
   const colMax = series.map((_, j) => Math.max(0, ...rows.filter((rw) => rw.kind === "row").map((rw) => Math.abs(rw.values[j] ?? 0))));
   d.text(0, 18, pl ? "Kategoria" : "Category", { weight: 500 });
-  series.forEach((s, j) => d.text(x0 + (j + 1) * colW - 8, 18, fitText(s.label, 11, colW - 10, 500), { anchor: "end", weight: 500 }));
+  series.forEach((s, j) => d.text(x0 + (j + 1) * colW - 8, 18, fitLabel(s, 11, colW - 10, 500), { anchor: "end", weight: 500 }));
   if (sparkW) d.text(c.W - sparkW, 18, pl ? "Trend" : "Trend", { weight: 500 });
   d.line(0, head, c.W, head, COL.lineStrong, 1);
   const stops: Stop[] = [];

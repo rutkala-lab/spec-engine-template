@@ -1,6 +1,6 @@
 // Scatter and bubbles, trend line, quadrants, labels that avoid each other.
 
-import { fitText, fmtTick, fmtVal, textWidth } from "../format";
+import { fmtTick, fmtVal, textWidth, fitLabel } from "../format";
 import { extent, linear, niceTicks } from "../scale";
 import { COL, type Ctx, type Scene, type Stop, catLabel, drawYAxis, linePath, makeYAxis, valueAt, xKeys } from "../scene";
 import type { ChartProps, Series, Unit } from "../types";
@@ -58,8 +58,8 @@ export function drawScatter(c: Ctx): Scene {
     const edge = i === tx.values.length - 1 ? "end" : "middle";
     d.text(i === tx.values.length - 1 ? Math.min(sx(t) + textWidth(l, 11) / 2, c.W) : sx(t), y1 + 16, l, { anchor: edge });
   });
-  d.text(0, 11, fitText(ys?.label ?? "", 11, c.W * 0.9), { tone: "ink-2", weight: 500 });
-  d.text(x1, c.H - 6, fitText(xs?.label ?? "", 11, c.W * 0.9), { anchor: "end", tone: "ink-2", weight: 500 });
+  d.text(0, 11, ys ? fitLabel(ys, 11, c.W * 0.9, 500) : "", { tone: "ink-2", weight: 500 });
+  d.text(x1, c.H - 6, xs ? fitLabel(xs, 11, c.W * 0.9, 500) : "", { anchor: "end", tone: "ink-2", weight: 500 });
   const o = c.p.opts ?? {};
   // quadrants: dashed lines at the mean of x and of y, each quadrant named in small ink-3 text
   if (o.quadrants && pts.length) {
@@ -208,7 +208,7 @@ function placeLabels(
     ];
     for (const cd of cands) {
       const b: [number, number, number, number] = [cd.bx, cd.by, w, 12];
-      const inside = b[0] >= box[0] - 40 && b[0] + b[2] <= box[2] && b[1] >= box[1] && b[1] + b[3] <= box[3];
+      const inside = b[0] >= box[0] && b[0] + b[2] <= box[2] && b[1] >= box[1] && b[1] + b[3] <= box[3];
       if (!inside && tryAll) continue;
       if (!tryAll && b[0] + b[2] > c.W && cd.anchor === "start") continue;
       if (boxes.some((q) => q[0] < b[0] + b[2] && b[0] < q[0] + q[2] && q[1] < b[1] + b[3] && b[1] < q[1] + q[3])) continue;
