@@ -1,0 +1,23 @@
+{
+ "schema_version": "1.0.0",
+ "project_name": "python-helpers",
+ "tickets": [
+  {"ticket_id": "PY-T1", "epic": "PYTHON_HELPERS", "title": "robots.txt", "status": "DONE", "depends_on": [], "requirements": ["PY-01", "PY-02", "PY-03", "PY-04"], "target_files": ["python/src/lab_parts/robots.py"], "acceptance_criteria_gherkin": [
+   {"id": "S-PY-T1-1", "given": "a rule in one spelling and an address in the other", "when": "the address is checked", "then": "the rule holds"},
+   {"id": "S-PY-T1-2", "given": "a copy of robots.txt that is 23 hours old, and one of 25 hours", "when": "a new run starts", "then": "the first is used and the second is read again"},
+   {"id": "S-PY-T1-3", "given": "a page that leads to a closed address", "when": "requests follows it", "then": "the closed address is not asked for"}]},
+  {"ticket_id": "PY-T2", "epic": "PYTHON_HELPERS", "title": "Run reports", "status": "DONE", "depends_on": [], "requirements": ["PY-05"], "target_files": ["python/src/lab_parts/report.py"], "acceptance_criteria_gherkin": [
+   {"id": "S-PY-T2-1", "given": "a title with a comma and a colon", "when": "it is said on GitHub", "then": "both are written as GitHub asks"},
+   {"id": "S-PY-T2-2", "given": "a summary above 1 MiB", "when": "it is written", "then": "it is cut with a note"}]},
+  {"ticket_id": "PY-T3", "epic": "PYTHON_HELPERS", "title": "Workers", "status": "DONE", "depends_on": [], "requirements": ["PY-06", "PY-07"], "target_files": ["python/src/lab_parts/workers.py"], "acceptance_criteria_gherkin": [
+   {"id": "S-PY-T3-1", "given": "a worker killed twice at one item", "when": "the work ends", "then": "the item is refused with the signal and all others are done"},
+   {"id": "S-PY-T3-2", "given": "a worker that stops in the middle of its answer", "when": "the work goes on", "then": "it counts as stopped"}]},
+  {"ticket_id": "PY-T4", "epic": "PYTHON_HELPERS", "title": "Excel cells", "status": "DONE", "depends_on": [], "requirements": ["PY-08", "PY-09"], "target_files": ["python/src/lab_parts/xlsx_cells.py"], "acceptance_criteria_gherkin": [
+   {"id": "S-PY-T4-1", "given": "a workbook written by openpyxl", "when": "it is read", "then": "every cell has the value, place and format openpyxl gives"},
+   {"id": "S-PY-T4-2", "given": "a file that is no workbook", "when": "it is read", "then": "it ends with NotAWorkbook"}]},
+  {"ticket_id": "PY-T5", "epic": "PYTHON_HELPERS", "title": "The package, tested in the lab", "status": "DONE", "depends_on": ["PY-T1", "PY-T2", "PY-T3", "PY-T4"], "requirements": ["PY-10"], "target_files": ["python/pyproject.toml", ".github/workflows/python.yml"], "acceptance_criteria_gherkin": [
+   {"id": "S-PY-T5-1", "given": "a commit and its checksum", "when": "pip installs with --require-hashes", "then": "the four modules are there"}]},
+  {"ticket_id": "PY-T6", "epic": "PYTHON_HELPERS", "title": "zohelo-data uses it, after its full run", "status": "OPEN", "depends_on": ["PY-T5"], "requirements": ["PY-11"], "target_files": ["other repositories"], "acceptance_criteria_gherkin": [
+   {"id": "S-PY-T6-1", "given": "the full run has ended and FETCH-004, 036 and 038 have changed robots.py", "when": "the four files use the shared part", "then": "the proofs that name them pass"}]}
+ ]
+}
