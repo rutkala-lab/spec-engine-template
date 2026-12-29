@@ -29,7 +29,7 @@ export function plainText(html: string): string {
 }
 
 export async function openPage(url: string): Promise<string> {
-  const answer = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; quote-check)' } });
+  const answer = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; quote-check)', 'accept-language': 'en, *;q=0.5' } });
   if (!answer.ok) throw new Error(String(answer.status));
   const type = answer.headers.get('content-type') ?? '';
   if (!/text|html|json|xml/.test(type)) throw new Error(`cannot read ${type || 'an unknown type'}`);
@@ -53,7 +53,7 @@ function nearest(quote: string, page: string): string {
       if (at >= 0) return `\n  the page says: ${page.slice(Math.max(0, at - 60), at + same.length + 60).replaceAll('\n', ' ')}`;
     }
   }
-  return '';
+  return `\n  the page begins: ${page.slice(0, 120).replaceAll('\n', ' ')}`;
 }
 
 /**

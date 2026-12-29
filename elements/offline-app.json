@@ -284,7 +284,7 @@
       "evidence": [
         {
           "where": "web.dev, Learn PWA, Offline data",
-          "quote": "users are always in charge, and they can delete the storage at any time.",
+          "quote": "users are always in charge, and they can delete the storage at any time",
           "link": "https://web.dev/learn/pwa/offline-data"
         }
       ]
@@ -299,7 +299,7 @@
       "evidence": [
         {
           "where": "Ink & Switch, Local-first software",
-          "quote": "With data ownership comes responsibility: maintaining backups or other preventative measures against data loss.",
+          "quote": "With data ownership comes responsibility: maintaining backups or other preventative measures against data loss",
           "link": "https://inkandswitch.com/essay/local-first/"
         },
         {
