@@ -150,6 +150,85 @@
      "then": "the package gives the same answers within one part in a million"
     }
    ]
+  },
+  {
+   "ticket_id": "STA-T7",
+   "epic": "STATISTICS",
+   "title": "A forecast range that holds what it says",
+   "status": "DONE",
+   "depends_on": [
+    "STA-T5"
+   ],
+   "requirements": [
+    "STA-10"
+   ],
+   "target_files": [
+    "stats/src/forecast.ts",
+    "stats/proof/range.md"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T7-1",
+     "given": "made-up series of 24 to 120 months, quarters and years with a carry-over from 0 to 1",
+     "when": "npm run proof measures them",
+     "then": "the 80% range holds 79 to 92% of later values, and a straight line goes on as a straight line"
+    }
+   ]
+  },
+  {
+   "ticket_id": "STA-T8",
+   "epic": "STATISTICS",
+   "title": "One rule for growth, gaps kept",
+   "status": "DONE",
+   "depends_on": [
+    "STA-T5"
+   ],
+   "requirements": [
+    "STA-11",
+    "STA-13"
+   ],
+   "target_files": [
+    "stats/src/trend.ts",
+    "stats/src/direction.ts",
+    "stats/src/basics.ts",
+    "stats/RULES.md",
+    "stats/cases/"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T8-1",
+     "given": "60 months with 1 more each month and a season, and series with empty periods",
+     "when": "trend works it out",
+     "then": "growth is 1.0 a month and 12.0 a year, and a second program in Python gives the same answers"
+    }
+   ]
+  },
+  {
+   "ticket_id": "STA-T9",
+   "epic": "STATISTICS",
+   "title": "Eight more methods",
+   "status": "DONE",
+   "depends_on": [
+    "STA-T5"
+   ],
+   "requirements": [
+    "STA-12"
+   ],
+   "target_files": [
+    "stats/src/stl.ts",
+    "stats/src/loess.ts",
+    "stats/src/before-after.ts",
+    "stats/src/measures.ts",
+    "stats/tests/measures.test.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T9-1",
+     "given": "the cases of ANALYS-006 and ANALYS-017",
+     "when": "the tests run",
+     "then": "every answer is the one the issue names"
+    }
+   ]
   }
  ]
 }

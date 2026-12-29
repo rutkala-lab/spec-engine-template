@@ -56,7 +56,7 @@ One workflow for every product and topic: idea → prototyping (design only) →
 - `accessibility/`: the accessibility check that every website of ours uses at a fixed commit: WCAG 2.2 A and AA, keyboard focus, small screens, a list of known faults.
 - `testers/`: test users that every website of ours can start at a fixed commit: an AI agent with a role and tasks, a browser that shows it only the screen, and a report.
 - `charts/`: the chart library that every product of ours can use at a fixed commit: 48 chart types, maps, legend, table, light and dark colours.
-- `stats/`: the statistics that every product of ours can use at a fixed commit: trend, season, forecast, correlation, convergence, checked against SciPy and statsmodels.
+- `stats/`: the statistics that every product of ours can use at a fixed commit: growth and trend, season, forecast, before and after, correlation, prices, parts and regions, checked against SciPy and statsmodels.
 - `templates/brief.md`: the text that turns a discussion into a brief.
 - `AGENTS.md`: provider-agnostic rules (gates, interview protocol, locks, build mode).
 - `.spec-engine/00_PIPELINE_STATE.json`: gate state, product type, build mode.
