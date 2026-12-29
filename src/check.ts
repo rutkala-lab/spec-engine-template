@@ -8,7 +8,7 @@ import type { Config } from './config.js';
 import type { Design } from './design.js';
 import { joinChecks, type FileChange } from './merge/classify.js';
 import { agreedOf } from './plan.js';
-import { isHelper, isNeeded, isProof, proofEnv, runProof, type ProofRun } from './review/proof.js';
+import { FIRST_TO_END, isHelper, isNeeded, isProof, proofEnv, runProof, type ProofRun } from './review/proof.js';
 import { newRuleFaults } from './rules/check.js';
 import type { Ticket } from './ticket/format.js';
 
@@ -56,7 +56,7 @@ export function changesOf(folder: string, base: string, head = 'HEAD'): { change
 /** A command of the product. It sees no key of the job, and packages install without running their scripts. */
 export function productCommand(folder: string, command: string, minutes = 25, more: NodeJS.ProcessEnv = {}): { ok: boolean; log: string } {
   const env = { ...proofEnv(), npm_config_ignore_scripts: 'true', PIP_ONLY_BINARY: ':all:', PIP_DISABLE_PIP_VERSION_CHECK: '1', PYTHONPATH: '.', ...more };
-  const done = spawnSync('bash', ['-c', command], { cwd: folder, env, encoding: 'utf8', timeout: minutes * 60_000, maxBuffer: 1 << 28 });
+  const done = spawnSync('bash', ['-c', `${FIRST_TO_END}\n${command}`], { cwd: folder, env, encoding: 'utf8', timeout: minutes * 60_000, maxBuffer: 1 << 28 });
   const log = `${done.stdout ?? ''}${done.stderr ?? ''}`.trim();
   return { ok: done.status === 0, log: log.split('\n').slice(-80).join('\n') };
 }

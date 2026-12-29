@@ -26,7 +26,7 @@ export function sizeReview(ticket: Ticket, size: (path: string) => number, gener
 export interface Proof { text: string; run: ProofRun }
 
 /** How an example's result may stand in program text: its quotes escaped, its spaces broken over lines. */
-const plain = (text: string) => text.replace(/\\(["'`\\])/g, '$1').replace(/\s+/g, ' ');
+export const plain = (text: string) => text.replace(/\\(["'`\\])/g, '$1').replace(/\s+/g, ' ');
 
 /** The end of the fault of a scenario that is true already. */
 export const TRUE_ALREADY = 'passes before anything is coded';

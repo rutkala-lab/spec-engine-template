@@ -22,7 +22,7 @@ import { breakIt } from './breaks.js';
 import { applyStep, codeStep, pullTests, review, reworkStep, testStep, type Start } from './stations.js';
 import { loadAccounts } from './trust.js';
 import { closeRound, codeAll, latest, openRound, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from './round/round.js';
-import { buildWorkflow, missingTests, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
+import { buildWorkflow, missingTests, unfitTests, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
 import { land } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
 import { ofRound, sum, writeSpent } from './round/spent.js';
@@ -117,8 +117,15 @@ async function goesLive(a: App): Promise<boolean> {
   }
 }
 
+/** A machine that GitHub took away leaves its answers to the next try. When none of a try answered, the fault is the line's. */
+export function machinesAnswered(files: string[], mark: number): boolean {
+  const of = (part: string) => files.some((f) => f.includes(`-${mark - 1}-${part}`));
+  return mark < 2 || !of('a') || of('b-');
+}
+
 async function roundCode(): Promise<void> {
   const b = readBatch();
+  if (!machinesAnswered(readdirSync('in'), Number(need('TRY')))) throw new Error('no test machine of the try before gave a result, so nothing more is asked');
   const coder = await coderOf(b);
   const mark = need('TRY');
   const before = ofRound().tries.get(mark) ?? 0; // this job ran before and was started again
@@ -276,6 +283,9 @@ export async function main([command = '', arg]: string[]) {
     for (const t of whole) if (!tickets.includes(t)) done.add(t.ticket_id); // the round itself holds an issue that waits for one of these
     const missing = missingTests(tickets, done, existsSync);
     if (missing.length) throw new Error(`${missing.length} tests are not written yet:\n${missing.join('\n')}`);
+    const unfit = unfitTests(whole, done, existsSync, (path) => readFileSync(path, 'utf8'));
+    if (unfit.lacks.length) throw new Error(`${unfit.lacks.length} tests no answer can pass:\n${unfit.lacks.join('\n')}`);
+    if (unfit.early.length) console.log(`${unfit.early.length} tests name a file that only a later issue writes. In a note that is right, a check may not read it:\n${unfit.early.join('\n')}\n`);
     const plan = planOf(whole, { done, first: config.first ?? [], agreed: (path) => isAgreed(path, existsSync) });
     const numbers = Object.fromEntries((await gh.listIssues()).filter((i) => i.author === login && taskOf(i.body)).map((i) => [taskOf(i.body)!, i.number]));
     const python = existsSync('.python-version') ? readFileSync('.python-version', 'utf8').trim() : undefined;

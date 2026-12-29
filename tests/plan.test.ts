@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BacklogTicket } from '../src/import.js';
-import { buildWorkflow, missingTests, pictureWorkflow } from '../src/round/workflow.js';
+import { buildWorkflow, missingTests, unfitTests, pictureWorkflow } from '../src/round/workflow.js';
 import { hierarchyText, linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
 
 const ticket = (id: string, files: string[], after: string[] = [], read: string[] = []): BacklogTicket => ({
@@ -97,4 +97,19 @@ test('the picture starts with every run of the backlog, in the product itself, a
 test('S-PLN-011: a trial run of some issues counts the rest of the backlog as done', () => {
   const plan = planOf([ticket('A', ['a']), ticket('B', ['b'], ['A']), ticket('C', ['c'], ['A'])], facts({ done: new Set(['A', 'C']) }));
   assert.deepEqual(plan.rounds.map((r) => r.write), [['B']]);
+});
+
+test('a check no answer can pass is refused before the run', () => {
+  const check = 'ops/proof/app/a.py';
+  const scenario = { id: 'S-A-1', examples: [{ result: '172 entries, 0 refused' }] } as unknown as BacklogTicket['acceptance_criteria_gherkin'][number];
+  const a = { ...ticket('A', [check, 'app/a.py']), target_files: [check, 'app/a.py'], acceptance_criteria_gherkin: [scenario] };
+  const b = ticket('B', ['app/list.csv']);
+  const faults = (text: string, tickets = [a, b], done: string[] = []) => unfitTests(tickets, new Set(done), (p) => p === `.assembly/proof/${check}`, () => text);
+  const none = { lacks: [], early: [] };
+  assert.deepEqual(faults('found("172 entries,  0 refused")'), none);
+  assert.deepEqual(faults('found(entries, refused)'), { lacks: ['A: the check of S-A-1 does not hold the result: 172 entries, 0 refused'], early: [] });
+  const reads = '"172 entries, 0 refused" open("app/list.csv") "app/a.py"';
+  assert.deepEqual(faults(reads), { lacks: [], early: ['A: ops/proof/app/a.py names app/list.csv, which only B writes later'] }); // eight files of divided issues, 29 Dec 2026
+  assert.deepEqual(faults(reads, [{ ...a, depends_on: ['B'] }, b]), none);
+  assert.deepEqual(faults('', [a, b], ['A']), none);
 });

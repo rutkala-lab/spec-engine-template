@@ -1,6 +1,7 @@
 import type { BacklogTicket } from '../import.js';
 import type { Plan } from '../plan.js';
 import { changeOf, isProof, waitingOf } from '../review/proof.js';
+import { plain } from '../review/technical.js';
 
 export class NotReady extends Error {}
 
@@ -16,6 +17,33 @@ const LAST = 3;
 export function missingTests(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean): string[] {
   return tickets.filter((t) => !done.has(t.ticket_id)).flatMap((t) => t.target_files.filter((f) => (isProof(f) && !has(waitingOf(f, t.ticket_id, has))) || (changeOf(f) && !has(waitingOf(changeOf(f)!, t.ticket_id, has)) && !has(`.assembly/solved/${t.ticket_id}/${f}`))).map((f) => `${t.ticket_id}: ${f}`));
 }
+
+/**
+ * What no answer could pass, found before the run and not one round later. `lacks`: a check without the exact result of an
+ * example of its issue; the run does not start. `early`: a check that names a file which only a later issue writes. Its notes
+ * may name such a file rightly, so the architect looks at these.
+ */
+export function unfitTests(tickets: BacklogTicket[], done: Set<string>, has: (path: string) => boolean, read: (path: string) => string): { lacks: string[]; early: string[] } {
+  const by = new Map(tickets.map((t) => [t.ticket_id, t]));
+  const writers = new Map<string, string[]>();
+  for (const t of tickets) for (const f of t.target_files) if (!/(^|\/)proof\//.test(f) && !has(f)) writers.set(f, [...(writers.get(f) ?? []), t.ticket_id]);
+  const below = (id: string, found = new Set([id])): Set<string> => {
+    for (const n of by.get(id)?.depends_on ?? []) if (!found.has(n)) below(n, found.add(n));
+    return found;
+  };
+  const lacks: string[] = [];
+  const early: string[] = [];
+  for (const t of tickets.filter((x) => !done.has(x.ticket_id))) {
+    const checks = t.target_files.filter(isProof).map((f) => [f, waitingOf(f, t.ticket_id, has)] as const).filter(([, w]) => has(w)).map(([f, w]) => [f, read(w)] as const);
+    if (!checks.length) continue;
+    const texts = checks.map(([, text]) => plain(text));
+    lacks.push(...t.acceptance_criteria_gherkin.flatMap((s) => s.examples.filter((e) => !texts.some((x) => x.includes(plain(e.result)))).map((e) => `${t.ticket_id}: the check of ${s.id} does not hold the result: ${e.result}`)));
+    const first = below(t.ticket_id);
+    early.push(...checks.flatMap(([f, text]) => [...writers].filter(([m, ids]) => text.includes(m) && names(text, m) && !ids.some((i) => first.has(i))).map(([m, ids]) => `${t.ticket_id}: ${f} names ${m}, which only ${ids.join(', ')} writes later`)));
+  }
+  return { lacks, early };
+}
+const names = (text: string, path: string) => new RegExp(`(?<![\\w/])${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w/])`).test(text);
 
 /**
  * The product's own workflow, written from the plan of its backlog: one run holds every issue. A round gets all that
