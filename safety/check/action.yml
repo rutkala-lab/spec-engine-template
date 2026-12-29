@@ -1,0 +1,23 @@
+# The safety check of a repository: pinned actions, Dependabot settings, security policy, keys in the commits.
+# How to use it and what each part refuses: safety/README.md.
+name: Repository safety check
+description: Refuses unpinned actions, missing Dependabot settings, another security policy, and keys in the commits
+inputs:
+  policy:
+    description: "'false' in a private repository, where nobody outside can report a weakness"
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Pinned actions, Dependabot settings, security policy
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/files.mjs"
+      env:
+        POLICY: ${{ inputs.policy }}
+    - name: Keys in the commits
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/secrets.sh"
+      env:
+        PULL_BASE: ${{ github.event.pull_request.base.sha }}
+        PUSH_BEFORE: ${{ github.event.before }}

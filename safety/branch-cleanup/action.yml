@@ -1,0 +1,18 @@
+# Deletes the branch of a merged pull request; on any other event, every branch that was merged and left behind.
+# How to use it: safety/README.md. Needs the permissions "contents: write" and "pull-requests: read".
+name: Branch cleanup
+description: Deletes branches whose pull request is merged and that nothing else uses
+runs:
+  using: composite
+  steps:
+    - name: Delete merged branches
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/cleanup.sh"
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        EVENT: ${{ github.event_name }}
+        MERGED: ${{ github.event.pull_request.merged }}
+        HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
