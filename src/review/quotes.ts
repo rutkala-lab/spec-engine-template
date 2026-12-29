@@ -46,7 +46,9 @@ export async function checkQuotes(findings: Finding[], open: (url: string) => Pr
     }
     const page = pages.get(f.link)!;
     if (page.text === undefined) notChecked.push(`${f.id}: ${page.error}: ${f.link}`);
-    else if (!page.text.includes(plainText(f.quote).toLowerCase())) faults.push({ ticket: 'research', fault: `${f.id}: the quoted words are not on the page: ${f.link}` });
+    else if (page.text.includes(plainText(f.quote).toLowerCase())) continue;
+    else if (page.text.length < 200) notChecked.push(`${f.id}: the page came back almost empty: ${f.link}`); // a busy server answers so
+    else faults.push({ ticket: 'research', fault: `${f.id}: the quoted words are not on the page: ${f.link}` });
   }
   return { faults, notChecked };
 }

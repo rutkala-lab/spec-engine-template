@@ -49,17 +49,18 @@ test('a quote that is not on its page is a fault; a page that does not open is n
     '- R-1 | home | product | "Sort & filter by  area" | https://a.example/ | 2026-12-26',
     '- R-2 | home | practice | "never said" | https://a.example/ | 2026-12-26',
     '- R-3 | home | standard | "words" | https://closed.example/ | 2026-12-26',
+    '- R-4 | home | layout | "words" | https://empty.example/ | 2026-12-26',
   ].join('\n'), ['home']);
   let opened = 0;
   const open = async (url: string) => {
     opened++;
     if (url.includes('closed')) throw new Error('403');
-    return '<style>x</style><p>Sort &amp; <b>filter</b>\n by area</p>';
+    return '<style>x</style><p>Sort &amp; <b>filter</b>\n by area</p>' + (url.includes('empty') ? '' : '<p>more words</p>'.repeat(30));
   };
   const r = await checkQuotes(findings, open);
   assert.deepEqual(r.faults.map((f) => f.fault), ['R-2: the quoted words are not on the page: https://a.example/']);
-  assert.deepEqual(r.notChecked, ['R-3: 403: https://closed.example/']);
-  assert.equal(opened, 2);
+  assert.deepEqual(r.notChecked, ['R-3: 403: https://closed.example/', 'R-4: the page came back almost empty: https://empty.example/']);
+  assert.equal(opened, 3);
   assert.equal(plainText('5 &le; 6 &times; 7&deg;, caf&eacute; &euro;3 &yuml; &unknown;'), '5 \u2264 6 \u00d7 7\u00b0, caf\u00e9 \u20ac3 \u00ff &unknown;');
   assert.equal(plainText('a\u00a0\u201cb\u201d &#39;c&#39;'), 'a "b" \'c\'');
 });
