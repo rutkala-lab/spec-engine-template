@@ -66,4 +66,4 @@ It writes `logo.svg`, `logo-on-dark.svg`, `icon.svg` and `icon-square.svg` as ou
 
 | Version | Commit | What changed |
 | :--- | :--- | :--- |
-| 1.0.0 | named after the merge | First shared version |
+| 1.0.0 | `90dedbed79a463844ff9528febfa4ddf11fde544` | First shared version |
