@@ -211,7 +211,7 @@ export async function main([command = '', arg]: string[]) {
     const { written, left } = await closeRound(app, PRODUCT, readBatch());
     summary([...closeText(written, left), ...(all === undefined ? [] : [`Paid for the coder: $${sum(tries.values()).toFixed(2)} in this round, $${all.toFixed(2)} in all`]), '', ...scoreText(scoreOf())]);
   } else if (command === 'round-land') {
-    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 60, sparing: process.env['SPARING'] === 'true' });
+    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 60, sparing: process.env['SPARING'] === 'true', left: () => 350 - process.uptime() / 60 });
     summary(landText(done));
   } else if (command === 'round-left' || command === 'round-report') {
     const { done, open } = await report(app, PRODUCT, numbers(need('ISSUES')));

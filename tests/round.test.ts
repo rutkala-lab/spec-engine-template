@@ -314,6 +314,21 @@ test('S-PLN-010 while issues are still to be written, a few of them do not start
   assert.deepEqual(flowsOf(s), []);
 });
 
+test('S-PLN-017 the stored tables are marked only when the tests of the group are green, and not when the job is almost over', async () => {
+  const s = storing();
+  await round(s, [1, 2, 3, 4], all());
+  const w = world(s);
+  const order: string[] = [];
+  const wait = w.wait;
+  w.wait = async (ms) => { await wait(ms); order.push(`${w.tested.length} ${flowsOf(s).length}`); };
+  const short = await land(appOf(s), checkout(s), { ...w, left: () => 199 });
+  assert.deepEqual([short.live, short.waits.map((x) => x.issue), flowsOf(s)], [[1, 3], [2, 4], []]);
+  assert.match(short.waits[0]!.why, /time of this job is too short/);
+  const landed = await land(appOf(s), checkout(s), { ...w, left: () => 200 });
+  assert.deepEqual(landed.live, [2, 4]);
+  assert.ok(order.includes('2 0'), `tested before the copy: ${order.join(', ')}`);
+});
+
 test('a failed build that names a table sends back only the issue that wrote it', () => {
   const unit = (issue: number, ...files: string[]) => [{ issue, commit: '', files }];
   const parts = [unit(1, 'warehouse/models/silver/nbp/nbp_rates.sql'), unit(2, 'warehouse/models/gold/fact_price.sql', 'ops/proof/facts/price.py'), unit(3, 'warehouse/macros/rules/row_rule.sql')];

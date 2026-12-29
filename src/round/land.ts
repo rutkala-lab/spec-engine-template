@@ -20,10 +20,14 @@ export interface World {
   minutes: number;
   /** issues are still to be written, so the stored tables are built only when many need it */
   sparing?: boolean;
+  /** minutes this job may still run; GitHub ends a job after six hours */
+  left?(): number;
 }
 
 /** The product builds its stored tables only a few times a day, and a build takes hours. */
 const MANY = 40;
+/** Tests, copy and one full build of the first product took up to three hours; with less left the job would end in the middle. */
+const HOURS = 200;
 
 /** The parts whose own files a fault names: `models/silver/rates.sql`, or the table as `silver.rates` or `rates`. */
 export function named(parts: Written[][], fault: string): Written[][] {
@@ -59,8 +63,10 @@ export function units(commits: Written[], needs: (issue: number) => number[]): W
 
 type Result = { ok: true } | { ok: false; why: string };
 
-/** Opens a pull request of the line for a commit, waits for every check, and merges it when all are green. */
-async function through(a: App, repo: string, branch: string, head: string, title: string, issues: number[], why: string, world: World): Promise<Result & { merge?: string; behind?: boolean }> {
+type Passed = Result & { merge?: string; behind?: boolean; unready?: string };
+
+/** Opens a pull request of the line for a commit, waits for every check, and merges it when all are green. `ready` runs just before the merge and may refuse it. */
+async function through(a: App, repo: string, branch: string, head: string, title: string, issues: number[], why: string, world: World, ready?: () => Promise<string | undefined>): Promise<Passed> {
   const { config } = await settings(a, 'main');
   push(repo, `refs/heads/${branch}`, head);
   const base = git(repo, 'rev-parse', 'origin/main');
@@ -69,8 +75,8 @@ async function through(a: App, repo: string, branch: string, head: string, title
   const pull = open[0] ?? (await a.call<Pull>('POST', '/pulls', { title, head: branch, base: 'main', body }));
   await startCheck(a.call, pull.number, config.pullRequest?.labels ?? [], open.length > 0);
   const wanted = ['line / tests', ...(config.pullRequest?.checks ?? [])];
-  const end = async (result: Result & { merge?: string; behind?: boolean }) => {
-    if (!result.ok || result.behind) await a.call('PATCH', `/pulls/${pull.number}`, { state: 'closed' });
+  const end = async (result: Passed) => {
+    if (!result.ok || result.behind || result.unready) await a.call('PATCH', `/pulls/${pull.number}`, { state: 'closed' });
     drop(repo, branch);
     return result;
   };
@@ -86,8 +92,15 @@ async function through(a: App, repo: string, branch: string, head: string, title
     if (left <= 0) return end({ ok: false, why: `these checks did not end in ${world.minutes} minutes: ${wanted.filter((w) => found.get(w) !== 'success').concat(running).join(', ')}` });
     await world.wait(30_000);
   }
-  const main = (await a.call<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
+  const newest = async () => (await a.call<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
+  let main = await newest();
   if (main !== base && !onlyWaiting(repo, base, main)) return end({ ok: true, behind: true });
+  if (ready) {
+    const unready = await ready();
+    if (unready) return end({ ok: true, unready });
+    main = await newest();
+    if (main !== base && !onlyWaiting(repo, base, main)) return end({ ok: true, behind: true });
+  }
   try {
     const { sha } = await a.call<{ sha: string }>('PUT', `/pulls/${pull.number}/merge`, { merge_method: 'squash', sha: head, commit_title: `${title} (#${pull.number})` });
     return end({ ok: true, merge: sha });
@@ -158,7 +171,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     const light = all.filter((unit) => !unit.some((w) => heavy.has(w.issue)));
     if (!light.length) {
       const early = world.sparing && heavy.size < MANY && ![...issues.values()].some((i) => stateOf(i.labels) === 'waiting-quota');
-      const why = built ? 'the stored tables are built once in a round' : early ? `the stored tables are built when ${MANY} issues need it, the free limit of the day is used up, or no round is left` : undefined;
+      const why = built ? 'the stored tables are built once in a round' : early ? `the stored tables are built when ${MANY} issues need it, the free limit of the day is used up, or no round is left` : (world.left?.() ?? HOURS) < HOURS ? 'the time of this job is too short for a build of the stored tables, the next round does it' : undefined;
       if (why) {
         for (const n of heavy) late.set(n, why);
         continue;
@@ -177,18 +190,17 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     console.log(`part ${turn}: ${numbers.map((n) => `#${n}`).join(' ')}`);
     const copy = `run-${a.run.split('/').at(-1)}-${turn}`;
     const tables = (action: Action) => storedStep(a, config.stored!, action, copy, world.wait);
-    if (!light.length) {
-      const refused = await tables('save');
-      if (refused) {
-        // Nothing was merged. The next run of the day after tries again.
-        for (const n of heavy) late.set(n, `the stored tables could not be marked, so nothing was changed: ${refused}`);
-        await tables('end');
-        continue;
-      }
-    }
-    const done = await through(a, repo, `line/group-${a.run.split('/').at(-1)}-${turn}`, head, title, numbers, 'Written and tested by the run of the backlog', world);
+    // Marking every table takes a quarter of an hour, so it waits until the tests of the group are green.
+    let marked = false;
+    const save = () => { marked = true; return tables('save'); };
+    const done = await through(a, repo, `line/group-${a.run.split('/').at(-1)}-${turn}`, head, title, numbers, 'Written and tested by the run of the backlog', world, light.length ? undefined : save);
     let fault = done.ok ? undefined : done.why;
-    if (!light.length && !done.merge) await tables('end');
+    if (marked && !done.merge) await tables('end');
+    if (done.unready) {
+      // Nothing was merged. The next run of the day after tries again.
+      for (const n of heavy) late.set(n, `the stored tables could not be marked, so nothing was changed: ${done.unready}`);
+      continue;
+    }
     if (done.behind) continue;
     if (done.merge) {
       fetchAll(repo);
