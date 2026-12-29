@@ -43,9 +43,9 @@ export const RULES = {
   'C-03': 'Before the coding, the check runs to its end and at least one case of every scenario fails. A check that crashes or passes already proves nothing.',
   'C-04': `The check of an issue is shorter than ${LIMITS.checkChars.toLocaleString('en-US')} characters. A longer one shows that the issue is too big: it is split, with its check.`,
 
-  'A-01': 'Its module is in the approved design.',
+  'A-01': 'Its module is in the closed design.',
   'A-02': 'Every file it changes, creates or removes lies inside its module.',
-  'A-03': 'Every table, tool, package, key and data format it uses is in the approved design.',
+  'A-03': 'Every table, tool, package, key and data format it uses is in the closed design.',
 
   'B-01': 'An issue number is used once.',
   'B-02': 'It waits only for issues that exist and stand before it.',
@@ -82,7 +82,7 @@ const GROUPS: [letter: string, title: string, about: string][] = [
   ['F', 'Formal review', 'By script. Before the backlog is closed, and again when the issue enters the line.'],
   ['T', 'Technical review', 'By script. Is the issue small enough for a cheap model?'],
   ['C', 'Scenario checks', 'By script, when the issue enters the line. A fault goes to the architect at once, because a rework may not touch a check.'],
-  ['A', 'Architectural review', 'By script. Does the issue stay inside the approved design?'],
+  ['A', 'Architectural review', 'By script. Does the issue stay inside the closed design?'],
   ['B', 'Review of the whole backlog', 'By script. One issue against all others, the specification and the repository.'],
   ['R', 'What no script can see', 'By one AI session that did not write the issues, once, before the backlog is closed. It only writes notes. The architect corrects the issue or answers the note; an open note stops the backlog (B-13).'],
 ];

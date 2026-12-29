@@ -45,7 +45,7 @@ function initial(f: Facts): string[] {
       if (path) {
         if (!f.files.some((x) => x === path || x.startsWith(`${path}/`))) faults.push(`module ${name}: no such file in this repository: ${path}`);
       } else if (!/^(issue #\d+|owner https?:\/\/\S+)$/.test(s) && !(f.kind === 'new' && s === 'brief')) {
-        faults.push(`module ${name}: ${s} is not from the input`);
+        faults.push(`module ${name}: ${s} is not from the input. A source is "existing <path>", "issue #12"${f.kind === 'new' ? ', "brief"' : ''} or "owner <link>", with the bare link to the owner's message${f.kind === 'existing' && s === 'brief' ? ': an existing product has no brief, also not when it began with a message of the owner' : ''}`);
       }
     }
   }
@@ -56,7 +56,10 @@ function research(f: Facts): string[] {
   return readResearch(f.read('research.md') ?? '', modulesOf(f.read('initial-spec.md') ?? '')).faults.map((x) => x.fault);
 }
 
-/** `- Q-1 | module | question | not in: input, research`, then `  Answer: words | link`. Or `- none`. */
+/**
+ * `- Q-1 | module | question | not in: input, research`, then one of: `  Answer: words | link` of the owner,
+ * `  Decided: what | reason` by Claude, or `  Unknown: what stays out` for a fact that only the owner knows. Or `- none`.
+ */
 function questions(f: Facts): string[] {
   const lines = (f.read('questions.md') ?? '').replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((l) => l.trim());
   const asked = lines.flatMap((l, i) => (l.startsWith('- ') ? [i] : []));
@@ -68,7 +71,7 @@ function questions(f: Facts): string[] {
     const m = /^- (Q-\d+) \| ([^|]+) \| [^|]+ \| not in: input, research\s*$/.exec(line);
     if (!m) return [`bad question (it says that input and research do not answer it): ${line}`];
     const faults = modules.includes(m[2]!) ? [] : [`${m[1]}: module is not in the initial specification or the research: ${m[2]}`];
-    if (!/^\s+Answer: .+ \| https?:\/\/\S+\s*$/.test(lines[i + 1] ?? '')) faults.push(`${m[1]} has no answer of the owner with its link`);
+    if (!/^\s+(Answer: .+ \| https?:\/\/\S+|Decided: [^|]*\S[^|]* \| \S.*|Unknown: \S.*)\s*$/.test(lines[i + 1] ?? '')) faults.push(`${m[1]} has no answer of the owner with its link, no decision with its reason, and is not marked unknown`);
     return faults;
   });
 }

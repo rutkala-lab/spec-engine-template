@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { checkContent, checkOwner, sourceCount, type Facts } from '../src/gates/content.js';
 import { main } from '../src/gates/main.js';
-import { checkOrder, openBacklog, seal, type State } from '../src/gates/steps.js';
+import { checkOrder, generalApproval, openBacklog, seal, type State } from '../src/gates/steps.js';
+import { reviewLookCheck, reviewOwnerCheck } from '../src/review/owner-check.js';
 import { loadSets } from '../src/review/elements.js';
 
 const MESSAGE = 'https://claude.ai/code/project/chan_1?thread=cmsg_1';
@@ -156,6 +157,8 @@ test('a module comes from this repository, its issues or the owner, not from ano
   assert.match(from('Source: existing portal/pages'), /no such file in this repository/);
   assert.match(from('Source: proposal'), /is not from the input/);
   assert.match(from('text'), /names no source/);
+  assert.match(from('Source: brief'), /"owner <link>".*an existing product has no brief/);
+  assert.equal(from(`Source: owner ${MESSAGE}`), '', 'the first message of the owner is named by its link');
 });
 
 test('research only on modules of the initial specification, and on all of them', () => {
@@ -328,13 +331,13 @@ test('the seal of a product without sets is the one it always had', () => {
   assert.notEqual(seal('design', 'before', read, ['bi']), seal('design', 'before', read), 'the study is sealed with the design');
 });
 
-test('only the specification, and the brief of a new product, need words of the owner', () => {
+test('only the specification, and the brief of a new product, need words of the owner or a decision', () => {
   const files: Record<string, string> = { 'input.md': 'a', 'initial-spec.md': 'b', 'research.md': 'c', 'questions.md': 'd', '01_SRS.md': 'e', '02_ARCH.md': 'f', 'design.json': '{}', '03_BACKLOG.json': '[]', 'backlog-notes.md': 'g' };
   const read = (f: string) => files[f];
   const state: State = { change_id: 'x', kind: 'new', steps: {} };
   let before = '';
   for (const step of ['input', 'initial', 'research', 'questions', 'specification', 'design', 'backlog'] as const) state.steps[step] = { seal: (before = seal(step, before, read)) };
-  assert.deepEqual(checkOrder(state, read), ["input is closed without the owner's words and their link", "specification is closed without the owner's words and their link", 'design is closed without the link to the report for the owner', 'backlog is closed without the link to the report for the owner']);
+  assert.deepEqual(checkOrder(state, read), ["input is closed without the owner's words and their link, and without Claude's decision with its reason and link", "specification is closed without the owner's words and their link, and without Claude's decision with its reason and link", 'design is closed without the link to the report for the owner', 'backlog is closed without the link to the report for the owner']);
   const at = { link: 'https://example.com/m', date: '2026-12-29' };
   state.steps.design!.report = at;
   state.steps.backlog!.approval = { words: 'yes', ...at };
@@ -343,8 +346,95 @@ test('only the specification, and the brief of a new product, need words of the 
     const made: State = { ...state, sets: [set], steps: {} };
     let b = '';
     for (const step of ['input', 'initial', 'research', 'questions', 'specification', 'design'] as const) made.steps[step] = { ...state.steps[step], seal: (b = seal(step, b, read, [set])) };
-    return checkOrder(made, read).includes("design is closed without the owner's words and their link");
+    return checkOrder(made, read).includes("design is closed without the owner's words and their link, and without Claude's decision with its reason and link");
   };
   assert.equal(look('website'), true, 'the owner says yes to the look of a website');
   assert.equal(look('bi'), false);
+});
+
+const READER = 'https://claude.ai/code/session_2';
+const RECORD = 'https://claude.ai/code/session_1';
+const ownerCheck = (...rows: string[]) => `Read by: ${READER}\n\n${rows.join('\n')}\n`;
+const POINT = `- O-1 | "it loads twice" | ${MESSAGE} | WS-1`;
+
+test('the second reading needs a reader, the words of the owner with their message, and a result for each', () => {
+  const text = spec(ONCE);
+  assert.deepEqual(reviewOwnerCheck(ownerCheck(POINT, `- O-2 | "in blue" | ${MESSAGE} | left out: about another product`), text, RECORD), []);
+  const said = (t: string | undefined, srs = text) => reviewOwnerCheck(t, srs, RECORD).join('\n');
+  assert.match(said(undefined), /is missing/);
+  assert.match(said(readFileSync('templates/owner-check.md', 'utf8')), /does not say who read it.*\n.*bad line/);
+  assert.match(said(ownerCheck(POINT).replace(READER, RECORD)), /by the session that wrote down the decision/);
+  assert.match(said(ownerCheck()), /holds no words of the owner/);
+  assert.match(said(ownerCheck(POINT.replace(MESSAGE, A_FILE))), /O-1: this link is not a message/);
+  assert.match(said(ownerCheck(POINT.replace('WS-1', 'WS-9'))), /O-1: not a requirement of the specification: WS-9/);
+  assert.match(said(ownerCheck(POINT.replace('WS-1', 'not met: it still loads twice'))), /O-1: the specification does not do what the owner said/);
+  const other = 'https://claude.ai/chat/2';
+  assert.match(said(ownerCheck(POINT), spec(ONCE.replace('issue #7', `owner ${other}`))), /WS-1 names words of the owner that owner-check\.md does not have/);
+});
+
+test('a decision of Claude closes the specification with its reason and the second reading, and is never kept as an approval', () => {
+  const p = product();
+  for (const [s, f] of [['input', 'input.md'], ['initial', 'initial-spec.md'], ['research', 'research.md'], ['questions', 'questions.md']]) {
+    p.write(f!, DOCS[f!]!);
+    assert.equal(p.run('close', s!), 0);
+  }
+  p.write('01_SRS.md', spec(ONCE));
+  const decision = ['--decision', 'Built as written', '--link', RECORD, '--date', '2026-12-29'];
+  const why = ['--why', 'It covers every point of the owner'];
+  assert.equal(p.run('close', 'specification', ...decision, ...why), 1, 'no second reading');
+  p.write('owner-check.md', ownerCheck(POINT));
+  assert.equal(p.run('close', 'specification', ...decision), 1, 'no reason');
+  assert.equal(p.run('close', 'specification', ...decision, ...why, '--words', 'yes'), 2, 'both at once');
+  assert.equal(p.run('close', 'specification', ...decision, ...why), 0);
+  assert.deepEqual(p.state().steps.specification!.decision, { what: 'Built as written', why: why[1], link: RECORD, date: '2026-12-29' });
+  assert.equal(p.state().steps.specification!.approval, undefined);
+  p.write('owner-check.md', ownerCheck(POINT, `- O-2 | "faster" | ${MESSAGE} | left out: later`));
+  assert.equal(p.run('check'), 1, 'the second reading belongs to the step');
+});
+
+test('the brief and the look of a website can be closed by a decision, and an open question by a decision or as unknown', () => {
+  const read = (f: string) => ({ ...DOCS, 'input.md': 'brief' })[f];
+  const decision = { what: 'as written', why: 'the research supports it', link: RECORD, date: '2026-12-29' };
+  const at = (more: object) => checkOrder({ change_id: 'x', kind: 'new', steps: { input: { seal: seal('input', '', read), ...more } } }, (f) => (f === 'input.md' ? 'brief' : undefined)).join();
+  assert.equal(at({ decision }), '');
+  assert.match(at({ decision: { ...decision, why: '' } }), /without Claude's decision/);
+  const ask = (answer: string) => checkContent('questions', facts({ 'questions.md': `- Q-1 | loading | How often? | not in: input, research\n  ${answer}` })).join();
+  assert.equal(ask('Decided: daily | the sources change once a day'), '');
+  assert.equal(ask('Unknown: the reminder stays out'), '');
+  assert.match(ask('Decided: daily'), /no decision with its reason/);
+  assert.match(ask('Unknown:'), /not marked unknown/);
+});
+
+test('general words of the owner are no approval of one step', () => {
+  const yes = (words: string, link = MESSAGE) => ({ seal: '', approval: { words, link, date: '2026-12-29' } });
+  assert.match(generalApproval('specification', { specification: yes('I want you make all recommended decisions') })!, /cover decisions in general.*--decision/);
+  assert.match(generalApproval('design', { specification: yes('ok'), design: yes('ok') })!, /they stand at specification too/);
+  assert.equal(generalApproval('design', { specification: yes('ok'), design: yes('ok', `${MESSAGE}2`) }), undefined);
+  assert.equal(generalApproval('specification', { specification: yes('Use the recommended one, I accept the specification') }), undefined);
+  const both = { seal: '', approval: { words: 'yes', link: MESSAGE, date: '2026-12-29' }, decision: { what: 'a', why: 'b', link: RECORD, date: '2026-12-29' } };
+  const read = (f: string) => (f === 'input.md' ? 'brief' : undefined);
+  assert.match(checkOrder({ change_id: 'x', kind: 'new', steps: { input: { ...both, seal: seal('input', '', read) } } }, read).join(), /it is one of them/);
+});
+
+test('the look of a website decided by Claude needs each main page on a phone and a computer, looked at by a second session', () => {
+  const row = (size: string, result = 'WS-1') => `- home | ${size} | shots/${size}.png | ${result}`;
+  const files = (text: string | undefined): ((f: string) => string | undefined) => (f) => ({ 'look-check.md': text, '01_SRS.md': spec(ONCE), 'shots/phone.png': 'x', 'shots/computer.png': 'x' })[f];
+  const said = (text?: string) => reviewLookCheck(files(text), RECORD).join('\n');
+  assert.equal(said(ownerCheck(row('phone'), row('computer'))), '');
+  assert.match(said(), /is missing/);
+  assert.match(said(ownerCheck(row('phone'))), /home was looked at on a phone only/);
+  assert.match(said(ownerCheck(row('phone'), row('computer', 'not met: the button is cut off'))), /home, computer: the picture does not show/);
+  assert.match(said(ownerCheck(row('phone').replace('phone.png', 'none.png'), row('computer'))), /no such picture/);
+  assert.match(said(ownerCheck(row('phone'), row('computer')).replace(READER, RECORD)), /by the session that wrote down/);
+  const before = { ...DOCS, '02_ARCH.md': 'a', 'design.json': '{}' } as Record<string, string>;
+  const closed = (look?: string) => {
+    const read = (f: string) => (f === 'look-check.md' ? look : f.startsWith('shots/') ? 'x' : before[f]);
+    const decision = { what: 'a', why: 'b', link: RECORD, date: '2026-12-29' };
+    const state: State = { change_id: 'x', kind: 'existing', sets: ['website'], steps: {} };
+    let last = '';
+    for (const s of ['input', 'initial', 'research', 'questions', 'specification', 'design'] as const) state.steps[s] = { seal: (last = seal(s, last, read, state.sets)), ...(s === 'specification' ? { approval: { words: 'yes', link: MESSAGE, date: '2026-12-29' } } : s === 'design' ? { decision } : {}) };
+    return checkOrder(state, read).join();
+  };
+  assert.match(closed(), /look-check\.md is missing/);
+  assert.equal(closed(ownerCheck(row('phone'), row('computer'))), '');
 });
