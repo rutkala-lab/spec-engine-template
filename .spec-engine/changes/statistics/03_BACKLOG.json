@@ -98,6 +98,58 @@
      "then": "types, form and tests are checked"
     }
    ]
+  },
+  {
+   "ticket_id": "STA-T5",
+   "epic": "STATISTICS",
+   "title": "A trend and a link only when there is one",
+   "status": "DONE",
+   "depends_on": [
+    "STA-T2"
+   ],
+   "requirements": [
+    "STA-07",
+    "STA-09"
+   ],
+   "target_files": [
+    "stats/src/direction.ts",
+    "stats/src/trend.ts",
+    "stats/src/correlation.ts",
+    "stats/proof/"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T5-1",
+     "given": "made-up monthly series of 36 to 240 months with a carry-over from 0 to 1 and nothing in them",
+     "when": "npm run proof measures 2,000 of each",
+     "then": "a trend is named in at most 5.5% and a link in at most 6.2%, and the tables say how often real ones are found"
+    }
+   ]
+  },
+  {
+   "ticket_id": "STA-T6",
+   "epic": "STATISTICS",
+   "title": "The rule in words, with cases",
+   "status": "DONE",
+   "depends_on": [
+    "STA-T2"
+   ],
+   "requirements": [
+    "STA-08"
+   ],
+   "target_files": [
+    "stats/RULES.md",
+    "stats/cases/",
+    "stats/tests/cases.test.ts"
+   ],
+   "acceptance_criteria_gherkin": [
+    {
+     "id": "S-STA-T6-1",
+     "given": "the cases with answers from a second program in Python",
+     "when": "the tests run",
+     "then": "the package gives the same answers within one part in a million"
+    }
+   ]
   }
  ]
 }

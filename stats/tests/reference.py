@@ -89,7 +89,7 @@ for a, b in given["pairs"]:
     x, y = given["series"][a]["y"], given["series"][b]["y"]
     n = min(len(x), len(y))
     r = stats.pearsonr(x[:n], y[:n])
-    out["pairs"].append({"a": a, "b": b, "r": r.statistic, "p": r.pvalue})
+    out["pairs"].append({"a": a, "b": b, "r": r.statistic})
 panel = np.array(given["panel"])
 start, growth = np.log(panel[:, 0]), np.log(panel[:, -1] / panel[:, 0]) / 10
 out["regions"] = {

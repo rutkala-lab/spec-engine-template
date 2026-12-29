@@ -474,30 +474,10 @@
     }
   },
   "pairs": [
-    {
-      "a": "monthly, a wage",
-      "b": "monthly, trend and season",
-      "r": 0.7850005181044425,
-      "p": 2.9385815816701808e-21
-    },
-    {
-      "a": "monthly, a walk",
-      "b": "monthly, season only",
-      "r": 0.09972480164831815,
-      "p": 0.44838625324199793
-    },
-    {
-      "a": "quarterly, a balance around zero",
-      "b": "quarterly, a falling rate",
-      "r": 0.11481038183002314,
-      "p": 0.5049246033292331
-    },
-    {
-      "a": "yearly, a walk",
-      "b": "yearly, growth",
-      "r": 0.3920908217415359,
-      "p": 0.052560039383936843
-    }
+    { "a": "monthly, a wage", "b": "monthly, trend and season", "r": 0.7850005181044425 },
+    { "a": "monthly, a walk", "b": "monthly, season only", "r": 0.09972480164831815 },
+    { "a": "quarterly, a balance around zero", "b": "quarterly, a falling rate", "r": 0.11481038183002314 },
+    { "a": "yearly, a walk", "b": "yearly, growth", "r": 0.3920908217415359 }
   ],
   "regions": {
     "variation": [

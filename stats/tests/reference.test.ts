@@ -19,7 +19,7 @@ type One = {
 type Reference = {
   t: [number, number, number][];
   series: Record<string, One>;
-  pairs: { a: string; b: string; r: number; p: number }[];
+  pairs: { a: string; b: string; r: number }[];
   regions: { variation: number[]; spread: number[]; line: Line };
 };
 
@@ -90,11 +90,10 @@ describe("SciPy and statsmodels give the same", () => {
       same(f.sigma, want.sigma, `${name} sigma`);
     }
   });
-  it("correlation", () => {
-    for (const { a, b, r, p } of ref.pairs) {
+  it("correlation (its p-value: cases.test.ts)", () => {
+    for (const { a, b, r } of ref.pairs) {
       const c = correlation(SERIES[a]!.y, SERIES[b]!.y)!;
       same(c.r, r, `${a} / ${b} r`);
-      same(c.p, p, `${a} / ${b} p`, 1e-6);
     }
   });
   it("spread of regions and their growth", () => {
