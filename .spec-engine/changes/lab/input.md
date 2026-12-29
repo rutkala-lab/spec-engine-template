@@ -1,6 +1,6 @@
 # The lab as one product: review of what exists
 
-Step 2.1 of `LIFECYCLE.md` for this repository, 29 Dec 2026, read at commit d1fcc06 and brought up to 75e2079. The framework, the assembly line and every shared part are one product, each shared part a module (`LIFECYCLE.md`, "What the line cannot build"). Written by Claude.
+Step 2.1 of `LIFECYCLE.md` for this repository, 29 Dec 2026, read at commit d1fcc06 and brought up to 6e742ad. The framework, the assembly line and every shared part are one product, each shared part a module (`LIFECYCLE.md`, "What the line cannot build"). Written by Claude.
 
 **Tags** (`AGENTS.md`, 3b): *observed* has a file, a test or an issue beside it; *inferred* is a reading of Claude; *confirmed* is the owner's word, with its link; *decided* is Claude's decision, with its reason. A sentence with a path and no tag is observed.
 
@@ -158,8 +158,10 @@ Design decisions stand with their reasons in each `02_ARCH.md` under `.spec-engi
 
 - #153 | Android apps cannot join the line; becomes new requirements of the module Assembly line
 - #172 | The list for instruments is done; open is the message when a product's own list is missing (module Standard elements)
-- #221 | Repairs texts that no longer fit: faults 5, 6 and part of 7 (module Way of working)
+- #221 | Merged during this review: repaired faults 5 and 6 and the words on the meeting in fault 7
 - #220 | This review itself
+- #222 | Research closes only with the note of a second session (module Way of working); it holds for the research of this specification too
+- #223 | Research closes only with the report of the script that opened its links on GitHub
 - #193 | Draft of the shared review and design agents, half done and paused (module Review and design agents)
 - #147 | Update of packages for the charts; a normal update, no requirement
 - #148 | Update of TypeScript for the charts, two major versions; to be tried by the tests
