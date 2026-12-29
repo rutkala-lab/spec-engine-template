@@ -30,6 +30,7 @@ import { drawBridge, drawIbcsBars, drawIbcsColumns, drawVarianceBars, drawVarian
 import { textWidth } from "./format";
 import { COL, type Ctx, Draw, type Scene, type Stop, r } from "./scene";
 import type { ChartProps, ChartType } from "./types";
+import "./chart.css";
 
 /** Width used before the container is measured (SSR, tests). */
 export const DEFAULT_WIDTH = 640;

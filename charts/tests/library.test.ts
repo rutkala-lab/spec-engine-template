@@ -55,6 +55,10 @@ describe("the library belongs to no product", () => {
     }
   });
 
+  it("a chart brings its own style sheet", () => {
+    expect(read("Chart.tsx")).toMatch(/^import "\.\/chart\.css";$/m);
+  });
+
   it("no file is longer than 500 lines, except lists of samples and outlines", () => {
     for (const f of files) if (!/^(maps|samples)/.test(f)) expect(read(f).split("\n").length, f).toBeLessThanOrEqual(501);
   });

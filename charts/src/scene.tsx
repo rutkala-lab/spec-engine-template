@@ -6,7 +6,7 @@ import { type Lang, fmtTick, textWidth } from "./format";
 import { periodPositions } from "./scale";
 import type { ChartProps, Series, Unit } from "./types";
 
-// ---------- colours by job (CSS custom properties from tokens.css only)
+// ---------- colours by job (CSS custom properties only; the names are in theme.css)
 
 export const COL = {
   series: (i: number) => `var(--series-${i})`,
