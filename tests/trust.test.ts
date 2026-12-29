@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { intakeState } from '../src/intake.js';
-import { trustedText } from '../src/trust.js';
-import { config, issue } from './helpers.js';
+import { isTrusted, trustedText } from '../src/trust.js';
 
 const accounts = { owner: 'rutkala', agents: ['tester'] };
 
 test('S-CORE-005-1 an item by an unlisted account is ignored', () => {
-  assert.equal(intakeState(issue({ author: 'stranger' }), config, accounts), 'ignored');
+  assert.equal(isTrusted('stranger', accounts), false);
 });
 
 test("S-CORE-005-2 a stranger's comment is absent from the prompt text", () => {
@@ -18,5 +16,5 @@ test("S-CORE-005-2 a stranger's comment is absent from the prompt text", () => {
 });
 
 test('S-CORE-005-3 an account removed from the list is ignored', () => {
-  assert.equal(intakeState(issue({ author: 'tester' }), config, { owner: 'rutkala', agents: [] }), 'ignored');
+  assert.equal(isTrusted('tester', { owner: 'rutkala', agents: [] }), false);
 });

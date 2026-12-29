@@ -346,6 +346,20 @@ const cutAt = (w: World, where: 'wait' | 'pages'): World => {
   return where === 'wait' ? { ...w, wait: (ms) => stop(() => w.wait(ms)) } : { ...w, pages: (live) => stop(() => w.pages(live)) };
 };
 
+test('the stop button lets a landing finish its group, takes no further one and ends the run', async () => {
+  const s = fakeServer(files({ group: 1 }), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }]);
+  await round(s, [1, 2], modelOf({ a: ['new'], b: ['new'] }));
+  const w = world(s);
+  const ended: string[] = [];
+  const a: App = { ...appOf(s), actions: (async (method: string, path: string, body?: unknown) => {
+    if (path.endsWith('/cancel')) return void ended.push(path);
+    return path === '/actions/workflows/build.yml' ? { state: w.tested.length ? 'disabled_manually' : 'active' } : s.call(method, path, body);
+  }) as App['actions'] };
+  await assert.rejects(land(a, checkout(s), w), /stop button/);
+  assert.deepEqual(states(s), ['live', 'written']);
+  assert.deepEqual(ended, [`/actions/runs/${a.run.split('/').at(-1)}/cancel`]);
+});
+
 test('a landing that was cut off before or after its merge is finished by the next one', async () => {
   for (const where of ['wait', 'pages'] as const) {
     const s = fakeServer(files(), [{ title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b') }]);

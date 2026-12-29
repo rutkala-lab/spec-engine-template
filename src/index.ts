@@ -11,7 +11,6 @@ import { doneTickets, importBacklog, taskOf, type BacklogTicket } from './import
 import { alignIssues, setLinks } from './links.js';
 import { reviewWaiting } from './waiting.js';
 import { hierarchyText, isAgreed, PLAN, planOf, renderPlan } from './plan.js';
-import { intake } from './intake.js';
 import { checkLive, deploys, deployState, pageFaults } from './live/check.js';
 import { claude, signOf } from './claude.js';
 import { net, type Net } from './model.js';
@@ -319,11 +318,6 @@ export async function main([command = '', arg]: string[]) {
     if (config.coder) rmSync('.github/workflows/build-go-on.yml', { force: true });
     else save('.github/workflows/build-go-on.yml', resumeWorkflow());
     console.log(renderPlan(plan));
-  } else if (command === 'intake') {
-    const config = loadConfig(readFileSync('.assembly/config.json', 'utf8'));
-    const to = await intake(gh, Number(arg), config, accounts);
-    output(`state=${to ?? 'unchanged'}`);
-    if (to) await notifyOwner(gh, Number(arg), to, accounts.owner, login);
   } else if (command === 'pick') {
     const start = await pick(app, arg ? Number(arg) : undefined);
     if (start) saveStart(start);
@@ -364,7 +358,7 @@ export async function main([command = '', arg]: string[]) {
     output(`added=${added}`);
     output(`removed=${removed}`);
   } else {
-    throw new Error('usage: intake <issue> | pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | reading <pull request> | undo <issue> | corrected <issue> | import <backlog.json> | links <backlog.json> | plan <backlog.json> | workflow <backlog.json> | round-...');
+    throw new Error('usage: pick [issue] | review | rework | code | apply | test | finish <issue> | pr-ticket <branch> | pr-test <name> | pulls | live <commit> | after-live | reading <pull request> | undo <issue> | corrected <issue> | import <backlog.json> | links <backlog.json> | plan <backlog.json> | workflow <backlog.json> | round-...');
   }
 }
 

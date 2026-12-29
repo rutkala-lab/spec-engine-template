@@ -14,7 +14,7 @@ In the product's repository: Actions, `line`, Run workflow.
 
 To stop the line: Actions, `line stop`, Run workflow, `stop`. It works for every repository of the organisation at once, from any product. `restart` lets them go on. If one could not be stopped, the run is red and names it.
 
-**This button does not stop the full run of a backlog** (`build the backlog`): it knows only `line.yml` and runs started by a push (`src/control/stop.ts`). To let a full run end by itself, put the label `stops the line` on any issue of the product: no new round opens and no further group goes live, but coding that has begun ends first. To end it at once, cancel the run on its page. Take the label away before the next start.
+The button also ends the full run of a backlog (`build the backlog`). If that run is bringing a group to the live product, it finishes this group first and then ends itself; the page of the button says so. `restart` starts the full run again, and it goes on with the answers it had. In a product on a version older than this text the button does not reach the full run: there, cancel it on its page.
 
 An undo brings back the code only. Stored data stays as the change left it. The issue then waits with the label `line:waiting-owner`; to build it again, change that label to `line:ready`.
 

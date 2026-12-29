@@ -2,7 +2,7 @@
 
 After every run of every product a script groups the reasons of all failed tries (`src/lessons.ts`), and the architect answers each group here, once, for all products (owner, 27 December 2026: "we make it better and better"). The first column is the name the script gives the cause. When a cause with an answer comes back, the script says so: then the answer did not help and gets a better one.
 
-An answer is, in this order of preference: a script that repairs it, a script that tells the coder before it writes, a sentence in the prompt or in the product's `.assembly/context.md`, a rule for issues in `ISSUE_RULES.md`, a better test.
+An answer is, in this order of preference: a script that repairs it, a script that tells the coder before it writes, a sentence in the prompt or in the product's page for coders (`.assembly/context.md`), a rule for issues in `ISSUE_RULES.md`, a better test.
 
 Counted on zohelo-data, 27 December 2026: three trials and round 1 of the full run, 43 issues, 217 tries, 190 failed. One try can fail for several causes.
 
@@ -86,5 +86,6 @@ Counted on zohelo-data, 27 December 2026: three trials and round 1 of the full r
 | Every issue passed alone, and the group broke a finished check or a border of the design | The tests of a group only asked the checks that name a changed file. A group is now asked with every finished check, for up to 15 minutes, and with the borders of the design in every file. A check that was red before the group does not stop it. | issue 121, 28 and 29 Dec |
 | A landing or a round was cut off, and its state was repaired by hand | GitHub ends a job after six hours. The group on its way is written down in the product's repository, and the next landing finishes it or takes it back. The next run takes over the answers of a cut-off round and counts what it had paid. | issue 122, 29 Dec |
 | How good the coder is was counted by hand after each round, on small and changing groups | Every round adds what ended to a list in the product's repository, and its page shows the share over the last hundred issues. Beside it stand the numbers that show a trick: called impossible, solved without a correction, faults noticed by the checks, and the share by size of the check. Faults of the line are counted apart. | issue 125, 29 Dec |
+| The stop button would not have stopped the full run of a backlog | It switches that run off and ends it too. A group on its way to the live product is finished first, then the run ends itself. `restart` starts it again. | issue 129, 29 Dec |
 
 Without an answer yet, in the order of the issues they hit: `test: wrong result` (27 issues; six of them are answered above, the others are not read yet), `test: the program ends with AttributeError` (6), `rule PLR0913` (5), `test: the program ends with TypeError` (4), `rule B007` (3).

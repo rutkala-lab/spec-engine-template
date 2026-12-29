@@ -1,6 +1,6 @@
 # Spec Engine
 
-**Master source of Radek's spec-driven framework.** Framework rules change only here; every product repo starts from this template. This copy stays blank: product specs live in their own repos.
+**Master source of Radek's spec-driven framework.** Framework rules change only here. A product keeps its own specification, and uses the rules and programs of one exact commit of this repository (`VERSIONS.md`); it does not copy them, because a copy goes out of date.
 
 ## Goal of the lab
 Set by the owner on 29 Dec 2026, for the project `rutkala-lab` and this repository:
@@ -21,9 +21,9 @@ Set by the owner on 29 Dec 2026, for the project `rutkala-lab` and this reposito
 - **What:** a framework that takes any idea through Specify → Plan → Tasks → Build (rules, templates, scripts, pipeline workflows).
 - **For:** every idea, software or not, gets a full spec and backlog before anything is built. AI only where a script can't do the job.
 - **Type:** framework / template, not an app.
-- **Where:** `rutkala-lab/spec-engine-template` (master). Product repos are created from it as a GitHub template.
-- **Build mode:** conversational (prototyped with the architect, owner approves each change). The pipeline is one of its parts, built later.
-- **Roadmap:** 1) clean master, product-agnostic gates, layers and handoffs · 2) script the no-AI gates · 3) pilot a full reverse-engineering audit on one small repo · 4) GitHub Actions pipeline.
+- **Where:** `rutkala-lab/spec-engine-template` (master). Products name one commit of it; `docs/new-organisation.md` says how one is connected.
+- **Build mode:** conversational (prototyped with the architect, owner approves each change). The assembly line is one of its parts.
+- **State:** the gates, the rules and the assembly line are built. `CATALOG.md` says which parts exist and who uses them; open work is in the issues.
 
 Every new idea starts with a product card like this one.
 

@@ -48,7 +48,7 @@ In the organisation: Settings, Secrets and variables, Actions. The access policy
 With a rule for each product, `ANTHROPIC_FEDERATION_RULE_ID` stands in the repository, not in the organisation. When one of the four is missing, the line says so before it asks for any code.
 
 ## 4. The product
-1. `.assembly/config.json` (every field: `src/config.ts`), with `coder` for the model and its limit in dollars, and `.assembly/context.md`.
+1. `.assembly/config.json` (every field: `src/config.ts`), with `coder` for the model and its limit in dollars, and `.assembly/context.md`. Take into that page what `LESSONS.md` answers with "the page for coders" and fits the product, so that it does not learn it again.
 2. Run the setup and the rehearsal: `docs/runbook.md`, "Versions". The commit: `VERSIONS.md`.
 3. The import of the backlog: `templates/import-backlog.yml`.
 4. One issue by hand before the first full run (`LIFECYCLE.md`, "Keeping the line honest").
