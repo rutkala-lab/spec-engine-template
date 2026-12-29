@@ -34,6 +34,8 @@ export interface Change {
   ruff: string;
   /** issues that go live together: every finished check runs, not only those of the changed files, for so many minutes */
   whole?: number;
+  /** minutes a command of the product may take; 25 when nothing is said */
+  minutes?: number;
 }
 
 /** An answer is compared with the product it was written on, not with the main branch: what others wrote before was looked at already. */
@@ -55,11 +57,15 @@ export function changesOf(folder: string, base: string, head = 'HEAD'): { change
   return { changes: joinChecks(changes), diff: git(folder, 'diff', '-U0', '-M100%', '--no-color', '--no-ext-diff', base, head) };
 }
 
+/** These words stand under the log of a command that was stopped. */
+export const NOT_ENDED = 'The command was stopped, because it did not end in';
+
 /** A command of the product. It sees no key of the job, and packages install without running their scripts. */
 export function productCommand(folder: string, command: string, minutes = 25, more: NodeJS.ProcessEnv = {}): { ok: boolean; log: string } {
   const env = { ...proofEnv(), npm_config_ignore_scripts: 'true', PIP_ONLY_BINARY: ':all:', PIP_DISABLE_PIP_VERSION_CHECK: '1', PYTHONPATH: '.', ...more };
   const done = spawnSync('bash', ['-c', `${FIRST_TO_END}\n${command}`], { cwd: folder, env, encoding: 'utf8', timeout: minutes * 60_000, maxBuffer: 1 << 28 });
-  const log = `${done.stdout ?? ''}${done.stderr ?? ''}`.trim();
+  const late = (done.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT' ? `\n${NOT_ENDED} ${minutes} minutes.` : '';
+  const log = `${`${done.stdout ?? ''}${done.stderr ?? ''}`.trim()}${late}`.trim();
   return { ok: done.status === 0, log: log.split('\n').slice(-80).join('\n') };
 }
 
@@ -176,15 +182,15 @@ const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefi
     if (faults.length) return { ok: false, log: faults.join('\n') };
     // A product of several parts can look at CHANGED_FILES and check only the part that changed.
     for (const command of [c.config.commands.lint, c.config.commands.typecheck]) {
-      const done = command ? withAgreed(c, () => productCommand(c.head, command, 25, { CHANGED_FILES: c.changes.map((x) => x.path).join('\n'), ...(c.on ? { GITHUB_BASE_REF: ON } : {}) })) : undefined;
+      const done = command ? withAgreed(c, () => productCommand(c.head, command, c.minutes, { CHANGED_FILES: c.changes.map((x) => x.path).join('\n'), ...(c.on ? { GITHUB_BASE_REF: ON } : {}) })) : undefined;
       if (done && !done.ok) return done;
     }
     return { ok: true, log: '' };
   },
-  unit: (c) => productCommand(c.head, c.config.commands.test),
+  unit: (c) => productCommand(c.head, c.config.commands.test, c.minutes),
   scenarios,
   // axe runs inside the browser tests of a web product.
-  accessibility: (c) => (c.config.commands.e2e ? productCommand(c.head, c.config.commands.e2e) : undefined),
+  accessibility: (c) => (c.config.commands.e2e ? productCommand(c.head, c.config.commands.e2e, c.minutes) : undefined),
   data: (c) => (touchesData(c.changes, c.config) ? dataTests(c.head, c.config) : undefined),
   keys: (c) => {
     const faults = leaks(addedLines(c.diff));

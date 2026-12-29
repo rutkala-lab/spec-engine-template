@@ -34,6 +34,8 @@ const CHECKS = 90;
 const MANY = 40;
 /** Tests, copy and one full build of the first product took up to three hours; with less left the job would end in the middle. */
 const HOURS = 200;
+/** What is left of the job after the checks of a group with stored tables: the copy and the build. */
+const BUILDS = 125;
 
 /** The parts whose own files a fault names: `models/silver/rates.sql`, or the table as `silver.rates` or `rates`. */
 export function named(parts: Written[][], fault: string): Written[][] {
@@ -87,10 +89,10 @@ function remembered(repo: string): OnItsWay | undefined {
 
 type Result = { ok: true } | { ok: false; why: string };
 
-type Passed = Result & { merge?: string; behind?: boolean; unready?: string };
+type Passed = Result & { merge?: string; behind?: boolean; unready?: string; /** its checks did not end, which says nothing about its issues */ slow?: true };
 
 /** Opens a pull request of the line for a commit, waits for every check, and merges it when all are green. `ready` runs just before the merge and may refuse it. */
-async function through(a: App, repo: string, branch: string, head: string, title: string, issues: number[], why: string, world: World, ready?: () => Promise<string | undefined>): Promise<Passed> {
+async function through(a: App, repo: string, branch: string, head: string, title: string, issues: number[], why: string, world: World, minutes: number, ready?: () => Promise<string | undefined>): Promise<Passed> {
   const { config } = await settings(a, 'main');
   push(repo, `refs/heads/${branch}`, head);
   const base = git(repo, 'rev-parse', 'origin/main');
@@ -104,7 +106,7 @@ async function through(a: App, repo: string, branch: string, head: string, title
     drop(repo, branch);
     return result;
   };
-  for (let left = world.minutes * 2; ; left--) {
+  for (let left = minutes * 2; ; left--) {
     const { found, ids, running } = await productChecks(a, head);
     const red = [...(found.get('line / tests') === 'failure' ? ['line / tests'] : []), ...redChecks(found)];
     if (red.length && !running.length) {
@@ -113,7 +115,9 @@ async function through(a: App, repo: string, branch: string, head: string, title
       return end({ ok: false, why: logs.join('\n\n') });
     }
     if (!red.length && !running.length && wanted.every((w) => found.get(w) === 'success')) break;
-    if (left <= 0) return end({ ok: false, why: `these checks did not end in ${world.minutes} minutes: ${wanted.filter((w) => found.get(w) !== 'success').concat(running).join(', ')}` });
+    // GitHub calls a job cancelled that ran out of its time.
+    const cut = !running.length && found.get('line / tests') === 'cancelled';
+    if (left <= 0 || cut) return end({ ok: false, slow: true, why: `these checks did not end in ${cut ? 'the time of their job' : `${minutes} minutes`}: ${wanted.filter((w) => found.get(w) !== 'success').concat(running).join(', ')}` });
     await world.wait(30_000);
   }
   const newest = async () => (await a.call<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
@@ -174,6 +178,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   let limit = size; // for what stores nothing; the stored tables are built rarely, so everything that needs them goes together
   /** issues that wait for another day, with the reason */
   const late = new Map<number, string>();
+  const twice = new Set<number>(); // red once when it stood alone
   let built = false; // a second build would not end within the time of the job
   // The tables are built a few times a day, so how far a red group was halved is kept as a mark in git.
   const halves = 'refs/line/stored-limit/';
@@ -259,6 +264,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     }
     const ticket = (n: number) => readTicket(issues.get(n)!.body).ticket;
     const needs = (n: number) => [...new Set([...before.get(n)!, ...ticket(n).blockedBy.filter((b) => !issues.has(b) || !isDone(issues.get(b)!))])];
+    for (const w of alive) if (!w.together) late.set(w.issue, 'it was saved without a test together with the others, the round does that first');
     for (const w of alive) if (replaced(repo, w, solvedOf(ticket(w.issue).task ?? '?'))) late.set(w.issue, 'the architect corrected his answer, the next round takes the new one');
     const free = alive.filter((w) => !late.has(w.issue) && (config.stored || !stores(ticket(w.issue))));
     const group = wholeGroup(free.map((w) => w.issue), needs);
@@ -297,7 +303,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     const note: OnItsWay = { branch: `line/group-${a.run.split('/').at(-1)}-${turn}`, numbers, copy, heavy: !light.length };
     const save = () => { marked = true; remember(repo, { ...note, marked }); return tables('save'); };
     remember(repo, note);
-    const done = await through(a, repo, note.branch, head, title, numbers, 'Written and tested by the run of the backlog', world, light.length ? undefined : save);
+    const done = await through(a, repo, note.branch, head, title, numbers, 'Written and tested by the run of the backlog', world, light.length ? world.minutes : Math.max(world.minutes, (world.left?.() ?? 0) - BUILDS), light.length ? undefined : save);
     let fault = done.ok ? undefined : done.why;
     if (marked && !done.merge) await tables('end');
     if (!done.merge) forget(repo);
@@ -320,6 +326,18 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
         continue;
       }
       forget(repo);
+    }
+    if (!done.ok && taken.length === 1) {
+      if (done.slow) {
+        for (const n of numbers) late.set(n, `nothing was changed: ${done.why}`);
+        continue;
+      }
+      // Checks can disturb each other, so an issue is blamed only when it is red twice.
+      if (!twice.has(numbers[0]!)) {
+        twice.add(numbers[0]!);
+        limit = Math.min(limit, part.length);
+        continue;
+      }
     }
     // A build names the table that broke; then only the issue that wrote it goes back.
     const blamed = light.length || !done.merge ? [] : named(taken, fault!);
@@ -363,7 +381,7 @@ async function takeBack(a: App, repo: string, merge: string, first: Issue, numbe
       await halt(a, first, `${why}\nIt could not be undone by script: the same files changed again.`);
       return false;
     }
-    const back = await through(a, repo, `line/back-${merge.slice(0, 7)}`, git(repo, 'rev-parse', 'HEAD'), `Undo ${merge.slice(0, 7)}`, [first.number], why, world);
+    const back = await through(a, repo, `line/back-${merge.slice(0, 7)}`, git(repo, 'rev-parse', 'HEAD'), `Undo ${merge.slice(0, 7)}`, [first.number], why, world, world.minutes);
     if (back.behind) continue;
     if (!back.ok) {
       await halt(a, first, `${why}\nThe undo did not pass its tests: ${back.why}`);

@@ -180,7 +180,7 @@ async function roundStation(command: string): Promise<boolean> {
     saveBatch(await reviewAll(PRODUCT, mine(readBatch(true))));
   }
   else if (command === 'round-test') saveBatch(await testAll(PRODUCT, mine(readBatch(true)), readBatch(true)));
-  else if (command === 'round-group') saveBatch(testGroup(PRODUCT, readBatch()));
+  else if (command === 'round-group') saveBatch(testGroup(PRODUCT, readBatch(), () => 335 - process.uptime() / 60, saveBatch)); // the job ends after 350 minutes
   else if (command === 'round-hold') await roundHold();
   else if (command === 'round-held') await standsThere(seen(), thisRun(), Number(need('GITHUB_RUN_ATTEMPT')), readFileSync(HOLD, 'utf8').trim());
   else if (command === 'round-code') await roundCode();

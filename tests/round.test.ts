@@ -208,7 +208,8 @@ test('S-PLN-002 one bad issue in a group is found by halving, the others go live
   assert.deepEqual([done.written.sort(), done.left], [[1, 2, 4], [3]]);
   // While it is halved only the test that failed is asked; what is left over passes every test once more.
   assert.deepEqual(said.flatMap((l) => /^(\d) issues together, (.*): (\w+)/.exec(l)?.slice(1).join(' ') ?? []), [
-    '4 files, rules, unit, scenarios, keys red', '2 unit green', '3 unit red', '3 unit green', '3 files, rules, unit, scenarios, keys green']);
+    // Red twice before it is halved; c is blamed because it is red twice with it and green without it.
+    '4 files, rules, unit, scenarios, keys red', '4 unit red', '2 unit green', '3 unit red', '3 unit red', '2 unit green', '3 unit green', '3 files, rules, unit, scenarios, keys green']);
   assert.equal(stateOf(s.issues[2]!.labels), 'working');
   // The next round gets the text that failed and what broke.
   const again = await openRound(appOf(s), checkout(s), [1, 2, 3, 4]);
@@ -753,4 +754,80 @@ test('every job of a round that runs the rules of the product has the tool for t
     assert.ok(running.length > 0, file);
     for (const job of running) assert.match(job, /pip install -q ruff==[\d.]+[\s\S]*index\.js round-(review|test|group)/, `${file}: ${job.split('\n')[0]}`);
   }
+});
+
+/** A round up to the tests of every answer alone; the joint test comes next. */
+async function answeredAlone(s: Server, wanted: number[], net: Net): Promise<Batch> {
+  const { batch } = await openRound(appOf(s), checkout(s), wanted);
+  const { batch: coded } = await codeAll(checkout(s, batch.base), await reviewAll(checkout(s, batch.base), travel(batch)), net, 0, false);
+  return testAll(checkout(s, batch.base), travel(coded));
+}
+const four = names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n) }));
+const allNew = () => modelOf({ a: ['new'], b: ['new'], c: ['new'], d: ['new'] });
+const nobody = () => modelOf({});
+
+test('S-PLN-022 when the time of the joint test is over, what passed together is saved and the rest is tested in the next round without a model', async () => {
+  const s = fakeServer(files(), four);
+  const b = await answeredAlone(s, [1, 2, 3, 4], allNew());
+  let minutes = 300;
+  const saved: Batch[] = [];
+  const done = testGroup(checkout(s, b.base), b, () => minutes, (x) => { saved.push(travel(x)); minutes = 5; }, 2);
+  assert.deepEqual(done, saved[0], 'a job that ends in the middle leaves the same behind');
+  assert.deepEqual((await closeRound(appOf(s), checkout(s), travel(done))).written, [1, 2]);
+  assert.deepEqual(states(s), ['written', 'written', 'working', 'working']);
+  assert.deepEqual(await Promise.all([3, 4].map(async (n) => readCounters(await s.gh.listComments(n), 'line[bot]').tries)), [0, 0], 'no try is counted');
+  assert.deepEqual((await round(s, [1, 2, 3, 4], nobody())).written.sort(), [3, 4]);
+});
+
+test('S-PLN-022 without the result of the joint test nothing counts as finished', async () => {
+  const s = fakeServer(files(), four.slice(0, 2));
+  const b = await answeredAlone(s, [1, 2], allNew());
+  assert.deepEqual((await closeRound(appOf(s), checkout(s), travel(b))).written, []);
+  assert.deepEqual((await round(s, [1, 2], nobody())).written.sort(), [1, 2]);
+});
+
+test('S-PLN-023 checks that disturb each other blame no issue', async () => {
+  // The command is red the first time it runs, without any change of the product.
+  const mark = join(mkdtempSync(join(tmpdir(), 'mark-')), 'ran');
+  const once = fakeServer(files({}, { test: `test -e ${mark} || { touch ${mark}; exit 1; }` }), four);
+  assert.deepEqual((await round(once, [1, 2, 3, 4], allNew())).written.sort(), [1, 2, 3, 4]);
+  // Red without any issue too: the answers are kept, and no try is counted.
+  const s = fakeServer(files({}, { test: 'false' }), four.slice(0, 2));
+  assert.deepEqual((await round(s, [1, 2], allNew())).written, []);
+  assert.deepEqual(states(s), ['working', 'working']);
+  assert.deepEqual(await Promise.all([1, 2].map(async (n) => readCounters(await s.gh.listComments(n), 'line[bot]').tries)), [0, 0]);
+});
+
+test('S-PLN-024 answers that an earlier version saved untested do not go live, and the next round tests them without a model', async () => {
+  const s = fakeServer(files(), four);
+  assert.deepEqual((await round(s, [1, 2], modelOf({ a: ['new'], b: ['new'] }))).written, [1, 2]);
+  const folder = checkout(s, 'origin/line/build');
+  gitIn(folder, '-c', 'user.name=x', '-c', 'user.email=x@example.org', 'filter-branch', '-f', '--msg-filter', 'grep -v Line-Together', 'origin/main..HEAD');
+  gitIn(folder, 'push', '-q', '--force', 'origin', 'HEAD:refs/heads/line/build');
+  const before = await land(appOf(s), checkout(s), world(s));
+  assert.deepEqual([before.live, before.waits.map((x) => x.why)], [[], Array(2).fill('it was saved without a test together with the others, the round does that first')]);
+  // With `first` only these are taken, so the run costs nothing.
+  const { batch, held } = await openRound(appOf(s), checkout(s), [1, 2, 3, 4], 2);
+  assert.deepEqual(batch.starts.map((x) => x.issue), [1, 2], JSON.stringify(held));
+  assert.deepEqual((await round(s, [1, 2, 3, 4], modelOf({ c: ['new'], d: ['new'] }))).written.sort(), [1, 2, 3, 4]);
+  assert.deepEqual((await land(appOf(s), checkout(s), world(s))).live.sort(), [1, 2, 3, 4]);
+});
+
+test('S-PLN-023 an issue alone in its pull request goes back only when it is red twice, and checks that do not end blame nobody', async () => {
+  const s = fakeServer(files(), four.slice(0, 1));
+  await round(s, [1], allNew());
+  const w = world(s);
+  let first = true;
+  const shaky = async (ms: number) => {
+    await w.wait(ms);
+    if (first) for (const p of s.pulls.filter((x) => x.open)) s.lineTests.set(s.sha(p.ref), 'failure');
+    first = false;
+  };
+  s.logs.push('red once');
+  assert.deepEqual((await land(appOf(s), checkout(s), { ...w, wait: shaky })).live, [1]);
+  const slow = fakeServer(files(), four.slice(0, 1));
+  await round(slow, [1], allNew());
+  const done = await land(appOf(slow), checkout(slow), { ...world(slow), wait: async () => {} });
+  assert.deepEqual([done.live, done.back, states(slow)], [[], [], ['written']]);
+  assert.match(done.waits[0]!.why, /did not end in 5 minutes/);
 });

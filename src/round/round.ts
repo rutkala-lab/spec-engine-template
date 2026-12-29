@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { all, lastFailure, settings, type App, type Failed } from '../app.js';
-import { changesOf, failureText, productCommand, type TestName } from '../check.js';
+import { changesOf, failureText, NOT_ENDED, productCommand, type TestName } from '../check.js';
 import { licenceReasons } from '../check/scan.js';
 import { inside } from '../design.js';
 import { countFailure, handover, startLevel } from '../fix.js';
@@ -16,7 +16,7 @@ import { isProof, isSteps, waitingOf } from '../review/proof.js';
 import { HALT, readCounters, setState, stateOf, type Counters, type State } from '../state.js';
 import { breakIt } from '../breaks.js';
 import { nobodyHasIt } from '../released.js';
-import { applyStep, codeStep, failed, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, PASSED, type Start } from '../stations.js';
+import { applyStep, codeStep, failed, GROUP_MINUTES, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, PASSED, type Start } from '../stations.js';
 import { updateSummary } from '../summary.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
 import { BUILD, commitIssue, drop, fetchAll, has, keep, moveBuild, push, replaced, replay, writtenOn, type Written } from './branch.js';
@@ -39,6 +39,27 @@ export const writesOf = (t: Pick<Ticket, 'change' | 'create' | 'remove'>) => new
 
 /** The issues of the same round this one stands on. */
 const below = (s: Start): number[] => s.needs ?? (s.under ?? []).map((u) => u.issue);
+
+/**
+ * What stands on the branch of the run without having passed together with the others leaves it: a version before
+ * 29 Dec 2026 saved it untested. Its answers are kept, so the round tests them again and asks no model. What was written
+ * on top of them goes along.
+ */
+async function untested(a: App, repo: string, at: Map<number, Issue>): Promise<Written[]> {
+  const all = writtenOn(repo);
+  const from = all.findIndex((w) => !w.together);
+  const again = from < 0 ? [] : all.slice(from);
+  for (const w of again) {
+    push(repo, `refs/line/left/${w.issue}`, w.commit);
+    const { level } = readCounters(await a.gh.listComments(w.issue), a.login);
+    const place = solvedOf(readTicket(at.get(w.issue)!.body).ticket.task ?? '?');
+    if (git(repo, 'ls-tree', 'origin/main', '--', place)) continue; // the architect's own answer waits in the product
+    const failed: Failed = { head: w.commit, level };
+    await a.gh.addComment(w.issue, `<!-- assembly-line:failed ${JSON.stringify(failed)} -->\n**It is tested again**\n${PASSED} It was saved without a test together with the others, so it has to pass once more. No model is asked.`);
+  }
+  if (again.length) keep(repo, (w) => !again.some((x) => x.issue === w.issue));
+  return again;
+}
 
 export interface Opened { batch: Batch; held: { issue: number; why: string }[] }
 
@@ -78,8 +99,10 @@ export async function openRound(a: App, repo: string, wanted: number[], most = L
   const alive = writtenOn(repo).filter((w) => at.get(w.issue) && !isDone(at.get(w.issue)!));
   const old = alive.filter((w) => replaced(repo, w, solvedOf(readTicket(at.get(w.issue)!.body).ticket.task ?? '?')));
   const left = [...old, ...keep(repo, (w) => alive.some((x) => x.issue === w.issue) && !old.some((x) => x.issue === w.issue))];
+  const unproven = await untested(a, repo, at);
+  left.push(...unproven);
   for (const w of left) await mark(a, at.get(w.issue)!, 'working');
-  const written = new Set(alive.filter((w) => !left.includes(w)).map((w) => w.issue));
+  const written = new Set(alive.filter((w) => !left.some((x) => x.issue === w.issue)).map((w) => w.issue));
   const base = git(repo, 'rev-parse', `origin/${BUILD}`);
   push(repo, BASE, base); // what goes live meanwhile moves the branch, and every job of this round still needs this commit
   const paths = new Set(git(repo, 'ls-tree', '-r', '--name-only', '-z', base).split('\0'));
@@ -103,8 +126,9 @@ export async function openRound(a: App, repo: string, wanted: number[], most = L
   const holdsUp = waitingFor(tickets, (n) => !isDone(at.get(n)!) && !written.has(n));
   const depth = new Map<number, number>();
   // What waits for nothing goes first: it is worked on for sure, one behind others only when they pass.
+  const place = new Map(unproven.map((w, i) => [w.issue, i - unproven.length])); // these come first, in the order they were written
   const free = (n: number) => Number((tickets.get(n)?.blockedBy ?? []).every((b) => written.has(b) || (at.get(b) && isDone(at.get(b)!))));
-  for (const n of [...new Set(wanted)].sort((x, y) => free(y) - free(x) || holdsUp(y) - holdsUp(x) || x - y)) {
+  for (const n of [...new Set(wanted)].sort((x, y) => (place.get(x) ?? 0) - (place.get(y) ?? 0) || free(y) - free(x) || holdsUp(y) - holdsUp(x) || x - y)) {
     const issue = at.get(n);
     if (!issue) {
       held.push({ issue: n, why: 'it is no issue of the line' });
@@ -159,7 +183,7 @@ export async function openRound(a: App, repo: string, wanted: number[], most = L
     const comments = await a.gh.listComments(n);
     const before = readCounters(comments, a.login);
     const told = toldNow(issue);
-    const isNew = before.told !== undefined && before.told !== told;
+    const isNew = before.told !== undefined && before.told !== told && !place.has(n);
     const { thinksLong: _, ...rest } = before;
     const counters = { ...(isNew ? { ...rest, level: 1 as const, tries: 0, ...(rest.requests ? { reworded: true as const } : {}) } : config.coder ? withCoder(before, config.coder.model) : again(before)), told };
     starts.push({
@@ -340,7 +364,7 @@ export function testAll(folder: string, b: Batch, all: Batch = b): Promise<Batch
  * last answer is the same, the check may be weak, and the architect gets it.
  */
 function noticed(folder: string, s: Start): Start {
-  if (!passed(s) || s.divided) return s;
+  if (!passed(s) || s.divided || s.known) return s;
   const { tried, missed, weak } = breakIt(folder, s.base, readTicket(s.body).ticket);
   if (tried) s = { ...s, noticed: [tried - missed.length, tried] };
   if (tried) console.log(`#${s.issue}: the check noticed ${tried - missed.length} of ${tried} faults made on purpose${missed.length ? `; not noticed: ${missed.join('; ')}` : ''}`);
@@ -369,29 +393,49 @@ const movedOf = (s: Start, t: Ticket) => [...[...t.change, ...t.create].filter(i
 const passed = (s: Start) => s.result === 'passed' && s.files !== undefined;
 const GROUP: TestName[] = ['files', 'rules', 'unit', 'scenarios', 'keys'];
 
-/** It is right, but something it needs is not: its answer is kept for the next round, and no try is counted. */
+/** It is right, but something it needs is not: its answer is kept for the next round, and no try is counted. A ready answer waits in the product anyway. */
 function stays({ files = [], ...s }: Start, why = 'What it builds on is written again, so it has to pass once more.'): Start {
-  return { ...s, result: 'reviewed', kept: true, last: { files, failed: `${PASSED} ${why}` } };
+  return { ...s, result: 'reviewed', kept: true, last: s.solved || s.divided ? undefined : { files, failed: `${PASSED} ${why}` } };
 }
 
+/** So many answers are added at a time to those that passed together. */
+const PORTION = 40;
+/** Minutes that are left for writing down what was found. */
+const RESERVE = 10;
+/** The time of the job does not reach for one more test. */
+class Over extends Error {}
+
 /**
- * Everything that passed alone is tested together. A red group is halved until the issue that breaks it stands alone.
- * While it is halved only the test that failed is asked; what is left over then has to pass every test again.
+ * Everything that passed alone is tested together, a portion at a time on top of those that passed together already. A red
+ * portion is halved until the issue that breaks it stands alone. While it is halved only the test that failed is asked;
+ * what is left over then has to pass every test again.
+ *
+ * Checks can disturb each other, and then a red test says nothing about an issue (29 Dec 2026: ten answers were written again
+ * for money). So a red portion is asked once more unchanged, and an issue is blamed only when it is red twice with it and
+ * green without it. `left` tells the minutes of this job; what is not decided in time stays for the next round. `save` gets
+ * the result after every portion, because a job can end in the middle.
  */
-export function testGroup(folder: string, b: Batch, tests: readonly TestName[] = GROUP): Batch {
+export function testGroup(folder: string, b: Batch, left: () => number = () => Infinity, save: (b: Batch) => void = () => {}, portion = PORTION, tests: readonly TestName[] = GROUP): Batch {
   const why = new Map<number, string>();
+  const unclear = new Map<number, string>();
+  let longest = { minutes: 0, size: 1 };
   const run = (list: Start[], names: readonly TestName[]): { text: string; names: TestName[] } | undefined => {
+    // A larger group takes longer, so the next test is given more than the longest one took.
+    if (left() < RESERVE + 1.25 * longest.minutes * Math.max(1, list.length / longest.size)) throw new Over();
+    const from = left();
     fresh(folder, b.base);
     for (const s of list) {
       const { ticket } = readTicket(s.body);
       commitIssue(folder, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: movedOf(s, ticket) });
     }
-    install(folder);
+    around(() => install(folder));
     const began = Date.now();
-    const results = testsOf(folder, b.base, unite(list.map((s) => readTicket(s.body).ticket)), names);
+    const results = testsOf(folder, b.base, unite(list.map((s) => readTicket(s.body).ticket)), names, undefined, undefined, GROUP_MINUTES);
     const text = failureText(results);
     const red = results.filter((r) => r.result === 'failed').map((r) => r.name);
     console.log(`${list.length} issues together, ${names.join(', ')}: ${text ? `red in ${red.join(', ')}` : 'green'} after ${Math.round((Date.now() - began) / 1000)} s`);
+    const minutes = Number.isFinite(from) ? from - left() : 0;
+    if (minutes > longest.minutes) longest = { minutes, size: Math.max(1, list.length) };
     return text ? { text, names: red } : undefined;
   };
   // Without what it needs an issue cannot be judged: it goes on in the next round.
@@ -402,6 +446,24 @@ export function testGroup(folder: string, b: Batch, tests: readonly TestName[] =
     }
     return more;
   };
+  const disturbed = (what: string, text: string) => console.log(`::warning title=Checks disturb each other::${what}, so no issue is blamed. ${text.replace(/\s+/g, ' ').slice(0, 600)}`);
+  /** `one` is red on top of `good`. Is it really its fault? */
+  const judge = (good: Start[], one: Start, names: readonly TestName[], text: string): Start[] => {
+    const again = run([...good, one], names);
+    if (!again) {
+      disturbed(`#${one.issue} was red and then green without a change`, text);
+      return [...good, one];
+    }
+    const began = Date.now();
+    const without = run(good, again.names);
+    // A command that is almost too slow without it says nothing about it either.
+    const slow = again.text.includes(NOT_ENDED) && Date.now() - began > (GROUP_MINUTES / 2) * 60_000;
+    if (without || slow) {
+      disturbed(slow ? `the tests of the group take too long with #${one.issue}, and almost without it` : `the group is red without #${one.issue} too`, (without ?? again).text);
+      unclear.set(one.issue, 'The group was red without it too, so it has to pass once more.');
+    } else why.set(one.issue, again.text);
+    return good;
+  };
   /** `known`: these are red together, so they are not asked again. */
   const accept = (good: Start[], more: Start[], names: readonly TestName[], known?: string): Start[] => {
     const all = more.length;
@@ -409,33 +471,47 @@ export function testGroup(folder: string, b: Batch, tests: readonly TestName[] =
     if (!more.length) return good;
     const fault = (more.length === all ? known : undefined) ?? run([...good, ...more], names)?.text;
     if (!fault) return [...good, ...more];
-    if (more.length === 1) {
-      why.set(more[0]!.issue, fault);
-      return good;
-    }
+    if (more.length === 1) return judge(good, more[0]!, names, fault);
     const half = Math.ceil(more.length / 2);
     const first = accept(good, more.slice(0, half), names);
     // The first half is right as a whole, so the fault is in the second one. One alone is asked, for its own words.
     const rest = more.slice(half);
     return accept(first, rest, names, first.length === good.length + half && rest.length > 1 ? fault : undefined);
   };
-  let good = complete([], b.starts.filter(passed));
-  for (let red = good.length ? run(good, tests) : undefined; red;) {
-    const left = accept([], good, red.names, red.text);
-    if (left.length === good.length) break; // the same issues were red and are green now: the pull request asks once more
-    good = left;
-    red = good.length ? run(good, tests) : undefined;
-  }
-  const together = new Set(good.map((s) => s.issue));
-  return {
-    ...b, starts: b.starts.map((s): Start => {
-      const fault = why.get(s.issue);
-      if (!fault && passed(s) && !together.has(s.issue)) return stays(s);
-      if (!fault) return s;
-      const { counters, state } = countFailure(s.counters);
-      return { ...s, counters, result: state === 'working' ? 'reviewed' : 'for-architect', why: [`It passed alone and broke the product together with the others:\n${fault}`] };
-    }),
+  let good: Start[] = [];
+  const result = (): Batch => {
+    const together = new Set(good.map((s) => s.issue));
+    return {
+      ...b, starts: b.starts.map((s): Start => {
+        const fault = why.get(s.issue);
+        if (!fault && passed(s)) return together.has(s.issue) ? { ...s, together: true } : stays(s, unclear.get(s.issue) ?? (below(s).some((n) => why.has(n)) ? undefined : 'The time for testing it together with the others was over, so it has to pass once more.'));
+        if (!fault) return s;
+        const { counters, state } = countFailure(s.counters);
+        return { ...s, counters, result: state === 'working' ? 'reviewed' : 'for-architect', why: [`It passed alone and broke the product together with the others:\n${fault}`] };
+      }),
+    };
   };
+  const waiting = b.starts.filter(passed);
+  try {
+    for (let from = 0; from < waiting.length; from += portion) {
+      // Each one stands after what it needs, so a portion only needs what is before it.
+      let more = complete(good, waiting.slice(from, from + portion));
+      while (more.length) {
+        const first = run([...good, ...more], tests);
+        const red = first && run([...good, ...more], first.names);
+        if (first && !red) disturbed(`${good.length + more.length} issues were red and then green without a change`, first.text);
+        const sure = red ? accept(good, more, red.names, red.text) : [...good, ...more];
+        const all = sure.length === good.length + more.length; // also when they were red and are green now: the pull request asks once more
+        more = all ? [] : sure.slice(good.length);
+        if (all) good = sure;
+      }
+      save(result());
+    }
+  } catch (e) {
+    if (!(e instanceof Over)) throw e;
+    console.log(`::warning title=Test together::The time was over with ${good.length} of ${waiting.length} answers tested together. The others are kept and tested in the next round.`);
+  }
+  return result();
 }
 
 /** Why a script may not take this change from a cheap model: rules, workflows, settings and existing tests are written by the architect. */
@@ -470,7 +546,8 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
   replay(repo, b.base, []);
   for (const one of b.starts) {
     const { ticket } = readTicket(one.body);
-    const s = passed(one) && (lost(ticket) || !below(one).every((n) => written.includes(n))) ? stays(one) : one;
+    // Without the word of the joint test nothing counts as finished (29 Dec 2026: its job ran out of time, and 167 answers were saved untested).
+    const s = !passed(one) ? one : lost(ticket) || !below(one).every((n) => written.includes(n)) ? stays(one) : one.together ? one : stays(one, 'It was not tested together with the others, so it has to pass once more.');
     const issue = await a.gh.getIssue(s.issue);
     if (issue.body !== s.body || isDone(issue)) {
       left.push(s.issue); // the architect changed it meanwhile
@@ -502,7 +579,7 @@ export async function closeRound(a: App, repo: string, b: Batch): Promise<{ writ
       continue;
     }
     const before = git(repo, 'rev-parse', 'HEAD');
-    const commit = commitIssue(repo, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: movedOf(s, ticket), ...(s.merged ? { ready: solvedOf(ticket.task!) } : {}) });
+    const commit = commitIssue(repo, { issue: s.issue, title: s.title, ticket, files: new Map(s.files), proofs: movedOf(s, ticket), together: passed(s), ...(s.merged ? { ready: solvedOf(ticket.task!) } : {}) });
     if (passed(s)) {
       // What a script divided by the architect's plan holds no line of a model, nor do files that are Claude's to the letter.
       const at = (ref: string, f: string) => (git(repo, 'ls-tree', ref, '--', f) ? git(repo, 'show', `${ref}:${f}`) : undefined);
