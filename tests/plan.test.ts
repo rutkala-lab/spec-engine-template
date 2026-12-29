@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BacklogTicket } from '../src/import.js';
-import { buildWorkflow, clashes, grownTooLarge, missingTests, unfitTests, withoutCheck, pictureWorkflow } from '../src/round/workflow.js';
+import { buildWorkflow, clashes, grownTooLarge, missingTests, named, unfitTests, withoutCheck, pictureWorkflow } from '../src/round/workflow.js';
 import { hierarchyText, linksOf, planOf, renderPlan, type PlanFacts } from '../src/plan.js';
 
 const ticket = (id: string, files: string[], after: string[] = [], read: string[] = []): BacklogTicket => ({
@@ -104,6 +104,13 @@ test('the picture starts with every run of the backlog, in the product itself, a
   assert.ok(text.includes(`workflows: ['${name}']`) && text.includes(`picture.yml@${'a'.repeat(40)} `));
   assert.doesNotMatch(text, /secrets|schedule/);
   assert.throws(() => pictureWorkflow('main'), /full commit/);
+});
+
+test('a run of named issues says so, and a name that is no issue is refused', () => {
+  const all = [ticket('A', ['a']), ticket('B', ['b'])];
+  assert.deepEqual([named(all), named(all, ['B'])], [all, [all[1]]]);
+  assert.throws(() => named(all, ['B', 'X']), /not in the backlog: X/);
+  assert.match(buildWorkflow('a'.repeat(40), planOf([all[1]!], facts()), { B: 12 }, undefined, true, 'Only named'), /'Only named, 1 issues'/);
 });
 
 test('S-PLN-011: a trial run of some issues counts the rest of the backlog as done', () => {
