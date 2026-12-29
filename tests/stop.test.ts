@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { everywhere } from '../src/control/stop.js';
+import { everywhere, reach } from '../src/control/stop.js';
 import { HttpError, type Call } from '../src/github.js';
 import { stopWorkflow } from '../src/setup.js';
 
@@ -35,6 +35,12 @@ test('S-CTL-102-3 one repository that cannot be reached does not keep the others
   const off = 'PUT /actions/workflows/line.yml/disable';
   const found = await everywhere([repo('o/broken', { [off]: new HttpError(502, 'bad gateway') }), repo('o/other', { [off]: new HttpError(404, 'none') }), repo('o/a', none)], 'stop');
   assert.deepEqual(found, { done: ['o/a'], failed: ['o/broken: bad gateway'] });
+});
+
+test('stop reaches every product, restart only the one it is pressed in', () => {
+  assert.deepEqual(reach(['o/a', 'o/b'], 'stop', 'o/a'), ['o/a', 'o/b']);
+  assert.deepEqual(reach(['o/a', 'o/b'], 'restart', 'O/a'), ['o/a']);
+  assert.deepEqual(reach(['o/a', 'o/b'], 'restart', ''), []);
 });
 
 test('a stopped run writes nothing on its way out', () => {

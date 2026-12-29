@@ -19,14 +19,13 @@ import { nobodyHasIt } from '../released.js';
 import { applyStep, codeStep, failed, notReady, review, solvedOf, testsOf, testStep, unite, withoutModel, PASSED, type Start } from '../stations.js';
 import { updateSummary } from '../summary.js';
 import { readTicket, type Ticket } from '../ticket/format.js';
-import { spentBefore } from './spent.js';
 import { BUILD, commitIssue, drop, fetchAll, has, keep, moveBuild, push, replaced, replay, writtenOn, type Written } from './branch.js';
 
 /**
  * The stations of one round of the run (design, L-31). Every station works on many issues; between the jobs they
  * travel as a file. A job that holds a key runs nothing of the product.
  */
-export interface Batch { base: string; starts: Start[]; /** dollars the paid coder used before this round */ spent?: number }
+export interface Batch { base: string; starts: Start[] }
 
 /** Moves an issue of the run. Nobody is notified: the run ends with one list of what is open (owner, 27 Dec 2026). */
 export async function mark(a: App, issue: Issue, state: State, counters?: Counters): Promise<void> {
@@ -168,7 +167,7 @@ export async function openRound(a: App, repo: string, wanted: number[]): Promise
       counters: { ...counters, startedAt: counters.startedAt ?? new Date().toISOString(), level: counters.level === 1 ? startLevel(ticket) : counters.level, runs: [...new Set([...(counters.runs ?? []), a.run])] },
     });
   }
-  return { batch: { base, starts, ...(config.coder ? { spent: spentBefore(repo) } : {}) }, held };
+  return { batch: { base, starts }, held };
 }
 
 /**
@@ -190,8 +189,7 @@ export const part = (b: Batch, worker: number, workers: number): Batch => {
 export function latest(batches: Batch[]): Batch {
   const found = new Map<number, Start>();
   for (const b of batches) for (const s of b.starts) found.set(s.issue, s);
-  const spent = batches.find((b) => b.spent !== undefined)?.spent;
-  return { base: batches[0]?.base ?? '', ...(spent === undefined ? {} : { spent }), starts: [...found.values()] };
+  return { base: batches[0]?.base ?? '', starts: [...found.values()] };
 }
 
 const fresh = (folder: string, base: string) => {

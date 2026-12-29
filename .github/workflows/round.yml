@@ -143,6 +143,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # only for the job that asks the coder
+      actions: read
     uses: ./.github/workflows/round-try.yml
     with:
       claude: ${{ inputs.claude }}
@@ -162,6 +163,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # only for the job that asks the coder
+      actions: read
     uses: ./.github/workflows/round-try.yml
     with:
       claude: ${{ inputs.claude }}
@@ -181,6 +183,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # only for the job that asks the coder
+      actions: read
     uses: ./.github/workflows/round-try.yml
     with:
       claude: ${{ inputs.claude }}
@@ -200,6 +203,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # only for the job that asks the coder
+      actions: read
     uses: ./.github/workflows/round-try.yml
     with:
       claude: ${{ inputs.claude }}
@@ -219,6 +223,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # only for the job that asks the coder
+      actions: read
     uses: ./.github/workflows/round-try.yml
     with:
       claude: ${{ inputs.claude }}
@@ -238,6 +243,7 @@ jobs:
     permissions:
       contents: read
       id-token: write # only for the job that asks the coder
+      actions: read
     uses: ./.github/workflows/round-try.yml
     with:
       claude: ${{ inputs.claude }}
@@ -278,6 +284,9 @@ jobs:
     if: ${{ !cancelled() && !failure() && needs.open.outputs.workers != '0' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    permissions:
+      contents: read
+      actions: read # sees what the jobs of this round paid
     steps:
       - *line
       - *node

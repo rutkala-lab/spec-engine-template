@@ -1,4 +1,4 @@
-# One button for every product of the organisation. A product calls it from its own line-stop.yml (src/setup.ts).
+# One button that stops every product of the organisation. Restart works only for the product it is pressed in. A product calls it from its own line-stop.yml (src/setup.ts).
 name: stop
 on:
   workflow_call:
