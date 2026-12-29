@@ -112,11 +112,14 @@ function product(name, versions) {
       if (status !== 0) throw new Error(stderr.trim().split('\n').at(-1));
     }
     const held = heldIn(folder);
-    return read(folder).map((pin) => {
+    // Whoever starts work in a product reads its AGENTS.md or CLAUDE.md first, so the link to the workflow stands there.
+    const linked = git(folder, 'grep', '-lF', `${REPO}/blob/main/LIFECYCLE.md`, '--', 'AGENTS.md', 'CLAUDE.md').out.trim().split('\n')[0];
+    const workflow = { part: 'workflow', has: linked ? 'main' : 'no link', want: 'main', state: linked ? 'newest' : 'behind', file: linked || 'AGENTS.md' };
+    return [workflow, ...read(folder).map((pin) => {
       const seen = judge(pin, versions);
       const why = held[pin.part];
       return { ...pin, ...seen, ...(why && seen.state === 'behind' ? { state: `held: ${why.reason}, until ${why.until}` } : {}) };
-    });
+    })];
   } finally {
     if (!local) rmSync(folder, { recursive: true, force: true });
   }
@@ -135,7 +138,6 @@ function main(names) {
   for (const name of names) {
     try {
       const rows = product(name, versions);
-      if (!rows.length) console.log(`| ${name} | none | | | uses no shared part at a fixed commit | |`);
       for (const r of rows) {
         console.log(`| ${name} | ${r.part} | ${r.has} | ${r.want} | ${r.state} | \`${r.file}\` |`);
         if (r.state !== 'newest' && !r.state.startsWith('held')) end = Math.max(end, r.state.startsWith('unknown') ? 2 : 1);

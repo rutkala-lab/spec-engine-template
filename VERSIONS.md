@@ -8,7 +8,7 @@ Otherwise a commit is recommended when its tests are green and a product runs it
 
 ## The other shared parts
 
-Each part has its table of versions in its own `README.md`. The highest version there is the recommended one: a row is added only when the tests are green. `node tools/versions.mjs`, in a full clone of the newest `main`, prints them all; with folders or `owner/repository` behind it, it shows which version each product uses and what is behind.
+Each part has its table of versions in its own `README.md`. The highest version there is the recommended one: a row is added only when the tests are green. `node tools/versions.mjs`, in a full clone of the newest `main`, prints them all; with folders or `owner/repository` behind it, it shows which version each product uses, what is behind, and whether its `AGENTS.md` or `CLAUDE.md` links to `LIFECYCLE.md` on `main`.
 
 - `**Urgent:**` in the row of a version: money, stored data or access is at stake, and a product raises it before anything else. `**Withdrawn:**`: nobody takes it, and the version before it is recommended again.
 - A product that has to stay behind says why and until when in its `.spec-engine/lab-held.json`: `{"charts": {"reason": "...", "until": "..."}}`. An urgent version cannot be held back.
