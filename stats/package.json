@@ -1,0 +1,24 @@
+{
+  "name": "stats",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "check": "tsc -p . && prettier --check .",
+    "test": "vitest run",
+    "inputs": "WRITE_INPUTS=1 vitest run tests/reference.test.ts",
+    "results": "UPDATE_RESULTS=1 vitest run tests/results.test.ts",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "5.1.0"
+  }
+}

@@ -8,7 +8,8 @@
     "./charts": "./charts/src/index.ts",
     "./charts/samples": "./charts/src/samples.ts",
     "./charts/maps/poland": "./charts/src/maps/poland.ts",
-    "./charts/theme.css": "./charts/src/theme.css"
+    "./charts/theme.css": "./charts/src/theme.css",
+    "./stats": "./stats/src/index.ts"
   },
   "sideEffects": ["*.css"],
   "engines": { "node": ">=22" },
