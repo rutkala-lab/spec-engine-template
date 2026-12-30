@@ -1,5 +1,6 @@
 import { reviewQuotesReport } from '../review/quotes.js';
 import { reviewResearchCheck } from '../review/research-check.js';
+import { reviewRiskTrial } from '../review/risk-trial.js';
 import { looseFunctions, reviewSections } from './sections.js';
 import { allModules, modulesOf, type State, type StepName } from './steps.js';
 import { DesignError, loadDesign } from '../design.js';
@@ -96,8 +97,9 @@ function design(f: Facts): string[] {
   }
 }
 
-/** What was not asked when older steps were closed: the second reading of the research, and its links opened by script. They bind when the step is closed again. */
+/** What was not asked when older steps were closed: the second reading of the research, its links opened by script, and the trial of the riskiest part. They bind when the step is closed again. */
 export function checkReading(step: StepName, f: Facts): string[] {
+  if (step === 'design') return reviewRiskTrial(f.read);
   if (step !== 'research') return [];
   const { findings } = sourcesOf(f);
   const { faults, notChecked } = reviewResearchCheck(f.read('research-check.md'), findings);

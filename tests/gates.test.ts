@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { checkContent, checkOwner, sourceCount, type Facts } from '../src/gates/content.js';
+import { checkContent, checkOwner, checkReading, sourceCount, type Facts } from '../src/gates/content.js';
 import { main } from '../src/gates/main.js';
 import { checkOrder, generalApproval, openBacklog, seal, type State } from '../src/gates/steps.js';
 import { reviewLookCheck, reviewOwnerCheck } from '../src/review/owner-check.js';
@@ -517,4 +517,12 @@ test('research closes only with the report of the script that opened its links o
   log.mock.resetCalls();
   assert.equal(p.run('close', 'research'), 0);
   assert.match(said(), /could not open 1 findings: R-3/);
+});
+
+test('the design closes only with a trial of the riskiest part that worked, and is sealed with it', () => {
+  const trial = `- riskiest | loading twice | it loses data | WS-1\n- tried | 2026-12-30 | the real store | works | ${RUN} | loaded twice, one row\n`;
+  assert.match(checkReading('design', facts()).join(), /risk-trial\.md is missing/);
+  assert.deepEqual(checkReading('design', facts({ 'risk-trial.md': trial })), []);
+  const read = (text?: string) => (f: string) => (f === 'risk-trial.md' ? text : 'x');
+  assert.notEqual(seal('design', 'before', read(trial)), seal('design', 'before', read()));
 });
