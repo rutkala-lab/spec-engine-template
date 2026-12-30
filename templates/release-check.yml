@@ -1,0 +1,20 @@
+name: Release check
+
+# Refuses a release while a proof is missing or older than the commit that goes out (LIFECYCLE.md, step 5). The workflow that
+# releases the product calls it the same way and lets its own job wait for it (`needs: proof`).
+# It reads release-check.md, security-check.md, text-check.md and test-changes.md in the change folder; their forms are in
+# templates/ of the framework. Nothing is written to the repository and no key is used.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  proof:
+    uses: rutkala-lab/spec-engine-template/.github/workflows/release-check.yml@<commit of the line>
+    with:
+      line-ref: <commit of the line>
+      change: .spec-engine/changes/<product>

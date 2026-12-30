@@ -1,0 +1,37 @@
+# Refuses a release while a proof is missing or older than the commit that goes out (LIFECYCLE.md, step 5).
+# Products call it at a fixed commit: templates/release-check.yml.
+name: release check
+on:
+  workflow_call:
+    inputs:
+      line-ref: { required: true, type: string }
+      change: { required: true, type: string, description: Change folder of the product }
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rutkala-lab/spec-engine-template
+          ref: ${{ inputs.line-ref }}
+          path: line
+          persist-credentials: false
+      # The whole history: proofs name older commits.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+        working-directory: line
+      - run: node line/dist/src/release/main.js --repo product --change "$CHANGE" --name "$GITHUB_REPOSITORY"
+        env:
+          CHANGE: ${{ inputs.change }}
+          GITHUB_TOKEN: ${{ github.token }}

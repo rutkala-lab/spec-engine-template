@@ -49,4 +49,4 @@ A model invents rows of a long official list. So a `.csv`, `.json` or `.yaml` fi
 
 ## When the issue is wrong
 
-An issue that cannot be checked as it stands is corrected first: the text in the backlog and in the issue on GitHub are kept the same, by the one who keeps the backlog. Never bend the check around a wrong sentence.
+An issue that cannot be checked as it stands is corrected first: the text in the backlog and in the issue on GitHub are kept the same, by the one who keeps the backlog. Never bend the check around a wrong sentence. When what a check asks for changes, the change is written down and reported (`LIFECYCLE.md`, step 2, point 11).
