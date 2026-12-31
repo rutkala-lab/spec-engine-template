@@ -41,6 +41,12 @@ An open issue "The landing waits: a test is red without a change" names tests th
 - **"Tests that change their result without a change"** is another issue. It stops nothing: these tests were red and then green, so the group went on. Repair them, then close it.
 - **Machine time:** a red command of the product runs up to three times. The product's own checks run once more, and once on the main branch, for a whole group and for an issue that stands alone, not for the halves between.
 
+## When issues that change stored data wait
+The page of the run says for each one why it waits. By default the line saves builds of the stored tables, because they can take hours: it builds once in a round, when 40 issues need it, when no other issue of the run can join them, when the free limit of the day is used up, or in the last three rounds.
+
+- **Your build is quick and may run any number of times a day:** write the minutes that copy, build and check take together at most into `.assembly/config.json`, `"stored": { ..., "minutes": 20 }`. Up to 30 the tables are built for whatever is ready, several times in a job if need be. A build that is quick but limited per day gets no number.
+- **After a red group** the next ones are smaller, and each one that goes live doubles the limit. It stands in git as `refs/line/stored-limit/<number>`; nothing has to be deleted by hand.
+
 ## Adding checks after the import
 The checks are written after the backlog is closed and imported (`LIFECYCLE.md`, step 2, point 11). In one pull request, for as many tasks as you like:
 

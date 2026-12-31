@@ -49,6 +49,11 @@ export interface Config {
     workflow: string;
     inputs: Record<string, string>;
     build: { workflow: string; inputs: Record<string, string> };
+    /**
+     * minutes that copy, build and check take together at most. Up to 30 the tables are built for whatever is ready; with
+     * more, or without this number, the line saves builds. Only for a build that may run any number of times a day.
+     */
+    minutes?: number;
   };
   live?: {
     /** a change goes live by a deploy only when it touches these; any other counts from the next normal run */
@@ -146,7 +151,8 @@ export function loadConfig(json: string): Config {
   if ('oneRun' in root && typeof root['oneRun'] !== 'boolean') throw new ConfigError('oneRun must be true or false');
   if ('stored' in root) {
     const s = object(root['stored'], 'stored');
-    known('stored', s, ['workflow', 'inputs', 'build']);
+    known('stored', s, ['workflow', 'inputs', 'build', 'minutes']);
+    if ('minutes' in s && !(Number.isInteger(s['minutes']) && Number(s['minutes']) >= 1 && Number(s['minutes']) <= 240)) throw new ConfigError('stored.minutes must be a whole number from 1 to 240');
     const b = object(s['build'], 'stored.build');
     known('stored.build', b, ['workflow', 'inputs']);
     for (const [name, x] of [['stored', s], ['stored.build', b]] as const) {

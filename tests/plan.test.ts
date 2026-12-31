@@ -75,6 +75,7 @@ test('S-PLN-010: the workflow of a backlog holds every issue once and may start 
   assert.match(text, /\n {2}live2:\n.*\n {4}needs: \[round2, live1\]\n[\s\S]*?round-land\.yml@/);
   assert.match(text, /\n {2}live0:\n {4}name: Go live 0\n {4}uses:/); // what an earlier run left written
   assert.equal(text.match(/sparing: true/g)!.length, 10);
+  assert.equal(text.match(/round-land\.yml@[\s\S]*?issues: '[\d ]+'/g)!.length, 14); // every landing knows the issues of its run
   // A trial: only the first round, with the first issues, and what it wrote goes live.
   assert.match(text, /\n {2}round1:\n[\s\S]*?\n {6}first: \$\{\{ inputs\.first \}\}\n[\s\S]*?\n {2}live1:\n[\s\S]*?sparing: \$\{\{ inputs\.first == '' \}\}/);
   assert.equal(text.match(/first: \$\{\{/g)!.length, 1);
