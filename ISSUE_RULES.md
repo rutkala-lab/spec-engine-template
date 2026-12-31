@@ -21,7 +21,7 @@ By script. Before the backlog is closed, and again when the issue enters the lin
 | F-09 | It has at least one scenario, each with given, when and then. |
 | F-10 | Every scenario has an example with the exact input and the exact result. |
 | F-11 | A scenario number is used once in the whole backlog. |
-| F-12 | What it uses, its severity and the issues it waits for are written in the fixed form. |
+| F-12 | What it uses, its severity and the issues it waits for or goes live with are written in the fixed form. |
 | F-13 | It leaves nothing open. Refused words: if needed, as needed, if necessary, if possible, where possible, if appropriate, as appropriate, where appropriate, and so on, etc, to be decided, TBD, TODO, user-friendly, easy to use. |
 | F-14 | A new program says what starts it: a file of this issue, a file it reads, a later issue, or a command run by hand. A document or the new program itself is no answer. |
 | F-15 | Every issue it waits for is merged. Until then it waits; this is not a rework. |
@@ -80,6 +80,7 @@ By script. One issue against all others, the specification and the repository.
 | B-14 | Every standard element of the product type (`elements/`) is covered by a requirement of the specification, or a reason says why the product goes without it. Holds for a product whose `state.json` names its sets. |
 | B-15 | The feasibility study gives every requirement a way: build it, reuse it from another product of ours, or take a part of others, with the reason. No way removes a requirement, so what is reused or taken still has an issue that connects and tests it (B-06). Holds for the same products as B-14. |
 | B-16 | At most 50 issues wait directly for the same one, and an issue waits directly for at most 50. GitHub shows every such link on the issue and allows no more. What follows from other links does not count. |
+| B-17 | Issues that only pass the product's tests together say so: the later one names the earlier one in `lands_with`. They stand in the same release, at most 5 go together, and each still passes its own check without the others that come after it. |
 
 ## What no script can see
 

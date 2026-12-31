@@ -7,7 +7,7 @@ import { MODELS } from './coder.js';
 export const REWORKS = 2;
 
 /** What a rework may never touch. An issue whose fixed parts cannot be read is not for a rework. */
-const fixed = (t: Ticket) => ({ goal: t.goal, requirements: t.requirements, scenarios: t.scenarios, 'issues it waits for': t.blockedBy });
+const fixed = (t: Ticket) => ({ goal: t.goal, requirements: t.requirements, scenarios: t.scenarios, 'issues it waits for': t.blockedBy, 'issues it goes live with': t.landsWith ?? [] });
 
 /** The fixed parts that differ. Empty means that only form and names changed. */
 export function changedParts(before: string, after: string): string[] {

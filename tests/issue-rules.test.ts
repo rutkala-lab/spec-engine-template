@@ -82,6 +82,7 @@ const BROKEN: Record<Exclude<RuleId, `R-${string}` | 'B-12' | 'F-15'>, () => str
   'B-11': () => faults([ticket('A-001'), api('B-001')], { design: { ...design, modules: design.modules.slice(0, 1) } }),
   'B-13': () => reviewNotes('', []).map((f) => f.fault),
   'B-16': () => faults([ticket('A-001'), ...Array.from({ length: 51 }, (_, i) => ticket(`A-1${i}`, { depends_on: ['A-001'] }))]),
+  'B-17': () => faults([ticket('A-001', { lands_with: ['A-002'] }), ticket('A-002')]),
   'B-15': () => reviewFeasibility('', readTree('- WS-1 Loads')).faults,
   'B-14': () => compareElements(loadSets([]), '', '').faults,
 };
@@ -147,4 +148,13 @@ test('a reader is found by path, module, import, ref and link', () => {
 test('B-08 a removed file whose name has no slash and no dot is not found in every text', () => {
   const repo = new Map([['Makefile', 'all:'], ['a.md', 'an ordinary text'], ['b.md', '[build](Makefile)']]);
   assert.deepEqual(findReaders('Makefile', repo), ['b.md']);
+});
+
+test('B-17 the later issue names the earlier one it goes live with, of the same release, and not too many go together', () => {
+  const found = (...list: BacklogTicket[]) => faults(list).filter((f) => f.startsWith('B-17'));
+  assert.deepEqual(found(ticket('A-001'), ticket('A-002', { lands_with: ['A-001'] })), []);
+  assert.match(found(ticket('A-001'), ticket('A-002', { lands_with: ['A-009'] })).join(), /unknown ticket: A-009/);
+  assert.match(found(ticket('A-001'), ticket('A-002', { release: 2, lands_with: ['A-001'] })).join(), /another release/);
+  const row = Array.from({ length: 6 }, (_, i) => ticket(`A-00${i + 1}`, i ? { lands_with: [`A-00${i}`] } : {}));
+  assert.deepEqual([found(...row.slice(0, 5)).length, found(...row).length], [0, 1]);
 });

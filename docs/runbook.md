@@ -41,6 +41,11 @@ An open issue "The landing waits: a test is red without a change" names tests th
 - **"Tests that change their result without a change"** is another issue. It stops nothing: these tests were red and then green, so the group went on. Repair them, then close it.
 - **Machine time:** a red command of the product runs up to three times. The product's own checks run once more, and once on the main branch, for a whole group and for an issue that stands alone, not for the halves between.
 
+## Issues that only pass together
+Example: a test of the product refuses a file that nobody uses, and the issue that uses it comes later. In the backlog the later issue gets `"lands_with": ["CORE-007"]` (rule B-17). It usually waits for that one too (`depends_on`). Both are tested and go live as one, however small the groups are. Each must still pass its own check and the product's rules (`lint`) alone. When the group is red because of them, both are written again.
+
+The issues on GitHub get the new part "Lands with" at the start of the next run, from the backlog. In a backlog that is closed already, this is a change of it like any other. A single issue started by hand (`start`) does not look at it.
+
 ## When issues that change stored data wait
 The page of the run says for each one why it waits. By default the line saves builds of the stored tables, because they can take hours: it builds once in a round, when 40 issues need it, when no other issue of the run can join them, when the free limit of the day is used up, or in the last three rounds.
 

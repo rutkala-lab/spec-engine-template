@@ -10,6 +10,9 @@ export const LIMITS = { files: 2, scenarios: 3, scenariosOfTwo: 2, checkChars: 7
 /** GitHub allows this many "blocked by" and this many "blocking" links on one issue (changelog of 21 Aug 2025). */
 export const LINKS = 50;
 
+/** So many issues go live as one at most: such a group cannot be halved, and all of it goes back when one is wrong. */
+export const TOGETHER = 5;
+
 /** Words that leave the decision to the coder. */
 export const OPEN_WORDS = ['if needed', 'as needed', 'if necessary', 'if possible', 'where possible', 'if appropriate', 'as appropriate', 'where appropriate', 'and so on', 'etc', 'to be decided', 'TBD', 'TODO', 'user-friendly', 'easy to use'];
 
@@ -29,7 +32,7 @@ export const RULES = {
   'F-09': 'It has at least one scenario, each with given, when and then.',
   'F-10': 'Every scenario has an example with the exact input and the exact result.',
   'F-11': 'A scenario number is used once in the whole backlog.',
-  'F-12': 'What it uses, its severity and the issues it waits for are written in the fixed form.',
+  'F-12': 'What it uses, its severity and the issues it waits for or goes live with are written in the fixed form.',
   'F-13': `It leaves nothing open. Refused words: ${OPEN_WORDS.join(', ')}.`,
   'F-14': 'A new program says what starts it: a file of this issue, a file it reads, a later issue, or a command run by hand. A document or the new program itself is no answer.',
   'F-15': 'Every issue it waits for is merged. Until then it waits; this is not a rework.',
@@ -64,6 +67,7 @@ export const RULES = {
   'B-14': 'Every standard element of the product type (`elements/`) is covered by a requirement of the specification, or a reason says why the product goes without it. Holds for a product whose `state.json` names its sets.',
   'B-15': 'The feasibility study gives every requirement a way: build it, reuse it from another product of ours, or take a part of others, with the reason. No way removes a requirement, so what is reused or taken still has an issue that connects and tests it (B-06). Holds for the same products as B-14.',
   'B-16': `At most ${LINKS} issues wait directly for the same one, and an issue waits directly for at most ${LINKS}. GitHub shows every such link on the issue and allows no more. What follows from other links does not count.`,
+  'B-17': `Issues that only pass the product's tests together say so: the later one names the earlier one in \`lands_with\`. They stand in the same release, at most ${TOGETHER} go together, and each still passes its own check without the others that come after it.`,
 
   'R-01': 'It can be read in one way only.',
   'R-02': 'It asks for what its requirement says, no more and no less.',

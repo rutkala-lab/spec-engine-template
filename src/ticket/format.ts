@@ -34,11 +34,13 @@ export interface Ticket {
   scenarios: Scenario[];
   severity: Severity;
   blockedBy: number[];
+  /** issues that only pass together with this one; the others need not name it */
+  landsWith?: number[];
 }
 
 export class TicketError extends Error {}
 
-const SECTIONS = ['Goal', 'Module', 'Feature', 'Requirements', 'Files to change', 'New files', 'Started by', 'Files to remove', 'Divide', 'Read', 'Uses', 'Scenarios', 'Severity', 'Blocked by'] as const;
+const SECTIONS = ['Goal', 'Module', 'Feature', 'Requirements', 'Files to change', 'New files', 'Started by', 'Files to remove', 'Divide', 'Read', 'Uses', 'Scenarios', 'Severity', 'Blocked by', 'Lands with'] as const;
 
 const list = (items: string[]) => (items.length ? items.map((i) => `- ${i}`).join('\n') : '- none');
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -76,7 +78,7 @@ export function parseUse(line: string): Use {
 }
 
 export function renderTicket(t: Ticket): string {
-  const body: Record<(typeof SECTIONS)[number], string> = {
+  const body: Partial<Record<(typeof SECTIONS)[number], string>> = {
     Goal: oneLine(t.goal),
     Module: oneLine(t.module),
     Feature: oneLine(t.feature),
@@ -91,8 +93,10 @@ export function renderTicket(t: Ticket): string {
     Scenarios: list(t.scenarios.map(renderScenario)),
     Severity: t.severity,
     'Blocked by': list(t.blockedBy.map((n) => `#${n}`)),
+    // Only where it is true, so that the texts of all other issues stay as they are.
+    ...(t.landsWith?.length ? { 'Lands with': list(t.landsWith.map((n) => `#${n}`)) } : {}),
   };
-  return SECTIONS.map((name) => `## ${name}\n${body[name]}\n`).join('\n');
+  return SECTIONS.filter((name) => body[name] !== undefined).map((name) => `## ${name}\n${body[name]}\n`).join('\n');
 }
 
 /** The line of thanks that some programs put under every text they write in GitHub. It says nothing about the work. */
@@ -135,6 +139,12 @@ export function readTicket(text: string): { ticket: Ticket; faults: string[] } {
     (attempt(() => items(name)) ?? []).map((line) => attempt(() => read(line))).filter((x) => x !== undefined);
   const same = (line: string) => line;
 
+  const numberOf = (what: string) => (ref: string): number => {
+    const m = /^#(\d+)$/.exec(ref);
+    if (!m) throw new TicketError(fault('F-12', `bad ${what}: ${ref}`));
+    return Number(m[1]);
+  };
+
   const goal = attempt(() => section('Goal').join(' '));
   const one = (name: 'Module' | 'Feature') => attempt(() => {
     const lines = section(name);
@@ -159,14 +169,11 @@ export function readTicket(text: string): { ticket: Ticket; faults: string[] } {
     divide: each('Divide', same),
     read: each('Read', same),
     uses: each('Uses', parseUse),
-    blockedBy: each('Blocked by', (ref) => {
-      const m = /^#(\d+)$/.exec(ref);
-      if (!m) throw new TicketError(fault('F-12', `bad blocker: ${ref}`));
-      return Number(m[1]);
-    }),
+    blockedBy: each('Blocked by', numberOf('blocker')),
   };
+  const landsWith = found.has('Lands with') ? each('Lands with', numberOf('issue to go live with')) : [];
   const task = /<!-- task-id: (\S+) -->/.exec(text)?.[1];
-  return { ticket: { ...(task ? { task } : {}), goal: goal ?? '', module: module ?? '', feature: feature ?? '', severity: severity ?? 'none', scenarios, ...lists }, faults };
+  return { ticket: { ...(task ? { task } : {}), goal: goal ?? '', module: module ?? '', feature: feature ?? '', severity: severity ?? 'none', scenarios, ...lists, ...(landsWith.length ? { landsWith } : {}) }, faults };
 }
 
 export function parseTicket(text: string): Ticket {

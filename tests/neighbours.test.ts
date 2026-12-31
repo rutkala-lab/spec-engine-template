@@ -56,6 +56,20 @@ test('the coder sees what the helpers of its check stand in for', () => {
   const check = 'from ops.proof.cases import Cases\nfrom ops.proof.tables import (\n    tables,\n)\n';
   assert.deepEqual(helpers(folder, new Map([['ops/proof/kpi/a.py', check], ['app/proof/portal/b.mjs', 'import { page } from "../browser.mjs";\n'], ['src/a.py', 'from ops.proof.cases import x\n']])), [
     '--- ops/proof/tables.py\nA lakehouse in memory. It knows load_table and scan.\n\nNothing can be written.\n\ndef tables(held: dict) -> object: ...  # The stand-in.',
-    '--- app/proof/browser.mjs\nA browser.\nIts store knows get.',
+    '--- app/proof/browser.mjs\nA browser.\nIts store knows get.\n\nexport const page: 1;',
   ]);
+});
+
+test('of a long JavaScript file the coder sees every export with its parameters and the note above it', () => {
+  const helper = `/* Opens pages. */\n${'// filler\n'.repeat(400)}\n// Takes a page, not a profile.\n// Waits for the button.\nexport async function press(page, name, { wait = 3 } = {}) { return secret(page); }\n\n/** The profile. */\nexport const profile = (folder) => folder;\nconst inner = 1;\n`;
+  const own = "import { press } from './press.mjs';\n";
+  const folder = product({ 'tools/press.mjs': helper, 'tools/mine.mjs': own, 'app/proof/press.mjs': helper });
+  const [got] = neighbours(folder, [], new Map([['tools/mine.mjs', own]]), ['tools/mine.mjs'], []);
+  assert.match(got!, /^--- tools\/press\.mjs \(your files import from it; only the heads\)\n[^]*Takes a page, not a profile\.\n \* Waits for the button\.\n \*\/\nexport function press\(page: any, name: any, \{ wait \}\?: \{\n {4}wait\?: number;\n\}\): /);
+  assert.match(got!, /profile/);
+  assert.doesNotMatch(got!, /secret|inner/);
+  // Of a helper of its check only what the check takes from it.
+  const [help] = helpers(folder, new Map([['app/proof/home/a.mjs', 'import { press } from "../press.mjs";\n']]));
+  assert.match(help!, /Opens pages\.\n\n[^]*Takes a page[^]*function press\(page: any/);
+  assert.doesNotMatch(help!, /profile = |The profile\./);
 });

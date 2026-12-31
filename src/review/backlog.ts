@@ -10,7 +10,8 @@ import { architecturalReview } from './architectural.js';
 import { formalReview, isProgram, isTicketId } from './formal.js';
 import { waitingOf } from './proof.js';
 import { readersOf } from './readers.js';
-import { fault } from './rules.js';
+import { fault, TOGETHER } from './rules.js';
+import { knotOf, partnersOf } from '../round/together.js';
 import { modulesOf } from '../gates/steps.js';
 import { laterOf, readReleases, releaseFaults, type Releases } from './releases.js';
 import { readResearch, reviewSources } from './research.js';
@@ -77,6 +78,7 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
   for (const t of b.tickets) for (const f of t.new_files ?? []) creators.set(f, [...(creators.get(f) ?? []), t.ticket_id]);
   const scenarios = new Map<string, string>();
   const finished = b.finished ?? new Set<string>();
+  const partners = partnersOf(b.tickets.map((t) => [t.ticket_id, (t.lands_with ?? []).filter((x) => byId.has(x))] as const));
   for (const [ticket, text] of tooManyLinks(b.tickets)) if (!only || only === ticket) faults.push({ ticket, fault: text });
   if (only && !byId.has(only)) faults.push({ ticket: only, fault: fault('B-02', 'is not in the backlog') });
 
@@ -88,6 +90,13 @@ export function reviewBacklog(b: Backlog, only?: string): Fault[] {
       if (!byId.has(d)) add(fault('B-02', `waits for an unknown ticket: ${d}`));
       else if (position.get(d)! >= i) add(fault('B-02', `stands before the ticket it waits for: ${d}`));
     }
+    for (const d of t.lands_with ?? []) {
+      if (!byId.has(d)) add(fault('B-17', `goes live with an unknown ticket: ${d}`));
+      else if (position.get(d)! >= i) add(fault('B-17', `goes live with ${d}, which does not stand before it: the later one names the earlier one`));
+      else if (byId.get(d)!.release !== t.release) add(fault('B-17', `goes live with ${d} of another release`));
+    }
+    const knot = knotOf(id, partners);
+    if (knot.size > TOGETHER && [...knot].every((x) => position.get(x)! <= i)) add(fault('B-17', `${knot.size} tickets go live as one: ${[...knot].join(', ')}`));
     for (const s of t.acceptance_criteria_gherkin) {
       const other = scenarios.get(s.id);
       if (other && other !== id) add(fault('F-11', `scenario id ${s.id} is also in ${other}`));
@@ -220,6 +229,8 @@ export function main(args: string[]): number {
   }
   const bare = withoutCheck(tickets);
   if (bare.length) console.log(`${bare.length} of ${tickets.length} tickets name no check yet. The run does not start before each has one`);
+  const later = tickets.filter((t) => t.started_by?.some(isTicketId) && !tickets.some((x) => x.lands_with?.includes(t.ticket_id)) && !t.lands_with?.length).map((t) => t.ticket_id);
+  if (later.length) console.log(`${later.length} tickets make a program that only a later one starts. When a test of the product refuses a file nobody uses, the later one names them in "lands_with" (B-17): ${later.join(', ')}`);
   if (releases) console.log(`issues are written up to release ${releases.written}; later: ${Object.entries(releases.later).map(([n, l]) => `release ${n} with ${l.length} requirements`).join(', ') || 'nothing, this is the last one'}`);
   const stored = tickets.filter((t) => touchesStoredData(design, [...t.target_files, ...(t.remove ?? [])])).map((t) => t.ticket_id);
   console.log(`${stored.length} tickets touch stored data${stored.length ? `: ${stored.join(', ')}` : ''}`);

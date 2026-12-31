@@ -1,5 +1,6 @@
 import type { BacklogTicket } from './import.js';
 import { isList, isProof, pendingOf } from './review/proof.js';
+import { knotOf, partnersOf } from './round/together.js';
 
 /**
  * The execution plan of a backlog (design, L-30). It is made before anything runs, as a database makes the plan of a
@@ -23,7 +24,7 @@ export interface Round {
   merge: string[];
 }
 
-export interface Plan { rounds: Round[]; links: Link[] }
+export interface Plan { rounds: Round[]; links: Link[]; /** open tickets that go live as one */ together?: string[][] }
 
 export interface PlanFacts {
   /** tickets that are live already */
@@ -87,6 +88,9 @@ export function planOf(all: BacklogTicket[], facts: PlanFacts): Plan {
   const queue = [...byId.keys()].sort((a, b) => row(b) - row(a) || (a < b ? -1 : 1));
   const needs = new Map<string, Set<string>>(queue.map((id) => [id, new Set(links.filter((l) => l.to === id).map((l) => l.from))]));
   const before = new Map<string, string[]>(queue.map((id) => [id, links.filter((l) => l.to === id).map((l) => l.from)]));
+  const partners = partnersOf(tickets.map((t) => [t.ticket_id, (t.lands_with ?? []).filter((x) => byId.has(x))] as const));
+  for (const id of queue) for (const x of partners(id)) needs.get(id)!.add(x);
+  const together = [...new Set(queue.map((id) => [...knotOf(id, partners)].sort().join(' ')))].filter((k) => k.includes(' ')).sort().map((k) => k.split(' '));
   const written = new Set<string>();
   const live = new Set<string>();
   const lastWriter = new Map<string, string>();
@@ -114,7 +118,7 @@ export function planOf(all: BacklogTicket[], facts: PlanFacts): Plan {
     for (const id of group) live.add(id);
     rounds.push({ write, merge: queue.filter((id) => group.has(id)) });
   }
-  return { rounds, links };
+  return { rounds, links, ...(together.length ? { together } : {}) };
 }
 
 /** The document of the product that holds the hierarchy; the step that writes its workflow writes it too. */
@@ -163,7 +167,8 @@ export function hierarchyText(plan: Plan, titles: Map<string, string>, numbers: 
     '# Which issue waits for which', '',
     'Written by the assembly line with the workflow of the backlog (src/plan.ts there). A change of the backlog writes it again.', '',
     `${count} open issues in ${steps.length} steps. ${steps[0]?.length ?? 0} can be worked on at the same time now.`,
-    `${order} links join two issues that share no file. Without them it would be ${loose[0]?.length ?? 0} at the same time and ${loose.length} steps, so each of these links needs a reason.`, '',
+    `${order} links join two issues that share no file. Without them it would be ${loose[0]?.length ?? 0} at the same time and ${loose.length} steps, so each of these links needs a reason.`,
+    ...(plan.together ?? []).map((k) => `Tested and live as one: ${k.map(at).join(', ')}.`), '',
     '| Step | Issues at the same time |', '| ---: | ---: |', ...steps.map((s, i) => `| ${i + 1} | ${s.length} |`), '',
     ...steps.flatMap((s, i) => [`## Step ${i + 1}`, '', '| Issue | | Wait behind it | Waits for |', '| --- | --- | ---: | --- |',
       ...s.map((id) => `| ${at(id)} | ${cell(titles.get(id) ?? id)} | ${behind.get(id)} | ${waitsFor.get(id)!.map(at).join(', ')} |`), '']),
@@ -183,6 +188,7 @@ export function renderPlan(plan: Plan, left: string[] = []): string {
     ...plan.rounds.map((r, i) => `| ${i + 1} | ${r.write.length} | ${r.merge.length} |`), '',
     `At the same time, step by step: ${steps.map((s) => s.length).join(', ')}. Most wait behind: ${most.map(([id, n]) => `${id} (${n})`).join(', ') || 'none'}.`,
     `Links between open issues: ${count('order')} fix only the order of going live, ${count('reads')} wait for the names in a file, ${count('file')} change the same file, ${count('first')} need what comes first.`,
+    ...(plan.together ?? []).map((k) => `Tested and live as one: ${k.join(', ')}`),
     ...(left.length ? [`Not in this part, ${left.length} open issues: ${left.join(', ')}`] : []),
   ].join('\n');
 }

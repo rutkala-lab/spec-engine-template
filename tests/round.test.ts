@@ -10,12 +10,13 @@ import { TESTS, verdictLines } from '../src/check.js';
 import type { Net } from '../src/model.js';
 import { git as gitIn } from '../src/product.js';
 import { HttpError } from '../src/github.js';
-import { land, named, PAUSED, SHAKY, units, type World } from '../src/round/land.js';
+import { land, named, PAUSED, SHAKY, type World } from '../src/round/land.js';
+import { units } from '../src/round/together.js';
 import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from '../src/round/round.js';
 import { readCounters, stateOf } from '../src/state.js';
 import { machinesAnswered } from '../src/index.js';
 import { listsNamed, distance, keepBest, PASSED, pullTests, testsOf, type Start } from '../src/stations.js';
-import { renderTicket, type Ticket } from '../src/ticket/format.js';
+import { readTicket, renderTicket, type Ticket } from '../src/ticket/format.js';
 import { fakeServer } from './fake-server.js';
 import { config } from './helpers.js';
 
@@ -999,4 +1000,69 @@ test('S-LND-008 an answer of GitHub that got lost after the merge does not end t
     assert.deepEqual((await land({ ...a, call }, checkout(s), world(s))).live, [1]);
     assert.equal(word(s, 'a'), 'new');
   }
+});
+
+/** Issue 1 makes a word that only issue 2 uses, and the product's own test refuses a word nobody uses. The third is on its own. */
+const pair = (over: object = {}, broken = "! grep -q new src/a.mjs || grep -q new src/b.mjs") => fakeServer(files(over, { test: `(${broken}) || { echo 'src/a.mjs is used by nobody'; exit 1; }` }), [
+  { title: 'N-001: a', body: ticket('a') }, { title: 'N-002: b', body: ticket('b', { blockedBy: [1], landsWith: [1] }) }, { title: 'N-003: c', body: ticket('c') }]);
+
+test('S-PLN-026 two issues that only pass together are tested as one and go live as one', async () => {
+  const s = pair({ group: 1 }); // also where a group holds one issue
+  // The second one needs two rounds. Until then the first one is kept: nobody is blamed, and the third goes on.
+  const first = await round(s, [1, 2, 3], modelOf({ a: ['new'], b: ['wrong', 'wrong', 'wrong', 'wrong', 'wrong', 'wrong'], c: ['new'] }));
+  assert.deepEqual([first.written, stateOf(s.issues[0]!.labels)], [[3], 'working']);
+  assert.ok((await s.gh.listComments(1)).some((c) => /goes live as one with #2/.test(c.body)));
+  assert.equal(readCounters(await s.gh.listComments(1), 'line[bot]').fixTries, 0);
+  assert.deepEqual((await land(appOf(s), checkout(s), world(s))).live, [3]);
+  s.issues[1]!.labels = ['line:inbox'];
+  s.issues[1]!.body = s.issues[1]!.body.replace('it is new', 'it is really new'); // the architect corrected it, so it gets new tries
+  const second = await round(s, [1, 2, 3], modelOf({ b: ['new'] })); // the first one is not asked again
+  assert.deepEqual(second.written, [1, 2]);
+  const w = world(s);
+  assert.deepEqual([(await land(appOf(s), checkout(s), w)).live, w.tested.length], [[1, 2], 1]);
+});
+
+test('S-PLN-027 of a red group the issues that go live as one are found together, and both are written again', async () => {
+  const s = pair({}, "! grep -q new src/b.mjs");
+  const done = await round(s, [1, 2, 3], modelOf({ a: ['new'], b: ['new'], c: ['new'] }));
+  assert.deepEqual([done.written, done.left.sort()], [[3], [1, 2]]);
+  for (const n of [1, 2]) {
+    const comments = await s.gh.listComments(n);
+    assert.equal(readCounters(comments, 'line[bot]').fixTries, 1);
+    assert.ok(comments.some((c) => /#1 with #2, which go live as one/.test(c.body)));
+  }
+});
+
+test('S-PLN-028 when one of two that go live as one leaves the branch, the other is tested again without a model', async () => {
+  const s = pair();
+  await round(s, [1, 2, 3], modelOf({ a: ['new'], b: ['new'], c: ['new'] }));
+  assert.deepEqual(states(s), ['written', 'written', 'written']);
+  // A person takes the second one back while it waits.
+  const folder = checkout(s);
+  gitIn(folder, 'fetch', '-q', 'origin');
+  const { keep, writtenOn } = await import('../src/round/branch.js');
+  keep(folder, (w) => w.issue !== 2);
+  await s.gh.setLabels(2, ['line:working']);
+  const waits = await land(appOf(s), checkout(s), world(s));
+  assert.deepEqual([waits.live, waits.waits.map((w) => w.why)], [[3], ['needs #2']]);
+  const { batch } = await openRound(appOf(s), checkout(s), [1, 2, 3]);
+  assert.deepEqual(batch.starts.map((x) => [x.issue, x.with]), [[1, [2]], [2, [1]]]);
+  assert.deepEqual(writtenOn(checkout(s)), []);
+  assert.deepEqual((await round(s, [1, 2, 3], modelOf({ b: ['new'] }))).written, [1, 2]);
+});
+
+test('S-PLN-029 when the last step refuses one of two that go live as one, the other is kept and not saved as written', async () => {
+  const s = pair({ releaseFiles: ['src/b.mjs'] }); // a setting: no cheap model may change it
+  const done = await round(s, [1, 2, 3], modelOf({ a: ['new'], b: ['new'], c: ['new'] }));
+  assert.deepEqual([done.written, states(s)], [[3], ['working', 'for-architect', 'written']]);
+  const { batch } = await openRound(appOf(s), checkout(s), [1, 2, 3]);
+  assert.match(batch.starts[0]!.last!.failed, /refused, so it has to pass once more/);
+  assert.deepEqual((await land(appOf(s), checkout(s), world(s))).live, [3]);
+});
+
+test('S-PLN-030 an issue text without partners stays word for word, and one with partners is read back', () => {
+  assert.doesNotMatch(ticket('a'), /Lands with/);
+  const { ticket: t, faults } = readTicket(ticket('b', { landsWith: [1] }));
+  assert.deepEqual([t.landsWith, faults], [[1], []]);
+  assert.match(readTicket(ticket('b', { landsWith: [1] }).replace(/(## Lands with\n- )#1/, '$1one')).faults.join(), /F-12 bad issue to go live with/);
 });
