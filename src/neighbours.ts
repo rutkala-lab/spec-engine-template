@@ -17,10 +17,20 @@ const git = (folder: string, ...args: string[]) => {
   }
 };
 
-/** What a TypeScript file gives to others: its exports with their types, without their bodies. */
-function exportsOf(path: string, text: string): string {
-  const out = ts.transpileDeclaration(text, { fileName: path, compilerOptions: { jsx: ts.JsxEmit.Preserve } }).outputText;
-  return out.replace(/^(?:import .*|export \{\};)\n/gm, '').trim();
+const SCRIPT = /\.(tsx?|m?js)$/;
+
+/** Notes in plain lines above an export are the only word about the parameters of a JavaScript file, but only the other form is kept. */
+const noted = (text: string) => text.replace(/^((?:\/\/.*\n)+)(?=export )/gm, (_, note: string) => `/**\n${note.trimEnd().split('\n').map((l) => ` * ${l.replace(/^\/\/ ?/, '').replaceAll('*/', '* /')}`).join('\n')}\n */\n`);
+
+/** What a TypeScript or JavaScript file gives to others: its exports with their parameters, types and notes, without their bodies. `only`: those with these names, when there are any. */
+function exportsOf(path: string, text: string, only?: string[]): string {
+  const js = /js$/.test(path);
+  const out = ts.transpileDeclaration(js ? noted(text) : text, { fileName: path, compilerOptions: { jsx: ts.JsxEmit.Preserve, allowJs: true } }).outputText.replace(/^(?:import .*|export \{\};)\n/gm, '').trim();
+  if (!only?.length) return out;
+  const file = ts.createSourceFile('heads.d.ts', out, ts.ScriptTarget.Latest);
+  const names = (s: ts.Statement): string[] => (ts.isVariableStatement(s) ? s.declarationList.declarations.map((d) => d.name.getText(file)) : 'name' in s && s.name ? [(s.name as ts.Identifier).getText(file)] : []);
+  const kept = file.statements.filter((s) => names(s).some((n) => only.includes(n)));
+  return kept.length ? kept.map((s) => s.getFullText(file).trim()).join('\n') : out;
 }
 
 interface Wanted { path: string; only?: string[]; why?: string }
@@ -49,7 +59,7 @@ export function neighbours(folder: string, texts: string[], shown: Map<string, s
     if (files.has(path) && path.includes('/')) want({ path });
     else if (path.endsWith('/')) {
       // A folder stands for the way its files are written; the shortest one shows it.
-      const near = all.filter((f) => dirname(f) === path.slice(0, -1) && !basename(f).startsWith('_') && /\.(py|sql|tsx?|ya?ml)$/.test(f)).sort((a, b) => statSync(join(folder, a)).size - statSync(join(folder, b)).size);
+      const near = all.filter((f) => dirname(f) === path.slice(0, -1) && !basename(f).startsWith('_') && /\.(py|sql|tsx?|m?js|ya?ml)$/.test(f)).sort((a, b) => statSync(join(folder, a)).size - statSync(join(folder, b)).size);
       if (near[0]) want({ path: near[0], why: `one of the ${near.length} files of ${path}` });
     }
   }
@@ -65,10 +75,10 @@ export function neighbours(folder: string, texts: string[], shown: Map<string, s
       want({ path: `${module!.replaceAll('.', '/')}.py`, only: names });
     }
   }
-  for (const path of mine.filter((f) => /\.tsx?$/.test(f))) {
+  for (const path of mine.filter((f) => SCRIPT.test(f))) {
     for (const [, from] of (shown.get(path) ?? '').matchAll(/\bfrom ["']((?:@|\.{1,2})\/[^"']+)["']/g)) {
       const at = from!.startsWith('@') ? `${path.slice(0, path.indexOf('/src/') + 5)}${from!.slice(2)}` : posix.normalize(join(dirname(path), from!));
-      const found = [at, `${at}.ts`, `${at}.tsx`, `${at}/index.ts`, `${at}/index.tsx`].find((f) => files.has(f));
+      const found = [at, `${at}.ts`, `${at}.tsx`, `${at}/index.ts`, `${at}/index.tsx`, `${at}.mjs`, `${at}.js`].find((f) => files.has(f));
       if (found) want({ path: found, why: IMPORT });
     }
   }
@@ -77,7 +87,7 @@ export function neighbours(folder: string, texts: string[], shown: Map<string, s
   let room = ROOM;
   return read.flatMap((w) => {
     const whole = !w.only && w.text.length <= (w.why === IMPORT ? WHOLE / 3 : WHOLE);
-    const text = whole ? w.text.trimEnd() : /\.tsx?$/.test(w.path) ? exportsOf(w.path, w.text) : w.path.endsWith('.py') ? heads[w.path] : w.path.endsWith('.md') ? '' : w.text.split('\n').slice(0, 25).join('\n');
+    const text = whole ? w.text.trimEnd() : SCRIPT.test(w.path) ? exportsOf(w.path, w.text) : w.path.endsWith('.py') ? heads[w.path] : w.path.endsWith('.md') ? '' : w.text.split('\n').slice(0, 25).join('\n');
     if (!text?.trim()) return [];
     const users = removed.includes(w.path) ? usersOf(folder, w.path, removed) : [];
     const block = `--- ${w.path} (${[...(w.why ? [w.why] : []), whole ? 'whole' : 'only the heads'].join('; ')})\n${text.slice(0, w.why === IMPORT ? HEADS / 3 : HEADS)}${users.length ? `\nStill used by:\n${users.join('\n')}` : ''}`;
@@ -109,7 +119,8 @@ export function helpers(folder: string, shown: Map<string, string>): string[] {
   let room = HELPERS.all;
   return read.flatMap((w) => {
     const top = (/^(?:#.*\n)*(?:"{3}([\s\S]*?)"{3}|\/\*+([\s\S]*?)\*\/)/.exec(w.text)?.slice(1).find(Boolean) ?? '').trim().slice(0, HELPERS.one);
-    const text = [top, heads[w.path]?.slice(0, HELPERS.one)].filter(Boolean).join('\n\n');
+    const offers = SCRIPT.test(w.path) ? exportsOf(w.path, w.text, w.only) : heads[w.path];
+    const text = [top, offers?.slice(0, HELPERS.one)].filter(Boolean).join('\n\n');
     const block = `--- ${w.path}\n${text}`;
     if (!text || (room -= block.length) < 0) return [];
     return [block];

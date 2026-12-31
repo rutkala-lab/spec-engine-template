@@ -183,3 +183,15 @@ test('two ready answers of the same file need an order, and the later one keeps 
   files['.assembly/solved/B/app/x.py'] = 'one\nthree\nfour\n';
   assert.deepEqual(found(ordered), { unordered: [], lost: [] });
 });
+
+test('S-PLN-026 issues that go live as one stand in one part and in one group of the plan', () => {
+  const with_ = (t: BacklogTicket, ...ids: string[]) => ({ ...t, lands_with: ids });
+  const list = [ticket('A', ['a']), ticket('N', ['n']), with_(ticket('B', ['b'], ['N']), 'A'), ticket('C', ['c'], ['A'])];
+  assert.deepEqual(partOf(list, ['A']).map((t) => t.ticket_id), ['A', 'N', 'B'], 'its partner comes along, with what that one needs');
+  assert.deepEqual(partOf(list, ['A'], new Set(['B'])).map((t) => t.ticket_id), ['A']);
+  // A and C are written in the first two rounds, but A goes live only with B.
+  const plan = planOf([...list.slice(0, 2), with_(ticket('B', ['b'], ['N']), 'A'), list[3]!], facts());
+  assert.deepEqual(plan.rounds.map((r) => r.merge.join(' ')), ['N', 'A B C']);
+  assert.match(hierarchyText(plan, new Map(), { A: 11, B: 12 }), /Tested and live as one: #11, #12\./);
+  assert.match(renderPlan(plan), /Tested and live as one: A, B/);
+});

@@ -6,6 +6,7 @@ import type { Plan } from '../plan.js';
 import { changeOf, isProof, isSteps, waitingOf } from '../review/proof.js';
 import { fault, LIMITS } from '../review/rules.js';
 import { plain, sizeReview } from '../review/technical.js';
+import { partnersOf } from './together.js';
 
 export class NotReady extends Error {}
 
@@ -18,7 +19,7 @@ export const PICTURE = '.github/workflows/picture.yml';
 const LAST = 3;
 
 /**
- * One part of a backlog: the issues with these ids or of these modules, and everything they wait for that is not live yet.
+ * One part of a backlog: the issues with these ids or of these modules, and everything they wait for or go live with that is not live yet.
  * Without names it is the whole backlog.
  */
 export function partOf(tickets: BacklogTicket[], names?: string[], live: Set<string> = new Set()): BacklogTicket[] {
@@ -27,7 +28,8 @@ export function partOf(tickets: BacklogTicket[], names?: string[], live: Set<str
   const unknown = names.filter((n) => !by.has(n) && !tickets.some((t) => t.module === n));
   if (unknown.length) throw new Error(`no issue and no module of the backlog: ${unknown.join(', ')}`);
   const part = new Set(tickets.filter((t) => names.includes(t.ticket_id) || names.includes(t.module)).map((t) => t.ticket_id));
-  for (const id of part) if (!live.has(id)) for (const d of by.get(id)?.depends_on ?? []) if (!live.has(d)) part.add(d);
+  const partners = partnersOf(tickets.map((t) => [t.ticket_id, t.lands_with ?? []] as const));
+  for (const id of part) if (!live.has(id)) for (const d of [...(by.get(id)?.depends_on ?? []), ...partners(id)]) if (!live.has(d)) part.add(d);
   return tickets.filter((t) => part.has(t.ticket_id));
 }
 

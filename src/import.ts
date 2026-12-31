@@ -16,6 +16,8 @@ export interface BacklogTicket {
   read: string[];
   requirements: string[];
   depends_on: string[];
+  /** tickets before this one that only pass together with it: they are tested and go live as one */
+  lands_with?: string[];
   /** every file the ticket may touch */
   target_files: string[];
   /** those of them that do not exist yet when the ticket starts */
@@ -46,9 +48,9 @@ export interface ImportResult {
 }
 
 /** The issue text, read back once so that a faulty ticket never becomes an issue. */
-export function toBody(b: BacklogTicket, blockedBy: number[]): string {
+export function toBody(b: BacklogTicket, blockedBy: number[], landsWith: number[] = []): string {
   try {
-    const text = renderTicket(toTicket(b, blockedBy));
+    const text = renderTicket(toTicket(b, blockedBy, landsWith));
     parseTicket(text);
     return `<!-- task-id: ${b.ticket_id} -->\n${text}`;
   } catch (e) {
@@ -56,7 +58,7 @@ export function toBody(b: BacklogTicket, blockedBy: number[]): string {
   }
 }
 
-export function toTicket(b: BacklogTicket, blockedBy: number[]): Ticket {
+export function toTicket(b: BacklogTicket, blockedBy: number[], landsWith: number[] = []): Ticket {
   // A backlog is JSON, so a part can be absent whatever the type says. "none" has to be said.
   const missing = (['title', 'release', 'module', 'feature', 'uses', 'read', 'new_files', 'started_by', 'remove', 'divide'] as const).filter((part) => b[part] === undefined || (part === 'title' && !b.title.trim()));
   if (missing.length) throw new TicketError(fault('F-01', `missing parts: ${missing.join(', ')}`));
@@ -78,6 +80,7 @@ export function toTicket(b: BacklogTicket, blockedBy: number[]): Ticket {
     scenarios: b.acceptance_criteria_gherkin.map((s) => ({ ...s, examples: s.examples ?? [] })),
     severity: 'none',
     blockedBy,
+    ...(landsWith.length ? { landsWith } : {}),
   };
 }
 
@@ -99,12 +102,12 @@ export async function importBacklog(
   for (const b of tickets) {
     if (map[b.ticket_id] !== undefined) continue;
     if (created.length >= PER_RUN) break;
-    const blockedBy = b.depends_on.map((d) => {
+    const numbers = (ids: string[], what: string) => ids.map((d) => {
       const n = map[d];
-      if (n === undefined) throw new Error(`${b.ticket_id} comes before its blocker ${d}`);
+      if (n === undefined) throw new Error(`${b.ticket_id} comes before ${what} ${d}`);
       return n;
     });
-    const body = toBody(b, blockedBy);
+    const body = toBody(b, numbers(b.depends_on, 'its blocker'), numbers(b.lands_with ?? [], 'what it goes live with,'));
     map[b.ticket_id] = await patiently(() => gh.createIssue(titleOf(b), body, ['line:inbox'], type), wait);
     created.push(b.ticket_id);
   }

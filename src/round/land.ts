@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { notice, noticeDone, PAUSED, SHAKY } from './notice.js';
 import { AS, drop, fetchAll, keep, push, replaced, replay, TRIED, writtenOn, type Written } from './branch.js';
 import { isDone, mark, storesData } from './round.js';
+import { partnersOf, units } from './together.js';
 
 /** What the outside gives: waiting, and how the pages of the product look. */
 export interface World {
@@ -58,29 +59,6 @@ export function named(parts: Written[][], fault: string): Written[][] {
     const name = f.split('/').at(-1)!.split('.')[0]!;
     return /\.(sql|csv|py)$/.test(f) && !/(^|\/)macros\//.test(f) && !f.startsWith('ops/') && name.length > 5 && words.has(name);
   })));
-}
-
-/** Issues of a group in an order in which each one only needs what stands before it. A knot of issues that need each other stays together. */
-export function units(commits: Written[], needs: (issue: number) => number[]): Written[][] {
-  const at = new Map(commits.map((c) => [c.issue, c]));
-  const order = new Map(commits.map((c, i) => [c.issue, i]));
-  const reach = (from: number): Set<number> => {
-    const seen = new Set<number>();
-    const open = [from];
-    for (let n = open.pop(); n !== undefined; n = open.pop()) for (const x of needs(n)) if (at.has(x) && !seen.has(x)) { seen.add(x); open.push(x); }
-    return seen;
-  };
-  const all = new Map(commits.map((c) => [c.issue, reach(c.issue)]));
-  const out: Written[][] = [];
-  const placed = new Set<number>();
-  // Whoever needs less stands earlier; those that need each other reach the same set.
-  for (const c of [...commits].sort((a, b) => all.get(a.issue)!.size - all.get(b.issue)!.size || order.get(a.issue)! - order.get(b.issue)!)) {
-    if (placed.has(c.issue)) continue;
-    const knot = commits.filter((x) => x.issue === c.issue || (all.get(c.issue)!.has(x.issue) && all.get(x.issue)!.has(c.issue)));
-    for (const x of knot) placed.add(x.issue);
-    out.push(knot);
-  }
-  return out;
 }
 
 /**
@@ -373,7 +351,9 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
       for (const f of w.files) writer.set(f, w.issue);
     }
     const ticket = (n: number) => readTicket(issues.get(n)!.body).ticket;
-    const needs = (n: number) => [...new Set([...before.get(n)!, ...ticket(n).blockedBy.filter((b) => !issues.has(b) || !isDone(issues.get(b)!))])];
+    const partners = partnersOf([...issues.values()].map((i) => [i.number, ticket(i.number).landsWith ?? []] as const));
+    const waitsFor = (n: number) => [...ticket(n).blockedBy, ...partners(n)].filter((b) => !issues.has(b) || !isDone(issues.get(b)!));
+    const needs = (n: number) => [...new Set([...before.get(n)!, ...waitsFor(n)])];
     for (const w of alive) if (!w.together) late.set(w.issue, 'it was saved without a test together with the others, the round does that first');
     for (const w of alive) if (replaced(repo, w, solvedOf(ticket(w.issue).task ?? '?'))) late.set(w.issue, 'the architect corrected his answer, the next round takes the new one');
     const free = alive.filter((w) => !late.has(w.issue) && (config.stored || !stores(ticket(w.issue))));
@@ -390,7 +370,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     if (!light.length) {
       // A build that takes hours waits for the others of the run that store something, as long as one of them can still be written.
       const open = [...issues.values()].filter((i) => group.has(i.number) || (!isDone(i) && (!world.issues?.length || world.issues.includes(i.number)) && WRITABLE.includes(stateOf(i.labels) ?? '')));
-      const coming = () => [...wholeGroup(open.map((i) => i.number), (n) => ticket(n).blockedBy.filter((x) => !issues.has(x) || !isDone(issues.get(x)!)))].some((n) => !group.has(n) && stores(ticket(n)));
+      const coming = () => [...wholeGroup(open.map((i) => i.number), waitsFor)].some((n) => !group.has(n) && stores(ticket(n)));
       const early = world.sparing && !cheap && heavy.size < MANY && ![...issues.values()].some((i) => stateOf(i.labels) === 'waiting-quota') && coming();
       const why = built && !cheap ? 'the stored tables are built once in a round' : early ? `the stored tables are built when ${MANY} issues need it, no other issue of the run can join them, the free limit of the day is used up, or no round is left` : (world.left?.() ?? whole) < whole ? 'the time of this job is too short for a build of the stored tables, the next round does it' : undefined;
       if (why) {

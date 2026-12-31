@@ -120,7 +120,8 @@ export async function alignIssues(gh: GitHub, tickets: BacklogTicket[], login: s
   for (const t of tickets) {
     const issue = issues.get(t.ticket_id);
     if (!issue || issue.closed) continue;
-    const body = toBody(t, t.depends_on.flatMap((d) => issues.get(d)?.number ?? []));
+    const numbers = (ids: string[] = []) => ids.flatMap((d) => issues.get(d)?.number ?? []);
+    const body = toBody(t, numbers(t.depends_on), numbers(t.lands_with));
     if (plain(body) === plain(issue.body) && issue.title === titleOf(t)) continue;
     await patiently(() => gh.setBody(issue.number, body, titleOf(t)), wait);
     await wait(1);
