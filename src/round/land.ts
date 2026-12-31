@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { notice, noticeDone, PAUSED, SHAKY } from './notice.js';
 import { AS, drop, fetchAll, keep, push, replaced, replay, TRIED, writtenOn, type Written } from './branch.js';
 import { isDone, mark, storesData } from './round.js';
+import { Size } from './size.js';
 import { partnersOf, units } from './together.js';
 
 /** What the outside gives: waiting, and how the pages of the product look. */
@@ -243,11 +244,10 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   if (nobodyHasIt(config)) await mayRun(a.call, config);
   const stores = await storesData(a);
   const out: Landed = { live: [], back: [], waits: [] };
-  let limit = size; // for what stores nothing; what needs the stored tables goes together, up to the mark below
+  const lightSize = new Size(size, size); // what stores nothing; what needs the stored tables goes together, up to the mark below
   /** issues that wait for another day, with the reason */
   const late = new Map<number, string>();
   const twice = new Set<number>(); // red once when it stood alone
-  let halving = false; // a group was red for sure, so its parts are not asked again until one issue stands alone
   let rests = 0; // how often this job waited for the repair of a test
   let told: boolean | undefined; // the architect was told of such a test
   let built = false; // a second build would not end within the time of the job
@@ -258,10 +258,11 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   // The tables may be built only once in a job, so how far a red group was halved is kept as a mark in git.
   const halves = 'refs/line/stored-limit/';
   const halved = () => git(repo, 'ls-remote', 'origin', `${halves}*`).split('\n').filter(Boolean).map((x) => Number(x.split(halves)[1]));
-  const small = () => Math.min(...halved());
+  const heavySize = new Size(Math.min(...halved()), Infinity);
   /** One mark at a time. From MANY on there is no limit, so there is no mark. */
-  const setSmall = (to: number) => {
+  const markSize = () => {
     const old = halved();
+    const to = heavySize.next;
     if (to < MANY && !old.includes(to)) push(repo, `${halves}${to}`, git(repo, 'rev-parse', 'origin/main'));
     for (const x of old) if (x !== to) git(repo, 'push', '-q', 'origin', `:${halves}${x}`);
   };
@@ -323,11 +324,14 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
         fetchAll(repo);
         keep(repo, (w) => !cut.numbers.includes(w.issue));
         out.live.push(...cut.numbers);
-        if (cut.heavy && !checked && small() < Infinity) setSmall(small() * 2);
+        if (cut.heavy && !checked) {
+          heavySize.green(cut.numbers);
+          markSize();
+        }
       } else {
         // Its issues are open again and still written, so the group is halved below like any other that came back.
-        limit = Math.ceil(cut.numbers.length / 2);
-        if (cut.heavy) setSmall(limit);
+        (cut.heavy ? heavySize : lightSize).red(cut.numbers);
+        if (cut.heavy) markSize();
       }
     } // else every issue is live, or a person opened them again and took care of it
     forget(repo);
@@ -360,8 +364,6 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     const group = wholeGroup(free.map((w) => w.issue), needs);
     out.waits = alive.filter((w) => !group.has(w.issue)).map((w) => ({ issue: w.issue, why: late.get(w.issue) ?? (free.includes(w) ? `needs ${needs(w.issue).filter((x) => !group.has(x)).map((x) => `#${x}`).join(', ')}` : 'it changes stored data, and the product cannot save a copy yet') }));
     if (!group.size) return out;
-    const part: Written[] = [];
-    const taken: Written[][] = [];
     const parts = units(alive.filter((w) => group.has(w.issue)), needs);
     // Building the stored tables takes long, so what stores nothing and waits for nothing that does goes live first.
     const heavy = new Set<number>();
@@ -378,12 +380,9 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
         continue;
       }
     }
-    for (const unit of light.length ? light : parts) {
-      if (part.length && part.length + unit.length > (light.length ? limit : small())) break;
-      part.push(...unit);
-      taken.push(unit);
-    }
-    const numbers = part.map((w) => w.issue);
+    const sizes = light.length ? lightSize : heavySize;
+    const taken = sizes.choose(light.length ? light : parts, needs);
+    const numbers = taken.flat().map((w) => w.issue);
     const chosen = alive.filter((w) => numbers.includes(w.issue)); // in the order they were written
     const { head, left } = replay(repo, 'origin/main', chosen);
     if (left.length) throw new Error(`these commits do not fit together: ${left.map((w) => `#${w.issue}`).join(', ')}`);
@@ -403,7 +402,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
       // Asked anew each time: what broke outside the product can break or heal without a commit.
       onMain: (names, base) => askMain(a, repo, names, base, world, minutes()),
     };
-    const done = await through(a, repo, note.branch, head, title, numbers, 'Written and tested by the run of the backlog', world, minutes(), light.length ? undefined : save, !halving || taken.length === 1 ? fair : undefined);
+    const done = await through(a, repo, note.branch, head, title, numbers, 'Written and tested by the run of the backlog', world, minutes(), light.length ? undefined : save, !sizes.looking || taken.length === 1 ? fair : undefined);
     let fault = done.ok ? undefined : done.why;
     if (marked && !done.merge) await tables('end');
     if (!done.merge) forget(repo);
@@ -433,8 +432,8 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
         out.live.push(...numbers);
         if (told !== false) await noticeDone(a, PAUSED, `The tests are green again, and issues go live: ${a.run}`);
         told = false;
-        if (light.length) limit = Math.min(size, limit * 2);
-        else if (small() < Infinity) setSmall(small() * 2);
+        sizes.green(numbers);
+        if (!light.length) markSize();
         continue;
       }
       forget(repo);
@@ -447,7 +446,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
       // Checks can disturb each other, so an issue is blamed only when it is red twice, and the main branch is green as far as that could be asked.
       if (done.blame !== 'change' && !twice.has(numbers[0]!)) {
         twice.add(numbers[0]!);
-        limit = Math.min(limit, part.length);
+        sizes.again(numbers);
         continue;
       }
     }
@@ -455,9 +454,8 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     const blamed = light.length || !done.merge ? [] : named(taken, fault!);
     const guilty = taken.length === 1 ? taken : blamed.length < taken.length ? blamed : [];
     if (!guilty.length) {
-      limit = Math.ceil(part.length / 2);
-      halving = true;
-      if (!light.length) setSmall(limit);
+      sizes.red(numbers);
+      if (!light.length) markSize();
       continue;
     }
     // The commit stays reachable, so that the next round repairs this text.
@@ -477,8 +475,8 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
       await mark(a, issues.get(w.issue)!, 'working');
       out.back.push(w.issue);
     }
-    limit = size;
-    halving = false;
+    sizes.found();
+    if (!light.length) markSize();
   }
 }
 

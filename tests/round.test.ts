@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { answered } from './answer.js';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -11,6 +11,7 @@ import type { Net } from '../src/model.js';
 import { git as gitIn } from '../src/product.js';
 import { HttpError } from '../src/github.js';
 import { land, named, PAUSED, SHAKY, type World } from '../src/round/land.js';
+import { Size } from '../src/round/size.js';
 import { units } from '../src/round/together.js';
 import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from '../src/round/round.js';
 import { readCounters, stateOf } from '../src/state.js';
@@ -213,7 +214,7 @@ test('S-PLN-002 one bad issue in a group is found by halving, the others go live
   // While it is halved only the test that failed is asked; what is left over passes every test once more.
   assert.deepEqual(said.flatMap((l) => /^(\d) issues together, (.*): (\w+)/.exec(l)?.slice(1).join(' ') ?? []), [
     // Red twice before it is halved; c is blamed because it is red twice with it and green without it.
-    '4 files, rules, unit, scenarios, keys red', '4 unit red', '2 unit green', '3 unit red', '3 unit red', '2 unit green', '3 unit green', '3 files, rules, unit, scenarios, keys green']);
+    '4 files, rules, unit, scenarios, accessibility, keys red', '4 unit red', '2 unit green', '3 unit red', '3 unit red', '2 unit green', '3 unit green', '3 files, rules, unit, scenarios, accessibility, keys green']);
   assert.equal(stateOf(s.issues[2]!.labels), 'working');
   // The next round gets the text that failed and what broke.
   const again = await openRound(appOf(s), checkout(s), [1, 2, 3, 4]);
@@ -887,7 +888,7 @@ const putOn = (s: Server, path: string) => {
 };
 
 test('S-LND-003 a browser test that is red on the main branch too blames no issue; the landing waits for its repair and goes on', async () => {
-  // The joint test leaves the browser tests out, so this fault first shows at the landing.
+  // The joint test sees that it is red without any answer and goes on without it, so the landing is the one that waits.
   const s = fakeServer(files({}, { e2e: 'test -e src/repaired.txt' }), four);
   await round(s, [1, 2, 3, 4], allNew());
   const w = world(s);
@@ -925,8 +926,11 @@ test('S-LND-004 when nobody repairs the test the landing asks again a few times,
 });
 
 test('S-LND-005 an issue that really broke a browser test goes back after one pull request alone, with one try counted', async () => {
-  const s = fakeServer(files({}, { e2e: "! grep -q \"'new'\" src/c.mjs" }), four);
+  // Green in the joint test: what makes it red comes to these machines only later.
+  const later = join(mkdtempSync(join(tmpdir(), 'later-')), 'here');
+  const s = fakeServer(files({}, { e2e: `! test -e ${later} || ! grep -q "'new'" src/c.mjs` }), four);
   await round(s, [1, 2, 3, 4], allNew());
+  writeFileSync(later, '');
   const w = world(s);
   const done = await land(appOf(s), checkout(s), w);
   assert.deepEqual([done.live.sort(), done.back], [[1, 2, 4], [3]]);
@@ -1058,6 +1062,51 @@ test('S-PLN-029 when the last step refuses one of two that go live as one, the o
   const { batch } = await openRound(appOf(s), checkout(s), [1, 2, 3]);
   assert.match(batch.starts[0]!.last!.failed, /refused, so it has to pass once more/);
   assert.deepEqual((await land(appOf(s), checkout(s), world(s))).live, [3]);
+});
+
+test('S-PLN-031 the joint test runs the browser tests, so an issue that breaks one never gets to the landing', async () => {
+  const s = fakeServer(files({}, { e2e: '! grep -q new src/c.mjs' }), four);
+  const done = await round(s, [1, 2, 3, 4], allNew());
+  assert.deepEqual([done.written, done.left], [[1, 2, 4], [3]]);
+  assert.ok((await s.gh.listComments(3)).some((c) => /\[accessibility\]/.test(c.body)));
+  const w = world(s);
+  assert.deepEqual([(await land(appOf(s), checkout(s), w)).live, w.tested.length], [[1, 2, 4], 1]);
+});
+
+test('S-PLN-032 browser tests that are red without any answer blame nobody, and the other tests still decide', async () => {
+  const s = fakeServer(files({}, { e2e: 'false', test: '! grep -q new src/c.mjs' }), four);
+  const done = await round(s, [1, 2, 3, 4], allNew());
+  assert.deepEqual([done.written, done.left], [[1, 2, 4], [3]]);
+});
+
+test('S-LND-011 a red group halves the size and a green one doubles it, and its fault is looked for only in the group itself', () => {
+  /** Lands these issues one after the other; gives every group that was asked. */
+  const run = (size: Size, wrong: number[], count = 16) => {
+    let left = Array.from({ length: count }, (_, i) => ({ issue: i + 1 }));
+    const groups: string[] = [];
+    while (left.length) {
+      const group = size.choose(left.map((x) => [x]), () => []).flat().map((x) => x.issue);
+      const red = group.some((n) => wrong.includes(n));
+      groups.push(`${group.length}${red ? '!' : ''}`);
+      if (red && group.length > 1) size.red(group);
+      else if (red) size.found();
+      else size.green(group);
+      if (!red || group.length === 1) left = left.filter((x) => !group.includes(x.issue));
+    }
+    return groups.join(' ');
+  };
+  assert.equal(run(new Size(20, 20), []), '16');
+  assert.equal(run(new Size(20, 20), [16]), '16! 8 4 2 1 1!');
+  assert.equal(run(new Size(20, 20), [1]), '16! 8! 4! 2! 1! 8 7');
+  assert.equal(run(new Size(20, 20), [1, 9]), '16! 8! 4! 2! 1! 8! 4 2 1 1! 4 3');
+  assert.equal(run(new Size(1, Infinity), [], 10), '1 2 4 3');
+  // A knot is never cut, and a search ends when something new stands before it.
+  const size = new Size(20, 20);
+  size.red([1, 2, 3, 4]);
+  assert.deepEqual(size.choose([[{ issue: 1 }, { issue: 2 }, { issue: 3 }], [{ issue: 4 }], [{ issue: 5 }]], () => []).flat().map((x) => x.issue), [1, 2, 3]);
+  assert.equal(size.next, 2);
+  assert.deepEqual(size.choose([[{ issue: 9 }], [{ issue: 4 }]], (n) => (n === 4 ? [9] : [])).flat().map((x) => x.issue), [9, 4]);
+  assert.equal(size.looking, false);
 });
 
 test('S-PLN-030 an issue text without partners stays word for word, and one with partners is read back', () => {
