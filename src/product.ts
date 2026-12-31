@@ -13,8 +13,22 @@ import type { Ticket } from './ticket/format.js';
 /** A checkout of the product, and what the line knows about it from its own files. */
 export interface Product { folder: string; config: Config; design: Design; context: string; facts: RepoFacts }
 
-export const git = (folder: string, ...args: string[]): string =>
-  execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
+/** The words of git when the line to GitHub broke, not when GitHub refused (issue 233). */
+const LINE_BROKE = /returned error: 50[0234]|HTTP 50[0234]|Could not resolve host|Connection (reset|timed out|refused)|Failed to connect|unexpected disconnect|early EOF|remote end hung up/;
+
+/** What talks to GitHub is asked again after a passing fault. Everything the line pushes may be pushed twice. */
+export function git(folder: string, ...args: string[]): string {
+  for (const seconds of ['fetch', 'push', 'ls-remote'].includes(args[0]!) ? [1, 10, 30] : []) {
+    try {
+      return gitOnce(folder, args);
+    } catch (e) {
+      if (!LINE_BROKE.test((e as Error).message)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
+    }
+  }
+  return gitOnce(folder, args);
+}
+const gitOnce = (folder: string, args: string[]) => execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
 
 export const designPath = (config: Pick<Config, 'spec'>): string => (config.spec ? `${config.spec}/design.json` : '.assembly/design.json');
 

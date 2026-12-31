@@ -6,10 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import type { App } from '../src/app.js';
-import { TESTS } from '../src/check.js';
+import { TESTS, verdictLines } from '../src/check.js';
 import type { Net } from '../src/model.js';
 import { git as gitIn } from '../src/product.js';
-import { land, named, units, type World } from '../src/round/land.js';
+import { HttpError } from '../src/github.js';
+import { land, named, PAUSED, SHAKY, units, type World } from '../src/round/land.js';
 import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from '../src/round/round.js';
 import { readCounters, stateOf } from '../src/state.js';
 import { machinesAnswered } from '../src/index.js';
@@ -77,14 +78,14 @@ function world(s: Server, live: () => string[] = () => []): World & { tested: st
   return {
     tested, minutes: 5, pages: async () => live(),
     wait: async () => {
-      for (const p of s.pulls.filter((x) => x.open && !s.lineTests.has(s.sha(x.ref)))) {
+      for (const p of s.pulls.filter((x) => x.open && !x.ref.startsWith('main-check/') && !s.lineTests.has(s.sha(x.ref)))) {
         const bodies = [...p.body.matchAll(/^Closes #(\d+)$/gm)].map((m) => s.issues[Number(m[1]) - 1]!.body);
         const found = pullTests(checkout(s, s.sha(p.ref)), bodies, p.ref.includes('back'), TESTS);
         const red = found.find((r) => r.result === 'failed');
         tested.push(`${p.title}: ${red ? red.name : 'green'}`);
         s.lineTests.set(s.sha(p.ref), red ? 'failure' : 'success');
         s.checks.set(s.sha(p.ref), 'success');
-        if (red) s.logs.push(red.log);
+        if (red || found.some((r) => r.shaky)) s.logs.push(found.map((r) => `${r === red ? `${r.log}\n` : ''}${verdictLines(r)}`).join('\n'));
       }
       s.checks.set(s.sha('main'), 'success'); // the deploy
     },
@@ -836,4 +837,132 @@ test('S-PLN-023 an issue alone in its pull request goes back only when it is red
   const done = await land(appOf(slow), checkout(slow), { ...world(slow), wait: async () => {} });
   assert.deepEqual([done.live, done.back, states(slow)], [[], [], ['written']]);
   assert.match(done.waits[0]!.why, /did not end in 5 minutes/);
+});
+
+const tries = async (s: Server, numbers: number[]) => Promise.all(numbers.map(async (n) => readCounters(await s.gh.listComments(n), 'line[bot]').tries));
+const titled = (s: Server, title: string) => s.issues.filter((i) => i.title === title);
+const onMain = (s: Server, path: string) => s.git('update-ref', 'refs/heads/main', s.git('commit-tree', putOn(s, path), '-p', 'main', '-m', 'repaired'));
+const putOn = (s: Server, path: string) => {
+  const folder = checkout(s);
+  execFileSync('bash', ['-c', `echo repaired > ${path}`], { cwd: folder });
+  gitIn(folder, 'add', '-A');
+  const tree = gitIn(folder, 'write-tree');
+  gitIn(folder, '-c', 'user.name=x', '-c', 'user.email=x@example.org', 'push', '-q', 'origin', `${gitIn(folder, '-c', 'user.name=x', '-c', 'user.email=x@example.org', 'commit-tree', tree, '-m', 'x')}:refs/tmp/tree`);
+  return tree;
+};
+
+test('S-LND-003 a browser test that is red on the main branch too blames no issue; the landing waits for its repair and goes on', async () => {
+  // The joint test leaves the browser tests out, so this fault first shows at the landing.
+  const s = fakeServer(files({}, { e2e: 'test -e src/repaired.txt' }), four);
+  await round(s, [1, 2, 3, 4], allNew());
+  const w = world(s);
+  let rests = 0;
+  const done = await land(appOf(s), checkout(s), { ...w, wait: async (ms) => {
+    if (ms === 180_000 && ++rests === 2) onMain(s, 'src/repaired.txt');
+    await w.wait(ms);
+  } });
+  assert.deepEqual([done.live.sort(), done.back], [[1, 2, 3, 4], []]);
+  assert.equal(w.tested.length, 2, 'no halving: once red, once green after the repair');
+  assert.equal(rests, 2, 'it goes on as soon as the main branch changed');
+  assert.deepEqual(await tries(s, [1, 2, 3, 4]), [0, 0, 0, 0]);
+  const [told] = titled(s, PAUSED);
+  assert.match(told!.body, /accessibility/);
+  assert.equal(told!.closed, true, 'closed by the line when something went live again');
+});
+
+test('S-LND-004 when nobody repairs the test the landing asks again a few times, ends, and everything stays written', async () => {
+  const s = fakeServer(files({}, { e2e: 'false' }), four.slice(0, 2));
+  await round(s, [1, 2], allNew());
+  const w = world(s);
+  const { live, back, waits } = await land(appOf(s), checkout(s), { ...w, wait: async (ms) => { if (ms === 180_000) await new Promise((next) => setTimeout(next, 60)); await w.wait(ms); } });
+  assert.deepEqual([live, back, waits.map((x) => x.issue)], [[], [], [1, 2]]);
+  assert.match(waits[0]!.why, /red on the main branch too/);
+  assert.deepEqual([states(s).slice(0, 2), await tries(s, [1, 2])], [['written', 'written'], [0, 0]]);
+  assert.equal(titled(s, PAUSED).length, 1);
+  assert.notEqual(titled(s, PAUSED)[0]!.closed, true);
+  // A second later, or Git would give the second landing the same commit, which has its result already.
+  await new Promise((next) => setTimeout(next, 1100));
+  // A job without time for it does not wait at all.
+  const short = world(s);
+  await land(appOf(s), checkout(s), { ...short, left: () => 136 });
+  assert.equal(short.tested.length, 1);
+  assert.equal(titled(s, PAUSED).length, 1, 'the same issue is used again');
+});
+
+test('S-LND-005 an issue that really broke a browser test goes back after one pull request alone, with one try counted', async () => {
+  const s = fakeServer(files({}, { e2e: "! grep -q \"'new'\" src/c.mjs" }), four);
+  await round(s, [1, 2, 3, 4], allNew());
+  const w = world(s);
+  const done = await land(appOf(s), checkout(s), w);
+  assert.deepEqual([done.live.sort(), done.back], [[1, 2, 4], [3]]);
+  assert.deepEqual(await tries(s, [1, 2, 3, 4]), [0, 0, 1, 0]);
+  assert.equal(w.tested.filter((t) => t.startsWith(`${four[2]!.title}:`)).length, 1);
+  assert.equal(titled(s, PAUSED).length, 0);
+});
+
+/** The product's own check on GitHub: red for what `is` names, by the text of the commit and by how often it ran there. */
+function ownCheck(s: Server, w: World, is: (commit: string, ref: string, times: number) => boolean): World & { asked: string[] } {
+  const times = new Map<string, number>();
+  const asked: string[] = [];
+  let id = 1000;
+  return { ...w, asked, wait: async (ms) => {
+    await w.wait(ms);
+    for (const p of s.pulls.filter((x) => x.open)) {
+      const at = s.sha(p.ref);
+      if (times.has(at) && !s.repeat.delete(at)) { if (s.checks.has(at)) s.checks.set(at, last.get(at)!); continue; }
+      times.set(at, (times.get(at) ?? 0) + 1);
+      asked.push(p.ref.replace(/\d+-|\/[0-9a-f]{7}$/g, ''));
+      s.checkIds.set(at, ++id);
+      last.set(at, is(at, p.ref, times.get(at)!) ? 'failure' : 'success');
+      s.checks.set(at, last.get(at)!);
+    }
+  } };
+}
+const last = new Map<string, string>();
+const says = (s: Server, commit: string, n: string) => s.git('show', `${commit}:src/${n}.mjs`).includes("'new'");
+
+test("S-LND-006 the product's own check is repeated and asked on the main branch before an issue is blamed", async () => {
+  // Red once, without a reason.
+  const once = fakeServer(files(), four.slice(0, 1));
+  await round(once, [1], allNew());
+  const first = await land(appOf(once), checkout(once), ownCheck(once, world(once), (_, __, n) => n === 1));
+  assert.deepEqual([first.live, first.back, once.reruns.length], [[1], [], 1]);
+  assert.match(titled(once, SHAKY)[0]!.body, /check/);
+  // Really broken by b: the main branch is green.
+  const s = fakeServer(files(), four.slice(0, 2));
+  await round(s, [1, 2], allNew());
+  const w = ownCheck(s, world(s), (at) => says(s, at, 'b'));
+  const done = await land(appOf(s), checkout(s), w);
+  assert.deepEqual([done.live, done.back, await tries(s, [1, 2])], [[1], [2], [0, 1]]);
+  assert.ok(w.asked.includes('main-check'));
+  assert.equal(s.pulls.filter((p) => p.open).length, 0);
+  assert.equal(s.git('for-each-ref', 'refs/heads/main-check'), '');
+  assert.equal(word(s, 'b'), 'old');
+});
+
+test("S-LND-007 the product's own check that is red on the main branch too blames nobody", async () => {
+  const s = fakeServer(files(), four.slice(0, 2));
+  await round(s, [1, 2], allNew());
+  let repaired = false;
+  const w = ownCheck(s, world(s), () => !repaired);
+  const done = await land(appOf(s), checkout(s), { ...w, wait: async (ms) => { if (ms === 180_000 && !repaired) { repaired = true; onMain(s, 'src/repaired.txt'); } await w.wait(ms); } });
+  assert.deepEqual([done.live.sort(), done.back, await tries(s, [1, 2])], [[1, 2], [], [0, 0]]);
+  assert.match(titled(s, PAUSED)[0]!.body, /\[check\]/);
+});
+
+test('S-LND-008 an answer of GitHub that got lost after the merge does not end the landing', async () => {
+  for (const merged of [true, false]) {
+    const s = fakeServer(files(), four.slice(0, 1));
+    await round(s, [1], allNew());
+    let lost = false;
+    const a = appOf(s);
+    const call = (async (method: string, path: string, body?: unknown) => {
+      if (method !== 'PUT' || !path.endsWith('/merge') || lost) return s.call(method, path, body);
+      lost = true;
+      if (merged) await s.call(method, path, body);
+      throw new HttpError(502, 'bad gateway');
+    }) as App['call'];
+    assert.deepEqual((await land({ ...a, call }, checkout(s), world(s))).live, [1]);
+    assert.equal(word(s, 'a'), 'new');
+  }
 });

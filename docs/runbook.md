@@ -34,6 +34,13 @@ The answers that passed together are saved, the others are tested again in the n
 
 To test only these and pay for nothing new, start the run with `first` = their number. They are taken before every other issue. One that fails now is a normal failed try, and the coder may be asked about it in the same round. The run says for each issue that waits why it does.
 
+## When the landing waits for a test
+An open issue "The landing waits: a test is red without a change" names tests that are red on the main branch too. No issue is blamed and nothing goes live. Repair the test or the product with a pull request to `main`. The landing sees the merge within three minutes, tests its group again and closes the issue; a text that only waits in `.assembly/` does not wake it. Without a repair it tries again after one, two and three hours, and after that the next landing of the run goes on.
+
+- **The repair is itself an issue of the backlog:** it cannot go live while other red tests of the main branch hold the landing. Bring it to `main` by hand.
+- **"Tests that change their result without a change"** is another issue. It stops nothing: these tests were red and then green, so the group went on. Repair them, then close it.
+- **Machine time:** a red command of the product runs up to three times. The product's own checks run once more, and once on the main branch, for a whole group and for an issue that stands alone, not for the halves between.
+
 ## Adding checks after the import
 The checks are written after the backlog is closed and imported (`LIFECYCLE.md`, step 2, point 11). In one pull request, for as many tasks as you like:
 

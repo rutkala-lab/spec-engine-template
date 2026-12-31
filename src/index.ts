@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { afterLive, again, changesAt, corrected, failedFile, finish, lookAtPulls, lostLiveCheck, mergeOf, pick, settings, undoTicket, type App, type Merged } from './app.js';
 import { appKey } from './apptoken.js';
 import { updateBoard } from './board.js';
-import { productCommand, TESTS, type TestName } from './check.js';
+import { productCommand, TESTS, verdictLines, type TestName } from './check.js';
 import { loadConfig } from './config.js';
 import { switchesFrom } from './control/pause.js';
 import { patientFetch, restCall, restGitHub } from './github.js';
@@ -24,7 +24,7 @@ import { openBacklog } from './gates/steps.js';
 import { mayRun } from './released.js';
 import { closeRound, codeAll, latest, lostRound, openRound, takeOver, part, report, reviewAll, soundStart, testAll, testGroup, type Batch } from './round/round.js';
 import { buildWorkflow, clashes, grownTooLarge, missingTests, partOf, unfitTests, withoutCheck, PICTURE, pictureWorkflow, resumeWorkflow } from './round/workflow.js';
-import { land } from './round/land.js';
+import { land, LANDING } from './round/land.js';
 import { closeText, landText, leftText, openText } from './round/text.js';
 import { askedIn, isOpen, mayPay, moneyText, neverPaid, ofOldRound, setAside, settle, standsThere, writeSpent } from './round/spent.js';
 import { addEnded, endedIn, lastText } from './round/last.js';
@@ -87,6 +87,7 @@ function pullTest(name: string): void {
   if (!TESTS.includes(name as TestName)) throw new Error(`no such test: ${name}`);
   const [result] = pullTests(PRODUCT, body, undone, [name as TestName]);
   console.log(result ? `${result.result}\n${result.log}` : 'not applicable');
+  if (result && verdictLines(result)) console.log(verdictLines(result));
   if (result?.result === 'failed') {
     save(FAILED, `[${name}]\n${result.log}`);
     process.exitCode = 1;
@@ -311,7 +312,7 @@ export async function main([command = '', arg]: string[]) {
     summary([...closeText(written, left), ...paid, '', ...scoreText(scoreOf()), ...coder]);
   } else if (command === 'round-land') {
     await mayRun(app.call, openProduct(PRODUCT).config);
-    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: 75, sparing: process.env['SPARING'] === 'true', left: () => 350 - process.uptime() / 60 });
+    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: LANDING, sparing: process.env['SPARING'] === 'true', left: () => 350 - process.uptime() / 60 });
     summary(landText(done));
   } else if (command === 'round-left' || command === 'round-report') {
     const { done, open } = await report(app, PRODUCT, numbers(need('ISSUES')));
