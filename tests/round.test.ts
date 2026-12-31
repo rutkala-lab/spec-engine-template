@@ -880,6 +880,8 @@ test('S-LND-004 when nobody repairs the test the landing asks again a few times,
   assert.deepEqual([states(s).slice(0, 2), await tries(s, [1, 2])], [['written', 'written'], [0, 0]]);
   assert.equal(titled(s, PAUSED).length, 1);
   assert.notEqual(titled(s, PAUSED)[0]!.closed, true);
+  // A second later, or Git would give the second landing the same commit, which has its result already.
+  await new Promise((next) => setTimeout(next, 1100));
   // A job without time for it does not wait at all.
   const short = world(s);
   await land(appOf(s), checkout(s), { ...short, left: () => 136 });
