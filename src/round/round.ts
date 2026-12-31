@@ -395,7 +395,8 @@ function install(folder: string): void {
 /** What moves from its waiting place into the product: the checks, and the lists the architect finished. */
 const movedOf = (s: Start, t: Ticket) => [...[...t.change, ...t.create].filter(isProof), ...(s.given ?? [])];
 const passed = (s: Start) => s.result === 'passed' && s.files !== undefined;
-const GROUP: TestName[] = ['files', 'rules', 'unit', 'scenarios', 'keys'];
+/** With the browser tests of the product (`accessibility`, src/check.ts): until 31 Dec 2026 their faults first showed when a group went live. */
+const GROUP: TestName[] = ['files', 'rules', 'unit', 'scenarios', 'accessibility', 'keys'];
 
 /** It is right, but something it needs is not: its answer is kept for the next round, and no try is counted. A ready answer waits in the product anyway. */
 function stays({ files = [], ...s }: Start, why = 'What it builds on is written again, so it has to pass once more.'): Start {
@@ -416,7 +417,8 @@ class Over extends Error {}
  *
  * Checks can disturb each other, and then a red test says nothing about an issue (29 Dec 2026: ten answers were written again
  * for money). So a red portion is asked once more unchanged, and an issue is blamed only when it is red twice with it and
- * green without it. Issues that go live as one are added, halved and blamed as one. `left` tells the minutes of this job; what is not decided in time stays for the next round. `save` gets
+ * green without it. Browser tests that are red before any answer is added say nothing about them, so this round goes on
+ * without them; the landing stops at them and tells the architect. Issues that go live as one are added, halved and blamed as one. `left` tells the minutes of this job; what is not decided in time stays for the next round. `save` gets
  * the result after every portion, because a job can end in the middle.
  */
 export function testGroup(folder: string, b: Batch, left: () => number = () => Infinity, save: (b: Batch) => void = () => {}, portion = PORTION, tests: readonly TestName[] = GROUP): Batch {
@@ -509,13 +511,20 @@ export function testGroup(folder: string, b: Batch, left: () => number = () => I
     if (portions.length && portions.at(-1)!.length + lot.length <= portion) portions.at(-1)!.push(...lot);
     else portions.push([...lot]);
   }
+  let asked = tests;
   try {
     for (const some of portions) {
       // Each one stands after what it needs, so a portion only needs what is before it.
       let more = complete(good, some);
       while (more.length) {
-        const first = run([...good, ...more], tests);
+        const first = run([...good, ...more], asked);
         const red = first && run([...good, ...more], first.names);
+        const before = red && !good.length && red.names.join() === 'accessibility' ? run([], red.names) : undefined;
+        if (before) {
+          disturbed('the browser tests are red before any answer is added, and this round goes on without them', before.text);
+          asked = asked.filter((n) => n !== 'accessibility');
+          continue;
+        }
         if (first && !red) disturbed(`${good.length + more.length} issues were red and then green without a change`, first.text);
         const sure = red ? accept(good, more, red.names, red.text) : [...good, ...more];
         const all = sure.length === good.length + more.length; // also when they were red and are green now: the pull request asks once more

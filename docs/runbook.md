@@ -34,6 +34,8 @@ The answers that passed together are saved, the others are tested again in the n
 
 To test only these and pay for nothing new, start the run with `first` = their number. They are taken before every other issue. One that fails now is a normal failed try, and the coder may be asked about it in the same round. The run says for each issue that waits why it does.
 
+The joint test runs the browser tests of the product (`e2e`) too. When they are red before any answer is added, the log of "Test together" warns and the round goes on without them; the landing then stops at them, as below. Make sure that they are green on `main` before a run starts.
+
 ## When the landing waits for a test
 An open issue "The landing waits: a test is red without a change" names tests that are red on the main branch too. No issue is blamed and nothing goes live. Repair the test or the product with a pull request to `main`. The landing sees the merge within three minutes, tests its group again and closes the issue; a text that only waits in `.assembly/` does not wake it. Without a repair it tries again after one, two and three hours, and after that the next landing of the run goes on.
 
