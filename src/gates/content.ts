@@ -62,9 +62,10 @@ function research(f: Facts): string[] {
 /**
  * `- Q-1 | module | question | not in: input, research`, then one of: `  Answer: words | link` of the owner,
  * `  Decided: what | reason` by Claude, or `  Unknown: what stays out` for a fact that only the owner knows. Or `- none`.
+ * Below an answer or a decision, `  Dropped: module` takes a module out of the specification.
  */
 function questions(f: Facts): string[] {
-  const lines = (f.read('questions.md') ?? '').replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((l) => l.trim());
+  const lines = questionLines(f);
   const asked = lines.flatMap((l, i) => (l.startsWith('- ') ? [i] : []));
   if (!asked.length) return ['questions.md is empty; it says "- none" when nothing is open'];
   const modules = allModules(f.read('initial-spec.md') ?? '', f.read('research.md') ?? '');
@@ -76,6 +77,26 @@ function questions(f: Facts): string[] {
     const faults = modules.includes(m[2]!) ? [] : [`${m[1]}: module is not in the initial specification or the research: ${m[2]}`];
     if (!/^\s+(Answer: .+ \| https?:\/\/\S+|Decided: [^|]*\S[^|]* \| \S.*|Unknown: \S.*)\s*$/.test(lines[i + 1] ?? '')) faults.push(`${m[1]} has no answer of the owner with its link, no decision with its reason, and is not marked unknown`);
     return faults;
+  }).concat(droppedModules(lines).flatMap((d) => {
+    if (!d.under) return [`a line "Dropped:" stands below no decision or answer: ${d.name}`];
+    return modules.includes(d.name) ? [] : [`${d.under}: the dropped module is not in the initial specification or the research: ${d.name}`];
+  }));
+}
+
+const DECIDED = /^\s+(Answer: .+ \| https?:\/\/\S+|Decided: [^|]*\S[^|]* \| \S.*)\s*$/;
+
+const questionLines = (f: Facts) => (f.read('questions.md') ?? '').replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((l) => l.trim());
+
+/** Every `Dropped:` line, with the number of the question whose decision or answer it stands below, if it does. */
+function droppedModules(lines: string[]): { name: string; under: string | undefined }[] {
+  let under: string | undefined;
+  return lines.flatMap((line, i) => {
+    const name = /^\s*Dropped:\s*(.*?)\s*$/.exec(line)?.[1];
+    if (name === undefined) {
+      under = DECIDED.test(line) ? /^- (Q-\d+) \|/.exec(lines[i - 1] ?? '')?.[1] : undefined;
+      return [];
+    }
+    return [{ name, under }];
   });
 }
 
@@ -85,7 +106,8 @@ function specification(f: Facts): string[] {
   if (text.replace(/<!--[\s\S]*?-->/g, '').includes('[UNRESOLVED')) faults.push('the specification still holds [UNRESOLVED]');
   const [initial, research] = [f.read('initial-spec.md') ?? '', f.read('research.md') ?? ''];
   const { findings } = readResearch(research, modulesOf(initial));
-  return [...faults, ...reviewSections(text, allModules(initial, research), f.kind), ...looseFunctions(text), ...reviewSources(text, findings).faults.map((x) => `${x.ticket}: ${x.fault}`)];
+  const dropped = droppedModules(questionLines(f)).flatMap((d) => (d.under ? [d.name] : []));
+  return [...faults, ...reviewSections(text, allModules(initial, research), f.kind, dropped), ...looseFunctions(text), ...reviewSources(text, findings).faults.map((x) => `${x.ticket}: ${x.fault}`)];
 }
 
 function design(f: Facts): string[] {
