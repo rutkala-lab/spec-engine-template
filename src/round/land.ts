@@ -26,6 +26,8 @@ export interface World {
   minutes: number;
   /** issues are still to be written, so the stored tables are built only when many need it */
   sparing?: boolean;
+  /** the issues of this run; without them every open issue of the line may still join a build */
+  issues?: number[];
   /** minutes this job may still run; GitHub ends a job after six hours */
   left?(): number;
 }
@@ -39,12 +41,15 @@ const LEAST = 75;
 /** Minutes a landing rests while a test is red on the main branch too, each time longer. It goes on earlier when the main branch changes. */
 const RESTS = [60, 120, 180];
 
-/** The product builds its stored tables only a few times a day, and a build takes hours. */
+/** A product whose build takes long, or may run only a few times a day, builds for so many issues at once. */
 const MANY = 40;
-/** Tests, copy and one full build of the first product took up to three hours; with less left the job would end in the middle. */
-const HOURS = 200;
-/** What is left of the job after the checks of a group with stored tables: the copy and the build. */
+/** Minutes of copy, build and check of the stored tables when the settings do not say (`stored.minutes`): the first product, whose build takes hours. */
 const BUILDS = 125;
+/** With at most so many minutes the tables are built for whatever is ready, as often as the time of the job allows. */
+const CHEAP = 30;
+
+/** In these states a round may still write an issue (openRound in src/round/round.ts). */
+const WRITABLE = ['inbox', 'ready', 'working', 'written', 'waiting-quota'];
 
 /** The parts whose own files a fault names: `models/silver/rates.sql`, or the table as `silver.rates` or `rates`. */
 export function named(parts: Written[][], fault: string): Written[][] {
@@ -260,7 +265,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   if (nobodyHasIt(config)) await mayRun(a.call, config);
   const stores = await storesData(a);
   const out: Landed = { live: [], back: [], waits: [] };
-  let limit = size; // for what stores nothing; the stored tables are built rarely, so everything that needs them goes together
+  let limit = size; // for what stores nothing; what needs the stored tables goes together, up to the mark below
   /** issues that wait for another day, with the reason */
   const late = new Map<number, string>();
   const twice = new Set<number>(); // red once when it stood alone
@@ -268,9 +273,20 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   let rests = 0; // how often this job waited for the repair of a test
   let told: boolean | undefined; // the architect was told of such a test
   let built = false; // a second build would not end within the time of the job
-  // The tables are built a few times a day, so how far a red group was halved is kept as a mark in git.
+  const builds = config.stored?.minutes ?? BUILDS;
+  const cheap = builds <= CHEAP;
+  /** Tests, copy and build; with less left the job would end in the middle. */
+  const whole = LEAST + builds;
+  // The tables may be built only once in a job, so how far a red group was halved is kept as a mark in git.
   const halves = 'refs/line/stored-limit/';
-  const small = () => Math.min(...git(repo, 'ls-remote', 'origin', `${halves}*`).split('\n').filter(Boolean).map((x) => Number(x.split(halves)[1])));
+  const halved = () => git(repo, 'ls-remote', 'origin', `${halves}*`).split('\n').filter(Boolean).map((x) => Number(x.split(halves)[1]));
+  const small = () => Math.min(...halved());
+  /** One mark at a time. From MANY on there is no limit, so there is no mark. */
+  const setSmall = (to: number) => {
+    const old = halved();
+    if (to < MANY && !old.includes(to)) push(repo, `${halves}${to}`, git(repo, 'rev-parse', 'origin/main'));
+    for (const x of old) if (x !== to) git(repo, 'push', '-q', 'origin', `:${halves}${x}`);
+  };
   /** What follows a merge: the live check and the stored tables. On a fault code and tables come back; it is returned then. */
   const settle = async (note: OnItsWay, merge: string, first: Issue, back?: string): Promise<string | undefined> => {
     const tables = (action: Action) => storedStep(a, config.stored!, action, note.copy, world.wait);
@@ -329,10 +345,11 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
         fetchAll(repo);
         keep(repo, (w) => !cut.numbers.includes(w.issue));
         out.live.push(...cut.numbers);
+        if (cut.heavy && !checked && small() < Infinity) setSmall(small() * 2);
       } else {
         // Its issues are open again and still written, so the group is halved below like any other that came back.
         limit = Math.ceil(cut.numbers.length / 2);
-        if (cut.heavy) push(repo, `${halves}${limit}`, git(repo, 'rev-parse', 'origin/main'));
+        if (cut.heavy) setSmall(limit);
       }
     } // else every issue is live, or a person opened them again and took care of it
     forget(repo);
@@ -371,8 +388,11 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     for (const unit of parts) if (unit.some((w) => stores(ticket(w.issue)) || needs(w.issue).some((n) => heavy.has(n)))) for (const w of unit) heavy.add(w.issue);
     const light = parts.filter((unit) => !unit.some((w) => heavy.has(w.issue)));
     if (!light.length) {
-      const early = world.sparing && heavy.size < MANY && ![...issues.values()].some((i) => stateOf(i.labels) === 'waiting-quota');
-      const why = built ? 'the stored tables are built once in a round' : early ? `the stored tables are built when ${MANY} issues need it, the free limit of the day is used up, or no round is left` : (world.left?.() ?? HOURS) < HOURS ? 'the time of this job is too short for a build of the stored tables, the next round does it' : undefined;
+      // A build that takes hours waits for the others of the run that store something, as long as one of them can still be written.
+      const open = [...issues.values()].filter((i) => group.has(i.number) || (!isDone(i) && (!world.issues?.length || world.issues.includes(i.number)) && WRITABLE.includes(stateOf(i.labels) ?? '')));
+      const coming = () => [...wholeGroup(open.map((i) => i.number), (n) => ticket(n).blockedBy.filter((x) => !issues.has(x) || !isDone(issues.get(x)!)))].some((n) => !group.has(n) && stores(ticket(n)));
+      const early = world.sparing && !cheap && heavy.size < MANY && ![...issues.values()].some((i) => stateOf(i.labels) === 'waiting-quota') && coming();
+      const why = built && !cheap ? 'the stored tables are built once in a round' : early ? `the stored tables are built when ${MANY} issues need it, no other issue of the run can join them, the free limit of the day is used up, or no round is left` : (world.left?.() ?? whole) < whole ? 'the time of this job is too short for a build of the stored tables, the next round does it' : undefined;
       if (why) {
         for (const n of heavy) late.set(n, why);
         continue;
@@ -397,9 +417,9 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     const save = () => { marked = true; remember(repo, { ...note, marked }); return tables('save'); };
     remember(repo, note);
     const minutesLeft = () => world.left?.() ?? Infinity;
-    const minutes = () => (light.length ? Math.min(world.minutes, minutesLeft()) : Math.max(Math.min(world.minutes, LEAST), (world.left?.() ?? 0) - BUILDS));
+    const minutes = () => (light.length ? Math.min(world.minutes, minutesLeft()) : Math.max(Math.min(world.minutes, LEAST), (world.left?.() ?? 0) - builds));
     const fair: Fair = {
-      minutes, enough: () => minutesLeft() >= (light.length ? CHECKS : HOURS),
+      minutes, enough: () => minutesLeft() >= (light.length ? CHECKS : whole),
       // Asked anew each time: what broke outside the product can break or heal without a commit.
       onMain: (names, base) => askMain(a, repo, names, base, world, minutes()),
     };
@@ -433,7 +453,8 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
         out.live.push(...numbers);
         if (told !== false) await noticeDone(a, PAUSED, `The tests are green again, and issues go live: ${a.run}`);
         told = false;
-        limit = Math.min(size, limit * 2);
+        if (light.length) limit = Math.min(size, limit * 2);
+        else if (small() < Infinity) setSmall(small() * 2);
         continue;
       }
       forget(repo);
@@ -456,7 +477,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     if (!guilty.length) {
       limit = Math.ceil(part.length / 2);
       halving = true;
-      if (!light.length) push(repo, `${halves}${limit}`, git(repo, 'rev-parse', 'origin/main'));
+      if (!light.length) setSmall(limit);
       continue;
     }
     // The commit stays reachable, so that the next round repairs this text.

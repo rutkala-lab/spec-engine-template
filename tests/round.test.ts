@@ -321,7 +321,7 @@ test('while nobody has the product, stored data lands on its tests alone, and a 
 });
 
 const stored = { workflow: 'ops.yml', inputs: { script: 'copy', args: '<action> --name <name>' }, build: { workflow: 'pipeline.yml', inputs: { run: 'build' } } };
-const storing = () => fakeServer({ ...files({ stored }), '.assembly/design.json': JSON.stringify({ ...design, storedData: ['src/b.mjs'] }) }, names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n, n === 'd' ? { blockedBy: [2] } : {}) })));
+const storing = (own: object = stored, storedData = ['src/b.mjs']) => fakeServer({ ...files({ stored: own }), '.assembly/design.json': JSON.stringify({ ...design, storedData }) }, names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n, n === 'd' ? { blockedBy: [2] } : {}) })));
 const all = () => modelOf({ a: ['new'], b: ['new'], c: ['new'], d: ['new'] });
 const flowsOf = (s: Server) => s.flows.map((f) => f.replace(/ --name run-\d+-(\d+)/, ' $1'));
 
@@ -430,13 +430,47 @@ test('only the last run that chose issues can have a cut-off round', async () =>
   assert.equal(await lost({ 40: [job('Round 1 / Choose'), job('Round 1 / Try 1 / Write', 'skipped'), job('Round 1 / Save', 'skipped')], 30: cut, 60: cut }), undefined);
 });
 
-test('S-PLN-010 while issues are still to be written, a few of them do not start a build of the stored tables', async () => {
+test('S-PLN-010 while another issue that stores something can still be written, a few of them do not start a long build', async () => {
   const s = storing();
+  await round(s, [2], modelOf({ b: ['new'] }));
+  const sparing = async (issues?: number[]) => land(appOf(s), checkout(s), { ...world(s), sparing: true, ...(issues ? { issues } : {}) });
+  // The first two store nothing, and the fourth only stands on the one that is written.
+  assert.deepEqual((await sparing()).live, [2]);
+
+  const t = fakeServer({ ...files({ stored }), '.assembly/design.json': JSON.stringify({ ...design, storedData: ['src/b.mjs', 'src/c.mjs', 'src/d.mjs'] }) }, names.map((n, i) => ({ title: `N-00${i + 1}: ${n}`, body: ticket(n, n === 'd' ? { blockedBy: [3] } : {}) })));
+  await round(t, [1, 2], modelOf({ a: ['new'], b: ['new'] }));
+  const go = async (issues: number[]) => land(appOf(t), checkout(t), { ...world(t), sparing: true, issues });
+  const first = await go([1, 2, 3]);
+  assert.deepEqual([first.live, first.waits.map((w) => w.issue), flowsOf(t)], [[1], [2], []]);
+  assert.match(first.waits[0]!.why, /built when 40 issues need it, no other issue of the run can join/);
+  // The third waits for the architect, and the fourth waits for the third, so nothing more can come.
+  t.issues[2]!.labels = ['line:for-architect'];
+  assert.deepEqual((await go([1, 2, 3, 4])).live, [2]);
+  // What only another run can write holds up nobody.
+  t.issues[2]!.labels = ['line:inbox'];
+  await round(t, [3], modelOf({ c: ['new'] }));
+  assert.deepEqual((await go([1, 2, 3])).live, [3]);
+});
+
+test('S-LND-009 a product whose build is quick builds for whatever is ready, more than once in a job', async () => {
+  const s = storing({ ...stored, minutes: 20 }, ['src/b.mjs', 'src/c.mjs']);
   await round(s, [1, 2, 3, 4], all());
-  const landed = await land(appOf(s), checkout(s), { ...world(s), sparing: true });
-  assert.deepEqual([landed.live, landed.waits.map((w) => w.issue)], [[1, 3], [2, 4]]);
-  assert.match(landed.waits[0]!.why, /built when 40 issues need it/);
-  assert.deepEqual(flowsOf(s), []);
+  s.git('update-ref', 'refs/line/stored-limit/1', 'main');
+  s.issues.push({ ...s.issues[1]!, number: 5, title: 'N-005: b again', labels: ['line:inbox'] }); // it stores something and is still to be written
+  const landed = await land(appOf(s), checkout(s), { ...world(s), sparing: true, left: () => 140 });
+  assert.deepEqual([landed.live, landed.waits], [[1, 2, 4, 3], []]); // the fourth only waited for the second
+  assert.equal(flowsOf(s).filter((f) => f === 'pipeline.yml build').length, 2);
+});
+
+test('S-LND-010 the limit of a red group with stored tables grows again with every group that goes live, and then goes away', async () => {
+  const s = storing(stored, ['src/b.mjs', 'src/c.mjs']);
+  await round(s, [1, 2, 3, 4], all());
+  for (const n of [1, 2, 3]) s.git('update-ref', `refs/line/stored-limit/${n}`, 'main'); // as an earlier version left them
+  const marks = () => s.git('for-each-ref', '--format=%(refname:lstrip=3)', 'refs/line/stored-limit').split('\n').filter(Boolean);
+  assert.deepEqual([(await land(appOf(s), checkout(s), world(s))).live, marks()], [[1, 2, 4], ['2']]);
+  s.git('update-ref', '-d', 'refs/line/stored-limit/2');
+  s.git('update-ref', 'refs/line/stored-limit/20', 'main');
+  assert.deepEqual([(await land(appOf(s), checkout(s), world(s))).live, marks()], [[3], []]);
 });
 
 test('S-PLN-018 a check corrected on the main branch after the answer was written keeps the answer, and its group is tested with the new check', async () => {

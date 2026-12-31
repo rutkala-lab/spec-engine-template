@@ -162,6 +162,7 @@ ${i ? `    needs: [round${i}, live${i - 1}]
     with:
       line-ref: ${version}
       app-client-id: \${{ vars.ORG_BOT_CLIENT_ID }}
+      issues: '${all.join(' ')}'
 ${i === 1 ? `      sparing: \${{ inputs.first == '' }}  # after a trial nothing more comes, so the stored tables are built for a few issues too\n` : i <= ROUNDS - LAST ? '      sparing: true  # the stored tables are built only when many issues need it\n' : ''}    secrets:
       APP_PRIVATE_KEY: \${{ secrets.ORG_BOT_PRIVATE_KEY }}
 `;

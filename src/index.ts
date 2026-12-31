@@ -312,7 +312,7 @@ export async function main([command = '', arg]: string[]) {
     summary([...closeText(written, left), ...paid, '', ...scoreText(scoreOf()), ...coder]);
   } else if (command === 'round-land') {
     await mayRun(app.call, openProduct(PRODUCT).config);
-    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: LANDING, sparing: process.env['SPARING'] === 'true', left: () => 350 - process.uptime() / 60 });
+    const done = await land(app, PRODUCT, { wait: (ms) => new Promise((r) => setTimeout(r, ms)), pages: pageFaults, minutes: LANDING, sparing: process.env['SPARING'] === 'true', issues: numbers(process.env['ISSUES'] ?? ''), left: () => 350 - process.uptime() / 60 });
     summary(landText(done));
   } else if (command === 'round-left' || command === 'round-report') {
     const { done, open } = await report(app, PRODUCT, numbers(need('ISSUES')));

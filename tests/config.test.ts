@@ -76,3 +76,11 @@ test('the settings of the merge and of the live check are complete or refused', 
   assert.throws(load({ live: { ...live, page: 1 } }), /unknown field: live\.page/);
   assert.throws(load({ pullRequest: { labels: [], workflows: [] } }), /pullRequest\.checks/);
 });
+
+test('the minutes of a build of the stored tables are a whole number, or are left out', () => {
+  const stored = { workflow: 'ops.yml', inputs: { args: '<action> <name>' }, build: { workflow: 'build.yml', inputs: {} } };
+  const load = (over: object) => () => loadConfig(JSON.stringify({ ...config, stored: { ...stored, ...over } }));
+  assert.doesNotThrow(load({}));
+  assert.doesNotThrow(load({ minutes: 10 }));
+  for (const minutes of [0, 241, 1.5, '10']) assert.throws(load({ minutes }), /stored\.minutes/);
+});
