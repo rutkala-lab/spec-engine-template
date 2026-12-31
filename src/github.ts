@@ -78,13 +78,33 @@ export const patientFetch = (fetchFn: typeof fetch = fetch, wait = (ms: number) 
   }
 };
 
-export function restCall(repo: string, token: string, fetchFn: typeof fetch = fetch): Call {
+/** Seconds before each further try after a passing fault of GitHub (issue 233). */
+const PASSING = [2, 10, 30, 90];
+/** Twice does the same as once. Any other call may have worked although its answer got lost. */
+const repeatable = (method: string, path: string) => method === 'GET' || method === 'PATCH' || (/^(PUT|POST)$/.test(method) && /^\/issues\/\d+\/labels$/.test(path));
+
+export function restCall(repo: string, token: string, fetchFn: typeof fetch = fetch, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Call {
+  const once = (method: string, path: string, body?: unknown) => fetchFn(`https://api.github.com/repos/${repo}${path}`, {
+    method,
+    headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'assembly-line' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const asked = async (method: string, path: string, body?: unknown): Promise<Response> => {
+    for (const seconds of repeatable(method, path) ? PASSING : []) {
+      try {
+        const res = await once(method, path, body);
+        if (![500, 502, 503, 504].includes(res.status)) return res;
+        console.log(`GitHub answered ${res.status} to ${method} ${path}, it is asked again`);
+      } catch (e) {
+        if (!(e instanceof TypeError)) throw e; // this is how fetch says that the line broke
+        console.log(`GitHub did not answer ${method} ${path}, it is asked again`);
+      }
+      await wait(seconds * 1000);
+    }
+    return once(method, path, body);
+  };
   return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const res = await fetchFn(`https://api.github.com/repos/${repo}${path}`, {
-      method,
-      headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'assembly-line' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    const res = await asked(method, path, body);
     const retry = Number(res.headers.get('retry-after') ?? 0);
     if (res.status === 429 || (res.status === 403 && (retry || res.headers.get('x-ratelimit-remaining') === '0'))) throw new RateLimited(retry || 60);
     if (!res.ok) throw new HttpError(res.status, `GitHub ${method} ${path}: ${res.status} ${await res.text()}`);

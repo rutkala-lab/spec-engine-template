@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { changesOf, failureText, proofFaults, runTests, type Change, type TestName } from '../src/check.js';
+import { changesOf, failureText, proofFaults, runTests, shakyIn, verdictIn, verdictLines, type Change, type TestName } from '../src/check.js';
 import { failedDataTests, touchesData } from '../src/check-data.js';
 import { fileFaults } from '../src/check/files.js';
 import { addedLines, allowed, leaks, licenceReasons, packagesIn } from '../src/check/scan.js';
@@ -200,4 +200,50 @@ test('for a group the borders of the design are looked at in every file', () => 
   const changed = { ...c, design: two, changes: c.changes.filter((x) => x.path !== 'src/user.ts') };
   assert.equal(runTests(changed, ['rules'])[0]!.result, 'passed');
   assert.match(runTests({ ...changed, whole: 15 }, ['rules'])[0]!.log, /home may not import shop/);
+});
+
+/** How the tests of a landing judge a red command of the product. */
+const landing = (commands: object, after: Record<string, string> = good) => {
+  const c = { ...product(after, { commands: { test: 'true', ...commands } as Config['commands'] }), whole: 15 };
+  return { c, result: runTests(c, ['unit'])[0]! };
+};
+
+test('S-LND-001 a red test of a landing is asked again and on the main branch before the change is blamed', () => {
+  const mark = join(mkdtempSync(join(tmpdir(), 'mark-')), 'ran');
+  const once = landing({ test: `test -e ${mark} || { touch ${mark}; echo first; exit 1; }` }).result;
+  assert.deepEqual([once.result, once.blame, once.shaky], ['passed', undefined, 'first']);
+  const both = landing({ test: 'echo broken; false' });
+  assert.deepEqual([both.result.result, both.result.blame], ['failed', 'main']);
+  const own = landing({ test: "! grep new src/a.mjs" });
+  assert.deepEqual([own.result.result, own.result.blame], ['failed', 'change']);
+  // Afterwards the change stands there again, for the next test.
+  assert.match(readFileSync(join(own.c.head, 'src/a.mjs'), 'utf8'), /new/);
+  // Without its packages the main branch says nothing.
+  assert.equal(landing({ test: 'false', install: 'grep -q new src/a.mjs' }).result.blame, 'unsure');
+  // Outside a landing nothing is asked twice.
+  assert.equal(runTests({ ...both.c, whole: undefined } as unknown as Change, ['unit'])[0]!.blame, undefined);
+  assert.match(verdictLines(both.result), /^line-verdict: main \(unit\)$/m);
+  assert.equal(verdictIn(`2026-12-31T10:00:00.1234567Z ${verdictLines(both.result)}\n##[error]Process completed`), 'main');
+  assert.deepEqual(shakyIn(`2026-12-31T10:00:00.1234567Z ${verdictLines(once)}\n`), ['unit: first']);
+});
+
+test('S-LND-002 a finished check of a landing judges only by cases that are green on the main branch and red twice with the change', () => {
+  const asked = (condition: string) => {
+    const text = `import { appendFileSync, existsSync } from 'node:fs';\nimport { a } from '../../../src/a.mjs';\nexport const PROVES = ["src/b.mjs"];\nconst ok = ${condition};\nconsole.log((ok ? 'ok' : 'FAILED') + ' S-O-1 the speed');\nif (!ok) console.log('  took ' + process.hrtime.bigint() + ' ms');\nconsole.log('1 cases, ' + (ok ? 0 : 1) + ' failed');\nprocess.exitCode = ok ? 0 : 1;\n`;
+    const c = product(good);
+    for (const [folder, message] of [[c.base, 'a'], [c.head, 'b']] as const) {
+      mkdirSync(join(folder, 'ops/proof/home'), { recursive: true });
+      writeFileSync(join(folder, 'ops/proof/home/o.mjs'), text);
+      execFileSync('git', ['-C', folder, 'add', '-A']);
+      execFileSync('git', ['-C', folder, '-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '--amend', '-m', message]);
+    }
+    return runTests({ ...c, whole: 15 }, ['scenarios'])[0]!;
+  };
+  // It prints another number each time, so its words never match.
+  assert.equal(asked('false').result, 'passed');
+  const mark = join(mkdtempSync(join(tmpdir(), 'mark-')), 'ran');
+  const once = asked(`existsSync('${mark}') || (appendFileSync('${mark}', 'x'), false)`);
+  assert.deepEqual([once.result, /o\.mjs/.test(once.shaky ?? '')], ['passed', true]);
+  const own = asked("a === 'old'");
+  assert.deepEqual([own.result, own.blame], ['failed', 'change']);
 });

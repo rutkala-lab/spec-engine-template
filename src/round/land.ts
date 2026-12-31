@@ -1,4 +1,5 @@
-import { halt, logTail, productChecks, settings, type App, type Failed, type Pull } from '../app.js';
+import { halt, logTail, mainHead, productChecks, settings, type App, type Failed, type Pull } from '../app.js';
+import { shakyIn, verdictIn, type Blame } from '../check.js';
 import { countFailure } from '../fix.js';
 import { HttpError, type Issue } from '../github.js';
 import { checkLive, deploys, deployState, pageFaults } from '../live/check.js';
@@ -14,7 +15,8 @@ import { mayRun, nobodyHasIt } from '../released.js';
 import { solvedOf } from '../stations.js';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AS, drop, fetchAll, keep, push, replaced, replay, writtenOn, type Written } from './branch.js';
+import { notice, noticeDone, PAUSED, SHAKY } from './notice.js';
+import { AS, drop, fetchAll, keep, push, replaced, replay, TRIED, writtenOn, type Written } from './branch.js';
 import { isDone, mark, storesData } from './round.js';
 
 /** What the outside gives: waiting, and how the pages of the product look. */
@@ -27,8 +29,15 @@ export interface World {
   /** minutes this job may still run; GitHub ends a job after six hours */
   left?(): number;
 }
+export { PAUSED, SHAKY };
+/** Minutes a group that stores nothing waits for its checks. A red test is asked up to three times (src/check.ts, SLOW). */
+export const LANDING = 120;
 /** Without so many minutes for its checks a group is not begun; the next job that brings things live takes it. */
-const CHECKS = 90;
+const CHECKS = LANDING + 15;
+/** Minutes a group with stored tables waits at least. */
+const LEAST = 75;
+/** Minutes a landing rests while a test is red on the main branch too, each time longer. It goes on earlier when the main branch changes. */
+const RESTS = [60, 120, 180];
 
 /** The product builds its stored tables only a few times a day, and a build takes hours. */
 const MANY = 40;
@@ -89,10 +98,13 @@ function remembered(repo: string): OnItsWay | undefined {
 
 type Result = { ok: true } | { ok: false; why: string };
 
-type Passed = Result & { merge?: string; behind?: boolean; unready?: string; /** its checks did not end, which says nothing about its issues */ slow?: true };
+type Passed = Result & { merge?: string; behind?: boolean; unready?: string; /** its checks did not end, which says nothing about its issues */ slow?: true; /** who is to blame, when that was found out */ blame?: Blame; /** tests that were red and then green without a change */ shaky?: string[] };
+
+/** Asks the product's own checks once more, and on the main branch without the change. */
+interface Fair { enough(): boolean; minutes(): number; onMain(names: string[], base: string): Promise<Blame> }
 
 /** Opens a pull request of the line for a commit, waits for every check, and merges it when all are green. `ready` runs just before the merge and may refuse it. */
-async function through(a: App, repo: string, branch: string, head: string, title: string, issues: number[], why: string, world: World, minutes: number, ready?: () => Promise<string | undefined>): Promise<Passed> {
+async function through(a: App, repo: string, branch: string, head: string, title: string, issues: number[], why: string, world: World, minutes: number, ready?: () => Promise<string | undefined>, fair?: Fair): Promise<Passed> {
   const { config } = await settings(a, 'main');
   push(repo, `refs/heads/${branch}`, head);
   const base = git(repo, 'rev-parse', 'origin/main');
@@ -106,21 +118,42 @@ async function through(a: App, repo: string, branch: string, head: string, title
     drop(repo, branch);
     return result;
   };
+  const before = new Map<string, number>(); // the product's own checks that were red and run once more
+  const shaky: string[] = [];
   for (let left = minutes * 2; ; left--) {
     const { found, ids, running } = await productChecks(a, head);
+    running.push(...[...before].filter(([name, id]) => (ids.get(name) ?? id) === id || !found.get(name)).map(([name]) => name));
     const red = [...(found.get('line / tests') === 'failure' ? ['line / tests'] : []), ...redChecks(found)];
     if (red.length && !running.length) {
       const logs: string[] = [];
-      for (const name of red) logs.push(`[${name}]\n${ids.has(name) ? logTail(await a.call<string>('GET', `/actions/jobs/${ids.get(name)}/logs`)) : 'it failed without a log'}`);
-      return end({ ok: false, why: logs.join('\n\n') });
+      let blame: Blame | undefined;
+      for (const name of red) {
+        const log = ids.has(name) ? await a.call<string>('GET', `/actions/jobs/${ids.get(name)}/logs`) : undefined;
+        if (name === 'line / tests') blame = verdictIn(log ?? '');
+        logs.push(`[${name}]\n${log === undefined ? 'it failed without a log' : logTail(log)}`);
+      }
+      const own = red.filter((name) => name !== 'line / tests');
+      if (fair && own.length && (blame === undefined || blame === 'unsure') && !before.size && fair.enough() && (await repeated(a, own, ids))) {
+        for (const name of own) before.set(name, ids.get(name)!);
+        left = fair.minutes() * 2;
+        await world.wait(30_000);
+        continue;
+      }
+      if (fair && own.length && before.size && (blame === undefined || blame === 'unsure')) blame = fair.enough() ? await fair.onMain(own, base) : 'unsure';
+      return end({ ok: false, why: logs.join('\n\n'), ...(blame ? { blame } : {}) });
     }
-    if (!red.length && !running.length && wanted.every((w) => found.get(w) === 'success')) break;
+    if (!red.length && !running.length && wanted.every((w) => found.get(w) === 'success')) {
+      for (const name of before.keys()) shaky.push(`${name}: the product's own check on GitHub was red and then green`);
+      // Only a note for the architect, so it never holds up a green group.
+      if (ids.has('line / tests')) shaky.push(...shakyIn(await a.call<string>('GET', `/actions/jobs/${ids.get('line / tests')}/logs`).catch(() => '')));
+      break;
+    }
     // GitHub calls a job cancelled that ran out of its time.
     const cut = !running.length && found.get('line / tests') === 'cancelled';
     if (left <= 0 || cut) return end({ ok: false, slow: true, why: `these checks did not end in ${cut ? 'the time of their job' : `${minutes} minutes`}: ${wanted.filter((w) => found.get(w) !== 'success').concat(running).join(', ')}` });
     await world.wait(30_000);
   }
-  const newest = async () => (await a.call<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
+  const newest = () => mainHead(a.call);
   let main = await newest();
   if (main !== base && !onlyWaiting(repo, base, main)) return end({ ok: true, behind: true });
   if (ready) {
@@ -129,14 +162,66 @@ async function through(a: App, repo: string, branch: string, head: string, title
     main = await newest();
     if (main !== base && !onlyWaiting(repo, base, main)) return end({ ok: true, behind: true });
   }
+  const merge = async () => (await a.call<{ sha: string }>('PUT', `/pulls/${pull.number}/merge`, { merge_method: 'squash', sha: head, commit_title: `${title} (#${pull.number})` })).sha;
   try {
-    const { sha } = await a.call<{ sha: string }>('PUT', `/pulls/${pull.number}/merge`, { merge_method: 'squash', sha: head, commit_title: `${title} (#${pull.number})` });
-    return end({ ok: true, merge: sha });
+    const sha = await merge().catch(async (e: unknown) => {
+      if (!(e instanceof HttpError && e.status >= 500) && !(e instanceof TypeError)) throw e;
+      // The answer got lost, so GitHub may have merged it or not (issue 233).
+      await world.wait(30_000);
+      const now = await a.call<{ merged_at: string | null; merge_commit_sha: string }>('GET', `/pulls/${pull.number}`);
+      return now.merged_at ? now.merge_commit_sha : merge();
+    });
+    return end({ ok: true, merge: sha, ...(shaky.length ? { shaky } : {}) });
   } catch (e) {
     // GitHub refuses a branch that does not fit the newest main or must be up to date with it.
     if (main !== base && e instanceof HttpError && [405, 409].includes(e.status)) return end({ ok: true, behind: true });
     throw e;
   }
+}
+
+/** Runs these checks of the product once more. False when they are no jobs of GitHub or it refuses. */
+async function repeated(a: App, names: string[], ids: Map<string, number>): Promise<boolean> {
+  if (!names.every((name) => ids.has(name))) return false;
+  try {
+    const runs = new Set<number>();
+    for (const name of names) runs.add((await a.call<{ run_id: number }>('GET', `/actions/jobs/${ids.get(name)}`)).run_id);
+    for (const run of runs) await a.actions('POST', `/actions/runs/${run}/rerun-failed-jobs`);
+    return true;
+  } catch (e) {
+    if (!(e instanceof HttpError)) throw e;
+    console.log(`the red checks could not be repeated: ${e.message.slice(0, 300)}`);
+    return false;
+  }
+}
+
+/** Minutes until a check of the product has to show up at the pull request without a change. */
+const APPEARS = 10;
+
+/** Asks the product's own checks on the main branch: a pull request without any change, which is closed again and never merged. */
+async function askMain(a: App, repo: string, names: string[], base: string, world: World, minutes: number): Promise<Blame> {
+  const { config } = await settings(a, 'main');
+  const branch = `${TRIED}${base.slice(0, 7)}`;
+  push(repo, `refs/heads/${branch}`, git(repo, ...AS, 'commit-tree', `${base}^{tree}`, '-p', base, '-m', 'The main branch without a change'));
+  const head = git(repo, 'rev-parse', `origin/${branch}`);
+  let pull: Pull | undefined;
+  try {
+    pull = await a.call<Pull>('POST', '/pulls', { title: 'Are the checks green without a change? This is never merged', head: branch, base: 'main', body: `The line asks this before it blames an issue for a red check, and closes it again: ${a.run}` });
+    await startCheck(a.call, pull.number, config.pullRequest?.labels ?? [], false);
+    for (let i = 0; i < minutes * 2; i++) {
+      const { found, running } = await productChecks(a, head);
+      if (names.some((name) => ['failure', 'timed_out'].includes(found.get(name) ?? ''))) return 'main';
+      if (names.every((name) => found.get(name) === 'success')) return 'change';
+      if (i >= APPEARS * 2 && !running.length && !names.some((name) => found.has(name))) break;
+      await world.wait(30_000);
+    }
+  } catch (e) {
+    if (!(e instanceof HttpError)) throw e;
+    console.log(`the main branch could not be asked: ${e.message.slice(0, 300)}`);
+  } finally {
+    if (pull) await a.call('PATCH', `/pulls/${pull.number}`, { state: 'closed' });
+    drop(repo, branch);
+  }
+  return 'unsure';
 }
 
 /** Something else was merged meanwhile, so the tests saw another product, unless it only brought texts that wait for other issues. */
@@ -179,6 +264,9 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   /** issues that wait for another day, with the reason */
   const late = new Map<number, string>();
   const twice = new Set<number>(); // red once when it stood alone
+  let halving = false; // a group was red for sure, so its parts are not asked again until one issue stands alone
+  let rests = 0; // how often this job waited for the repair of a test
+  let told: boolean | undefined; // the architect was told of such a test
   let built = false; // a second build would not end within the time of the job
   // The tables are built a few times a day, so how far a red group was halved is kept as a mark in git.
   const halves = 'refs/line/stored-limit/';
@@ -216,6 +304,11 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
   };
   const cut = remembered(repo);
   if (cut) {
+    // It may have been cut off while it asked the main branch.
+    for (const p of await a.call<Pull[]>('GET', '/pulls?state=open&base=main&per_page=100')) if (p.head.ref.startsWith(TRIED)) {
+      await a.call('PATCH', `/pulls/${p.number}`, { state: 'closed' });
+      drop(repo, p.head.ref);
+    }
     const issues = new Map((await a.gh.listTickets()).map((i) => [i.number, i]));
     await goOn(a, [...issues.values()]);
     fetchAll(repo);
@@ -303,7 +396,14 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     const note: OnItsWay = { branch: `line/group-${a.run.split('/').at(-1)}-${turn}`, numbers, copy, heavy: !light.length };
     const save = () => { marked = true; remember(repo, { ...note, marked }); return tables('save'); };
     remember(repo, note);
-    const done = await through(a, repo, note.branch, head, title, numbers, 'Written and tested by the run of the backlog', world, light.length ? world.minutes : Math.max(world.minutes, (world.left?.() ?? 0) - BUILDS), light.length ? undefined : save);
+    const minutesLeft = () => world.left?.() ?? Infinity;
+    const minutes = () => (light.length ? Math.min(world.minutes, minutesLeft()) : Math.max(Math.min(world.minutes, LEAST), (world.left?.() ?? 0) - BUILDS));
+    const fair: Fair = {
+      minutes, enough: () => minutesLeft() >= (light.length ? CHECKS : HOURS),
+      // Asked anew each time: what broke outside the product can break or heal without a commit.
+      onMain: (names, base) => askMain(a, repo, names, base, world, minutes()),
+    };
+    const done = await through(a, repo, note.branch, head, title, numbers, 'Written and tested by the run of the backlog', world, minutes(), light.length ? undefined : save, !halving || taken.length === 1 ? fair : undefined);
     let fault = done.ok ? undefined : done.why;
     if (marked && !done.merge) await tables('end');
     if (!done.merge) forget(repo);
@@ -313,6 +413,15 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
       continue;
     }
     if (done.behind) continue;
+    if (!done.ok && done.blame === 'main') {
+      // Nobody of the group loses a try, and halving it would find nobody.
+      await notice(a, PAUSED, `These tests are red on the main branch too, without any change, so no issue is blamed and nothing goes live:\n\n${done.why}\n\nRun: ${a.run}`);
+      told = true;
+      if (await rest(a, repo, world, RESTS[rests++])) continue;
+      out.waits = alive.map((w) => ({ issue: w.issue, why: `a test is red on the main branch too and waits for its repair (issue "${PAUSED}")` }));
+      return out;
+    }
+    if (done.shaky) await notice(a, SHAKY, `These tests were red and then green without a change. The group went on, and no issue is blamed:\n\n${done.shaky.map((s) => `- ${s}`).join('\n')}\n\nRun: ${a.run}`);
     if (done.merge) {
       fetchAll(repo);
       if (!light.length) built = true;
@@ -322,6 +431,8 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
         without(numbers);
         forget(repo);
         out.live.push(...numbers);
+        if (told !== false) await noticeDone(a, PAUSED, `The tests are green again, and issues go live: ${a.run}`);
+        told = false;
         limit = Math.min(size, limit * 2);
         continue;
       }
@@ -332,8 +443,8 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
         for (const n of numbers) late.set(n, `nothing was changed: ${done.why}`);
         continue;
       }
-      // Checks can disturb each other, so an issue is blamed only when it is red twice.
-      if (!twice.has(numbers[0]!)) {
+      // Checks can disturb each other, so an issue is blamed only when it is red twice, and the main branch is green as far as that could be asked.
+      if (done.blame !== 'change' && !twice.has(numbers[0]!)) {
         twice.add(numbers[0]!);
         limit = Math.min(limit, part.length);
         continue;
@@ -344,6 +455,7 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
     const guilty = taken.length === 1 ? taken : blamed.length < taken.length ? blamed : [];
     if (!guilty.length) {
       limit = Math.ceil(part.length / 2);
+      halving = true;
       if (!light.length) push(repo, `${halves}${limit}`, git(repo, 'rev-parse', 'origin/main'));
       continue;
     }
@@ -365,8 +477,29 @@ export async function land(a: App, repo: string, world: World): Promise<Landed> 
       out.back.push(w.issue);
     }
     limit = size;
+    halving = false;
   }
 }
+
+/**
+ * Waits until the main branch changes, because a repair arrives there, or until the time is over: what broke outside the
+ * product heals without a commit. False when this job has no time left for another try; the next landing goes on.
+ */
+async function rest(a: App, repo: string, world: World, minutes: number | undefined): Promise<boolean> {
+  if (minutes === undefined) return false;
+  const from = git(repo, 'rev-parse', 'origin/main');
+  console.log(`a test is red on the main branch too, so the landing waits for its repair, at most ${minutes} minutes`);
+  for (let i = 0; i < minutes; i += LOOK) {
+    if ((world.left?.() ?? Infinity) < CHECKS + LOOK) return false;
+    await world.wait(LOOK * 60_000);
+    await goOn(a, []);
+    const now = await mainHead(a.call);
+    if (now !== from && !onlyWaiting(repo, from, now)) return true;
+  }
+  return true;
+}
+/** Minutes between two looks at the main branch. */
+const LOOK = 3;
 
 /** The version before comes back through a pull request of its own, because the main branch takes nothing else. */
 async function takeBack(a: App, repo: string, merge: string, first: Issue, numbers: number[], why: string, world: World): Promise<boolean> {

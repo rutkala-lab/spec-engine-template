@@ -1,5 +1,6 @@
 import { logTail, type App } from '../app.js';
 import type { Config } from '../config.js';
+import { HttpError } from '../github.js';
 
 /** Stored tables around a change: they are marked before the merge, checked after they were built, and brought back on a fault. */
 export type Stored = NonNullable<Config['stored']>;
@@ -14,7 +15,15 @@ export async function runWorkflow(a: App, workflow: string, inputs: Record<strin
   const { workflow_run_id: id } = await a.actions<{ workflow_run_id?: number }>('POST', `/actions/workflows/${workflow}/dispatches`, { ref: 'main', inputs, return_run_details: true });
   if (!id) throw new Error(`GitHub did not name the run of ${workflow}`);
   for (let left = MINUTES; ; left--) {
-    const run = await a.call<Run>('GET', `/actions/runs/${id}`);
+    const run = await a.call<Run>('GET', `/actions/runs/${id}`).catch((e: unknown) => {
+      // GitHub shows a new run only after a moment (issue 233).
+      if (!(e instanceof HttpError) || e.status !== 404 || left <= MINUTES - 2) throw e;
+      return undefined;
+    });
+    if (!run) {
+      await wait(60_000);
+      continue;
+    }
     if (run.status === 'completed') {
       if (run.conclusion === 'success') return undefined;
       const { jobs } = await a.call<{ jobs: Job[] }>('GET', `/actions/runs/${id}/jobs?per_page=100`);

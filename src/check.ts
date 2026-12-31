@@ -41,7 +41,21 @@ export interface Change {
 /** An answer is compared with the product it was written on, not with the main branch: what others wrote before was looked at already. */
 const ON = 'line-base';
 
-export interface TestResult { name: TestName; result: 'passed' | 'failed' | 'not applicable'; log: string }
+/**
+ * Who a red test of a landing speaks about. `change`: red twice with it, and the main branch is green. `main`: the main
+ * branch is red too, so nobody of the group is blamed. `unsure`: it could not be compared.
+ */
+export type Blame = 'change' | 'main' | 'unsure';
+export interface TestResult { name: TestName; result: 'passed' | 'failed' | 'not applicable'; log: string; blame?: Blame; /** it was red first and green without a change: what it said */ shaky?: string }
+type Done = Pick<TestResult, 'log' | 'blame' | 'shaky'> & { ok: boolean };
+
+/** The landing reads these lines in the log of the job, because it runs nothing of the product. The last one counts, and it is ours. */
+export const verdictLines = (r: TestResult): string => [
+  ...(r.shaky === undefined ? [] : [`line-shaky: ${r.name}: ${r.shaky.replace(/\s+/g, ' ').slice(0, 300)}`]),
+  ...(r.blame === undefined ? [] : [`line-verdict: ${r.blame} (${r.name})`]),
+].join('\n');
+export const verdictIn = (log: string): Blame | undefined => [...log.matchAll(/^(?:\S+Z )?line-verdict: (change|main|unsure) \(\w+\)\s*$/gm)].at(-1)?.[1] as Blame | undefined;
+export const shakyIn = (log: string): string[] => [...log.matchAll(/^(?:\S+Z )?line-shaky: (.+?)\s*$/gm)].map((m) => m[1]!);
 
 const git = (folder: string, ...args: string[]) => execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
 
@@ -111,16 +125,78 @@ function madeUp(head: string, log: string): string {
   }).join('');
 }
 
-/** The finished check fails in the same way without the change, so another issue broke it (issue 139). It stops that one when its group goes live. */
-const redBefore = (c: Change, path: string, run: ProofRun): boolean => existsSync(join(c.base, path)) && proofFaults(path, runProof(c.base, path, { PYTHONPATH: c.base })) === proofFaults(path, run);
+/**
+ * The finished check fails without the change too, so another issue broke it (issue 139). It stops that one when its group
+ * goes live. The cases count, not the words: a check of the speed prints another number each time.
+ */
+function redBefore(c: Change, path: string, run: ProofRun): boolean {
+  if (!existsSync(join(c.base, path))) return false;
+  const same = (old: ProofRun) => {
+    if (old.crashed || run.crashed) return proofFaults(path, old) === proofFaults(path, run);
+    const red = new Set(old.cases.filter((x) => x.result !== 'ok').map((x) => `${x.scenario} ${x.name}`));
+    return run.cases.every((x) => x.result === 'ok' || red.has(`${x.scenario} ${x.name}`));
+  };
+  const old = runProof(c.base, path, { PYTHONPATH: c.base });
+  if (same(old)) return true;
+  // The folder beside it has no packages of its own, so a crash there says nothing yet.
+  if (c.whole === undefined || !old.crashed) return false;
+  try {
+    return onMain(c, () => same(runProof(c.head, path, { PYTHONPATH: c.head })));
+  } catch (e) {
+    console.log(`${path} could not be asked on the main branch: ${(e as Error).message.slice(0, 500)}`);
+    return false;
+  }
+}
 
-function scenarios(c: Change): { ok: boolean; log: string } {
+/** The product as the main branch has it, in the same folder and with its own packages, for as long as `work` runs. */
+function onMain<T>(c: Change, work: (main: Change) => T): T {
+  const head = git(c.head, 'rev-parse', 'HEAD').trim();
+  const stand = (commit: string) => {
+    git(c.head, 'checkout', '-q', '-f', '--detach', commit);
+    git(c.head, 'clean', '-ffdq'); // what the product ignores stays, such as its installed packages
+    const done = c.config.commands.install ? productCommand(c.head, c.config.commands.install) : { ok: true, log: '' };
+    if (!done.ok) throw new Error(`the product does not install:\n${done.log}`);
+  };
+  try {
+    stand(git(c.base, 'rev-parse', 'HEAD').trim());
+    return work({ ...c, changes: c.changes.filter((x) => existsSync(join(c.head, x.path))) });
+  } finally {
+    stand(head);
+  }
+}
+
+/** A command of the product that takes longer is not asked again: the landing waits only so long for its checks. */
+const SLOW = 20;
+
+/**
+ * A red test of a landing is asked again, and then on the main branch without the change (31 Dec 2026: tests that were at
+ * fault themselves cost the issues their tries). What a script of the line decides is the same each time.
+ */
+function fairly(c: Change, name: TestName, first: Done, minutes: number): Done {
+  if (name === 'files' || name === 'keys' || name === 'scenarios') return { ...first, blame: 'change' };
+  if (minutes > SLOW) return { ...first, blame: 'unsure' };
+  console.log(`${name} is red and is asked again`);
+  if (RUN[name](c)!.ok) return { ok: true, log: `It was red first and green without a change. First it said:\n${first.log}`, shaky: first.log };
+  try {
+    const main = onMain(c, (m) => (name === 'rules' && !m.changes.length ? undefined : RUN[name](m)));
+    console.log(`${name} on the main branch without the change: ${!main || main.ok ? 'green' : `red\n${main.log}`}`);
+    return { ...first, blame: !main || main.ok ? 'change' : main.log.includes(NOT_ENDED) ? 'unsure' : 'main' };
+  } catch (e) {
+    console.log(`${name} could not be asked on the main branch: ${(e as Error).message.slice(0, 2000)}`);
+    return { ...first, blame: 'unsure' };
+  }
+}
+
+const isRed = (run: ProofRun) => run.crashed || run.cases.some((x) => x.result !== 'ok');
+
+function scenarios(c: Change): Done {
   const changed = c.changes.flatMap((x) => [x.path, x.oldPath ?? x.path]);
   const text = (p: string) => (existsSync(join(c.head, p)) ? readFileSync(join(c.head, p), 'utf8') : '');
   const all = git(c.head, 'ls-files').split('\n').filter((p) => isProof(p) && !isHelper(p) && isNeeded(p, text(p), changed));
   const mine = [...c.ticket.create, ...c.ticket.change].filter(isProof);
   const faults: string[] = [];
   const old: string[] = [];
+  const shaky: string[] = [];
   let count = 0;
   for (const path of [...mine, ...all.filter((p) => !mine.includes(p))]) {
     if (!existsSync(join(c.head, path))) {
@@ -129,10 +205,18 @@ function scenarios(c: Change): { ok: boolean; log: string } {
     }
     const alone = () => runProof(c.head, path, { PYTHONPATH: c.head });
     const first = alone();
-    const run = mine.includes(path) && MISSING.test(first.log) ? withAgreed(c, alone) : first;
+    const ask = mine.includes(path) && MISSING.test(first.log) ? () => withAgreed(c, alone) : alone;
+    let run = ask === alone ? first : ask();
     count += run.cases.length;
-    const bad = run.crashed || run.cases.some((x) => x.result !== 'ok');
-    if (!bad) continue;
+    if (!isRed(run)) continue;
+    if (c.whole !== undefined) {
+      const again = ask();
+      if (!isRed(again)) {
+        shaky.push(proofFaults(path, run));
+        continue;
+      }
+      run = again;
+    }
     if (!mine.includes(path) && redBefore(c, path, run)) {
       old.push(path);
       continue;
@@ -141,7 +225,8 @@ function scenarios(c: Change): { ok: boolean; log: string } {
   }
   const others = c.whole === undefined || faults.length ? undefined : finished(c, c.whole, new Set([...mine, ...all]));
   if (others) faults.push(...others.faults);
-  return { ok: !faults.length, log: [...faults, ...(old.length ? [`These finished checks were red before this change in the same way, so it is not judged by them: ${old.join(', ')}`] : []), ...(others?.notes ?? [])].join('\n\n') || `${count} cases passed` };
+  shaky.push(...(others?.shaky ?? []));
+  return { ok: !faults.length, ...(shaky.length ? { shaky: shaky.join('; ') } : {}), log: [...faults, ...(old.length ? [`These finished checks were red before this change in the same way, so it is not judged by them: ${old.join(', ')}`] : []), ...(others?.notes ?? [])].join('\n\n') || `${count} cases passed` };
 }
 
 /**
@@ -149,29 +234,35 @@ function scenarios(c: Change): { ok: boolean; log: string } {
  * same (29 Dec 2026). A check that is red in the same way without the group is no fault of it; it is named. When the time
  * is over the rest is counted, not called green. Each landing starts at another place, so that in time all are asked.
  */
-function finished(c: Change, minutes: number, asked: Set<string>): { faults: string[]; notes: string[] } {
+function finished(c: Change, minutes: number, asked: Set<string>): { faults: string[]; notes: string[]; shaky: string[] } {
   const end = Date.now() + minutes * 60_000;
   const list = git(c.head, 'ls-files').split('\n').filter((p) => isProof(p) && !isHelper(p) && !asked.has(p) && isNeeded(p, readFileSync(join(c.head, p), 'utf8'), [p]));
   const from = list.length ? parseInt(git(c.head, 'rev-parse', 'HEAD').slice(0, 8), 16) % list.length : 0;
   const faults: string[] = [];
   const old: string[] = [];
+  const shaky: string[] = [];
   let left = list.length;
   for (const path of [...list.slice(from), ...list.slice(0, from)]) {
     if (Date.now() > end) break;
     left--;
     const result = (folder: string) => runProof(folder, path, { PYTHONPATH: folder });
+    const first = result(c.head);
+    if (!isRed(first)) continue;
     const run = result(c.head);
-    if (!run.crashed && run.cases.every((x) => x.result === 'ok')) continue;
+    if (!isRed(run)) {
+      shaky.push(proofFaults(path, first));
+      continue;
+    }
     if (redBefore(c, path, run)) old.push(path);
     else faults.push(`The change broke something finished earlier. ${proofFaults(path, run)}`);
   }
-  return { faults, notes: [
+  return { faults, shaky, notes: [
     ...(old.length ? [`These finished checks are red on the main branch too, so this group did not break them: ${old.join(', ')}`] : []),
     `${list.length - left} of ${list.length} finished checks of other files were asked${left ? `, ${left} were not, because the time was over` : ''}`,
   ] };
 }
 
-const RUN: Record<TestName, (c: Change) => { ok: boolean; log: string } | undefined> = {
+const RUN: Record<TestName, (c: Change) => Done | undefined> = {
   files: (c) => {
     const faults = fileFaults(c.ticket, c.changes);
     return { ok: !faults.length, log: faults.join('\n') };
@@ -202,8 +293,10 @@ export function runTests(c: Change, names: readonly TestName[] = TESTS): TestRes
   const results: TestResult[] = [];
   if (c.on) git(c.head, 'update-ref', `refs/remotes/origin/${ON}`, c.on);
   for (const name of TESTS.filter((t) => names.includes(t))) {
-    const done = RUN[name](c);
-    results.push(done ? { name, result: done.ok ? 'passed' : 'failed', log: done.log } : { name, result: 'not applicable', log: '' });
+    const from = Date.now();
+    let done = RUN[name](c);
+    if (done && !done.ok && c.whole !== undefined) done = { ...fairly(c, name, done, (Date.now() - from) / 60_000) };
+    results.push(done ? { name, result: done.ok ? 'passed' : 'failed', log: done.log, ...(done.blame ? { blame: done.blame } : {}), ...(done.shaky === undefined ? {} : { shaky: done.shaky }) } : { name, result: 'not applicable', log: '' });
     // After an answer the coder hears about its rules and its scenarios together, so that one try can mend both.
     if (done && !done.ok && !(names === QUICK && name !== 'files' && !done.log.includes('syntax-error'))) break;
   }

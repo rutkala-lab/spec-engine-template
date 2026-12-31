@@ -121,15 +121,18 @@ export function commitIssue(repo: string, c: Pick<Change, 'issue' | 'title' | 't
   return git(repo, 'rev-parse', 'HEAD');
 }
 
+/** Branches without any change, by which the landing asks the product's own checks about the main branch. Not `line/`, so the line tests nothing there. */
+export const TRIED = 'main-check/';
+
 /** A push goes to branches and marks of the line only. */
 export function push(repo: string, ref: string, commit: string): void {
-  if (!/^refs\/(heads\/line|line)\/[\w./-]+$/.test(ref)) throw new PublishError(`not a branch of the line: ${ref}`);
+  if (!/^refs\/(heads\/line|heads\/main-check|line)\/[\w./-]+$/.test(ref)) throw new PublishError(`not a branch of the line: ${ref}`);
   git(repo, 'push', '-q', '--force', 'origin', `${commit}:${ref}`);
   if (ref.startsWith('refs/heads/')) git(repo, 'update-ref', `refs/remotes/origin/${ref.slice(11)}`, commit);
 }
 
 export function drop(repo: string, branch: string): void {
-  if (!branch.startsWith('line/')) throw new PublishError(`not a branch of the line: ${branch}`);
+  if (!branch.startsWith('line/') && !branch.startsWith(TRIED)) throw new PublishError(`not a branch of the line: ${branch}`);
   if (!has(repo, `origin/${branch}`)) return;
   try {
     git(repo, 'push', '-q', 'origin', `:refs/heads/${branch}`);

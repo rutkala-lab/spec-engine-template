@@ -42,6 +42,9 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
   const releases: { draft: boolean; tag_name: string }[] = [];
   const flowRed = { is: (_: string): boolean => false };
   const attempt = { n: 1 };
+  /** by commit: the number of the product's own check, a new one after every repeat; and what is to be asked again */
+  const checkIds = new Map<string, number>();
+  const repeat = new Set<string>();
   const sha = (ref: string) => git('rev-parse', ref);
   const closes = (message: string) => [...message.matchAll(/Closes #(\d+)/g)].forEach((m) => void github.gh.close(Number(m[1])));
   let made = 0;
@@ -114,7 +117,7 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
     }
     if (pull) return show(pull);
     if (p[0] === 'compare') return { behind_by: Number(git('rev-list', '--count', `${p[1]!.split('...')[1]}..main`)) };
-    if (p[0] === 'commits' && p[2] === 'check-runs') return { check_runs: checks.has(p[1]!) ? [{ id: 5, name: 'check', status: 'completed', conclusion: checks.get(p[1]!), app: { slug: 'github-actions' } }, ...(lineTests.has(p[1]!) ? [{ id: 6, name: 'line / tests', status: 'completed', conclusion: lineTests.get(p[1]!), app: { slug: 'github-actions' } }] : [])] : [] };
+    if (p[0] === 'commits' && p[2] === 'check-runs') return { check_runs: checks.has(p[1]!) ? [{ id: checkIds.get(p[1]!) ?? 5, name: 'check', status: 'completed', conclusion: checks.get(p[1]!), app: { slug: 'github-actions' } }, ...(lineTests.has(p[1]!) ? [{ id: 6, name: 'line / tests', status: 'completed', conclusion: lineTests.get(p[1]!), app: { slug: 'github-actions' } }] : [])] : [] };
     if (p[0] === 'commits') return { sha: p[1], parents: [{ sha: sha(`${p[1]}^`) }], files: filesOf(`${p[1]}^`, p[1]!) };
     if (/^\/actions\/runs\/9\d{3}/.test(where)) {
       const red = flowRed.is(flows[Number(p[2]) - 9001]!);
@@ -131,7 +134,13 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
       const found = [...steps.values()].at(-1)!;
       return { jobs: [{ id: 6, name: 'line / tests', conclusion: found.some((s) => s.conclusion === 'failure') || found.every((s) => s.conclusion === 'skipped') ? 'failure' : 'success', steps: found }] };
     }
-    if (where.endsWith('/rerun-failed-jobs')) return void reruns.push(where);
+    if (where.endsWith('/rerun-failed-jobs')) {
+      reruns.push(where);
+      const of = [...checkIds].find(([, id]) => id === Number(p[2]) - 700_000)?.[0];
+      if (of) repeat.add(of);
+      return undefined;
+    }
+    if (/^\/actions\/jobs\/\d+$/.test(where)) return { run_id: 700_000 + Number(p[2]) };
     if (/^\/actions\/jobs\/\d+\/logs$/.test(where)) return logs.at(-1) ?? '';
     if (where.endsWith('/dispatches') && body.return_run_details) {
       flows.push(`${where.split('/')[3]} ${Object.values(body.inputs).join(' ')}`);
@@ -142,5 +151,5 @@ export function fakeServer(files: Record<string, string>, tickets: { title: stri
     throw new Error(`the pretend GitHub does not know ${method} ${path}`);
   };
   const call: Call = async <T>(method: string, path: string, body?: unknown): Promise<T> => answer(method, path, body) as T;
-  return { ...github, call, folder, git, pulls, starts, steps, checks, lineTests, logs, reruns, flows, releases, flowRed, attempt, sha };
+  return { ...github, call, folder, git, pulls, starts, steps, checks, lineTests, logs, reruns, flows, releases, flowRed, attempt, checkIds, repeat, sha };
 }
