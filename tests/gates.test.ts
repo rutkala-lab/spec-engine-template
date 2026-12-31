@@ -181,6 +181,28 @@ test('a question says that nothing answers it, and waits for the answer', () => 
   assert.equal(ask('- Q-1 | loading | How often? | not in: input, research\n  Answer: daily | https://example.com/m'), '');
 });
 
+test('a decision or an answer drops a module, which then needs no functions and may have none', () => {
+  const two = { 'initial-spec.md': '## Module: loading\n## Module: gold\n' };
+  const q = (below: string) => `- Q-1 | gold | Is it needed? | not in: input, research\n${below}`;
+  const DROP = q('  Decided: no | the research shows no use\n  Dropped: gold');
+  const ask = (text: string) => checkContent('questions', facts({ ...two, 'questions.md': text })).join();
+  const srs = (questions: string, functions = ONCE) => checkContent('specification', facts({ ...two, 'questions.md': questions, '01_SRS.md': spec(functions) })).join();
+  const GOLD = '#### Module: gold\n##### Feature: keep\n- WS-2 Keep\n  Status: new\n  Source: proposal\n';
+
+  assert.equal(ask(DROP), '');
+  assert.equal(ask(q(`  Answer: no | ${MESSAGE}\n  Dropped: gold`)), '');
+  assert.equal(srs(DROP), '');
+  assert.match(srs('- none\n'), /module has no functions: gold/);
+  assert.match(srs(DROP, ONCE + GOLD), /module was dropped in questions\.md and still has functions: gold/);
+  assert.doesNotMatch(srs(DROP, ONCE + GOLD), /not in the initial specification/);
+
+  assert.match(ask(q('  Decided: no | no use\n  Dropped: silver')), /Q-1: the dropped module is not in the initial specification or the research: silver/);
+  for (const text of [q('  Unknown: stays out\n  Dropped: gold'), q('  Dropped: gold'), q('  Decided: no\n  Dropped: gold'), '- none\n  Dropped: gold\n']) {
+    assert.match(ask(text), /stands below no decision or answer: gold/, text);
+    assert.match(srs(text), /module has no functions: gold/, text);
+  }
+});
+
 const A_FILE = 'https://github.com/o/r/blob/main/spec/input.md';
 
 test('the word "owner" needs a message or an answered card, in a module, an answer and a requirement', () => {

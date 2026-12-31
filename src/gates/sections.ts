@@ -16,7 +16,7 @@ const VAGUE = /\b(user[- ]friendly|easy to use|cost[- ]effective|as far as possi
 const written = (body: string) => body.split('\n').some((l) => l.trim() && !/^(#+\s|-{3,}\s*$)/.test(l));
 const reasonless = (body: string) => /^\s*not applicable\b[\s:.]*$/i.test(body);
 
-export function reviewSections(spec: string, modules: string[], kind: State['kind']): string[] {
+export function reviewSections(spec: string, modules: string[], kind: State['kind'], dropped: string[] = []): string[] {
   const all = headings(spec);
   const faults: string[] = [];
   let last = -1;
@@ -33,7 +33,7 @@ export function reviewSections(spec: string, modules: string[], kind: State['kin
     }
   }
   const tree = readTree(spec);
-  faults.push(...reviewTree(tree, modules));
+  faults.push(...reviewTree(tree, modules, dropped));
   for (const r of tree.requirements.values()) {
     const vague = VAGUE.exec(r.block)?.[0];
     if (vague) faults.push(`${r.id}: nobody can test "${vague}"`);
@@ -45,12 +45,13 @@ export function reviewSections(spec: string, modules: string[], kind: State['kin
 }
 
 /** Core, then modules; each has features, each feature has requirements. */
-function reviewTree(tree: Tree, modules: string[]): string[] {
+function reviewTree(tree: Tree, modules: string[], dropped: string[]): string[] {
   const faults: string[] = [];
   const names = tree.modules.map((m) => m.name);
-  for (const m of modules) if (!names.includes(m)) faults.push(`module has no functions: ${m}`);
+  for (const m of modules) if (!names.includes(m) && !dropped.includes(m)) faults.push(`module has no functions: ${m}`);
   for (const n of new Set(names)) {
     if (!modules.includes(n)) faults.push(`module is not in the initial specification or the research: ${n}`);
+    else if (dropped.includes(n)) faults.push(`module was dropped in questions.md and still has functions: ${n}`);
     if (names.indexOf(n) !== names.lastIndexOf(n)) faults.push(`module is there twice: ${n}`);
   }
   if (tree.modules.some((m, i) => m.core && tree.modules[i - 1]?.core === false)) faults.push('core comes before the modules');
