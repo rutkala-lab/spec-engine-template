@@ -1,0 +1,9 @@
+{
+  "change_id": "lab",
+  "kind": "existing",
+  "steps": {
+    "input": {
+      "seal": "e6969b0932ce76226b74949e04831475eb0a36616492a987319b370dcc43821b"
+    }
+  }
+}
